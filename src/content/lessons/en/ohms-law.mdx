@@ -1,0 +1,553 @@
+Every circuit you will meet in this course, from a flashlight to a radio, starts from three quantities and one rule. This lesson explains what they are, lets you change them in live demos, and shows the current moving. A battery pushes charges round a closed loop of wire: how many pass each second is the current, how hard the battery pushes is the voltage, and how much a part holds the flow back is the resistance.
+
+You use the rule every time you pick the resistor for an LED, size a pull-up on an ESP32 input, choose a cable for a car, or scale 12 V down so an Arduino can read it. Each of these is one division and one multiplication, plus a check of the power.
+
+<LessonMap recap={["Current is charge per second: 1 A = 1 C/s", "Voltage is energy per charge: 1 V = 1 J/C", "Power is energy per second: $P = V \\cdot I$", "Prefixes: 1 kΩ = 1 000 Ω, 1 mA = 0.001 A"]}>
+<Stage icon="💧" title="Current, voltage, resistance">The three quantities and what a wire adds</Stage>
+<Stage icon="📐" title="Ohm's law">One rule, three forms, and the heat</Stage>
+<Stage icon="🔀" title="Series and parallel">Same current or same voltage</Stage>
+<Stage icon="➗" title="The voltage divider">A smaller voltage from a larger one</Stage>
+<Stage icon="🛠️" title="Worked problems">LED, pull-up, car battery, Arduino input</Stage>
+<Stage icon="🐍" title="Python">Compute and check</Stage>
+</LessonMap>
+
+<Photos lesson="ohms-law" />
+
+## Current, voltage and resistance
+
+<Columns>
+<Column>
+
+Matter is full of <Term id="charge">electric charge</Term>. In a metal wire some electrons are free to move. When they all drift the same way, we have an electric <Term id="current">current</Term>: the charge that passes a cross-section of the wire each second. One ampere is one coulomb per second.
+
+Something has to push them. The <Term id="voltage">voltage</Term> of a battery is the energy it gives to each coulomb it sends round the loop. One volt is one joule per coulomb.
+
+How much a part holds the flow back is its <Term id="resistance">resistance</Term>. A thin or long wire has more of it than a thick or short one. It is measured in ohms (Ω).
+
+</Column>
+<Column>
+
+<Analogy title="Water in a pipe" icon="💧" limits="Water can spill out of an open pipe. Charge cannot leave a wire, so a current needs a closed loop, and it is the same at every point of a series loop.">
+
+The pump is the battery and the pressure it makes is the voltage. The flow of water, in litres per second, is the current. A narrow section of pipe is the resistor: for the same pressure, a narrower pipe lets less water through.
+
+</Analogy>
+
+<Callout type="tip" title="Direction of the current">
+
+We draw current from the + terminal of the source, round the circuit, back to −. This is the <Term id="conventional-current">conventional current</Term>. The electrons move the other way.
+
+</Callout>
+
+</Column>
+</Columns>
+
+<WaterAnalogyAnimDiagram />
+
+The resistance of a wire follows from its shape and its material. Double the length and the charges meet twice as many obstacles. Double the cross-section and there are twice as many parallel paths.
+
+<Formula title="Resistance of a wire" kind="explain" def="The resistance of a wire grows with its length and falls as its cross-section grows: a longer path means more obstacles, a thicker wire more paths in parallel. The material enters through its resistivity $\rho$; copper has one of the lowest. The resistivity of metals rises with temperature, so a hot wire has a larger resistance." tex="R = \rho \, \dfrac{L}{A}" symbols={[["R", "resistance", "Ω"], ["\\rho", "resistivity of the material (copper: $1.72 \\cdot 10^{-8}$)", "Ω·m"], ["L", "length", "m"], ["A", "cross-section", "m²"]]}>
+
+10 m of 0.5 mm² copper: $R = 1.72 \cdot 10^{-8} \cdot 10 / (0.5 \cdot 10^{-6}) = 0.34$ Ω. Small, but at 2 A it already drops 0.7 V.
+
+</Formula>
+
+The animation below shows both pictures of the current. Press the arrows under it to go step by step.
+
+<CurrentDirectionAnimDiagram />
+
+<InShort>Voltage pushes, current flows, resistance holds back. A wire's resistance grows with its length and falls with its cross-section.</InShort>
+
+## Ohm's law
+
+For a resistor, the voltage across it is proportional to the current through it. The constant of proportionality is the resistance. This is <Term id="ohms-law">Ohm's law</Term>.
+
+<Steps title="Where the rule comes from">
+<Step title="Push harder, flow faster">
+
+Double the voltage and the field in the wire doubles. Each electron drifts twice as fast, so twice as much charge passes each second: the current doubles.
+
+</Step>
+<Step title="The ratio stays the same">
+
+For a given resistor, $V / I$ is the same number at 1 V, 5 V or 10 V. That number is the resistance: $R = V / I$.
+
+</Step>
+<Step title="Three ways to write it">
+
+Solve for whatever you need: $V = I \cdot R$, $I = V / R$, $R = V / I$.
+
+</Step>
+<Step title="Where it stops">
+
+It holds for resistors and metal wires at a steady temperature. An LED or a diode is not "ohmic": its current rises much faster than its voltage. A lamp filament heats up, and from cold to hot its resistance grows about ten times.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Ohm's law" kind="explain" def="Ohm's law says that the current through a resistor is proportional to the voltage across it; the ratio $V/I$ is its resistance. Knowing two of the three quantities gives the third. It holds for resistors and metal wires at constant temperature, not for diodes, LEDs or lamp filaments." tex="V = I \cdot R \qquad I = \dfrac{V}{R}" symbols={[["V", "voltage across the part", "V"], ["I", "current through the part", "A"], ["R", "resistance", "Ω"]]}>
+
+9 V across 450 Ω: $I = 9 / 450 = 0.02$ A = 20 mA. Volts over kΩ give mA directly.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Power in a resistor" kind="explain" def="Putting Ohm's law into $P = VI$ gives the power a resistor turns into heat. At a fixed resistance it grows with the square of the current or of the voltage: twice the current, four times the heat. The resistor must be rated for more than this power." tex="P = V \cdot I = I^2 R = \dfrac{V^2}{R}" symbols={[["P", "power, all of it turned into heat", "W"]]}>
+
+The <Term id="power">power</Term> grows with the square: double the voltage on the same resistor and it heats four times as much.
+
+</Formula>
+
+</Column>
+</Columns>
+
+A worked example. A 9 V battery drives a current through a 450 Ω resistor.
+
+<Columns>
+<Column>
+
+| Quantity | Calculation | Result |
+|---|---|---|
+| Current | $I = V / R = 9 / 450$ | 20 mA |
+| Power | $P = V \cdot I = 9 \cdot 0.02$ | 0.18 W |
+| Same R, 18 V | $I = 18 / 450$ | 40 mA, 0.72 W |
+| Same V, 900 Ω | $I = 9 / 900$ | 10 mA, 0.09 W |
+
+</Column>
+<Column>
+
+<Compare title="Double V or double R" options={["Double V", "Double R"]} rows={[["Current", "twice as large", "half"], ["Power", "four times", "half"], ["Voltage across R", "twice as large", "the same"]]} verdict="At fixed R, the power follows the square of the voltage. That is why a resistor's rating is checked at the highest voltage it will see." />
+
+</Column>
+</Columns>
+
+The demo below is this circuit. Change the source and the resistor. Watch the current in the readout, and how fast the dots move.
+
+<OhmCircuitLab />
+
+<Callout type="exercise" title="Experiments">
+
+1. Set 9 V and about 450 Ω. Do you get about 20 mA?
+2. Double the resistance. What happens to the current, and to the power?
+3. Keep the resistance and double the voltage. By what factor does the power change? Why?
+
+</Callout>
+
+<Quiz
+  id="double-r"
+  question="A resistor has 12 V across it and 3 A flows through it. You replace it with one of twice the resistance, with the same 12 V across it. What is the new current?"
+  options={["6 A", "3 A", "1.5 A", "0.75 A"]}
+  answer={2}
+  explanation="The first resistor is 12 / 3 = 4 Ω. Twice that is 8 Ω, so the current is 12 / 8 = 1.5 A. A larger resistance means a smaller current for the same voltage."
+/>
+
+<InShort>$V = I \cdot R$: for the same voltage, a larger resistance gives a smaller current. The power, $V^2 / R$, all becomes heat.</InShort>
+
+## Series and parallel
+
+<Columns>
+<Column>
+
+Two parts in a <Term id="series-circuit">series circuit</Term> share one path, so the same current flows through both. Their resistances add, and the source voltage is split between them.
+
+Two parts in a <Term id="parallel-circuit">parallel circuit</Term> sit between the same two nodes, so both have the same voltage. Their currents add, and the total resistance is smaller than either one.
+
+</Column>
+<Column>
+
+<Analogy title="One road or two lanes" icon="🛣️" limits="Cars choose their lane. Charges split between parallel branches in a fixed ratio, the inverse of the resistances.">
+
+Two toll booths one after the other (series) slow every car twice. Two booths side by side (parallel) let more cars through each minute than either one alone.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Series" kind="explain" def="Resistors connected one after another carry the same current, and their voltages add. Together they act as one resistor whose resistance is the sum of theirs, always larger than the largest of them." tex="R = R_1 + R_2 + \dots" symbols={[["R", "equivalent resistance", "Ω"]]}>
+
+Same current in each. 200 Ω and 300 Ω give 500 Ω; on 9 V that is 18 mA.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Parallel" kind="explain" def="Resistors connected between the same two points have the same voltage, and their currents add. Together they act as one resistor smaller than the smallest of them, because each one opens another path for the current. The second form holds for two resistors only." tex="\dfrac{1}{R} = \dfrac{1}{R_1} + \dfrac{1}{R_2} \qquad R = \dfrac{R_1 R_2}{R_1 + R_2}" symbols={[["R", "equivalent resistance", "Ω"]]}>
+
+Same voltage on each. 200 Ω and 300 Ω give 120 Ω. The product-over-sum form works for two resistors only.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<SeriesParallelLab />
+
+<Callout type="exercise" title="Three experiments with the two resistors">
+
+1. In series, set R1 = R2. How does the source voltage split? Now make R2 ten times R1.
+2. In parallel, make R2 very large. What does the total resistance approach?
+3. Switch between series and parallel with the same values. Which way draws more current from the source, and by how much?
+
+</Callout>
+
+<Callout type="info" title="Why parallel is smaller">
+
+A second path lets more current through, so the total resistance falls. The sockets in a house are in parallel for this reason: every device gets the full voltage, and each one you plug in adds its own current.
+
+</Callout>
+
+<InShort>Series: one current, the resistances add. Parallel: one voltage, the currents add, and the total is below the smallest resistor.</InShort>
+
+## The voltage divider
+
+Two resistors in series across a source share its voltage in proportion to their resistances. This <Term id="voltage-divider">voltage divider</Term> is how a circuit gets a smaller voltage from a larger one, and how many sensors are read. A <Term id="potentiometer">potentiometer</Term> is a divider with a sliding middle point.
+
+<Steps title="Deriving the divider">
+<Step title="One current">
+
+$R_1$ and $R_2$ are in series, so the same current flows through both: $I = \dfrac{V}{R_1 + R_2}$.
+
+</Step>
+<Step title="Voltage across R2">
+
+By Ohm's law, $V_2 = I \cdot R_2 = V \cdot \dfrac{R_2}{R_1 + R_2}$.
+
+</Step>
+<Step title="Check with equal resistors">
+
+$R_1 = R_2$ gives $V_2 = V / 2$. 10 V gives 5 V on each. And $V_1 + V_2 = V$ always.
+
+</Step>
+<Step title="Watch the load">
+
+Anything connected across $R_2$ is in parallel with it and lowers $V_2$. Keep the load at least ten times larger than $R_2$, or include it in the calculation.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Voltage divider" kind="explain" def="Two resistors in series share the input voltage in proportion to their resistances, so the bottom resistor gets the fraction $R_2/(R_1 + R_2)$. The formula holds only if the output supplies almost no current: a load connected across $R_2$ lowers the output voltage." tex="V_2 = V \cdot \dfrac{R_2}{R_1 + R_2}" symbols={[["V", "voltage across both", "V"], ["V_2", "voltage across $R_2$", "V"], ["R_1", "top resistor", "Ω"], ["R_2", "bottom resistor", "Ω"]]}>
+
+Holds when the output draws almost no current. 12 V over 2 kΩ and 1 kΩ gives 4 V across the 1 kΩ.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Cards cols={2}>
+<Card title="Reading a sensor" icon="🌡️">
+
+A thermistor or a light sensor in place of $R_2$ turns its change of resistance into a change of voltage for the ADC.
+
+</Card>
+<Card title="Scaling down" icon="🔋">
+
+22 kΩ over 10 kΩ divides by 3.2, so a 12 V battery fits a 5 V input.
+
+</Card>
+<Card title="Not a supply" icon="⛔">
+
+A divider cannot feed a motor or an LED strip: the load would pull the output down. Use a regulator.
+
+</Card>
+<Card title="Logic levels" icon="🔌">
+
+1 kΩ over 2 kΩ turns a 5 V signal into 3.3 V for an ESP32 input.
+
+</Card>
+</Cards>
+
+</Column>
+</Columns>
+
+<InShort>The divider gives $V \cdot R_2 / (R_1 + R_2)$, as long as whatever reads it draws much less current than the divider itself.</InShort>
+
+<UseCases title="Where you meet this" intro="Ohm's law is the first thing a technician checks when a circuit misbehaves.">
+<UseCase sector="Consumer" icon="🔦" title="Flashlight" impact="A small resistor limits the current so the LED lasts.">An LED must not get more current than it is made for. A series resistor of the right value sets the current, from I = (V − V_LED) / R.</UseCase>
+<UseCase sector="Automotive" icon="🚗" title="Fuses and wires" impact="Wire thickness is chosen so heat stays safe.">The current a cable carries sets how thick it must be. Too thin, and the resistance of the wire turns the energy into dangerous heat.</UseCase>
+<UseCase sector="Industry" icon="🌡️" title="Temperature sensors" impact="A change of resistance tells the temperature.">A thermistor changes its resistance with temperature. A circuit measures the current or the voltage, Ohm's law gives the resistance, and the thermistor's table turns that into degrees.</UseCase>
+<UseCase sector="Consumer" icon="🎚️" title="Volume and joystick" impact="A potentiometer is a divider you turn.">The knob moves the middle point of a divider. A game controller reads each joystick axis as a voltage between 0 V and the supply voltage.</UseCase>
+<UseCase sector="Telecom" icon="📡" title="Attenuators" impact="A fixed fraction of a signal.">Resistor dividers lower a signal by a known ratio before it reaches a sensitive input, such as the front end of a radio or an oscilloscope probe.</UseCase>
+<UseCase sector="Safety" icon="🛡️" title="Measuring current safely" impact="A shunt of a few milliohms.">A tiny resistor in series turns the current into a voltage, $V = I \cdot R$. Battery chargers and electronic fuses watch that voltage.</UseCase>
+</UseCases>
+
+## Worked problems
+
+Each problem below comes from a real bench. The method is always the same: find the voltage across the part you care about, apply Ohm's law to it, check the power, pick a standard value, and say what you would measure.
+
+<Problem title="An LED on an Arduino pin" level={1} given={["pin high: 5 V", "red LED: about 2.0 V at 10 mA", "target $I = 10$ mA"]} find={["series resistor $R$", "its power $P$"]}>
+<Step title="Voltage across the resistor">
+
+The LED keeps about 2.0 V across itself. The resistor gets the rest: $V_R = 5 - 2.0 = 3.0$ V.
+
+</Step>
+<Step title="Exact resistance">
+
+$R = V_R / I = 3.0 / 0.010 = 300$ Ω. This is not an E12 value. Round up to 330 Ω; 270 Ω would give 11.1 mA.
+
+</Step>
+<Step title="Current and power with 330 Ω">
+
+$I = 3.0 / 330 = 9.1$ mA and $P = I^2 R = 0.0091^2 \cdot 330 = 27$ mW, 11 % of a ¼ W rating.
+
+</Step>
+<Step title="Check">
+
+9.1 mA is under the 20 mA per pin that the ATmega328P datasheet recommends (40 mA is the absolute maximum). Measure the voltage across the resistor: 3.0 V across 330 Ω means 9.1 mA, with no ammeter.
+
+</Step>
+<Answer>330 Ω, ¼ W, about 9.1 mA. [Open a similar circuit in the workshop](/en/playground?example=led) (9 V with 470 Ω)</Answer>
+</Problem>
+
+<Problem title="A pull-up resistor on an ESP32 input" level={1} given={["button from the input to ground", "pull-up to 3.3 V", "candidates: 100 Ω, 10 kΩ, 1 MΩ"]} find={["current and power when pressed", "the best value"]}>
+<Step title="Button open">
+
+The input draws almost no current, so the resistor has almost no voltage across it. The input sits at 3.3 V and reads high.
+
+</Step>
+<Step title="Button pressed, 10 kΩ">
+
+Now the whole 3.3 V is across the resistor: $I = 3.3 / 10\,000 = 0.33$ mA and $P = 3.3^2 / 10\,000 = 1.1$ mW.
+
+</Step>
+<Step title="The two extremes">
+
+With 100 Ω the button draws 33 mA and wastes 0.11 W for nothing. With 1 MΩ the current is tiny, but 1 µA of interference gives $1\ \mu\text{A} \cdot 1\ \text{M}\Omega = 1$ V of noise on the input.
+
+</Step>
+<Step title="Check with a meter">
+
+You should read 3.3 V on the input with the button open and close to 0 V with it pressed.
+
+</Step>
+<Answer>10 kΩ: 0.33 mA and 1.1 mW when pressed, and a firm high level when open</Answer>
+</Problem>
+
+<Problem title="A test resistor on a car battery" level={2} given={["$R = 100$ Ω", "battery: 12 V, engine off", "alternator: 14.4 V, engine running"]} find={["current", "power rating to buy"]}>
+<Step title="At 12 V">
+
+$I = 12 / 100 = 0.12$ A and $P = 12^2 / 100 = 1.44$ W. A ¼ W resistor would burn.
+
+</Step>
+<Step title="At 14.4 V">
+
+$P = 14.4^2 / 100 = 2.07$ W. The voltage is 20 % higher, but the power is 44 % higher, because $P$ grows with $V^2$.
+
+</Step>
+<Step title="Choose the rating">
+
+A 2 W part is over its rating at 14.4 V. Designers usually keep a resistor at half its rating or less, so choose 5 W.
+
+</Step>
+<Step title="Check">
+
+On the 10 A range, the meter in series reads 0.12 A at 12 V and 0.144 A at 14.4 V.
+
+</Step>
+<Answer>0.12 to 0.144 A, up to 2.07 W: buy a 5 W resistor</Answer>
+</Problem>
+
+<Problem title="Reading a car battery with an Arduino" level={3} given={["battery up to 14.4 V, design for 15 V", "Arduino Uno ADC: 0 to 5 V, 10 bits", "E12 resistors, 1 %"]} find={["$R_1$ and $R_2$", "the reading at 12.6 V", "current drawn"]}>
+<Step title="Pick two E12 values">
+
+The ratio must be at most $5/15 = 1/3$. $R_1$ = 22 kΩ on top and $R_2$ = 10 kΩ below give $10 / 32 = 0.3125$. At 15 V the input sees 4.69 V, under 5 V.
+
+</Step>
+<Step title="Reading at 12.6 V">
+
+The input sees $12.6 \cdot 0.3125 = 3.94$ V. The converter returns $3.94 / 5 \cdot 1023 \approx 806$. The program turns it back with $V_{bat} = N \cdot (5/1023) \cdot 3.2$.
+
+</Step>
+<Step title="Current and source resistance">
+
+$I = 12.6 / 32\,000 = 0.39$ mA, about 9.5 mAh a day: a 50 Ah battery does not notice it. The ADC sees 22 kΩ in parallel with 10 kΩ, 6.9 kΩ, under the 10 kΩ the ATmega328P datasheet recommends.
+
+</Step>
+<Step title="Tolerance check">
+
+With 1 % resistors the ratio can be off by up to 1.4 %, so 12.6 V can read anywhere from 12.43 to 12.77 V. Compare once with a multimeter and correct the factor 3.2 in software.
+
+</Step>
+<Answer>22 kΩ over 10 kΩ, a reading of about 806 at 12.6 V, 0.39 mA. [Open it in the workshop](/en/playground?example=divider)</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+A USB port gives 5 V. A white LED has 3.0 V across it and should carry about 15 mA. Which E12 resistor do you use, and how much power does it take?
+
+<details>
+<summary>Show the answer</summary>
+
+$R = (5 - 3.0) / 0.015 = 133$ Ω. Round up to the next E12 value, 150 Ω. Then $I = 2.0 / 150 = 13.3$ mA and $P = 2.0 \cdot 0.0133 = 27$ mW, so a ¼ W resistor is plenty.
+
+</details>
+
+</Column>
+<Column>
+
+A 1 kΩ resistor is rated ¼ W. What is the largest voltage you may put across it? Can it sit across 24 V?
+
+<details>
+<summary>Show the answer</summary>
+
+From $P = V^2 / R$: $V = \sqrt{P R} = \sqrt{0.25 \cdot 1000} = 15.8$ V. Across 24 V it would take $24^2 / 1000 = 0.58$ W, more than twice its rating. A 1 W part would run at 58 % of its rating; a 2 W part keeps it under half.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Using the supply voltage instead of the voltage across the resistor">For the LED above, $5 / 0.01 = 500$ Ω is wrong: the LED takes 2.0 V first, and only 3.0 V is left for the resistor.</Mistake>
+<Mistake wrong="Mixing units">Volts over kΩ give mA, volts over Ω give A. Mixing them gives an answer 1 000 times off.</Mistake>
+<Mistake wrong="Forgetting the power rating">Double the voltage and the power is four times larger. Check $V^2 / R$ at the highest voltage the part will see.</Mistake>
+<Mistake wrong="Rounding a current-limiting resistor down">A smaller resistor means a larger current. Round up to the next standard value.</Mistake>
+<Mistake wrong="Putting an ammeter in parallel with a part">On the A range the meter is almost a wire. In parallel it shorts the part and blows the meter's fuse.</Mistake>
+<Mistake wrong="Measuring resistance in a powered circuit">The ohmmeter sends its own small current, and any other voltage in the circuit spoils the reading. Switch off first. Then lift one leg of the part, because other parts connected in parallel with it also change the reading.</Mistake>
+</Mistakes>
+
+## Compute it in Python
+
+Python can do the arithmetic for you. Run the cell, then change the values and run it again.
+
+<CodeCell title="ohm.py">
+
+```python
+V = 9.0        # volts
+R = 450.0      # ohms
+
+I = V / R      # amperes
+P = V * I      # watts
+
+print(f"I = {I * 1000:.1f} mA")
+print(f"P = {P:.3f} W")
+
+# the same source across two resistors in series, and in parallel
+R1, R2 = 200.0, 300.0
+r_series = R1 + R2
+r_parallel = 1 / (1 / R1 + 1 / R2)
+print(f"series R = {r_series:.0f} ohm, I = {V / r_series * 1000:.1f} mA")
+print(f"parallel R = {r_parallel:.0f} ohm, I = {V / r_parallel * 1000:.1f} mA")
+```
+
+</CodeCell>
+
+<Exercise id="parallel" title="Resistors in parallel">
+
+Write `parallel(*resistances)` that returns the equivalent resistance of any number of resistors connected in parallel, in ohms. Use $1/R = 1/R_1 + 1/R_2 + \dots$
+
+<Starter>
+
+```python
+import numpy as np
+
+def parallel(*resistances):
+    # your code here
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(parallel(100, 100), 50), "two equal resistors in parallel give half: 100 and 100 give 50")
+check(lambda: close(parallel(200, 300), 120), "200 and 300 in parallel give 120")
+check(lambda: close(parallel(10), 10), "one resistor alone keeps its own value")
+check(lambda: close(parallel(60, 60, 60), 20), "three equal resistors give a third")
+```
+
+</Tests>
+
+<Hint>Add up the reciprocals 1 / r first, then take the reciprocal of the sum.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def parallel(*resistances):
+    return 1 / sum(1 / r for r in resistances)
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="divider" title="Voltage divider">
+
+Write `divider(v, r1, r2)` that returns the voltage across `r2` when `r1` and `r2` are in series across a source of `v` volts.
+
+<Starter>
+
+```python
+import numpy as np
+
+def divider(v, r1, r2):
+    # your code here
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(divider(10, 1000, 1000), 5), "equal resistors share the voltage: 10 V gives 5 V")
+check(lambda: close(divider(12, 2000, 1000), 4), "12 V over 2 k and 1 k gives 4 V across the 1 k")
+check(lambda: close(divider(9, 0, 450), 9), "with r1 = 0 the whole voltage is across r2")
+check(lambda: close(divider(5, 100, 400) + divider(5, 400, 100), 5), "the two voltages of a divider add up to the source voltage")
+```
+
+</Tests>
+
+<Hint>The current through both resistors is the same: it is v divided by the total resistance.</Hint>
+
+<Hint>The voltage across r2 is that current times r2.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def divider(v, r1, r2):
+    return v * r2 / (r1 + r2)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="parallel-smaller"
+  question="You connect a 100 Ω resistor in parallel with a 1 kΩ resistor. The total resistance is:"
+  options={["1.1 kΩ", "Exactly 100 Ω", "Slightly less than 100 Ω", "About 550 Ω"]}
+  answer={2}
+  explanation="The total in parallel is always smaller than the smallest resistor. Here 1 / (1/100 + 1/1000) is about 91 Ω."
+/>
+
+<KeyIdeas>
+
+- Current is charge per second, voltage is the push, and resistance is what holds the flow back. A wire has $R = \rho L / A$.
+- Ohm's law: $V = I \cdot R$. A bigger resistance gives a smaller current for the same voltage. It holds for resistors, not for LEDs or diodes.
+- Power is $P = V \cdot I = I^2 R = V^2 / R$, and in a resistor it all turns into heat. Check the rating at the highest voltage.
+- In series the same current flows through every part and the resistances add. In parallel every branch has the same voltage, the currents add, and the total is below the smallest resistor.
+- A divider gives $V \cdot R_2 / (R_1 + R_2)$, as long as the load draws much less current than the divider.
+
+</KeyIdeas>

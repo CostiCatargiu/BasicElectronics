@@ -1,0 +1,569 @@
+The last lesson showed that one signal, the <Term id="impulse-response">impulse response</Term> $h$, describes an <Term id="lti-system">LTI system</Term> completely. This lesson shows how to use it. Cut the input into impulses, let the system answer each one with a scaled and delayed copy of $h$, and add the answers. That sum is the <Term id="convolution">convolution</Term> of the input with $h$.
+
+Convolution gives the output of every filter, amplifier and channel in this module. It runs in the firmware that averages a sensor, in the reverb pedal that puts a guitar in a concert hall, and in the radio receiver that has to undo the echoes of a channel.
+
+<LessonMap recap={["The impulse response $h$: the output when the input is one impulse $\\delta$", "LTI: a scaled input gives a scaled output, a delayed input gives a delayed output", "The RC circuit: $\\tau = R \\cdot C$ and the charging curve $V(1 - e^{-t/\\tau})$", "An integral is the area under a curve"]}>
+<Stage icon="🧱" title="Output from impulses">Why the output is a sum of copies of h</Stage>
+<Stage icon="🔄" title="Flip, shift, multiply, sum">The recipe for one output sample</Stage>
+<Stage icon="〰️" title="The convolution integral">The same idea in continuous time, on the RC circuit</Stage>
+<Stage icon="🧮" title="Properties">Cascades, parallel paths, length of the output</Stage>
+<Stage icon="🛠️" title="Worked problems">Sensor filter, reverb, echo, two RC stages</Stage>
+<Stage icon="🐍" title="Python">np.convolve and your own convolution sum</Stage>
+</LessonMap>
+
+## Building the output from impulses
+
+<Columns>
+<Column>
+
+Any discrete signal is a row of scaled, shifted impulses. The signal $x = [1, 2]$ is $1 \cdot \delta[n] + 2 \cdot \delta[n - 1]$: one impulse of height 1 at $n = 0$ and one of height 2 at $n = 1$.
+
+This is the <Term id="sifting-property">sifting property</Term>: the impulse $\delta[n - k]$ is 1 only at $n = k$, so it picks out the one sample $x[k]$. Written for any signal, it is the formula below.
+
+</Column>
+<Column>
+
+<Analogy title="Claps in a hall" icon="👏" limits="A real hall adds some noise, and its echo changes a little with temperature and humidity. The model treats it as a fixed LTI system.">
+
+Clap once in an empty hall and you hear the clap, then its echoes fading away. That pattern is the hall's impulse response. Clap twice, the second time harder, and you hear two copies of the pattern: the second one louder and later. They overlap and add.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="The sifting property" kind="explain" def="Any discrete signal can be written as a sum of shifted unit impulses, each multiplied by the sample value at its place. Convolution is built on this idea." tex="x[n] = \sum_{k} x[k]\, \delta[n - k]" symbols={[["x[k]", "the value of sample $k$, a plain number", ""], ["\\delta[n - k]", "an impulse placed at $n = k$", ""], ["k", "the index that runs over all the input samples", ""]]}>
+
+Example: $x = [3, 0, -1]$ is $3\,\delta[n] - \delta[n - 2]$. Zero samples add nothing.
+
+</Formula>
+
+Now use the two properties from the last lesson, one at a time.
+
+<Steps title="From impulses to the convolution sum">
+<Step title="One impulse">The system answers $\delta[n]$ with $h[n]$. That is the definition of the impulse response.</Step>
+<Step title="Time invariance">A delayed impulse $\delta[n - k]$ gives the same answer, delayed: $h[n - k]$.</Step>
+<Step title="Linearity, scaling">The scaled impulse $x[k]\, \delta[n - k]$ gives $x[k]\, h[n - k]$.</Step>
+<Step title="Linearity, adding">The input is the sum of all these impulses, so the output is the sum of all the answers: $y[n] = \sum_k x[k]\, h[n - k]$.</Step>
+</Steps>
+
+<Formula title="The convolution sum" kind="explain" def="Convolution is the rule by which an LTI system builds its output from its impulse response. Each input sample starts a copy of the impulse response, shifted to its moment and scaled by its value, and the output is the sum of all these copies." tex="y[n] = (x * h)[n] = \sum_{k=-\infty}^{\infty} x[k]\, h[n - k]" symbols={[["y[n]", "the output sample you are computing", ""], ["x[k]", "input sample $k$", ""], ["h[n - k]", "the impulse response, shifted to start at $k$", ""], ["*", "convolution, not multiplication", ""]]}>
+
+This formula is the <Term id="convolution-sum">convolution sum</Term>. It holds for every LTI system. For a system that is not linear or not time-invariant, such as a clipping amplifier, it gives a wrong output.
+
+</Formula>
+
+Try it on $x = [1, 2]$ and $h = [1, 0.5, 0.25]$. The first sample sends out $1 \cdot h$. The second sends out $2 \cdot h$ one sample later. Add them column by column:
+
+<Columns>
+<Column>
+
+| $n$ | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| answer to $x[0] = 1$ | 1 | 0.5 | 0.25 | 0 |
+| answer to $x[1] = 2$ | 0 | 2 | 1 | 0.5 |
+| $y[n]$ | 1 | 2.5 | 1.25 | 0.5 |
+
+</Column>
+<Column>
+
+<Callout type="tip" title="Read the table two ways">
+
+Each row is one input sample with its own copy of $h$. Each column is one output sample. Rows show where the output comes from; columns show how to compute it, which is the next section.
+
+</Callout>
+
+</Column>
+</Columns>
+
+<InShort>Each input sample launches its own copy of h, scaled by the sample and starting at its time. The output is the sum of the copies.</InShort>
+
+## Flip, shift, multiply, sum
+
+<Columns>
+<Column>
+
+The table above adds the copies row by row. To compute one output sample $y[n]$ on its own, read the sum the other way: fix $n$ and run over $k$. The term $h[n - k]$ is $h$ mirrored (the minus sign in front of $k$) and moved to $n$. That gives a recipe with four steps.
+
+</Column>
+<Column>
+
+<Analogy title="A stencil sliding over a row of numbers" icon="🪟" limits="On a paper stencil the direction of writing is up to you. In convolution h must be written backwards, and that matters whenever h is not symmetric.">
+
+Write the input on a strip of paper. Write $h$ backwards on a stencil and lay it on the strip. Multiply the numbers that touch and add. Slide the stencil one place and repeat: each position gives one output sample.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Computing y[n] for one n">
+<Step title="Flip">Draw $h[k]$ and mirror it around $k = 0$ to get $h[-k]$.</Step>
+<Step title="Shift">Slide the flipped copy $n$ samples to the right: $h[n - k]$. Its first sample now sits at $k = n$.</Step>
+<Step title="Multiply">Multiply $x[k]$ and $h[n - k]$ sample by sample. Where they do not overlap, the product is 0.</Step>
+<Step title="Sum">Add all the products. The total is $y[n]$. Then move to $n + 1$ and repeat.</Step>
+</Steps>
+
+A <Term id="moving-average">moving average</Term> is the simplest filter to try the recipe on. Its $h$ is symmetric, so the flip changes nothing.
+
+<Columns>
+<Column>
+
+<Formula title="The moving average" kind="def" def="A moving average is a filter that replaces each sample with the average of the last $M$ input samples. It smooths fast changes and keeps the average level of the signal." tex="h[n] = \frac{1}{M}, \quad n = 0 \ldots M - 1" symbols={[["M", "length of the window", "samples"], ["h[n]", "each of the $M$ weights", ""]]}>
+
+The output is the mean of the last $M$ input samples. It smooths fast changes and keeps slow ones.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Its delay and its noise gain" kind="explain" def="A moving average over $M$ samples delays the signal by about half its window and reduces random noise $\sqrt{M}$ times. A longer window smooths better but delays more." tex="d = \frac{M - 1}{2} \qquad \sigma_y = \frac{\sigma_x}{\sqrt{M}}" symbols={[["d", "average delay of the output", "samples"], ["\\sigma", "rms value of random noise", ""]]}>
+
+Example: $M = 8$ delays by 3.5 samples and cuts independent noise by $\sqrt{8} = 2.83$ times.
+
+</Formula>
+
+</Column>
+</Columns>
+
+The demo does the four steps for you. Pick an input and an impulse response, then move $n$ and watch the product row and the output.
+
+<ConvolutionLab />
+
+<Callout type="exercise" title="Three experiments with the demo">
+
+1. Pulse and moving average with $M = 4$. Step $n$ from 0 to 6 and write down $y[n]$. You should get a triangle: 0.25, 0.5, 0.75, 1, 0.75, 0.5, 0.25.
+2. Step and decaying exponential with $a = 0.7$. Check that $y[2] = 1 - 0.7^3 = 0.657$. Which circuit has this step response?
+3. Ramp and moving average with $M = 4$. Once the whole window is on the ramp, how many samples does the output lag behind the input?
+
+</Callout>
+
+Experiment 1 in numbers: the pulse $x = [1, 1, 1, 1]$ and $h = [0.25, 0.25, 0.25, 0.25]$. At $n = 3$ the flipped $h$ covers $k = 0$ to $3$, all four samples of the pulse, so $y[3] = 4 \cdot 0.25 = 1$. At $n = 5$ it covers only $k = 2$ and $3$, so $y[5] = 0.5$. The output has $4 + 4 - 1 = 7$ non-zero samples, because the flipped window touches the pulse at 7 positions.
+
+<Quiz
+  id="conv-sample"
+  question="x = [1, 2, 3] and h = [1, 1], both starting at n = 0. What is y[2] = (x * h)[2]?"
+  options={["3", "5", "6", "2"]}
+  answer={1}
+  explanation="y[2] = x[0]·h[2] + x[1]·h[1] + x[2]·h[0] = 0 + 2·1 + 3·1 = 5. The whole output is [1, 3, 5, 3]."
+/>
+
+<InShort>To get one output sample, flip h, slide it to n, multiply it with x and add the products. Slide one place for the next sample.</InShort>
+
+## The convolution integral
+
+<Columns>
+<Column>
+
+In continuous time the input is a smooth row of impulses, and the sum becomes an integral. Each thin slice of the input, of width $d\lambda$ at time $\lambda$, is an impulse of area $x(\lambda)\,d\lambda$. The system answers it with $x(\lambda)\,h(t - \lambda)\,d\lambda$, and the output adds all the slices. The integration variable is $\lambda$ because $\tau$ is already the time constant.
+
+</Column>
+<Column>
+
+<Analogy title="Water poured into a leaky bucket" icon="🪣" limits="A real bucket can overflow and leaks faster when full. The RC model leaks in exact proportion to the level.">
+
+Pour a cup of water into a bucket with a small hole. The level jumps, then leaks away. Pour cups all afternoon: the level now is what is left of every cup, each one leaking for its own time. That sum of leftovers is the convolution integral.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="The convolution integral" kind="explain" def="The convolution integral is the continuous-time form of the convolution sum. The output at each moment adds up everything that came in earlier, each part weighted by the impulse response at the time that has passed since." tex="y(t) = \int_{-\infty}^{\infty} x(\lambda)\, h(t - \lambda)\, d\lambda" symbols={[["\\lambda", "time of one input slice", "s"], ["h(t - \\lambda)", "h flipped and shifted to $t$", "1/s"], ["y(t)", "output at time $t$", "V"]]}>
+
+The <Term id="convolution-integral">convolution integral</Term> uses the same recipe: flip, shift to $t$, multiply, and take the area instead of a sum.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Impulse response of the RC low-pass" kind="explain" def="The impulse response of the RC low-pass is a decaying exponential with time constant $\tau$ and area 1. The filter thus remembers recent input strongly and forgets older input gradually." tex="h(t) = \frac{1}{\tau}\, e^{-t/\tau}\, u(t)" symbols={[["\\tau", "time constant $R \\cdot C$", "s"], ["u(t)", "unit step: 0 before $t = 0$, 1 after", ""]]}>
+
+The area of $h$ is 1, so a DC input comes out unchanged once the capacitor is charged.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Drive the RC circuit with a pulse of height $V$ that lasts from $0$ to $T$, and work out the overlap of the pulse with the flipped $h$.
+
+<Steps title="Convolve the pulse with h(t)">
+<Step title="Before the pulse">For $t \lt 0$, the flipped $h(t - \lambda)$ is zero wherever the pulse is non-zero. The output is 0.</Step>
+<Step title="During the pulse">For $0 \le t \le T$ the overlap runs from $\lambda = 0$ to $\lambda = t$: $y(t) = \int_0^t \frac{V}{\tau} e^{-(t - \lambda)/\tau} d\lambda = V\left(1 - e^{-t/\tau}\right)$. This is the charging curve.</Step>
+<Step title="After the pulse">For $t \gt T$ the overlap stops at $\lambda = T$: $y(t) = V\left(1 - e^{-T/\tau}\right) e^{-(t - T)/\tau}$. The capacitor discharges from where it got to.</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+With $V = 5$ V, $\tau = 1$ ms and $T = 2$ ms:
+
+| Time | Output | Phase |
+|---|---|---|
+| 1 ms | $5\,(1 - e^{-1}) = 3.16$ V | charging |
+| 2 ms | $5\,(1 - e^{-2}) = 4.32$ V | end of the pulse |
+| 3 ms | $4.32 \cdot e^{-1} = 1.59$ V | discharging |
+
+The [RC circuit lesson](/en/lessons/rc-circuit) found the charging curve from the circuit equation. Convolution gives the same curve from $h$ alone, for this pulse and for any other input.
+
+</Column>
+<Column>
+
+<Compare title="Sum or integral" options={["Convolution sum", "Convolution integral"]} rows={[["Signals", "samples x[n], h[n]", "continuous x(t), h(t)"], ["Running variable", "k, the input sample", "λ, the input time"], ["Combine the products", "add them", "take the area"], ["On a computer", "np.convolve(x, h)", "np.convolve(x, h) times the step Ts"]]} verdict="Same recipe. A computer always does the sum; for the integral it samples finely and multiplies by Ts." />
+
+</Column>
+</Columns>
+
+<InShort>In continuous time, the output is the area of x times the flipped, shifted h. For an RC circuit and a pulse, it gives the charging curve, then the discharge.</InShort>
+
+## Properties of convolution
+
+<Columns>
+<Column>
+
+Convolution follows a few rules that make whole systems easy to combine. The most useful one says what happens to a cascade: a signal that goes through two filters, one after the other.
+
+</Column>
+<Column>
+
+<Analogy title="Two sieves in a row" icon="🧂" limits="Sieves only remove things. A filter can also delay, boost or invert parts of the signal.">
+
+Pour flour through a coarse sieve, then a fine one. You get the same flour as from one sieve that does both jobs at once. Two filters in a row act like one combined filter.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Why a cascade convolves the two responses">
+<Step title="First system">An impulse enters the first system and comes out as $h_1$.</Step>
+<Step title="Second system">$h_1$ is the input of the second system, so its output is $h_1 * h_2$.</Step>
+<Step title="One system">The response of the pair to an impulse is $h_1 * h_2$, so the pair is one LTI system with that impulse response.</Step>
+</Steps>
+
+<Cards cols={3}>
+<Card title="Commutative" icon="🔁">$x * h = h * x$. You can flip whichever signal is easier.</Card>
+<Card title="Associative" icon="⛓️">$(x * h_1) * h_2 = x * (h_1 * h_2)$. Two systems in cascade act as one system with $h = h_1 * h_2$.</Card>
+<Card title="Distributive" icon="🔀">$x * (h_1 + h_2) = x * h_1 + x * h_2$. Two systems in parallel, with their outputs added, act as one with $h = h_1 + h_2$.</Card>
+<Card title="Identity" icon="🎯">$x * \delta = x$. A wire has the impulse response $\delta[n]$.</Card>
+<Card title="Delay" icon="⏩">$x * \delta[n - d] = x[n - d]$. A delay of $d$ samples has the impulse response $\delta[n - d]$.</Card>
+<Card title="Length and sum" icon="📏">A signal of $N$ samples convolved with one of $M$ samples has $N + M - 1$ samples. The sum of $y$ is the sum of $x$ times the sum of $h$.</Card>
+</Cards>
+
+<Columns>
+<Column>
+
+<Formula title="Systems in cascade and in parallel" kind="explain" def="Two LTI systems one after the other act as one system whose impulse response is the convolution of their two responses. Side by side, with their outputs added, they act as one system whose impulse response is the sum." tex="h_{\text{cascade}} = h_1 * h_2 \qquad h_{\text{parallel}} = h_1 + h_2" symbols={[["h_1, h_2", "impulse responses of the two systems", ""]]}>
+
+The cascade rule holds only if the second stage does not load the first. Two RC stages need a buffer between them.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Length and sum of the output" kind="explain" def="Convolving a signal of $N$ samples with one of $M$ samples gives $N + M - 1$ samples, longer than both. The sum of the output equals the product of the sums of the two signals, a quick check of a hand calculation." tex="L = N + M - 1 \qquad \sum_n y[n] = \sum_n x[n] \cdot \sum_n h[n]" symbols={[["N, M", "lengths of $x$ and $h$", "samples"], ["L", "length of $y$", "samples"]]}>
+
+Check on the first example: $2 + 3 - 1 = 4$ samples, and $3 \cdot 1.75 = 5.25 = 1 + 2.5 + 1.25 + 0.5$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<InShort>Systems in cascade convolve their impulse responses, systems in parallel add them, and N samples with M samples give N + M − 1.</InShort>
+
+<UseCases title="Where you meet this" intro="Wherever a signal passes through something that spreads it in time, convolution gives the result.">
+<UseCase sector="Audio" icon="🎧" title="Convolution reverb" impact="A recorded hall on any track.">Engineers record the impulse response of a concert hall: 2 s at 48 kHz is 96 000 samples. Convolving a dry recording with it makes the track sound as if it was played in that hall.</UseCase>
+<UseCase sector="Imaging" icon="🖼️" title="Blur and sharpen" impact="A 3 × 3 kernel on every pixel.">An image filter is a convolution in two dimensions. A 3 × 3 kernel of ninths averages each pixel with its 8 neighbours and blurs the picture.</UseCase>
+<UseCase sector="Telecom" icon="📡" title="Multipath channels" impact="Echoes smear the symbols.">A radio channel with echoes has an impulse response with several peaks. The received signal is the transmitted one convolved with it, and an equalizer in the receiver tries to undo it.</UseCase>
+<UseCase sector="Industry" icon="📟" title="Sensor smoothing" impact="A moving average in firmware.">A microcontroller that averages the last 8 readings of a sensor runs a moving average with $M = 8$. It cuts random noise and delays the reading by 3.5 samples.</UseCase>
+</UseCases>
+
+## Worked problems
+
+The four problems below use convolution on real hardware: a sensor filter in firmware, the cost of a reverb, a room echo and two RC stages. Each one starts from the impulse response.
+
+<Problem title="Smoothing an LM35 on an Arduino" level={1} given={["Arduino Uno, 10-bit ADC, 5 V reference", "LM35: 10 mV per °C", "10 readings per second", "mean of the last 8 readings", "step from 20 °C to 25 °C"]} find={["the output samples", "the delay", "the noise reduction"]}>
+<Step title="Counts">
+
+One ADC step is $5 / 1024 = 4.88$ mV, which is 0.49 °C. 200 mV reads about 41 counts and 250 mV about 51.
+
+</Step>
+<Step title="Step through the filter">
+
+$h[n] = 1/8$ for $n = 0$ to 7. The jump of 10 counts convolved with $h$ is a ramp of $10/8 = 1.25$ counts per sample: 42.25, 43.5, 44.75, 46, 47.25, 48.5, 49.75, 51.
+
+</Step>
+<Step title="Delay and noise">
+
+The output reaches 51 after 8 samples, 0.8 s. The average delay is $(8 - 1)/2 = 3.5$ samples, 0.35 s. Independent noise drops by $\sqrt{8} = 2.83$ in rms value.
+
+</Step>
+<Step title="Check">
+
+The sum of $h$ is 1, so the final output equals the input, 51 counts. In C, add the 8 readings and shift right by 3 to divide by 8.
+
+</Step>
+<Answer>A ramp from 41 to 51 counts in 8 samples (0.8 s), 0.35 s average delay, and 2.83 times less noise</Answer>
+</Problem>
+
+<Problem title="Can an ESP32 run a convolution reverb?" level={2} given={["ESP32 at 240 MHz", "hall response of 2 s", "$f_s = 48$ kHz", "best case: one multiply-add per clock cycle"]} find={["multiply-adds per second", "the longest $h$ it can run directly"]}>
+<Step title="Length of h">
+
+$2 \cdot 48\,000 = 96\,000$ samples. Each $y[n]$ needs 96 000 multiply-adds.
+
+</Step>
+<Step title="Per second">
+
+$96\,000 \cdot 48\,000 = 4.6 \cdot 10^9$ multiply-adds per second. That is 19 times the clock rate.
+
+</Step>
+<Step title="The longest h">
+
+The clock gives $240 \cdot 10^6 / 48\,000 = 5000$ multiply-adds per output sample. So $h$ can have at most 5000 samples, $5000 / 48\,000 = 0.104$ s of hall.
+
+</Step>
+<Step title="Check">
+
+$5000 \cdot 48\,000 = 240 \cdot 10^6$, exactly the clock, with nothing left for the rest of the firmware. Real units cut the signal into blocks and convolve them with the FFT, which costs a few hundred operations per output sample.
+
+</Step>
+<Answer>$4.6 \cdot 10^9$ multiply-adds per second, 19 times too many. The direct sum is limited to about 5000 samples (0.1 s); a 2 s reverb needs FFT block convolution.</Answer>
+</Problem>
+
+<Problem title="An echo from a wall" level={2} given={["microphone at $f_s = 48$ kHz", "extra path 3.43 m", "echo at half amplitude", "speed of sound 343 m/s"]} find={["$h[n]$ of the room", "gain at 50 Hz and 100 Hz"]}>
+<Step title="Delay">
+
+The echo arrives $3.43 / 343 = 10$ ms later. At 48 kHz that is $0.01 \cdot 48\,000 = 480$ samples.
+
+</Step>
+<Step title="Impulse response">
+
+$h[n] = \delta[n] + 0.5\,\delta[n - 480]$. A hand clap comes out as two clicks 10 ms apart. With the delay property, $y[n] = x[n] + 0.5\,x[n - 480]$.
+
+</Step>
+<Step title="Two tones">
+
+A 50 Hz tone has a 20 ms period, so the echo arrives half a period late and cancels part of it: $1 - 0.5 = 0.5$. At 100 Hz it arrives a whole period late and adds: $1 + 0.5 = 1.5$.
+
+</Step>
+<Step title="Check">
+
+The two gains differ by a factor of 3, or $20 \log_{10} 3 = 9.5$ dB. The sum of $h$ is 1.5, which matches the gain for a slow input, where the echo always adds.
+
+</Step>
+<Answer>$h[n] = \delta[n] + 0.5\,\delta[n - 480]$. 50 Hz comes out at 0.5 and 100 Hz at 1.5, a 9.5 dB difference. That is why a microphone close to a wall makes some bass notes sound thin.</Answer>
+</Problem>
+
+<Problem title="Two RC stages with a buffer" level={3} given={["$R = 10$ kΩ, $C = 100$ nF per stage", "TL071 voltage follower between the stages", "5 V step at the input"]} find={["$h(t)$ of the pair", "output at 1 ms and 3 ms"]}>
+<Step title="One stage">
+
+$\tau = 10\,000 \cdot 100 \cdot 10^{-9} = 1$ ms and $h_1(t) = \frac{1}{\tau} e^{-t/\tau} u(t)$.
+
+</Step>
+<Step title="Two stages">
+
+The follower stops the second stage from loading the first, so $h = h_1 * h_1 = \int_0^t \frac{1}{\tau^2} e^{-\lambda/\tau} e^{-(t - \lambda)/\tau} d\lambda = \frac{t}{\tau^2} e^{-t/\tau}$.
+
+</Step>
+<Step title="Step response">
+
+Integrate $h$: $s(t) = 1 - (1 + t/\tau)\,e^{-t/\tau}$. At 1 ms: $5 \cdot 0.264 = 1.32$ V. At 3 ms: $5 \cdot 0.801 = 4.00$ V.
+
+</Step>
+<Step title="Compare with one stage">
+
+One stage gives 3.16 V at 1 ms and 4.75 V at 3 ms. The pair starts flat, with zero slope, because $h(0) = 0$: on a scope it is a soft S curve.
+
+</Step>
+<Step title="Check">
+
+$s(0) = 0$ and $s(t)$ tends to 1, so the output ends at 5 V, as the area of $h$ is $1 \cdot 1 = 1$.
+
+</Step>
+<Answer>$h(t) = \frac{t}{\tau^2} e^{-t/\tau}$; 1.32 V at 1 ms and 4.00 V at 3 ms. [See two stages without a buffer in the workshop](/en/playground?example=two-stage-rc)</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+A firmware routine looks for a button press. The samples are $x = [0, 0, 1, 1, 1]$ and the filter is $h = [1, -1]$. Compute $y = x * h$. What do the non-zero outputs mean?
+
+<details>
+<summary>Show the answer</summary>
+
+The output has $5 + 2 - 1 = 6$ samples: $y[n] = x[n] - x[n-1]$, so $y = [0, 0, 1, 0, 0, -1]$. The 1 at $n = 2$ marks the press. The $-1$ at $n = 5$ appears because the record ends and the samples after it count as 0, which the filter sees as a release.
+
+</details>
+
+</Column>
+<Column>
+
+A 5 V pulse lasting 0.5 ms enters an RC filter with $\tau = 1$ ms. What is the output at 0.5 ms and at 1.5 ms?
+
+<details>
+<summary>Show the answer</summary>
+
+During the pulse, $y(0.5\,\text{ms}) = 5\,(1 - e^{-0.5}) = 1.97$ V. After it, the capacitor discharges for 1 ms: $y(1.5\,\text{ms}) = 1.97 \cdot e^{-1} = 0.72$ V.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Forgetting to flip h">The result is right only when $h$ is symmetric, as for a moving average. For an RC response it is wrong.</Mistake>
+<Mistake wrong="Reading x * h as a product">The star is convolution. Multiplying sample by sample gives $x[n]\,h[n]$, a different and much shorter signal.</Mistake>
+<Mistake wrong="Giving the output N samples">The full output has $N + M - 1$ samples. Keeping only $N$ cuts off the tail of the response.</Mistake>
+<Mistake wrong="Forgetting Ts with np.convolve">To approximate the integral, multiply the sum by the sampling step $T_s$. Without it the result is $1/T_s$ times too large.</Mistake>
+<Mistake wrong="Convolving two RC stages that load each other">The cascade rule needs stages that do not load each other. Put a buffer, such as a voltage follower, between them first.</Mistake>
+<Mistake wrong="Expecting a moving average to have no delay">It delays by $(M - 1)/2$ samples: 3.5 samples for $M = 8$.</Mistake>
+</Mistakes>
+
+## Convolution in Python
+
+`np.convolve(x, h)` computes the convolution sum and returns all $N + M - 1$ samples. The cell checks the first example, then convolves the RC impulse response with the 5 V pulse. To turn the integral into a sum, it samples every $T_s = 1$ µs and multiplies the sum by $T_s$.
+
+<CodeCell title="convolution.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+print("x * h =", np.convolve([1, 2], [1, 0.5, 0.25]))
+print("h * x =", np.convolve([1, 0.5, 0.25], [1, 2]))
+
+tau, Ts = 1e-3, 1e-6                      # time constant and step, in seconds
+t = np.arange(0, 6e-3, Ts)
+x = np.where(t < 2e-3, 5.0, 0.0)          # 5 V pulse lasting 2 ms
+h = np.exp(-t / tau) / tau                # RC impulse response
+y = np.convolve(x, h)[: len(t)] * Ts      # the integral as a sum
+
+for ms in (1, 2, 3):
+    print(f"y({ms} ms) = {y[round(ms * 1e-3 / Ts)]:.2f} V")
+
+plt.plot(t * 1000, x, label="input pulse (V)")
+plt.plot(t * 1000, y, label="capacitor voltage (V)")
+plt.xlabel("time (ms)")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="conv-sum" title="Write the convolution sum yourself">
+
+Write `convolve(x, h)` with two loops, without `np.convolve`. Both inputs are lists or arrays that start at $n = 0$. Return a numpy array of length `len(x) + len(h) - 1` where sample `n` is $\sum_k x[k]\, h[n - k]$.
+
+<Starter>
+
+```python
+import numpy as np
+
+def convolve(x, h):
+    y = np.zeros(len(x))
+    # your code here
+    return y
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: len(convolve([1, 2], [1, 0.5, 0.25])) == 4, "2 and 3 samples give 4")
+check(lambda: close(convolve([1, 2], [1, 0.5, 0.25]), [1, 2.5, 1.25, 0.5]), "the worked example gives [1, 2.5, 1.25, 0.5]")
+check(lambda: close(convolve([1, 2, 3], [1, 1]), [1, 3, 5, 3]), "[1, 2, 3] with [1, 1] gives [1, 3, 5, 3]")
+check(lambda: close(convolve([0.5, -1, 2, 4], [3, 0, -2]), np.convolve([0.5, -1, 2, 4], [3, 0, -2])), "it matches np.convolve")
+```
+
+</Tests>
+
+<Hint>Make y of length len(x) + len(h) - 1. Then every pair (k, j) adds x[k] * h[j] to y[k + j].</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def convolve(x, h):
+    y = np.zeros(len(x) + len(h) - 1)
+    for k in range(len(x)):
+        for j in range(len(h)):
+            y[k + j] += x[k] * h[j]
+    return y
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="conv-moving-average" title="A moving average filter">
+
+Write `moving_average(x, m)` that runs a moving average of length `m` over the array `x`. Use `np.convolve` with $h = [1/m, \ldots, 1/m]$ and return only the first `len(x)` samples, so the output has the same length as the input.
+
+<Starter>
+
+```python
+import numpy as np
+
+def moving_average(x, m):
+    # your code here
+    return np.array(x, dtype=float)
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: len(moving_average(np.ones(10), 4)) == 10, "the output has the same length as the input")
+check(lambda: close(moving_average(np.array([4.0, 0, 0, 0]), 4)[0], 1.0), "the first output is x[0] / m")
+check(lambda: close(moving_average(2 * np.ones(10), 4)[3:], 2 * np.ones(7)), "a constant input comes out unchanged once the window is full")
+check(lambda: close(moving_average(np.array([0.0, 4, 8, 12, 16]), 2), [0, 2, 6, 10, 14]), "on a ramp, each output is the mean of the last 2 samples")
+```
+
+</Tests>
+
+<Hint>np.ones(m) / m is the impulse response. Slice the result with [: len(x)].</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def moving_average(x, m):
+    h = np.ones(m) / m
+    return np.convolve(x, h)[: len(x)]
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="conv-length"
+  question="A recording of 100 samples is convolved with an impulse response of 5 samples. How many samples does the full output have?"
+  options={["100", "104", "105", "500"]}
+  answer={1}
+  explanation="The full convolution has N + M - 1 = 100 + 5 - 1 = 104 samples. The extra 4 are the tail of the response after the last input sample."
+/>
+
+<KeyIdeas>
+
+- Any input is a sum of scaled, shifted impulses. An LTI system answers each one with a scaled, shifted copy of $h$, and the output is the sum of the copies.
+- The convolution sum is $y[n] = \sum_k x[k]\, h[n - k]$. To compute one $y[n]$: flip $h$, shift it by $n$, multiply by $x$, and add.
+- In continuous time it becomes $y(t) = \int x(\lambda)\, h(t - \lambda)\, d\lambda$. For the RC circuit and a pulse it gives the charging curve, then the discharge.
+- Systems in cascade convolve their impulse responses, if they do not load each other. Systems in parallel add them.
+- $N$ samples convolved with $M$ samples give $N + M - 1$ samples. `np.convolve(x, h)` returns all of them; multiply by $T_s$ to approximate the integral.
+
+</KeyIdeas>

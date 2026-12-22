@@ -1,0 +1,476 @@
+Un rezistor răspunde imediat: schimbi tensiunea și curentul se schimbă în aceeași clipă. Un condensator nu poate face asta. El adună sarcină, iar tensiunea lui crește doar pe măsură ce sosește sarcina. Între „acum am închis întrerupătorul” și „condensatorul e plin” trece un timp, iar lecția îți arată cât și de ce.
+
+Ideea apare peste tot: blițul unui aparat foto, întârzierea de pornire a unui microcontroler, filtrul dintr-o sursă de alimentare și orice circuit care „așteaptă” un pic.
+
+<LessonMap recap={["Legea lui Ohm: $I = V / R$", "Pe o buclă, căderile de tensiune se adună la tensiunea sursei (a doua lege a lui Kirchhoff)", "Prefixe: 1 mF = 1000 µF, 1 µF = 1000 nF", "Exponențiala $e^{-x}$: pornește de la 1 și scade spre 0"]}>
+<Stage icon="🫙" title="Ce face un condensator">Două armături care adună sarcină</Stage>
+<Stage icon="⚡" title="Încărcarea printr-un rezistor">De ce curentul pornește mare și scade</Stage>
+<Stage icon="⏱️" title="Constanta de timp">Un singur număr, τ = R · C</Stage>
+<Stage icon="📉" title="Descărcarea">Drumul invers, aceeași formulă</Stage>
+<Stage icon="🛠️" title="Probleme reale">Temporizator, sursă, ESP32</Stage>
+<Stage icon="🐍" title="Python">Calculezi și verifici</Stage>
+</LessonMap>
+
+<Photos lesson="rc-circuit" />
+
+## Ce face un condensator
+
+<Columns>
+<Column>
+
+Un <Term id="capacitor">condensator</Term> are două armături metalice cu un izolator subțire între ele. Sarcina nu poate trece prin izolator. Când legi o sursă, ea mută electroni de pe o armătură pe cealaltă, prin fire: una rămâne cu $+Q$, cealaltă cu $-Q$, iar între ele apare o tensiune.
+
+Sarcina pe care o primește condensatorul pentru fiecare volt se numește <Term id="capacitance">capacitate</Term>, $C$, și se măsoară în farazi (F). Un farad este foarte mult. Condensatoarele obișnuite au de obicei între câțiva picofarazi (pF) și câteva mii de microfarazi (µF).
+
+</Column>
+<Column>
+
+<Analogy title="O găleată sub un robinet" icon="🪣" limits="O găleată adevărată se revarsă. Un condensator are o tensiune nominală și se strică dacă o depășești.">
+
+Robinetul este sursa, un furtun îngust care intră pe la fundul găleții este rezistorul, iar nivelul apei din găleată este tensiunea pe condensator. La început găleata e goală și apa intră repede. Cu cât se umple, cu atât apa din găleată împinge mai tare înapoi spre robinet și debitul scade. Găleata nu se umple niciodată „dintr-odată”.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="Capacitatea și ecuația condensatorului" kind="def" def="Capacitatea unui condensator este raportul dintre sarcina de pe una dintre armături și tensiunea dintre armături; unitatea de măsură este faradul, 1 F = 1 C/V. Deoarece sarcina urmărește tensiunea, prin condensator trece curent numai cât timp tensiunea variază: $i = C\,dv/dt$. În curent continuu, după încărcare, curentul este nul." tex="Q = C \cdot v \qquad\qquad i = C\,\dfrac{dv}{dt}" symbols={[["Q", "sarcina stocată", "C"], ["C", "capacitatea", "F"], ["v", "tensiunea pe condensator", "V"], ["i", "curentul prin condensator", "A"], ["\\dfrac{dv}{dt}", "cât de repede se schimbă $v$", "V/s"]]}>
+
+A doua relație arată că un curent mare schimbă repede tensiunea condensatorului, iar la tensiune constantă curentul este nul.
+
+</Formula>
+
+<Cards cols={3}>
+<Card title="Tensiunea nu sare" icon="🐢">Ca să schimbi brusc tensiunea, ar trebui un curent infinit. De aceea tensiunea pe un condensator se schimbă mereu treptat.</Card>
+<Card title="Descărcat, e ca un fir" icon="➖">În clipa în care pornește încărcarea, condensatorul are 0 V. Pentru restul circuitului se comportă ca o bucată de fir.</Card>
+<Card title="Încărcat, e ca o întrerupere" icon="⛔">Când s-a încărcat complet, tensiunea nu se mai schimbă, deci curentul este zero. Se comportă ca un circuit întrerupt.</Card>
+</Cards>
+
+<InShort>Condensatorul adună sarcină, iar tensiunea lui crește doar în ritmul în care sosește sarcina: $i = C \, dv/dt$.</InShort>
+
+## Încărcarea printr-un rezistor
+
+Leagă un condensator gol la o sursă $V$ printr-un rezistor $R$ și închide întrerupătorul. Rezultatul vine din două lucruri pe care le știi deja:
+
+<Steps title="De ce curentul pornește mare și apoi scade">
+<Step title="Tensiunea sursei se împarte">
+
+Pe buclă, tensiunea sursei este suma celor două căderi de tensiune: $V = v_R + v_C$. Ce are condensatorul nu mai are rezistorul.
+
+</Step>
+<Step title="În primul moment, totul e pe rezistor">
+
+Condensatorul gol are $v_C = 0$, deci $v_R = V$ și, din legea lui Ohm, $I_0 = V / R$. Acesta este cel mai mare curent din tot procesul.
+
+</Step>
+<Step title="Curentul încarcă condensatorul">
+
+Curentul aduce sarcină, deci $v_C$ crește. Atunci $v_R = V - v_C$ scade, iar curentul $i = v_R / R$ scade și el.
+
+</Step>
+<Step title="Tot mai încet">
+
+Un curent mai mic aduce sarcina mai încet, deci $v_C$ crește tot mai încet. Procesul încetinește singur și se apropie de $v_C = V$, $i = 0$, fără să ajungă exact acolo.
+
+</Step>
+</Steps>
+
+Urmărește același lucru, cu numere, la momentele 0, τ, 2τ, 3τ și 5τ:
+
+<RcChargeAnimDiagram />
+
+Acum încearcă singur. Închide întrerupătorul, schimbă R și C și urmărește ambele curbe. Punctele galbene se mișcă repede la început, când curentul e mare, apoi tot mai încet.
+
+<RcChargeLab />
+
+<Callout type="exercise" title="Trei experimente cu simulatorul">
+
+1. Închide întrerupătorul și așteaptă. După câte constante de timp nu mai vezi nicio schimbare?
+2. Dublează R. Ce se întâmplă cu curentul din primul moment? Dar cu timpul de încărcare?
+3. Deschide întrerupătorul după un τ. Condensatorul își păstrează tensiunea sau o pierde?
+
+</Callout>
+
+<InShort>Curentul pornește de la $V/R$ și scade, iar tensiunea pe condensator pornește de la 0 și crește. Suma tensiunilor pe R și pe C este mereu $V$.</InShort>
+
+## Constanta de timp
+
+Cele două curbe au aceeași formă, o exponențială, și aceeași viteză. Viteza depinde de un singur număr, <Term id="time-constant">constanta de timp</Term> $\tau$ (litera grecească „tau”):
+
+<Columns>
+<Column>
+
+<Formula title="Constanta de timp a circuitului RC" kind="def" def="Constanta de timp a circuitului RC este produsul dintre rezistență și capacitate și se măsoară în secunde. După un interval egal cu $\tau$, tensiunea condensatorului parcurge 63 % din variația totală spre valoarea finală; după aproximativ $5\tau$, regimul tranzitoriu se consideră încheiat." tex="\tau = R \cdot C" symbols={[["\\tau", "constanta de timp", "s"], ["R", "rezistența prin care se încarcă", "Ω"], ["C", "capacitatea", "F"]]}>
+
+Ohmi înmulțiți cu farazi dau secunde. Exemplu: 1 kΩ și 1 mF dau $1000 \cdot 0{,}001 = 1$ s.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Încărcarea condensatorului" kind="explain" def="La conectarea unui condensator descărcat, printr-un rezistor, la o tensiune constantă $V$, tensiunea condensatorului crește exponențial spre $V$, iar intensitatea curentului scade exponențial de la $V/R$ spre zero. Curentul scade pentru că, pe măsură ce condensatorul se încarcă, pe rezistor rămâne o tensiune tot mai mică." tex="v_C(t) = V\left(1 - e^{-t/\tau}\right) \qquad i(t) = \frac{V}{R}\, e^{-t/\tau}" symbols={[["v_C(t)","tensiunea pe condensator la momentul $t$","V"],["i(t)","curentul la momentul $t$","A"],["V","tensiunea sursei","V"],["R","rezistența prin care se încarcă","Ω"],["t","timpul de la conectare","s"],["\\tau","constanta de timp, $R C$","s"],["e","baza logaritmului natural, circa 2,718",""]]}>
+
+Factorul $e^{-t/\tau}$ arată partea care a mai rămas din variație: pornește de la 1 și scade spre 0. Curentul este proporțional cu partea rămasă, iar tensiunea cu partea deja parcursă.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Nu trebuie să calculezi exponențiala de fiecare dată. Aceste cinci rânduri sunt de ajuns pentru aproape orice problemă:
+
+<Columns>
+<Column>
+
+| Timpul | $e^{-t/\tau}$ (rămas) | Tensiunea pe C | Curentul |
+|---|---|---|---|
+| $0$ | 1 | 0 | $V/R$ |
+| $1\tau$ | 0,368 | 63 % din V | 37 % |
+| $2\tau$ | 0,135 | 86 % | 14 % |
+| $3\tau$ | 0,050 | 95 % | 5 % |
+| $5\tau$ | 0,007 | 99,3 % | 0,7 % |
+
+<Callout type="tip" title="Regula de 63 %">
+
+În fiecare interval τ, tensiunea acoperă 63 % din drumul care a mai rămas până la V. După $5\tau$ condensatorul se consideră încărcat. Perioada dintre „închis” și „încărcat” este <Term id="transient">regimul tranzitoriu</Term>.
+
+</Callout>
+
+</Column>
+<Column>
+
+<Compare title="Ce schimbă R și ce schimbă C" options={["R mai mare", "C mai mare"]} rows={[["Curentul de la început, V/R", "mai mic", "același"], ["Tensiunea finală", "aceeași, V", "aceeași, V"], ["τ = R · C", "mai lung", "mai lung"], ["Sarcina finală, Q = C · V", "aceeași", "mai mare"]]} verdict="Amândouă încetinesc încărcarea, dar din motive diferite: R lasă să treacă mai puțin curent, iar C are nevoie de mai multă sarcină." />
+
+</Column>
+</Columns>
+
+<Quiz
+  id="tau-fraction"
+  question="O sursă de 10 V încarcă un condensator gol printr-un rezistor. După exact o constantă de timp, tensiunea pe condensator este aproximativ:"
+  options={["10 V", "6,3 V", "5 V", "3,7 V"]}
+  answer={1}
+  explanation="După un τ tensiunea a parcurs 63 % din drum, deci circa 6,3 V. 3,7 V este tensiunea care a rămas pe rezistor."
+/>
+
+## Descărcarea și timpul până la un prag
+
+Un condensator încărcat la $V_0$, legat doar la un rezistor, se descarcă prin el. Acum rezistorul are toată tensiunea condensatorului, curentul pornește de la $V_0 / R$ și scade, iar tensiunea scade la fel de exponențial, cu același τ.
+
+<Formula title="Descărcarea condensatorului" kind="explain" def="Un condensator încărcat la tensiunea $V_0$ și conectat la bornele unui rezistor se descarcă prin acesta, iar tensiunea lui scade exponențial spre zero. După o constantă de timp rămân aproximativ 37 % din $V_0$, iar după $5\tau$ mai puțin de 1 %." tex="v_C(t) = V_0\, e^{-t/\tau}" symbols={[["v_C(t)","tensiunea pe condensator la momentul $t$","V"],["V_0","tensiunea de la care începe descărcarea","V"],["t","timpul de la începutul descărcării","s"],["\\tau","constanta de timp $R C$, cu $R$ rezistența prin care se descarcă","s"]]}>
+
+Exemplu: un condensator de 100 µF încărcat la 10 V, descărcat prin 10 kΩ, are $\tau = 1$ s și după 1 s mai are $10 \cdot e^{-1} \approx 3{,}7$ V.
+
+</Formula>
+
+Majoritatea problemelor practice întreabă: după cât timp atinge tensiunea un anumit nivel $v_1$? Scoți $t$ din formulele de mai sus cu logaritmul natural:
+
+<Steps title="Cum scoți timpul din formulă (la încărcare)">
+<Step title="Pornești de la formulă">
+
+$v_1 = V\left(1 - e^{-t/\tau}\right)$
+
+</Step>
+<Step title="Izolezi exponențiala">
+
+$e^{-t/\tau} = 1 - \dfrac{v_1}{V} = \dfrac{V - v_1}{V}$
+
+</Step>
+<Step title="Aplici logaritmul natural">
+
+$-\dfrac{t}{\tau} = \ln \dfrac{V - v_1}{V}$, deci $t = \tau \ln \dfrac{V}{V - v_1}$
+
+</Step>
+<Step title="Verifici cu un caz cunoscut">
+
+Pentru $v_1 = 0{,}632\,V$: $t = \tau \ln \dfrac{1}{0{,}368} = \tau \ln 2{,}72 = \tau$. Corect.
+
+</Step>
+</Steps>
+
+<Formula title="Timpul până la atingerea unui prag de tensiune" kind="explain" def="Din legea de încărcare (condensator inițial descărcat) sau de descărcare se calculează momentul în care tensiunea condensatorului atinge o valoare dată $v_1$. Așa se dimensionează temporizările cu circuite RC, de exemplu întârzierea semnalului de reset la pornirea unui microcontroler." tex="t_{\text{încărcare}} = \tau \ln \frac{V}{V - v_1} \qquad t_{\text{descărcare}} = \tau \ln \frac{V_0}{v_1}" symbols={[["v_1","pragul de tensiune","V"],["V","tensiunea sursei, la încărcare","V"],["V_0","tensiunea inițială, la descărcare","V"],["\\tau","constanta de timp, $R C$","s"],["\\ln","logaritmul natural",""]]}>
+
+La încărcare pragul trebuie să fie mai mic decât $V$, iar la descărcare mai mare decât 0; altfel tensiunea nu îl atinge niciodată. Exemplu: pragul de $0{,}63\,V$ se atinge la încărcare după $\tau \ln(1/0{,}37) \approx \tau$.
+
+</Formula>
+
+<UseCases title="Unde întâlnești circuitul RC" intro="Oricând un circuit trebuie să aștepte, să netezească sau să reacționeze încet, o pereche RC stabilește timpul.">
+<UseCase sector="Consum" icon="📸" title="Blițul aparatului foto" impact="Câteva secunde de încărcare, o milisecundă de descărcare.">Un condensator se încarcă la circa 300 V în câteva secunde, apoi se descarcă dintr-odată prin tubul blițului. De aceea aștepți între poze.</UseCase>
+<UseCase sector="Industrie" icon="🔌" title="Surse de alimentare" impact="Condensatorul netezește tensiunea.">După redresor, un condensator mare ține tensiunea între vârfuri. Cât scade între două vârfuri depinde de R (sarcina) și de C.</UseCase>
+<UseCase sector="Consum" icon="🔁" title="Reset la pornire" impact="Câteva milisecunde de așteptare.">Un microcontroler rămâne în reset până când un condensator se încarcă printr-un rezistor. Între timp, alimentarea are timp să se stabilizeze.</UseCase>
+<UseCase sector="Telecom" icon="📡" title="Filtre" impact="τ alege ce frecvențe trec.">Un rezistor și un condensator formează cel mai simplu filtru trece-jos. Frecvența lui de tăiere este $1 / (2\pi \tau)$.</UseCase>
+<UseCase sector="Consum" icon="⏲️" title="Temporizatoare cu NE555" impact="Timpul vine din R și C.">Cipul comută când tensiunea pe condensator trece de un prag, deci durata impulsului se alege cu R și C.</UseCase>
+<UseCase sector="Siguranță" icon="⚠️" title="Rezistoare de descărcare" impact="Un condensator încărcat poate electrocuta.">Un rezistor pus în paralel descarcă condensatoarele mari ale unei surse după ce o scoți din priză.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Toate problemele de mai jos folosesc aceeași metodă: calculezi τ, scrii pragul, aplici formula timpului și verifici rezultatul. Sunt ordonate de la ușor la greu.
+
+<Problem title="Tensiunea și curentul după 2 ms" level={1} given={["$V = 5$ V", "$R = 1$ kΩ", "$C = 1$ µF", "$t = 2$ ms"]} find={["$v_C$", "$i$"]}>
+<Step title="Constanta de timp">
+
+$\tau = R \cdot C = 1000 \cdot 1 \cdot 10^{-6} = 1$ ms, deci $t = 2\tau$.
+
+</Step>
+<Step title="Tensiunea pe condensator">
+
+$v_C = 5\,(1 - e^{-2}) = 5 \cdot 0{,}865 = 4{,}32$ V.
+
+</Step>
+<Step title="Curentul">
+
+$i = \dfrac{5}{1000}\, e^{-2} = 5\ \text{mA} \cdot 0{,}135 = 0{,}68$ mA.
+
+</Step>
+<Step title="Verificare cu Kirchhoff">
+
+Pe rezistor rămân $5 - 4{,}32 = 0{,}68$ V, iar $0{,}68\ \text{V} / 1\ \text{kΩ} = 0{,}68$ mA. Cele două căi dau același curent.
+
+</Step>
+<Answer>$v_C = 4{,}32$ V și $i = 0{,}68$ mA</Answer>
+</Problem>
+
+<Problem title="Întârzierea de reset a unui ESP32" level={2} given={["10 kΩ de la EN la 3,3 V", "1 µF de la EN la masă", "1 logic de la $0{,}75 \\cdot V_{DD}$"]} find={["$t$ până când EN este văzut ca 1 logic"]}>
+<Step title="Constanta de timp">
+
+$\tau = 10\,000 \cdot 1 \cdot 10^{-6} = 10$ ms.
+
+</Step>
+<Step title="Pragul">
+
+Foaia de catalog cere $0{,}75 \cdot 3{,}3 = 2{,}48$ V pentru un 1 logic.
+
+</Step>
+<Step title="Timpul până la prag">
+
+$t = 10\ \text{ms} \cdot \ln \dfrac{3{,}3}{3{,}3 - 2{,}48} = 10\ \text{ms} \cdot \ln 4 = 13{,}9$ ms.
+
+</Step>
+<Step title="Ce ai vedea pe osciloscop">
+
+Cu o sondă pe 3,3 V și una pe EN, EN urmează curba de încărcare și trece de 2,48 V după circa 14 ms. Cu 0,1 µF întârzierea ar fi doar 1,4 ms, iar unele plăci nu mai pornesc de pe o sursă USB lentă.
+
+</Step>
+<Answer>Circa 14 ms. [Deschide un circuit asemănător în atelier](/ro/playground?example=rc)</Answer>
+</Problem>
+
+<Problem title="Un temporizator de 10 secunde cu NE555" level={2} given={["$t = 10$ s", "pragul: $\\tfrac{2}{3}$ din alimentare", "$C = 100$ µF"]} find={["$R$"]}>
+<Step title="Timpul până la două treimi">
+
+$t = \tau \ln \dfrac{V}{V - \tfrac{2}{3} V} = \tau \ln 3 = 1{,}1\,RC$. Tensiunea de alimentare se simplifică, deci timpul este același la 5 V și la 12 V.
+
+</Step>
+<Step title="Rezistența">
+
+$R = \dfrac{t}{1{,}1\,C} = \dfrac{10}{1{,}1 \cdot 100 \cdot 10^{-6}} = 91$ kΩ.
+
+</Step>
+<Step title="O valoare care există">
+
+Seria E12 are 82 kΩ (9,0 s) și 100 kΩ (11,0 s). Seria E24 are exact 91 kΩ (10,0 s).
+
+</Step>
+<Step title="Toleranța">
+
+Condensatoarele electrolitice au adesea o toleranță de ±20 %, deci timpul real poate fi oriunde între 8 și 12 s. Pentru precizie, folosește un condensator cu film mai mic, care are adesea ±5 %, și un rezistor mai mare, sau adaugă un semireglabil și reglează timpul cu un cronometru.
+
+</Step>
+<Answer>R = 91 kΩ (seria E24), cu un timp real între 8 și 12 s din cauza toleranței</Answer>
+</Problem>
+
+<Problem title="Rezistorul de descărcare al unei surse" level={3} given={["transformator 230 V / 12 V", "punte cu 1N4007", "$C = 2200$ µF", "$R = 1$ kΩ"]} find={["$t$ până sub 1 V", "puterea $P_R$"]}>
+<Step title="Tensiunea de pornire">
+
+Vârful celor 12 V alternativi este $12\sqrt{2} = 17{,}0$ V. Conduc două diode deodată, fiecare cu circa 0,7 V, deci $V_0 = 17{,}0 - 1{,}4 = 15{,}6$ V.
+
+</Step>
+<Step title="Constanta de timp">
+
+$\tau = 1000 \cdot 2200 \cdot 10^{-6} = 2{,}2$ s.
+
+</Step>
+<Step title="Timpul până sub 1 V">
+
+$t = \tau \ln \dfrac{V_0}{v_1} = 2{,}2 \cdot \ln 15{,}6 = 6{,}0$ s.
+
+</Step>
+<Step title="Puterea pe rezistor">
+
+În funcționare, rezistorul are mereu 15,6 V: $P = 15{,}6^2 / 1000 = 0{,}24$ W. Unul de ¼ W ar lucra la 97 % din puterea nominală, deci alege 0,5 W.
+
+</Step>
+<Answer>6 s până sub 1 V. Rezistorul trebuie să fie de cel puțin 0,5 W. [Deschide-l în atelier](/ro/playground?example=rc-discharge)</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Un buton leagă la masă o intrare de ESP32. Intrarea are un rezistor de 10 kΩ la 3,3 V și un condensator de 100 nF la masă. Când apeși, condensatorul se descarcă imediat. După ce eliberezi butonul, cât durează până când intrarea citește 1 logic (2,48 V)? Contactele butonului vibrează timp de până la 10 ms: ce condensator ar acoperi acest timp?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$\tau = 10\ \text{kΩ} \cdot 100\ \text{nF} = 1$ ms, iar $t = \tau \ln 4 = 1{,}4$ ms. Ca să acoperi 10 ms îți trebuie $C = \dfrac{0{,}010}{\ln 4 \cdot 10\,000} = 0{,}72$ µF. Alegi valoarea standard de deasupra, 1 µF, care dă 13,9 ms.
+
+</details>
+
+</Column>
+<Column>
+
+Un condensator de 470 µF încărcat la 12 V se descarcă printr-un rezistor de 2,2 kΩ. Ce tensiune are după 2 s?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$\tau = 2200 \cdot 470 \cdot 10^{-6} = 1{,}03$ s, deci $t \approx 1{,}93\,\tau$. $v = 12\, e^{-1{,}93} = 12 \cdot 0{,}145 = 1{,}7$ V.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Confunzi µF cu nF">100 nF înseamnă 0,1 µF. O greșeală de prefix schimbă τ de o mie de ori: scrie valorile în farazi înainte să înmulțești.</Mistake>
+<Mistake wrong="Crezi că după un τ condensatorul e plin">După un τ este la 63 %. Socotește că s-a încărcat abia după circa 5τ.</Mistake>
+<Mistake wrong="Consideri curentul inițial zero">În primul moment condensatorul gol se poartă ca un fir, deci curentul este cel mai mare, V / R.</Mistake>
+<Mistake wrong="Uiți toleranța electroliticelor">Au adesea ±20 % și un mic curent de fugă. Pentru timpi preciși folosește condensatoare cu film.</Mistake>
+<Mistake wrong="Măsori un nod RC lent cu multimetrul">Multimetrul de 10 MΩ este încă o cale de descărcare și schimbă rezultatul la rezistoare mari.</Mistake>
+<Mistake wrong="Montezi un electrolitic invers">La un electrolitic cu aluminiu dunga marchează terminalul minus. La un condensator cu tantal marchează terminalul plus. Montat invers, un electrolitic se încălzește, se poate umfla și poate ceda prin crestătura de siguranță din capac.</Mistake>
+</Mistakes>
+
+## Calculează și verifică în Python
+
+Celula de mai jos calculează valorile exacte și desenează curbele. Schimbă `R` și `C` și rulează din nou.
+
+<CodeCell title="rc.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+V = 10.0        # volți
+R = 1000.0      # ohmi
+C = 470e-6      # farazi
+tau = R * C
+print(f"tau = {tau * 1000:.0f} ms")
+
+t = np.linspace(0, 5 * tau, 200)
+v = V * (1 - np.exp(-t / tau))
+i = V / R * np.exp(-t / tau)
+
+for n in [1, 2, 3, 5]:
+    print(f"după {n} tau: v = {V * (1 - np.exp(-n)):.2f} V, i = {V / R * np.exp(-n) * 1000:.2f} mA")
+
+fig, ax = plt.subplots()
+ax.plot(t * 1000, v, label="v pe C (V)")
+ax.plot(t * 1000, i * 1000, label="i (mA)")
+ax.axvline(tau * 1000, color="gray", ls=":", label="t = tau")
+ax.set_xlabel("timp (ms)")
+ax.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="tau" title="Constanta de timp">
+
+Scrie `time_constant(r, c)`, care returnează $\tau$ în secunde, pentru un rezistor `r` în ohmi și un condensator `c` în farazi.
+
+<Starter>
+
+```python
+def time_constant(r, c):
+    # scrie codul tău aici
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(time_constant(1000, 1e-6), 1e-3), "1 kΩ și 1 µF dau 1 ms")
+check(lambda: close(time_constant(10_000, 100e-6), 1.0), "10 kΩ și 100 µF dau 1 s")
+check(lambda: close(time_constant(470, 0), 0), "fără capacitate nu există întârziere")
+```
+
+</Tests>
+
+<Hint>τ este pur și simplu R înmulțit cu C.</Hint>
+
+<Solution>
+
+```python
+def time_constant(r, c):
+    return r * c
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="vcap" title="Tensiunea pe condensator la momentul t">
+
+Scrie `cap_voltage(v, r, c, t)`, care returnează tensiunea pe un condensator inițial gol, la `t` secunde după ce a fost legat prin `r` la o sursă de `v` volți. Folosește `np.exp` din numpy, ca funcția să meargă și pe un tablou de momente.
+
+<Starter>
+
+```python
+import numpy as np
+
+def cap_voltage(v, r, c, t):
+    # scrie codul tău aici
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(cap_voltage(10, 1000, 1e-3, 0), 0), "la t = 0 condensatorul este gol")
+check(lambda: close(cap_voltage(10, 1000, 1e-3, 1.0), 10 * (1 - np.exp(-1))), "după un τ tensiunea este 63,2 % din cea a sursei")
+check(lambda: cap_voltage(10, 1000, 1e-3, 10.0) > 9.99, "după multe constante de timp este aproape tensiunea sursei")
+check(lambda: close(cap_voltage(5, 100, 1e-3, np.array([0.0, 0.1])), [0.0, 5 * (1 - np.exp(-1))]), "funcționează și pe tablouri de momente")
+```
+
+</Tests>
+
+<Hint>Calculează mai întâi tau = r * c.</Hint>
+
+<Hint>Apoi returnează v * (1 - np.exp(-t / tau)).</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def cap_voltage(v, r, c, t):
+    tau = r * c
+    return v * (1 - np.exp(-t / tau))
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="initial-current"
+  question="În clipa în care închizi întrerupătorul pe un condensator gol, curentul din circuit este:"
+  options={["Zero, pentru că îl blochează condensatorul", "V / R, cel mai mare pe care îl va avea", "V / (R + C)", "Crește încet de la zero"]}
+  answer={1}
+  explanation="Condensatorul gol are 0 V, deci toată tensiunea sursei este pe rezistor, iar curentul este V / R. De acolo, curentul doar scade."
+/>
+
+<KeyIdeas>
+
+- Un condensator stochează sarcină, $Q = C \cdot v$, iar tensiunea lui nu poate sări: $i = C\,dv/dt$.
+- La încărcare, tensiunea sursei se împarte: $V = v_R + v_C$. Curentul pornește de la $V/R$ și scade spre zero.
+- Constanta de timp este $\tau = R \cdot C$. După un τ s-a făcut 63 % din drum, după $5\tau$ condensatorul e practic încărcat.
+- Încărcarea urmează $V(1 - e^{-t/\tau})$, iar descărcarea $V_0\,e^{-t/\tau}$, cu același τ.
+- Timpul până la un prag se află cu logaritmul: $t = \tau \ln \frac{V}{V - v_1}$ la încărcare și $t = \tau \ln \frac{V_0}{v_1}$ la descărcare.
+
+</KeyIdeas>

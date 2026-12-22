@@ -1,0 +1,792 @@
+A resistor treats every frequency the same. A capacitor does not: it blocks a slow signal and lets a fast one through. Put the two together and you get a filter, a circuit that keeps some frequencies and removes others. This lesson builds the low-pass and the high-pass RC filter, finds the cut-off frequency that separates what passes from what is blocked, and draws their behaviour on a Bode plot, the graph every filter datasheet uses.
+
+You meet RC filters in almost every device: after the PWM pin of an Arduino to get a steady voltage, in front of the ADC of an ESP32 to remove noise, as the coupling capacitor at the input of an audio amplifier, and in the tone controls of a guitar amp.
+
+<LessonMap recap={["Voltage divider: $V_{out} = V_{in} \\cdot \\dfrac{R_2}{R_1 + R_2}$", "The time constant $\\tau = R \\cdot C$ from the RC circuit lesson", "A sine has a frequency $f$ in Hz, and $\\omega = 2\\pi f$", "Logarithms: $\\log_{10} 10 = 1$, $\\log_{10} 100 = 2$"]}>
+<Stage icon="🧽" title="What a filter does">Why a capacitor treats frequencies differently</Stage>
+<Stage icon="📉" title="The low-pass filter">The cut-off frequency, the gain and the phase</Stage>
+<Stage icon="📏" title="Decibels and the Bode plot">Reading 20 dB per decade on a log axis</Stage>
+<Stage icon="📈" title="The high-pass filter">The mirror image, and the coupling capacitor</Stage>
+<Stage icon="🎚️" title="Band-pass from two stages">Two corners, and the load between stages</Stage>
+<Stage icon="🛠️" title="Worked problems">PWM, audio input, ADC, car battery</Stage>
+<Stage icon="🐍" title="Python">Bode plot with complex numbers</Stage>
+</LessonMap>
+
+<Photos lesson="rc-filters-bode" />
+
+## What a filter does
+
+<Columns>
+<Column>
+
+A <Term id="capacitor">capacitor</Term> needs time to charge. A slow sine gives it that time, so the capacitor voltage follows the input almost fully. A fast sine changes direction before much charge has arrived, so the capacitor voltage hardly moves.
+
+A <Term id="voltage-divider">voltage divider</Term> made of a resistor and a capacitor therefore divides by a different amount at each frequency. That is all a filter is.
+
+</Column>
+<Column>
+
+<Analogy title="A sponge in a pipe" icon="🧽" limits="A sponge stores water and also loses it. An ideal capacitor stores charge without loss, and its reactance follows an exact formula.">
+
+Push water back and forth slowly through a pipe with a sponge on one side. The sponge has time to fill and empty, so it follows every push. Shake the water fast and the sponge cannot keep up: it stays almost still while the water sloshes past.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Why the impedance of a capacitor falls with frequency">
+<Step title="The capacitor law">
+
+The current into a capacitor is $i = C\,dv/dt$: it depends on how fast the voltage changes, not on the voltage itself.
+
+</Step>
+<Step title="Same amplitude, faster sine">
+
+A sine of amplitude $V$ at frequency $f$ changes at up to $2\pi f V$ volts per second. Ten times the frequency means ten times the rate of change, so ten times the current.
+
+</Step>
+<Step title="More current for the same voltage">
+
+More current for the same voltage is a smaller impedance. So $|Z_C| = V / I$ falls as $1/f$.
+
+</Step>
+<Step title="The quarter-period shift">
+
+The current peaks where the voltage changes fastest, a quarter period before the voltage peak. The factor $j$ in the formula records that 90° lead.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Impedance of a capacitor" kind="def" def="The impedance of a capacitor is its opposition to a sinusoidal current, written as a complex number. Its size $1/(\omega C)$ falls as the frequency rises, and the $j$ means that the current is 90° ahead of the voltage." tex="Z_C = \frac{1}{j \omega C} \qquad \omega = 2 \pi f" symbols={[["Z_C", "impedance of the capacitor", "Ω"], ["j", "imaginary unit, a 90° shift", ""], ["\\omega", "angular frequency", "rad/s"], ["f", "frequency", "Hz"]]}>
+
+Example: 100 nF has $|Z_C| = 15.9$ kΩ at 100 Hz and only 159 Ω at 10 kHz.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Transfer function" kind="def" def="The transfer function is the ratio between the output sine and the input sine of a circuit, at each frequency. Its magnitude says how much the circuit amplifies or weakens that frequency, and its angle says how far the output is shifted in time." tex="H(j\omega) = \frac{V_{out}}{V_{in}} = |H|\, e^{j\varphi}" symbols={[["H", "output over input, a complex number", ""], ["|H|", "gain: how much of the sine comes out", ""], ["\\varphi", "phase: how far the output sine is shifted", "°"]]}>
+
+Holds for sines in a linear circuit. Any other signal is a sum of sines, and each one is treated on its own.
+
+</Formula>
+
+</Column>
+</Columns>
+
+The ratio of output to input, as a function of frequency, is the <Term id="transfer-function">transfer function</Term> $H(j\omega)$. Its magnitude says how much of the sine comes out, and its angle says how far the output sine is shifted in time.
+
+<InShort>A filter is a frequency-dependent divider. The capacitor, with $|Z_C| = 1/(2\pi f C)$, sets which frequencies win.</InShort>
+
+## The low-pass filter
+
+<Columns>
+<Column>
+
+Put the resistor $R$ in series and take the output across the capacitor $C$. Slow signals see a capacitor that is almost an open circuit, so they appear at the output unchanged. Fast signals see a capacitor that is almost a short circuit, so the output stays near zero. This is a <Term id="low-pass-filter">low-pass filter</Term>.
+
+</Column>
+<Column>
+
+<Analogy title="A car's suspension" icon="🚗" limits="A suspension has a spring and a mass, so it can bounce. An RC filter has no mass and never overshoots.">
+
+The car body follows a long hill fully, but a sharp pothole hardly reaches the seats. Slow changes pass, fast ones are smoothed away.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="From the divider to the formula">
+<Step title="Write the divider">
+
+The output is across $C$, so $H = \dfrac{Z_C}{R + Z_C}$.
+
+</Step>
+<Step title="Clear the fraction">
+
+Multiply top and bottom by $j\omega C$: $H = \dfrac{1}{1 + j\omega RC}$.
+
+</Step>
+<Step title="Find the corner">
+
+The real part 1 and the imaginary part $\omega RC$ are equal when $\omega RC = 1$. That frequency is $f_c = 1/(2\pi RC)$, where $R$ equals the reactance $1/(\omega C)$.
+
+</Step>
+<Step title="Gain and phase">
+
+With $x = f/f_c$, $H = 1/(1 + jx)$. Its magnitude is $1/\sqrt{1 + x^2}$ and its angle is $-\arctan x$.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Cut-off frequency" kind="def" def="The cut-off frequency of an RC filter is the frequency at which the capacitor's reactance equals the resistance. There the output voltage is 0.707 of the input ($-3$ dB) and the output power is halved. It marks the border between the frequencies the filter passes and those it weakens." tex="f_c = \frac{1}{2 \pi R C} = \frac{1}{2\pi\tau}" symbols={[["f_c", "cut-off frequency", "Hz"], ["R", "series resistance", "Ω"], ["C", "capacitance", "F"], ["\\tau", "time constant, $R \\cdot C$", "s"]]}>
+
+Example: 1.6 kΩ and 100 nF give $f_c = 995$ Hz, about 1 kHz.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="RC low-pass" kind="explain" def="An RC low-pass filter lets through, almost unchanged, the frequencies well below the cut-off, and weakens the higher ones more and more. The output also lags behind the input, by an angle that grows from 0° to 90°." tex="|H| = \frac{1}{\sqrt{1 + (f/f_c)^2}} \qquad \varphi = -\arctan\frac{f}{f_c}" symbols={[["|H|", "gain, output over input", ""], ["\\varphi", "phase, negative means the output lags", "°"]]}>
+
+At $f_c$: $|H| = 0.707$ and $\varphi = -45°$. Holds with no load on the output.
+
+</Formula>
+
+</Column>
+</Columns>
+
+The frequency $f_c$ is the <Term id="cutoff-frequency">cut-off frequency</Term>. It is also $1/(2\pi\tau)$, where $\tau = RC$ is the <Term id="time-constant">time constant</Term> from the RC lesson.
+
+<Steps title="A worked example: R = 1.6 kΩ and C = 100 nF">
+<Step title="Cut-off frequency">$f_c = 1 / (2\pi \cdot 1600 \cdot 100 \cdot 10^{-9}) = 995$ Hz, about 1 kHz.</Step>
+<Step title="At 100 Hz, a tenth of the cut-off">$|H| = 1/\sqrt{1 + 0.01} = 0.995$. The sine passes almost unchanged, and it lags by $\arctan 0.1 = 5.7°$.</Step>
+<Step title="At the cut-off frequency">$|H| = 1/\sqrt{2} = 0.707$ and the phase is $-45°$. A 1 V input gives a 0.707 V output.</Step>
+<Step title="At 10 kHz, ten times the cut-off">$f/f_c = 10.05$, so $|H| = 1/\sqrt{1 + 101} = 0.099$. Only a tenth of the input comes out, and it lags by 84°.</Step>
+</Steps>
+
+The circuit below is an RC low-pass with R = 1 kΩ and C = 220 µF, so its cut-off frequency is only 0.72 Hz. The source runs at 2 Hz, almost three times $f_c$, so the voltmeter on the capacitor swings to about a third of the source amplitude. Select the source, change its frequency, and watch the output grow or shrink.
+
+<CircuitPlayground example="lowpass" />
+
+<Callout type="exercise" title="Two experiments in the workshop">
+
+1. Set the source to 0.72 Hz, the cut-off. Does the capacitor voltage reach about 0.7 of the source amplitude?
+2. Set it to 7 Hz, ten times the cut-off. Is the swing now close to a tenth?
+
+</Callout>
+
+<InShort>An RC low-pass passes what is below $f_c = 1/(2\pi RC)$ and shrinks what is above it. At $f_c$ the gain is 0.707 and the output lags by 45°.</InShort>
+
+## Decibels and the Bode plot
+
+<Columns>
+<Column>
+
+A filter can shrink a signal by a factor of 10, 1000 or a million. Ratios that span so many sizes are easier to read on a log scale, so engineers give the gain in <Term id="decibel">decibels</Term>.
+
+A <Term id="bode-plot">Bode plot</Term> is two graphs that share a log frequency axis: the gain in dB on top, the phase in degrees below. On a log axis every <Term id="decade">decade</Term>, a factor of 10 in frequency, takes the same width. Hendrik Bode drew them this way at Bell Labs in the 1930s because the curves of RC filters become almost straight lines.
+
+</Column>
+<Column>
+
+<Analogy title="A piano keyboard" icon="🎹" limits="A keyboard steps in octaves, a factor of 2. A Bode axis is usually marked in decades, a factor of 10.">
+
+Each octave on a piano doubles the frequency, yet every octave takes the same width of keys. Your ear hears frequency the same way, as ratios. A Bode plot draws frequency like a keyboard and gain like your ear hears loudness.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Drawing the Bode plot of an RC low-pass by hand">
+<Step title="Below the corner">
+
+For $f \ll f_c$, $|H| \approx 1$: a flat line at 0 dB.
+
+</Step>
+<Step title="Above the corner">
+
+For $f \gg f_c$, $|H| \approx f_c/f$. Ten times the frequency gives a tenth of the gain, which is $-20$ dB. So the line falls 20 dB per decade.
+
+</Step>
+<Step title="The corner itself">
+
+The two straight lines, called asymptotes, meet at $f_c$, the corner. The real curve passes 3 dB below it.
+
+</Step>
+<Step title="The phase">
+
+The phase goes from 0° to $-90°$, passes $-45°$ at $f_c$, and is within 6° of its end values one decade away.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Gain in decibels" kind="def" def="Gain in decibels is a voltage ratio written on a logarithmic scale, $20\log_{10}$ of the ratio. The factor is 20, not 10, because power grows with the square of the voltage. On this scale the gains of stages in a chain add, and a ratio of 0.1 is $-20$ dB." tex="G_{\text{dB}} = 20 \log_{10} |H|" symbols={[["G_{\\text{dB}}", "gain in decibels", "dB"], ["|H|", "voltage ratio, output over input", ""]]}>
+
+1 is 0 dB, 0.1 is $-20$ dB, 0.01 is $-40$ dB, and $1/\sqrt{2}$ is $-3.01$ dB. Voltages take 20, powers take 10.
+
+</Formula>
+
+<Formula title="Power ratio in decibels" kind="def" def="The decibel measures the ratio of two powers on a logarithmic scale: ten times the base-10 logarithm of the ratio. Twice the power is +3 dB, ten times is +10 dB. Positive values mean gain, negative values loss, and along a chain they simply add." tex="G = 10 \log_{10} \frac{P_2}{P_1}" symbols={[["G", "gain", "dB"], ["P_1, P_2", "input and output power", "W"]]}>
+
+Twice the power is +3 dB, ten times is +10 dB.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Far above the cut-off" kind="explain" def="Well above the cut-off, the gain of a first-order low-pass is inversely proportional to frequency: ten times the frequency, a tenth of the output. On a Bode plot this is a straight line falling by 20 dB per decade." tex="|H| \approx \frac{f_c}{f} \qquad \Delta G = -20\ \text{dB per decade}" symbols={[["f", "signal frequency, well above $f_c$", "Hz"], ["\\Delta G", "change of gain per factor of 10", "dB"]]}>
+
+The approximation is good from about $3 f_c$ upwards. Example: 490 Hz through a filter with $f_c = 1.59$ Hz gives $|H| \approx 0.0032$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+| Frequency | Gain | Gain (dB) | Phase |
+|---|---|---|---|
+| $0.1\,f_c$ | 0.995 | $-0.04$ | $-5.7°$ |
+| $f_c$ | 0.707 | $-3.01$ | $-45°$ |
+| $10\,f_c$ | 0.0995 | $-20.04$ | $-84.3°$ |
+| $100\,f_c$ | 0.0100 | $-40.00$ | $-89.4°$ |
+
+</Column>
+<Column>
+
+<Callout type="tip" title="Why -3 dB is the half-power point">
+
+A gain of $1/\sqrt{2} = 0.707$ is $-3.01$ dB. Power goes with the voltage squared, so at that frequency the output delivers half the power it delivers in the passband. That is why the cut-off frequency is also called the $-3$ dB point.
+
+</Callout>
+
+</Column>
+</Columns>
+
+<BodePlotLab />
+
+<Callout type="exercise" title="Experiments">
+
+1. Set the test frequency to $f_c$. Read the gain and the phase. Do you get $-3$ dB and $-45°$?
+2. Move the test frequency up by exactly one decade. How many dB does the gain drop?
+3. Double C. Where does $f_c$ go, and does the shape of the curve change?
+
+</Callout>
+
+<Quiz
+  id="bode-decade"
+  question="An RC low-pass has its cut-off at 1 kHz. A 1 V sine at 10 kHz goes in. About how large is the output?"
+  options={["0.707 V", "0.5 V", "0.1 V", "0.01 V"]}
+  answer={2}
+  explanation="10 kHz is one decade above the cut-off, so the gain is about -20 dB, a factor of 0.1. The exact value is 1 / √101 = 0.0995, so about 0.1 V comes out."
+/>
+
+<InShort>In dB, $G = 20\log_{10}|H|$. On a Bode plot the RC low-pass is flat to $f_c$, then falls 20 dB per decade, and its phase goes from 0° to $-90°$.</InShort>
+
+## The high-pass filter
+
+<Columns>
+<Column>
+
+Swap the two parts: the capacitor in series, the output across the resistor. Now slow signals are blocked by the capacitor and fast signals pass. This is a <Term id="high-pass-filter">high-pass filter</Term>, with the same cut-off frequency.
+
+</Column>
+<Column>
+
+<Analogy title="Noticing a change" icon="👂" limits="Your ear adapts in seconds and in a fuzzy way. An RC high-pass has one exact time constant and a slope of exactly 20 dB per decade.">
+
+You notice the moment a fridge starts humming, but after a minute you no longer hear the steady sound. Your attention passes changes and blocks what stays constant.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Why the swap turns low-pass into high-pass">
+<Step title="DC is blocked">
+
+At 0 Hz the capacitor is an open circuit. No current flows, so the resistor has 0 V and the output is 0.
+
+</Step>
+<Step title="High frequencies pass">
+
+Far above $f_c$ the capacitor is almost a short circuit, so the whole input appears across the resistor.
+
+</Step>
+<Step title="The formula">
+
+The divider is now $H = \dfrac{R}{R + Z_C} = \dfrac{j\omega RC}{1 + j\omega RC}$. The extra $j$ on top adds $+90°$ to the phase.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="RC high-pass" kind="explain" def="An RC high-pass filter, with the output taken across the resistor, lets through the frequencies well above the cut-off and weakens those below it. The output is ahead of the input by an angle that falls from 90° to 0° as the frequency rises." tex="|H| = \frac{f/f_c}{\sqrt{1 + (f/f_c)^2}} \qquad \varphi = 90^\circ - \arctan\frac{f}{f_c}" symbols={[["|H|", "gain, output over input", ""], ["\\varphi", "phase, positive means the output leads", "°"]]}>
+
+Same $f_c = 1/(2\pi RC)$. At $f_c$: $|H| = 0.707$ and $\varphi = +45°$.
+
+</Formula>
+
+The Bode plot is the mirror image of the low-pass. Below $f_c$ the gain rises by 20 dB per decade. Above $f_c$ it is flat at 0 dB. A positive phase means the output leads: its peaks come before the peaks of the input. With 1.6 kΩ and 100 nF, 100 Hz comes out at 0.1, $-20$ dB, and 10 kHz at 0.995.
+
+</Column>
+<Column>
+
+<Compare title="Low-pass and high-pass" options={["Low-pass", "High-pass"]} rows={[["Series part", "resistor", "capacitor"], ["Output across", "capacitor", "resistor"], ["At DC", "gain 1", "gain 0"], ["Far above f_c", "falls 20 dB per decade", "gain 1"], ["Phase at f_c", "-45°, lags", "+45°, leads"]]} verdict="Same parts, same f_c. Which part carries the output decides what passes." />
+
+<Callout type="tip" title="The coupling capacitor">
+
+A <Term id="coupling-capacitor">coupling capacitor</Term> in series with the input of an amplifier is a high-pass filter. It blocks the DC bias of the previous stage and passes the audio. With 10 kΩ of input resistance, 1 µF gives $f_c = 16$ Hz, below 20 Hz, the lowest frequency you can hear.
+
+</Callout>
+
+</Column>
+</Columns>
+
+<CircuitPlayground example="highpass" />
+
+<Callout type="exercise" title="Experiments">
+
+1. In the Bode lab above, switch to the high-pass. In the small plot, does the output now lag or lead the input?
+2. In the workshop circuit, 1 kΩ and 47 µF give $f_c = 3.4$ Hz. At 2 Hz, is the output about half the input?
+
+</Callout>
+
+<InShort>The RC high-pass blocks DC, passes what is above $f_c$, and leads by 45° at $f_c$. It is how a coupling capacitor removes a DC offset.</InShort>
+
+## Band-pass from two stages
+
+<Columns>
+<Column>
+
+A <Term id="band-pass-filter">band-pass filter</Term> keeps a band of frequencies and removes what is below and above it. The simplest one is a high-pass followed by a low-pass. The high-pass sets the lower edge $f_L$, the low-pass the upper edge $f_H$, and the gains in dB add.
+
+</Column>
+<Column>
+
+<Analogy title="Two sieves" icon="🥣" limits="Sieves do not affect each other. Two RC stages do: the second one draws current from the first.">
+
+A coarse sieve holds back the large stones. A fine sieve under it lets the sand fall through. What stays on the fine sieve is a band of sizes, set by both meshes.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="A voice band of 300 Hz to 3.4 kHz">
+<Step title="Lower edge">
+
+High-pass with 10 kΩ and 47 nF: $f_L = 1/(2\pi \cdot 10^4 \cdot 47 \cdot 10^{-9}) = 339$ Hz.
+
+</Step>
+<Step title="Upper edge">
+
+Low-pass with 100 kΩ and 470 pF: $f_H = 3.39$ kHz.
+
+</Step>
+<Step title="Middle of the band">
+
+At $\sqrt{f_L f_H} = 1.07$ kHz each stage loses 0.41 dB, so the total gain is $-0.8$ dB.
+
+</Step>
+<Step title="Outside the band">
+
+At each edge the gain is about $-3$ dB. Beyond the edges it falls by 20 dB per decade on both sides: 50 Hz hum comes out at $-16.7$ dB.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Band edges and centre" kind="explain" def="A high-pass followed by a low-pass passes the frequencies between their two cut-off frequencies, $f_L$ and $f_H$. The centre of the band is their geometric mean, the middle of the band on a logarithmic axis." tex="f_L = \frac{1}{2\pi R_1 C_1} \qquad f_H = \frac{1}{2\pi R_2 C_2} \qquad f_0 = \sqrt{f_L f_H}" symbols={[["f_L", "lower edge, from the high-pass", "Hz"], ["f_H", "upper edge, from the low-pass", "Hz"], ["f_0", "centre, on a log axis", "Hz"]]}>
+
+The centre is the geometric mean, halfway between the edges on a log axis.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Stages in series" kind="explain" def="The total gain of stages connected one after another is the product of their gains, which is the sum of their gains in decibels. This holds only if no stage loads the one before it, for example with a buffer between them." tex="G_{\text{dB}} = G_1 + G_2 \qquad |H| = |H_1| \cdot |H_2|" symbols={[["G_1, G_2", "gain of each stage", "dB"]]}>
+
+Holds when the second stage does not load the first: $R_2$ at least 10 times $R_1$, or a buffer between them.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Callout type="warning" title="The second stage loads the first">
+
+The low-pass draws current from the high-pass, so the stages do not simply multiply. With 10 times the resistance in the second stage, as here, the error is under 0.1 dB. With equal resistors (10 kΩ and 4.7 nF in the low-pass, same $f_H$), the gain in the middle drops from $-0.8$ dB to $-1.6$ dB. A <Term id="voltage-follower">voltage follower</Term> between the stages removes the error.
+
+</Callout>
+
+The workshop circuit below chains two equal RC low-pass stages. Probe both capacitors and see how each stage takes some amplitude and adds delay.
+
+<CircuitPlayground example="two-stage-rc" />
+
+<Callout type="exercise" title="Experiments">
+
+1. Compare the amplitude on the first and on the second capacitor. Is the second one smaller and later?
+2. Raise the source frequency. Which stage output shrinks faster?
+
+</Callout>
+
+<InShort>A high-pass followed by a low-pass is a band-pass from $f_L$ to $f_H$. The dB gains add as long as the second stage has a much larger impedance or a buffer separates the stages.</InShort>
+
+<UseCases title="Where you meet this" intro="Almost every signal path has an RC filter at its input or its output.">
+<UseCase sector="Audio" icon="🎚️" title="Tone controls and crossovers" impact="A low-pass and a high-pass split the sound.">The bass and treble knobs of an amplifier use RC networks to boost or cut the low and the high frequencies. A loudspeaker crossover sends the low frequencies to the woofer and the high ones to the tweeter.</UseCase>
+<UseCase sector="Measurement" icon="📈" title="Anti-aliasing before an ADC" impact="Removes what the converter cannot sample.">A low-pass in front of an analog-to-digital converter attenuates frequencies above half the sample rate, which would otherwise fold back as false signals.</UseCase>
+<UseCase sector="Telecom" icon="☎️" title="Voice band" impact="300 Hz to 3.4 kHz.">Telephone channels keep only the band that speech needs. Band-pass filters at both ends remove hum and high-frequency noise.</UseCase>
+<UseCase sector="Digital" icon="🔘" title="Debouncing a button" impact="τ of a few milliseconds hides the bounces.">An RC low-pass on a push button smooths the fast contact bounces into one clean edge for the microcontroller.</UseCase>
+<UseCase sector="Automotive" icon="🚗" title="Battery monitoring" impact="Removes alternator ripple before the ADC.">A divider and a capacitor at the ADC pin turn a noisy 14 V rail into a steady reading for the body controller.</UseCase>
+<UseCase sector="Embedded" icon="🔌" title="PWM to analog" impact="A cheap DAC from one pin.">An RC low-pass after a PWM pin keeps the average and removes the switching frequency.</UseCase>
+</UseCases>
+
+## Worked problems
+
+Each problem starts from the cut-off frequency, then checks the gain at the frequencies that matter with $|H| = 1/\sqrt{1 + (f/f_c)^2}$ or its high-pass twin.
+
+<Problem title="Turning Arduino PWM into a steady voltage" level={1} given={["analogWrite(9, 128) on a Uno: 490 Hz, 0 to 5 V, about 50 % duty", "$R = 10$ kΩ", "$C = 10$ µF"]} find={["$f_c$", "ripple at the output", "settling time"]}>
+<Step title="Split the square wave">
+
+The square wave is 2.5 V of DC plus a 490 Hz sine of peak $\tfrac{2}{\pi} \cdot 5 = 3.18$ V, plus smaller harmonics at 1470 Hz, 2450 Hz and up. The filter must keep the DC and remove the rest.
+
+</Step>
+<Step title="Cut-off frequency">
+
+$f_c = 1 / (2\pi \cdot 10\,000 \cdot 10^{-5}) = 1.59$ Hz.
+
+</Step>
+<Step title="Gain at 490 Hz">
+
+Far above $f_c$, $|H| \approx f_c / f = 0.0032$, or $-49.8$ dB. The 3.18 V sine shrinks to 10.3 mV peak, 21 mV peak to peak. With the harmonics added, a scope shows a triangle of about 25 mV on top of 2.5 V.
+
+</Step>
+<Step title="Settling time">
+
+The output needs $5\tau = 5 \cdot 10^4 \cdot 10^{-5} = 0.5$ s to settle within 1 % after you change the duty.
+
+</Step>
+<Step title="Check the load">
+
+The filtered output is a 10 kΩ source. A 10 MΩ multimeter reads it correctly. A 1 kΩ load would pull it down to $2.5 \cdot 1 / 11 = 0.23$ V, so put a voltage follower after the filter if the load takes current.
+
+</Step>
+<Answer>$f_c = 1.59$ Hz, about 25 mV of ripple on 2.5 V, settled in 0.5 s. [Open a PWM filter in the workshop](/en/playground?example=pwm-duty)</Answer>
+</Problem>
+
+<Columns>
+<Column>
+
+| C, with R = 10 kΩ | $f_c$ | Ripple, peak to peak | Settling time, $5\tau$ |
+|---|---|---|---|
+| 1 µF | 15.9 Hz | 255 mV | 50 ms |
+| 10 µF | 1.59 Hz | 25.5 mV | 0.5 s |
+| 100 µF | 0.16 Hz | 2.6 mV | 5 s |
+
+</Column>
+<Column>
+
+<Callout type="tip" title="Ripple or speed, pick one">
+
+Ten times the capacitor gives a tenth of the ripple and ten times the settling time. A second RC stage, or a higher PWM frequency, cuts the ripple without slowing the response as much. The same low-pass driven by a sine is in the workshop: [open it](/en/playground?example=lowpass).
+
+</Callout>
+
+</Column>
+</Columns>
+
+<Problem title="A coupling capacitor for an audio input" level={2} given={["input resistance 47 kΩ", "input biased at 2.5 V", "pass audio down to 20 Hz"]} find={["$C$", "loss at 20 Hz"]}>
+<Step title="First guess">
+
+Put $f_c$ at 20 Hz: $C = 1 / (2\pi \cdot 47\,000 \cdot 20) = 169$ nF. The next standard value is 220 nF, which gives $f_c = 15.4$ Hz.
+
+</Step>
+<Step title="Check at 20 Hz">
+
+$f / f_c = 1.30$, so $|H| = 1.30 / \sqrt{1 + 1.30^2} = 0.79$, or $-2.0$ dB, with a 38° phase lead. The bass still loses a fifth of its voltage.
+
+</Step>
+<Step title="Move the corner lower">
+
+With 470 nF, $f_c = 7.2$ Hz and 20 Hz loses only 0.53 dB. With 1 µF, $f_c = 3.4$ Hz and the loss is 0.12 dB.
+
+</Step>
+<Step title="Pick the part and check it">
+
+Use a film capacitor rated at 63 V, well above the 2.5 V across it. An electrolytic needs its + side at the higher DC voltage. To check, feed 20 Hz from a generator and compare the input and output amplitudes on a scope.
+
+</Step>
+<Answer>470 nF or 1 µF film, with a loss of 0.53 dB or 0.12 dB at 20 Hz</Answer>
+</Problem>
+
+<Problem title="Cleaning a sensor signal before the Arduino ADC" level={2} given={["sensor signal below 10 Hz", "1000 samples per second", "1 V of motor noise at 5 kHz", "$R = 1.5$ kΩ, $C = 1$ µF"]} find={["$f_c$", "gain at 10 Hz, 500 Hz and 5 kHz"]}>
+<Step title="Cut-off frequency">
+
+$f_c = 1 / (2\pi \cdot 1500 \cdot 10^{-6}) = 106$ Hz.
+
+</Step>
+<Step title="The signal">
+
+At 10 Hz, $f/f_c = 0.094$ and $|H| = 0.996$, $-0.04$ dB. The signal passes almost whole, delayed by about $\tau = 1.5$ ms.
+
+</Step>
+<Step title="Half the sample rate">
+
+At 500 Hz, $|H| = 0.21$, only $-13.7$ dB. Noise just above 500 Hz still reaches the converter at a fifth of its size, so a first-order filter is a weak anti-aliasing filter.
+
+</Step>
+<Step title="The motor noise">
+
+At 5 kHz, $|H| = 0.021$, $-33.5$ dB. The 1 V of noise drops to 21 mV, about 4 steps of the 10-bit converter, whose step is 5 V / 1024 = 4.88 mV.
+
+</Step>
+<Step title="Check the source resistance">
+
+The 1.5 kΩ source also meets the 10 kΩ limit the AVR datasheet gives for the ADC input.
+
+</Step>
+<Answer>$f_c = 106$ Hz. Gains: 0.996 at 10 Hz, 0.21 at 500 Hz, 0.021 at 5 kHz</Answer>
+</Problem>
+
+<Columns>
+<Column>
+
+| Frequency | Gain | Gain (dB) | Phase |
+|---|---|---|---|
+| 10 Hz, the signal | 0.996 | $-0.04$ | $-5.4°$ |
+| 106 Hz, $f_c$ | 0.707 | $-3.0$ | $-45°$ |
+| 500 Hz, half the sample rate | 0.21 | $-13.7$ | $-78°$ |
+| 5 kHz, the motor noise | 0.021 | $-33.5$ | $-88.8°$ |
+
+</Column>
+<Column>
+
+<Callout type="info" title="Anti-aliasing">
+
+Noise above half the sample rate folds back into the band as a false slow signal, so the filter in front of an <Term id="adc">ADC</Term> is an <Term id="anti-aliasing-filter">anti-aliasing filter</Term>. When 20 dB per decade is not enough, use the steeper active filters of the next lesson.
+
+</Callout>
+
+</Column>
+</Columns>
+
+<Problem title="A car battery monitor on an ESP32" level={3} given={["battery 12 to 15 V", "divider 100 kΩ and 22 kΩ", "alternator ripple: assume 0.5 V peak to peak at 1 kHz", "ADC: 12 bits, about 3.1 V full scale (assumption)"]} find={["$C$ at the ADC pin", "ripple in the reading"]}>
+<Step title="Divider ratio">
+
+$k = 22 / (100 + 22) = 0.180$. 14.4 V gives 2.60 V and 15 V gives 2.70 V, both below 3.1 V.
+
+</Step>
+<Step title="The R of the filter">
+
+A capacitor from the ADC pin to ground sees the Thevenin resistance of the divider: $100\ \text{kΩ} \parallel 22\ \text{kΩ} = 18.0$ kΩ.
+
+</Step>
+<Step title="Pick C = 1 µF">
+
+$f_c = 1 / (2\pi \cdot 18\,000 \cdot 10^{-6}) = 8.8$ Hz. At 1 kHz, $|H| = 0.0088$, or $-41$ dB.
+
+</Step>
+<Step title="Ripple in the reading">
+
+At the pin the ripple is $0.5 \cdot 0.180 = 90$ mV peak to peak without the capacitor and $90 \cdot 0.0088 = 0.80$ mV with it. One ADC step is $3.1 / 4096 = 0.76$ mV, so about one step.
+
+</Step>
+<Step title="Check the speed">
+
+$5\tau = 5 \cdot 18\ \text{ms} = 90$ ms, fast enough for a battery that changes over seconds. With 100 nF the ripple would be 7.9 mV, about 10 steps.
+
+</Step>
+<Answer>1 µF: $f_c = 8.8$ Hz, about 0.8 mV of ripple (one ADC step), settled in 90 ms</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+A scope on an RC low-pass with C = 10 nF shows 2 V peak to peak at the input and 1 V at the output, at 3 kHz. Find $f_c$, the resistor, and how far the output peaks lag.
+
+<details>
+<summary>Show the answer</summary>
+
+$|H| = 0.5$, so $1 + (f/f_c)^2 = 4$ and $f / f_c = \sqrt{3}$. Then $f_c = 3000 / 1.732 = 1732$ Hz and $R = 1 / (2\pi \cdot 1732 \cdot 10^{-8}) = 9.19$ kΩ, which is 9.1 kΩ in the E24 series. The phase is $-\arctan\sqrt{3} = -60°$, a sixth of the 333 µs period, so the output peaks come 56 µs late.
+
+</details>
+
+</Column>
+<Column>
+
+A 1 µF capacitor couples a signal into a 10 kΩ input. How much of a 50 Hz mains hum gets through?
+
+<details>
+<summary>Show the answer</summary>
+
+$f_c = 1 / (2\pi \cdot 10\,000 \cdot 10^{-6}) = 15.9$ Hz, so $f / f_c = 3.14$ and $|H| = 3.14 / \sqrt{1 + 3.14^2} = 0.95$, or $-0.42$ dB. Almost all of the hum passes, leading by 17.7°. A high-pass this low does not remove hum.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Writing f_c = 1/(RC)">That is the angular frequency $\omega_c$, 6.28 times higher. In hertz, $f_c = 1/(2\pi RC)$.</Mistake>
+<Mistake wrong="Using 10 log on a voltage ratio">Voltages take $20\log_{10}$. Only power ratios take $10\log_{10}$.</Mistake>
+<Mistake wrong="Forgetting the load">A resistor across the output of a low-pass lowers the gain and raises $f_c$. Buffer the output or keep the load at least 10 times $R$.</Mistake>
+<Mistake wrong="Confusing nF and µF">100 nF is 0.1 µF. A prefix slip moves $f_c$ by a factor of 1000.</Mistake>
+<Mistake wrong="Expecting a sharp cut just above f_c">At $2 f_c$ a first-order RC takes away only 7 dB. You need a decade, or a higher-order filter, for 20 dB.</Mistake>
+<Mistake wrong="Ignoring the source resistance">The R of the filter is everything in series with C, including the Thevenin resistance of a divider or a sensor.</Mistake>
+</Mistakes>
+
+## Compute it in Python
+
+This cell computes the transfer function with complex numbers and draws the Bode plot of the low-pass and the high-pass from the worked example. `np.logspace` makes frequencies evenly spaced on a log axis.
+
+<CodeCell title="bode.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+R = 1600.0     # ohms
+C = 100e-9     # farads
+fc = 1 / (2 * np.pi * R * C)
+print(f"fc = {fc:.1f} Hz")
+
+f = np.logspace(1, 5, 400)         # 10 Hz to 100 kHz
+w = 2 * np.pi * f
+H_lp = 1 / (1 + 1j * w * R * C)
+H_hp = 1j * w * R * C / (1 + 1j * w * R * C)
+
+for x in [0.1, 1, 10]:
+    h = 1 / (1 + 1j * x)
+    print(f"low-pass at {x:>4} fc: {20 * np.log10(abs(h)):7.2f} dB, {np.degrees(np.angle(h)):6.1f} deg")
+
+fig, (ax1, ax2) = plt.subplots(2, 1, sharex=True)
+ax1.semilogx(f, 20 * np.log10(abs(H_lp)), label="low-pass")
+ax1.semilogx(f, 20 * np.log10(abs(H_hp)), label="high-pass")
+ax1.axhline(-3, color="gray", ls=":")
+ax1.axvline(fc, color="gray", ls="--")
+ax1.set_ylabel("gain (dB)")
+ax1.legend()
+ax2.semilogx(f, np.degrees(np.angle(H_lp)))
+ax2.semilogx(f, np.degrees(np.angle(H_hp)))
+ax2.set_ylabel("phase (deg)")
+ax2.set_xlabel("frequency (Hz)")
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="bode-cutoff" title="Cut-off frequency">
+
+Write `cutoff_frequency(r, c)` that returns the cut-off frequency in hertz of an RC filter with a resistor `r` in ohms and a capacitor `c` in farads.
+
+<Starter>
+
+```python
+import math
+
+def cutoff_frequency(r, c):
+    # your code here
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(cutoff_frequency(1600, 100e-9), 994.718, tol=1e-4), "1.6 kΩ and 100 nF give about 995 Hz")
+check(lambda: close(cutoff_frequency(10e3, 10e-9), 1591.549, tol=1e-4), "10 kΩ and 10 nF give about 1.59 kHz")
+check(lambda: close(cutoff_frequency(2000, 100e-9), cutoff_frequency(1000, 100e-9) / 2), "doubling R halves the cut-off frequency")
+check(lambda: close(cutoff_frequency(10e3, 1e-6), 15.915, tol=1e-4), "10 kΩ and 1 µF give about 16 Hz")
+```
+
+</Tests>
+
+<Hint>The cut-off frequency is 1 divided by 2π times R times C. Use `math.pi`.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def cutoff_frequency(r, c):
+    return 1 / (2 * math.pi * r * c)
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="bode-response" title="Gain and phase of an RC filter">
+
+Write `rc_response(f, r, c, kind)` that returns a pair `(gain_db, phase_deg)` for an RC filter at the frequency `f` in hertz. `kind` is `"low"` for the low-pass and `"high"` for the high-pass. Build $H$ as a complex number with `1j`, then use `abs`, `np.log10`, `np.angle` and `np.degrees`.
+
+<Starter>
+
+```python
+import numpy as np
+
+def rc_response(f, r, c, kind="low"):
+    # your code here
+    return 0.0, 0.0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+fc = 1 / (2 * np.pi * 1600 * 100e-9)
+check(lambda: close(rc_response(fc, 1600, 100e-9, "low"), (-3.0103, -45.0), tol=1e-3), "a low-pass at fc gives -3 dB and -45 degrees")
+check(lambda: close(rc_response(10 * fc, 1600, 100e-9, "low")[0], -20.0432, tol=1e-3), "a low-pass one decade above fc gives about -20 dB")
+check(lambda: close(rc_response(fc, 1600, 100e-9, "high")[1], 45.0, tol=1e-3), "a high-pass at fc leads by 45 degrees")
+check(lambda: close(rc_response(fc / 10, 1600, 100e-9, "high"), (-20.0432, 84.2894), tol=1e-3), "a high-pass one decade below fc gives -20 dB and +84 degrees")
+```
+
+</Tests>
+
+<Hint>`x = 2 * np.pi * f * r * c` is the same as f / fc. The low-pass is `1 / (1 + 1j * x)`.</Hint>
+
+<Hint>The high-pass is `1j * x / (1 + 1j * x)`. The gain in dB is `20 * np.log10(abs(h))`.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def rc_response(f, r, c, kind="low"):
+    x = 2 * np.pi * f * r * c
+    if kind == "low":
+        h = 1 / (1 + 1j * x)
+    else:
+        h = 1j * x / (1 + 1j * x)
+    return 20 * np.log10(abs(h)), np.degrees(np.angle(h))
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="bode-hp-phase"
+  question="At its cut-off frequency, the output of an RC high-pass filter is:"
+  options={["In phase with the input, at full size", "0.707 of the input and 45° ahead of it", "0.707 of the input and 45° behind it", "Half the input and 90° ahead of it"]}
+  answer={1}
+  explanation="At fc the gain of either RC filter is 1/√2 = 0.707, or -3 dB. The high-pass phase is 90° - 45° = +45°, so the output leads. The low-pass would lag by 45°."
+/>
+
+<KeyIdeas>
+
+- The impedance of a capacitor, $1/(j\omega C)$, falls as the frequency rises, so an RC divider passes some frequencies and blocks others.
+- The cut-off frequency is $f_c = 1/(2\pi R C)$. There the gain is 0.707, or $-3$ dB, and the phase is $-45°$ for a low-pass and $+45°$ for a high-pass.
+- In decibels, $G = 20\log_{10}|H|$. In its stopband, above $f_c$ for a low-pass and below $f_c$ for a high-pass, a first-order RC filter changes by 20 dB per decade.
+- A Bode plot shows gain in dB and phase in degrees against a log frequency axis, where the RC curves are close to straight lines.
+- A high-pass followed by a low-pass makes a band-pass. Give the second stage a larger impedance, or buffer it, so it does not load the first.
+
+</KeyIdeas>

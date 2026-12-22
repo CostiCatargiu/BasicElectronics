@@ -1,0 +1,680 @@
+Legea lui Ohm spune ce se întâmplă într-un singur rezistor. Un circuit real are multe componente legate în multe puncte, iar ca să afli cum își împart curentul și tensiunea ai nevoie de reguli. Gustav Kirchhoff a dat două astfel de reguli în 1845: una pentru punctele în care se întâlnesc firele, alta pentru buclele închise. Cu ele și cu legea lui Ohm poți rezolva orice rețea de surse și rezistoare, iar un calculator poate rezolva una cu o mie de componente.
+
+Le folosești ori de câte ori aduni cât curent trebuie să dea un port USB pentru un Arduino cu trei LED-uri, alegi rezistorul pentru un șir de LED-uri dintr-o mașină, afli ce se întâmplă când legi două acumulatoare auto sau citești un senzor de temperatură cu o punte. Orice simulator de circuite, de la SPICE la atelierul din acest curs, rezolvă exact aceste ecuații.
+
+<LessonMap recap={["Legea lui Ohm: $I = V / R$", "Rezistoarele în serie se adună; cele în paralel au aceeași tensiune", "Divizorul de tensiune: $V_2 = V \\cdot R_2 / (R_1 + R_2)$", "Rezolvarea a două ecuații liniare cu două necunoscute"]}>
+<Stage icon="🔀" title="Curentul într-un nod">Ce intră trebuie să iasă</Stage>
+<Stage icon="🔁" title="Tensiunea pe o buclă">Creșterile și căderile se anulează, cu o regulă de semn</Stage>
+<Stage icon="⏚" title="Potențiale și masă">O referință, iar KVL vine de la sine</Stage>
+<Stage icon="🧮" title="Analiza nodală">O ecuație pe nod, o matrice pentru multe</Stage>
+<Stage icon="⚖️" title="Puntea Wheatstone">Două divizoare și un instrument între ele</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">LED-uri pe Arduino, LED-uri auto, pornire cu cabluri, punte cu NTC</Stage>
+<Stage icon="🐍" title="Python">Verifici legile, rezolvi o rețea</Stage>
+</LessonMap>
+
+<Photos lesson="kirchhoff-laws" />
+
+## Curentul într-un nod
+
+<Columns>
+<Column>
+
+Un <Term id="circuit-node">nod</Term> este un punct în care se leagă două sau mai multe componente. Un fir simplu nu adaugă noduri: firul și toate terminalele pe care le leagă formează un singur nod, cu o singură tensiune.
+
+Sarcina nu se poate aduna într-un fir și nici nu poate dispărea din el. Deci tot curentul care intră într-un nod trebuie să și iasă. Aceasta este <Term id="kirchhoff-current-law">prima lege a lui Kirchhoff</Term>, legea curenților, pe scurt KCL.
+
+Dacă într-un nod intră 5 mA și pe un fir ies 2 mA, celălalt fir trebuie să ducă 3 mA în afară. Sensul unui curent necunoscut îl poți alege oricum. Dacă rezultatul iese negativ, curentul circulă de fapt invers.
+
+</Column>
+<Column>
+
+<Analogy title="Țevi care se întâlnesc într-un racord" icon="🚰" limits="Apa se comprimă puțin, iar o țeavă se poate umfla. Sarcina dintr-un fir chiar nu se poate aduna, deci KCL este exactă în fiecare moment.">
+
+Trei țevi se întâlnesc într-un teu. Dacă pe o țeavă intră 5 litri pe secundă, atunci pe celelalte două ies împreună tot 5 litri pe secundă. Cum se împart depinde de cât de largă este fiecare țeavă, dar totalul rămâne același.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De ce curenții dintr-un nod trebuie să se echilibreze">
+<Step title="Un nod nu ține sarcină">
+
+Un nod este doar metalul care leagă componentele. Nu are loc să stocheze sarcină, spre deosebire de armăturile unui condensator.
+
+</Step>
+<Step title="Numeri ce trece într-o secundă">
+
+Dacă în fiecare secundă intră 6 mC și ies doar 5 mC, s-ar aduna 1 mC pe secundă. Potențialul nodului ar crește fără limită.
+
+</Step>
+<Step title="Deci ce intră iese">
+
+Nu se adună nimic, deci curenții care intră sunt egali cu cei care ies, în fiecare moment.
+
+</Step>
+<Step title="Semnele fac o singură sumă">
+
+Iei curenții care intră cu plus și pe cei care ies cu minus. Atunci suma tuturor este zero.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Prima lege a lui Kirchhoff (legea nodurilor)" kind="explain" def="Prima lege a lui Kirchhoff (legea nodurilor): suma intensităților curenților care intră într-un nod este egală cu suma intensităților curenților care ies din el. Echivalent, suma algebrică a intensităților curenților dintr-un nod este nulă. Legea exprimă conservarea sarcinii electrice: într-un nod sarcina nu se acumulează." tex="\sum I_{\text{intră}} = \sum I_{\text{ies}} \qquad \sum_k I_k = 0" symbols={[["I_k", "curentul din firul $k$, pozitiv când intră", "A"]]}>
+
+Este valabilă în orice nod și în orice moment. Intră 4 mA și 7 mA, deci ies 11 mA.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Divizorul de curent" kind="explain" def="Două rezistoare în paralel își împart curentul total invers proporțional cu rezistențele lor, deci prin rezistorul mai mic trece curentul mai mare. Curentul printr-o ramură se calculează cu rezistența celeilalte ramuri la numărător." tex="I_1 = I \cdot \dfrac{R_2}{R_1 + R_2}" symbols={[["I","curentul total care intră în grupare","A"],["I_1","curentul prin $R_1$","A"],["R_1, R_2","rezistențele celor două ramuri","Ω"]]}>
+
+Rezistorul mai mic ia partea mai mare. 9 mA în 1 kΩ și 2 kΩ se împart în 6 mA și 3 mA.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Atelierul are trei rezistoare în paralel pe 9 V, fiecare cu ampermetrul lui și încă unul pe linia principală.
+
+<CircuitPlayground example="parallel-resistors" />
+
+<Callout type="exercise" title="Trei experimente cu KCL">
+
+1. Adună cele trei citiri din ramuri. Se potrivesc cu ampermetrul principal?
+2. Schimbă rezistorul de 4,7 kΩ cu unul de 1 kΩ. Care curenți din ramuri se schimbă și care rămân la fel?
+3. Scoate o ramură. Ce se întâmplă cu curentul principal?
+
+</Callout>
+
+<Quiz
+  id="kirch-node-sum"
+  question="Trei fire se întâlnesc într-un nod. Pe primul fir intră 4 mA, iar pe al doilea intră 7 mA. Ce curent trece prin al treilea fir?"
+  options={["3 mA care intră", "3 mA care ies", "11 mA care ies", "11 mA care intră"]}
+  answer={2}
+  explanation="KCL: tot ce intră trebuie să iasă. Intră 4 + 7 = 11 mA, deci pe al treilea fir ies 11 mA din nod."
+/>
+
+<InShort>KCL: sarcina nu se pierde într-un nod, deci curenții care intră sunt egali cu cei care ies. Un rezultat negativ înseamnă doar că sensul real este invers.</InShort>
+
+## Tensiunea pe o buclă
+
+<Columns>
+<Column>
+
+O buclă este orice drum închis prin circuit, care se întoarce de unde a plecat. Tensiunea unui punct nu depinde de drumul pe care ai ajuns la el, la fel ca altitudinea unui punct de pe un deal. Dacă parcurgi o buclă, ajungi la aceeași altitudine, deci urcușurile și coborâșurile se anulează. Aceasta este <Term id="kirchhoff-voltage-law">a doua lege a lui Kirchhoff</Term>, legea tensiunilor, pe scurt KVL.
+
+</Column>
+<Column>
+
+<Analogy title="O plimbare pe deal" icon="⛰️" limits="Un deal are o singură hartă a altitudinilor. Într-un circuit cu un câmp magnetic variabil, cum e interiorul unui transformator, tensiunea pe buclă nu este zero; KVL este valabilă pentru fire și componente obișnuite.">
+
+Pleci din parcare, urci 120 m, cobori 70 m, apoi încă 50 m. Ești din nou în parcare, iar $+120 - 70 - 50 = 0$. Sursele sunt urcușurile, rezistoarele coborâșurile.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+Singura parte grea sunt semnele. Alege o regulă și păstreaz-o:
+
+<Cards cols={3}>
+<Card title="Un singur sens" icon="🔃">
+
+Parcurge bucla într-un singur sens, de exemplu în sensul acelor de ceasornic, de la început până la capăt.
+
+</Card>
+<Card title="Sursele" icon="🔋">
+
+O sursă se ia cu plus când treci prin ea de la − la + și cu minus când treci de la + la −.
+
+</Card>
+<Card title="Rezistoarele" icon="〰️">
+
+Alege întâi un sens al curentului. Mergând în sensul curentului, rezistorul se ia cu $-I R$. Mergând invers, cu $+I R$.
+
+</Card>
+</Cards>
+
+<Formula title="A doua lege a lui Kirchhoff (legea ochiurilor)" kind="explain" def="A doua lege a lui Kirchhoff (legea ochiurilor): suma algebrică a tensiunilor de-a lungul oricărui ochi de rețea este nulă. Altfel spus, suma tensiunilor electromotoare ale surselor dintr-un ochi este egală cu suma căderilor de tensiune pe elementele lui. Legea rezultă din faptul că tensiunea între două puncte nu depinde de drumul parcurs." tex="\sum_{\text{ochi}} V_k = 0" symbols={[["V_k","tensiunea pe latura $k$ a ochiului, cu semnul + dacă sensul ei coincide cu sensul de parcurgere ales și cu − în caz contrar","V"]]}>
+
+Este valabilă pe orice drum închis, inclusiv pe unul care trece printr-un voltmetru în loc de o componentă. Pe o sursă și două rezistoare: $V - I R_1 - I R_2 = 0$.
+
+</Formula>
+
+<Steps title="O buclă cu două surse">
+<Step title="Circuitul">
+
+O baterie de 12 V și una de 3 V se află în aceeași buclă cu un rezistor de 1,5 kΩ. Ambele borne + sunt legate la rezistor, deci cele două baterii împing una împotriva celeilalte.
+
+</Step>
+<Step title="Alege un curent și parcurge bucla">
+
+Alege $I$ în sensul acelor de ceasornic și pornește în același sens de la baza bateriei de 12 V. Urci prin bateria de 12 V de la − la +: $+12$. Treci prin rezistor în sensul curentului: $-1500\,I$. Treci prin bateria de 3 V de la + la −: $-3$.
+
+</Step>
+<Step title="Pune suma egală cu zero">
+
+$$
+12 - 1500\,I - 3 = 0 \quad\Rightarrow\quad I = \frac{9}{1500} = 6\ \text{mA}
+$$
+
+</Step>
+<Step title="Verifică semnul">
+
+$I$ este pozitiv, deci curentul circulă într-adevăr în sensul acelor de ceasornic. Dacă ai fi ales sensul invers, ai fi obținut $-6$ mA: același curent, descris invers.
+
+</Step>
+</Steps>
+
+Atelierul are două baterii, de 9 V și 6 V, legate prin 10 Ω și 22 Ω, care alimentează un bec. Este același fel de buclă, cu încă o ramură.
+
+<CircuitPlayground example="two-batteries" />
+
+<Callout type="exercise" title="Trei experimente cu două surse">
+
+1. Citește tensiunea pe fiecare componentă de pe bucla bateria de 9 V, rezistorul de 10 Ω și becul. Valorile cu semn se adună la zero?
+2. Verifică KCL în nodul de sus: curenții celor două baterii se adună și dau curentul becului?
+3. Ridică bateria de 6 V la 9 V. În ce sens circulă acum curentul ei?
+
+</Callout>
+
+<InShort>KVL: pe o buclă energia nu se câștigă, deci tensiunile cu semn se adună la zero. Alege sensurile o dată, iar semnele se rezolvă singure.</InShort>
+
+## Potențialele nodurilor și masa
+
+Poți scrie KVL pentru fiecare buclă, dar un circuit mare are multe bucle. Există o cale mai scurtă. Alege un nod și declară-l 0 V. Acesta este <Term id="ground-node">masa</Term>, sau nodul de referință. De obicei este borna − a sursei principale.
+
+<Columns>
+<Column>
+
+Fiecare alt nod are acum un <Term id="node-voltage">potențial</Term>, măsurat față de masă. Dacă știi potențialele nodurilor, știi tot: tensiunea pe o componentă este diferența potențialelor de la capetele ei, iar curentul rezultă din legea lui Ohm.
+
+KVL devine atunci automată. Pe orice buclă, diferențele $V_a - V_b$, $V_b - V_c$ și așa mai departe se adună singure la zero. Rămâne de scris doar KCL.
+
+</Column>
+<Column>
+
+<Compare title="Bucle sau noduri?" options={["Ecuații de bucle (KVL)", "Ecuații de noduri (KCL)"]} rows={[["Necunoscute", "un curent pe buclă", "un potențial pe nod, fără masă"], ["Potrivit pentru", "puține bucle, surse de tensiune", "multe componente în paralel, surse de curent"], ["Ce citești direct", "curenți", "tensiuni, cum le arată un aparat"]]} verdict="Ambele dau același rezultat. Simulatoarele folosesc nodurile, pentru că ecuațiile rezultă direct din lista de componente." />
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Tensiunea și curentul exprimate prin potențialele nodurilor" kind="explain" def="Potențialul unui nod este tensiunea dintre acel nod și nodul de referință (masa), considerat la potențial zero. Tensiunea pe o latură este diferența potențialelor nodurilor ei, iar curentul prin latură este această diferență împărțită la rezistența laturii; el circulă de la potențialul mai mare spre cel mai mic." tex="V_{ab} = V_a - V_b \qquad I_{ab} = \dfrac{V_a - V_b}{R}" symbols={[["V_a, V_b","potențialele nodurilor, față de masă","V"],["I_{ab}","curentul de la $a$ la $b$ prin $R$","A"],["R","rezistența laturii dintre $a$ și $b$","Ω"]]}>
+
+Nodul a la 6 V, nodul b la 3 V, 1 kΩ între ele: 3 V pe rezistor și 3 mA de la a la b.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Conductanța electrică" kind="def" def="Conductanța electrică este inversul rezistenței și se măsoară în siemens (1 S = 1/Ω). Pentru elementele legate în paralel, conductanțele se adună, motiv pentru care analiza nodală se scrie cu conductanțe." tex="G = \dfrac{1}{R} \qquad I = G\,(V_a - V_b)" symbols={[["G","conductanța","S"],["I","curentul prin latură, de la $a$ la $b$","A"],["V_a, V_b","potențialele nodurilor laturii","V"]]}>
+
+<Term id="conductance">Conductanța</Term> se măsoară în siemens. 1 kΩ înseamnă 1 mS. Conductanțele în paralel se adună direct.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<InShort>Alege masa la 0 V. Toate tensiunile și toți curenții rezultă apoi din potențialele nodurilor, iar de scris rămâne doar KCL.</InShort>
+
+## Analiza nodală pas cu pas
+
+<Term id="nodal-analysis">Analiza nodală</Term> transformă un circuit într-un sistem de ecuații liniare, câte una pentru fiecare nod necunoscut. Iată un circuit cu două noduri necunoscute, A și B. Sursa de 12 V este între nodul S și masă, deci $V_S$ = 12 V este cunoscut.
+
+<Columns>
+<Column>
+
+| Componenta | Între nodurile | Valoarea |
+|---|---|---|
+| Sursa $V_s$ | S și masă | 12 V |
+| $R_1$ | S și A | 1 kΩ |
+| $R_2$ | A și masă | 2 kΩ |
+| $R_3$ | A și B | 1 kΩ |
+| $R_4$ | B și masă | 1 kΩ |
+
+</Column>
+<Column>
+
+<Callout type="tip" title="Toți curenții ies">
+
+În fiecare nod, scrie fiecare curent ca ieșind: (nodul acesta minus celălalt nod) împărțit la R. Nu ghicești niciun sens, iar semnele ies corect singure.
+
+</Callout>
+
+</Column>
+</Columns>
+
+<Steps title="Rezolvarea circuitului cu două noduri">
+<Step title="Scrie KCL în A, cu toți curenții care ies">
+
+$$
+\frac{V_A - 12}{1000} + \frac{V_A}{2000} + \frac{V_A - V_B}{1000} = 0
+$$
+
+</Step>
+<Step title="Scrie KCL în B">
+
+$$
+\frac{V_B - V_A}{1000} + \frac{V_B}{1000} = 0
+$$
+
+</Step>
+<Step title="Grupează termenii">
+
+Lucrează în kΩ și mA, ca numerele să rămână mici:
+
+$$
+2{,}5\,V_A - V_B = 12 \qquad -V_A + 2\,V_B = 0
+$$
+
+</Step>
+<Step title="Rezolvă">
+
+A doua ecuație dă $V_A = 2\,V_B$. Înlocuiește în prima: $5\,V_B - V_B = 12$, deci $V_B$ = 3 V și $V_A$ = 6 V.
+
+</Step>
+<Step title="Află curenții și verifică">
+
+$I_1 = (12 - 6)/1\text{k} = 6$ mA, $I_2 = 6/2\text{k} = 3$ mA, $I_3 = (6 - 3)/1\text{k} = 3$ mA, $I_4 = 3/1\text{k} = 3$ mA. În nodul A: intră 6 mA, ies 3 + 3 mA. KCL este respectată.
+
+</Step>
+</Steps>
+
+Cele două ecuații au o structură pe care o poți scrie direct, sub formă de matrice:
+
+<Formula title="Ecuațiile analizei nodale în formă matriceală" kind="explain" def="În analiza nodală se scrie prima lege a lui Kirchhoff pentru fiecare nod, cu excepția nodului de referință, exprimând curenții prin potențialele nodurilor și conductanțele laturilor. Se obține un sistem liniar în care matricea conductanțelor înmulțește vectorul potențialelor necunoscute, iar membrul drept conține curenții injectați de surse în noduri. Simulatoarele de tip SPICE rezolvă același tip de sistem." tex="\begin{bmatrix} G_1 + G_2 + G_3 & -G_3 \\ -G_3 & G_3 + G_4 \end{bmatrix} \begin{bmatrix} V_A \\ V_B \end{bmatrix} = \begin{bmatrix} G_1 V_s \\ 0 \end{bmatrix}" symbols={[["G_k","conductanța $1/R_k$","S"],["V_A, V_B","potențialele necunoscute ale nodurilor A și B","V"],["V_s","tensiunea sursei","V"]]}>
+
+Pe diagonală stă suma conductanțelor legate la fiecare nod. În afara diagonalei stă conductanța dintre cele două noduri, cu semnul minus. În membrul drept stă curentul injectat de surse în fiecare nod. SPICE construiește exact această matrice, doar de dimensiuni mai mari.
+
+</Formula>
+
+<CodeCell title="nodal.py">
+
+```python
+import numpy as np
+
+Vs = 12.0
+R1, R2, R3, R4 = 1000.0, 2000.0, 1000.0, 1000.0
+G1, G2, G3, G4 = 1 / R1, 1 / R2, 1 / R3, 1 / R4
+
+G = np.array([[G1 + G2 + G3, -G3],
+              [-G3,          G3 + G4]])
+i = np.array([G1 * Vs, 0.0])
+
+VA, VB = np.linalg.solve(G, i)
+print(f"VA = {VA:.3f} V, VB = {VB:.3f} V")
+
+I1 = (Vs - VA) / R1
+I2 = VA / R2
+I3 = (VA - VB) / R3
+I4 = VB / R4
+print(f"I1 = {I1*1000:.2f} mA, I2 = {I2*1000:.2f} mA, I3 = {I3*1000:.2f} mA, I4 = {I4*1000:.2f} mA")
+print(f"KCL in A: {I1*1000:.2f} - {I2*1000:.2f} - {I3*1000:.2f} = {(I1 - I2 - I3)*1000:.2e} mA")
+print(f"KVL pe bucla S-A-masă: 12 - {I1*R1:.2f} - {I2*R2:.2f} = {12 - I1*R1 - I2*R2:.2e} V")
+```
+
+</CodeCell>
+
+Schimbă `R4` în 2000 și rulează din nou. $V_B$ crește, iar programul face calculul care de mână a durat cinci pași. Atelierul are un circuit asemănător cu două noduri, cu încă un rezistor în nodul B.
+
+<CircuitPlayground example="nodal-2" />
+
+<Callout type="exercise" title="Trei experimente cu circuitul cu două noduri">
+
+1. Dă clic pe fiecare rezistor și citește-i curentul. Verifică KCL în ambele noduri necunoscute.
+2. Circuitul din atelier are 1 kΩ, 2,2 kΩ, 1 kΩ, apoi 3,3 kΩ și 4,7 kΩ de la B la masă. În celulă, pune `R4` egal cu valoarea lor în paralel, 1,94 kΩ, și `R2` egal cu 2200. Potențialele se potrivesc cu atelierul (circa 6,69 V și 4,41 V)?
+3. Scoate rezistorul de 4,7 kΩ. Care potențial se schimbă mai mult, A sau B?
+
+</Callout>
+
+<InShort>Analiza nodală: o ecuație KCL pentru fiecare nod necunoscut, cu toți curenții scriși ca ieșind. Rezultatul este $G\,v = i$, rezolvat într-un singur rând.</InShort>
+
+## Puntea Wheatstone
+
+<Columns>
+<Column>
+
+O <Term id="wheatstone-bridge">punte Wheatstone</Term> înseamnă două divizoare de tensiune alăturate, pe aceeași sursă, cu un voltmetru între punctele lor de mijloc. În circuitul de mai jos sursa are 12 V. Divizorul din stânga are 1 kΩ deasupra și 2 kΩ dedesubt, deci mijlocul lui este la $12 \cdot 2/3$ = 8 V. Cel din dreapta are 1 kΩ deasupra și 2,2 kΩ dedesubt, deci mijlocul lui este la $12 \cdot 2{,}2/3{,}2$ = 8,25 V. Voltmetrul arată $8 - 8{,}25 = -0{,}25$ V, afișat ca −250 mV.
+
+</Column>
+<Column>
+
+<Analogy title="O balanță" icon="⚖️" limits="O balanță compară mase. O punte compară două rapoarte, de aceea tensiunea sursei dispare din condiția de echilibru.">
+
+Două talere cu greutăți egale stau la același nivel. Pui un bob pe unul și acul se mișcă. O punte echilibrată arată zero, iar o schimbare foarte mică pe o parte se vede imediat.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+Dă clic pe un rezistor sau pe voltmetru. Constructorul de circuite numește nodurile N0, N1 și așa mai departe și arată pașii KCL și KVL pentru acea componentă.
+
+<CircuitPlayground example="wheatstone" />
+
+<Callout type="exercise" title="Trei experimente cu puntea">
+
+1. Schimbă rezistorul de 2,2 kΩ cu unul de 2 kΩ. Ce arată voltmetrul?
+2. Ridică acum sursa de la 12 V la 24 V. Puntea rămâne echilibrată?
+3. Pune la loc 2,2 kΩ, la 24 V. Cum se compară citirea cu −250 mV de la 12 V?
+
+</Callout>
+
+<Columns>
+<Column>
+
+<Formula title="Tensiunea de dezechilibru a punții Wheatstone" kind="explain" def="Puntea Wheatstone este formată din două divizoare de tensiune alimentate de la aceeași sursă. Tensiunea de ieșire, măsurată pe diagonala punții, este diferența dintre tensiunile din punctele mediane ale celor două divizoare; ea este proporțională cu tensiunea de alimentare." tex="V_{\text{ieșire}} = V \left( \dfrac{R_2}{R_1 + R_2} - \dfrac{R_4}{R_3 + R_4} \right)" symbols={[["V_{\\text{ieșire}}","tensiunea pe diagonala punții","V"],["V","tensiunea de alimentare a punții","V"],["R_1, R_2","divizorul din stânga, sus și jos","Ω"],["R_3, R_4","divizorul din dreapta, sus și jos","Ω"]]}>
+
+Exemplu: la 12 V, cu 1 kΩ și 2 kΩ în stânga și 1 kΩ și 2,2 kΩ în dreapta, $V_{\text{ieșire}} = 12 \cdot 2/3 - 12 \cdot 2{,}2/3{,}2 = 8 - 8{,}25 = -0{,}25$ V. La 24 V ieșirea se dublează, la −500 mV.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Condiția de echilibru a punții Wheatstone" kind="explain" def="Puntea este echilibrată, adică tensiunea pe diagonală este nulă indiferent de tensiunea de alimentare, atunci când rapoartele rezistențelor celor două divizoare sunt egale. În apropierea echilibrului, o variație mică a unei rezistențe produce o tensiune de ieșire proporțională cu acea variație, de aceea puntea se folosește la măsurarea variațiilor mici de rezistență, de exemplu la mărcile tensometrice." tex="\dfrac{R_1}{R_2} = \dfrac{R_3}{R_4}" symbols={[["R_k", "cele patru rezistoare ale punții", "Ω"]]}>
+
+La echilibru ieșirea este 0 V, oricare ar fi alimentarea. Într-o punte cu patru rezistențe egale, o marcă tensometrică a cărei rezistență variază cu $\Delta R / R = x$ (cu $x$ mic) dă o tensiune de ieșire de circa $V x / 4$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<InShort>O punte compară rapoartele a două divizoare. La echilibru arată zero; aproape de echilibru, o mică schimbare a unui rezistor dă o tensiune mică, ușor de măsurat.</InShort>
+
+<UseCases title="Unde o întâlnești" intro="Orice circuit cu mai mult de o buclă se rezolvă cu aceste două legi.">
+<UseCase sector="Software" icon="💻" title="Simulatoare de circuite" impact="SPICE rezolvă ecuațiile nodurilor.">SPICE și simulatoarele construite pe el scriu câte o ecuație KCL pentru fiecare nod și rezolvă din nou matricea la fiecare pas de timp al simulării.</UseCase>
+<UseCase sector="Industrie" icon="⚖️" title="Celule de sarcină și cântare" impact="O punte măsoară deformarea.">Sub platforma unui cântar stau patru traductoare tensometrice legate în punte. O greutate le întinde pe două și le comprimă pe celelalte două, iar ieșirea punții este de câțiva milivolți pe volt de alimentare.</UseCase>
+<UseCase sector="Auto" icon="🚗" title="Senzori în mașină" impact="Punțile măsoară presiunea și debitul de aer.">Senzorii de presiune din galeria de admisie sunt membrane de siliciu cu o punte de rezistoare deasupra. Calculatorul motorului citește tensiunea punții de multe ori pe secundă.</UseCase>
+<UseCase sector="Energie" icon="🔌" title="Rețele electrice" impact="Aceleași ecuații, la scară mare.">Operatorii rețelei rezolvă ecuațiile nodurilor, cu numere complexe pentru curent alternativ, ca să afle tensiunea din fiecare stație înainte să comute o linie.</UseCase>
+<UseCase sector="Consum" icon="🔋" title="Pachete de acumulatori" impact="KCL în fiecare element.">Elementele în paralel își împart curentul de sarcină: din KCL, curenții lor se adună și dau curentul sarcinii. Un element cu rezistență internă mai mare dă mai puțin curent. Într-un pachet serie, sistemul de gestiune a bateriei măsoară potențialul fiecărui nod dintre elemente și echilibrează elementele.</UseCase>
+<UseCase sector="Siguranță" icon="🛡️" title="Întrerupătorul diferențial" impact="KCL ca regulă de siguranță.">Aparatul verifică dacă curentul care pleacă pe fază este egal cu cel care se întoarce pe nul. O diferență de 30 mA înseamnă o scurgere, poate printr-un om.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Cele două legi decid cât curent trebuie să dea o sursă, ce rezistor pui și ce se întâmplă când se întâlnesc două surse. Metoda: numești nodurile, alegi sensurile o dată, scrii KCL sau KVL, rezolvi și verifici cu cealaltă lege sau cu un aparat de măsură.
+
+<Problem title="Trei LED-uri pe același Arduino" level={1} given={["pinii în 1 logic, la 5 V", "roșu 2,0 V, 330 Ω", "verde 2,2 V, 330 Ω", "albastru 3,0 V, 220 Ω"]} find={["curentul fiecărei ramuri", "totalul de pe linia de 5 V"]}>
+<Step title="Fiecare ramură cu legea lui Ohm">
+
+Roșu: $3{,}0 / 330 = 9{,}1$ mA. Verde: $2{,}8 / 330 = 8{,}5$ mA. Albastru: $2{,}0 / 220 = 9{,}1$ mA.
+
+</Step>
+<Step title="KCL în nodul de 5 V">
+
+Toți cei trei curenți ies din nodul de 5 V, deci linia trebuie să aducă $9{,}1 + 8{,}5 + 9{,}1 = 26{,}7$ mA.
+
+</Step>
+<Step title="KCL la masă">
+
+Aceiași 26,7 mA se întorc prin pinul de masă. Nimic nu se pierde pe drum.
+
+</Step>
+<Step title="Verifici limitele">
+
+Foaia de catalog a ATmega328P permite în total 200 mA prin pinii VCC și GND, iar un port USB 2.0 dă 500 mA. Un ampermetru pe linia USB arată cu 26,7 mA mai mult decât placa singură.
+
+</Step>
+<Answer>9,1, 8,5 și 9,1 mA; 26,7 mA în total. [Deschide trei ramuri în paralel în atelier](/ro/playground?example=parallel-resistors)</Answer>
+</Problem>
+
+<Problem title="Un șir de LED-uri într-o mașină" level={2} given={["trei LED-uri albe în serie, câte 3,0 V", "alimentare auto 12 V, până la 14,4 V cu motorul pornit", "curentul dorit 20 mA"]} find={["$R$", "curentul la 12 V", "puterea pe rezistor"]}>
+<Step title="KVL pe buclă">
+
+$12 - 3 \cdot 3{,}0 - I R = 0$. Cu $I$ = 20 mA: $R = 3{,}0 / 0{,}020 = 150$ Ω.
+
+</Step>
+<Step title="Verifici cu motorul pornit">
+
+Alternatorul ridică tensiunea la circa 14,4 V. Acum $I = (14{,}4 - 9{,}0) / 150 = 36$ mA. Multe LED-uri albe de 5 mm suportă doar 30 mA.
+
+</Step>
+<Step title="Proiectezi pentru tensiunea maximă">
+
+$R = (14{,}4 - 9{,}0) / 0{,}020 = 270$ Ω, o valoare E12. La 12 V curentul este $3{,}0 / 270 = 11{,}1$ mA, destul pentru un indicator.
+
+</Step>
+<Step title="Puterea și verificarea cu aparatul">
+
+Rezistorul disipă cel mult $5{,}4 \cdot 0{,}020 = 0{,}11$ W, deci ajunge unul de ¼ W. Cu motorul pornit, aparatul arată circa 5,4 V pe rezistor și 9,0 V pe LED-uri, care se adună la 14,4 V.
+
+</Step>
+<Answer>270 Ω, ¼ W: 20 mA la 14,4 V și 11,1 mA la 12 V. [Deschide un circuit serie în atelier](/ro/playground?example=series-resistors)</Answer>
+</Problem>
+
+<Problem title="Pornirea unei mașini cu cabluri" level={2} given={["acumulatorul bun: 12,6 V, 0,01 Ω în interior", "acumulatorul descărcat: 11,8 V, 0,02 Ω în interior", "cele două cabluri împreună: 0,01 Ω"]} find={["curentul $I$", "tensiunile la borne", "curentul dacă inversezi cablurile"]}>
+<Step title="Parcurgi bucla">
+
+Alegi $I$ ieșind din borna + a acumulatorului bun. Mergând în sensul lui: $12{,}6 - 0{,}01\,I - 0{,}01\,I - 0{,}02\,I - 11{,}8 = 0$.
+
+</Step>
+<Step title="Rezolvi">
+
+$I = 0{,}8 / 0{,}04 = 20$ A. Bornele acumulatorului bun scad la $12{,}6 - 0{,}2 = 12{,}4$ V, iar ale celui descărcat cresc la $11{,}8 + 0{,}4 = 12{,}2$ V.
+
+</Step>
+<Step title="Inversezi cablurile">
+
+Legate + la −, ambele acumulatoare împing în același sens: $I = (12{,}6 + 11{,}8) / 0{,}04 = 610$ A. De aici scânteia și clema topită la o legare greșită.
+
+</Step>
+<Step title="Verificare">
+
+Un clește ampermetric pe un cablu arată circa 20 A, iar curentul scade pe măsură ce se încarcă acumulatorul descărcat. Cablurile de pornire sunt făcute pentru 200 A sau mai mult, deci 20 A nu le pun în pericol.
+
+</Step>
+<Answer>20 A, bornele la 12,4 V și 12,2 V. Inversate: circa 610 A</Answer>
+</Problem>
+
+<Problem title="O punte cu termistor NTC pe un ESP32" level={3} given={["alimentarea punții 3,3 V", "stânga: 10 kΩ sus, NTC jos (10 kΩ la 25 °C, B = 3950)", "dreapta: două de 10 kΩ", "la 30 °C NTC-ul are 8,04 kΩ"]} find={["ieșirea punții la 30 °C", "curentul luat de la sursă", "mV pe °C"]}>
+<Step title="Mijlocul din dreapta">
+
+Două rezistoare egale: $3{,}3 / 2 = 1{,}65$ V, oricare ar fi temperatura.
+
+</Step>
+<Step title="Mijlocul din stânga la 30 °C">
+
+$V_{\text{st}} = 3{,}3 \cdot \dfrac{8{,}04}{10 + 8{,}04} = 1{,}471$ V. Deci $V_{\text{ieșire}} = 1{,}471 - 1{,}65 = -0{,}179$ V. La 25 °C este 0: puntea este echilibrată.
+
+</Step>
+<Step title="KCL în nodul alimentării">
+
+Ramura din stânga: $3{,}3 / 18{,}04\ \text{k} = 0{,}183$ mA. Ramura din dreapta: $3{,}3 / 20\ \text{k} = 0{,}165$ mA. Sursa dă $0{,}183 + 0{,}165 = 0{,}348$ mA, circa 1,1 mW.
+
+</Step>
+<Step title="Sensibilitatea și o verificare">
+
+$-179$ mV pe 5 °C înseamnă circa $-36$ mV pe °C în jurul temperaturii camerei: circa 44 de trepte ale unui ADC de 12 biți pe 3,3 V (0,806 mV pe treaptă), după ce un amplificator diferențial aduce ieșirea în domeniul 0 până la 3,3 V. Verifici KVL: 1,829 V pe rezistorul de 10 kΩ plus 1,471 V pe NTC dau 3,3 V.
+
+</Step>
+<Answer>Circa −179 mV la 30 °C, 0,35 mA din 3,3 V, aproximativ −36 mV/°C în jur de 25 °C</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Un singur fir de la acumulatorul de 12 V al unei mașini alimentează două faruri de 55 W și un radio care consumă 1,5 A. Ce curent duce firul? Ce siguranță se potrivește: 10 A, 15 A sau 20 A?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+Fiecare far consumă $55 / 12 = 4{,}58$ A. Din KCL, firul duce $2 \cdot 4{,}58 + 1{,}5 = 10{,}7$ A. O siguranță de 10 A s-ar arde, deci folosește 15 A și alege firul pentru cel puțin 15 A.
+
+</details>
+
+</Column>
+<Column>
+
+O intrare de ESP32 are un rezistor de pull-up de 10 kΩ la 3,3 V. Din greșeală, programul activează și rezistorul intern de pull-down, de circa 45 kΩ. La ce tensiune stă intrarea?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+KCL în nodul intrării: curentul care intră prin pull-up este egal cu cel care iese prin pull-down, $(3{,}3 - V) / 10\,\text{k} = V / 45\,\text{k}$. Deci $V = 3{,}3 \cdot 45 / 55 = 2{,}7$ V. ESP32 citește 1 logic peste $0{,}75 \cdot 3{,}3 = 2{,}48$ V, deci merge în continuare, dar cu o rezervă de doar 0,22 V.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Schimbi regula de semn la jumătatea buclei">Alege un sens și o regulă și păstrează-le pe amândouă până te întorci la punctul de plecare.</Mistake>
+<Mistake wrong="Uiți o ramură dintr-un nod">Ramura uitată este de multe ori aparatul de măsură sau chiar sarcina. Fă lista tuturor componentelor legate la nod înainte să scrii KCL.</Mistake>
+<Mistake wrong="Tratezi capetele unui fir simplu ca două noduri">Ele sunt un singur nod, cu o singură tensiune. Unește-le înainte să numeri necunoscutele.</Mistake>
+<Mistake wrong="Presupui că o sursă de curent are 0 V la borne">Tensiunea ei o stabilește restul circuitului. Este o necunoscută a buclei.</Mistake>
+<Mistake wrong="Amesteci kΩ și Ω în aceeași ecuație">Lucrează peste tot în kΩ și mA sau peste tot în Ω și A. Dacă le amesteci, rezultatul iese de 1 000 de ori greșit.</Mistake>
+<Mistake wrong="Crezi că un curent negativ e o greșeală">Înseamnă doar că sensul real este opus săgeții alese. Păstrezi semnul și mergi mai departe.</Mistake>
+</Mistakes>
+
+## Calculează în Python
+
+Celula de mai sus a rezolvat circuitul cu două noduri. Următoarea desenează ieșirea unei punți cu traductor tensometric când acesta se deformează și o compară cu regula $V x / 4$.
+
+<CodeCell title="bridge.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+V = 5.0                    # alimentarea punții, volți
+R = 350.0                  # trei rezistoare fixe și traductorul nedeformat, ohmi
+x = np.linspace(-0.004, 0.004, 81)    # variația relativă a traductorului, dR / R
+Rg = R * (1 + x)
+
+vout = V * (Rg / (R + Rg) - R / (R + R))
+print(f"dR/R = 0.2 %  ->  Vout = {np.interp(0.002, x, vout)*1000:.3f} mV")
+print(f"aproximarea V * x / 4 = {V * 0.002 / 4 * 1000:.3f} mV")
+
+plt.plot(x * 100, vout * 1000)
+plt.xlabel("variația rezistenței traductorului (%)")
+plt.ylabel("ieșirea punții (mV)")
+plt.grid(alpha=0.3)
+plt.show()
+```
+
+</CodeCell>
+
+O variație de 0,2 % a unui traductor tensometric de 350 Ω, adică doar 0,7 Ω, dă circa 2,5 mV. Un amplificator transformă această tensiune într-o citire.
+
+<Exercise id="kirch-missing-current" title="Curentul care lipsește într-un nod">
+
+Un nod are mai multe fire. Știi curentul din toate, în afară de unul. `known` este lista acestor curenți în amperi, pozitivi pentru curenții care intră în nod și negativi pentru cei care ies. Scrie `missing_current(known)`, care returnează curentul din firul necunoscut, cu aceeași regulă de semn.
+
+<Starter>
+
+```python
+def missing_current(known):
+    # scrie codul tău aici
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(missing_current([0.002, 0.003]), -0.005), "intră 2 mA și 3 mA, deci trebuie să iasă 5 mA")
+check(lambda: close(missing_current([0.005, -0.002]), -0.003), "intră 5 mA și ies 2 mA, deci mai trebuie să iasă 3 mA")
+check(lambda: close(missing_current([-0.004, -0.001]), 0.005), "doi curenți ies, deci trebuie să intre 5 mA")
+check(lambda: close(missing_current([0.001, -0.0015, 0.0025, -0.001]), -0.001), "patru fire cunoscute: trebuie să iasă 1 mA")
+```
+
+</Tests>
+
+<Hint>Toți curenții dintr-un nod, inclusiv cel care lipsește, se adună la zero.</Hint>
+
+<Solution>
+
+```python
+def missing_current(known):
+    return -sum(known)
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="kirch-two-nodes" title="Rezolvă circuitul cu două noduri">
+
+Scrie `node_voltages(vs, r1, r2, r3, r4)` pentru circuitul din tabelul de mai sus: $R_1$ de la sursă la A, $R_2$ de la A la masă, $R_3$ de la A la B, $R_4$ de la B la masă. Returnează un tablou numpy `[VA, VB]` în volți. Construiește matricea conductanțelor și vectorul surselor, apoi folosește `np.linalg.solve`.
+
+<Starter>
+
+```python
+import numpy as np
+
+def node_voltages(vs, r1, r2, r3, r4):
+    # completează matricea conductanțelor G și vectorul surselor i
+    G = np.array([[1.0, 0.0],
+                  [0.0, 1.0]])
+    i = np.array([0.0, 0.0])
+    return np.linalg.solve(G, i)
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(node_voltages(12, 1000, 2000, 1000, 1000), [6, 3]), "circuitul din lecție dă 6 V și 3 V")
+check(lambda: close(node_voltages(10, 1000, 1000, 1000, 1000), [4, 2]), "patru rezistoare de 1 kΩ pe 10 V dau 4 V și 2 V")
+check(lambda: (lambda v: close((9 - v[0]) / 470, v[0] / 1000 + (v[0] - v[1]) / 2200))(node_voltages(9, 470, 1000, 2200, 3300)), "KCL este respectată în nodul A")
+check(lambda: (lambda v: close((v[0] - v[1]) / 2200, v[1] / 3300))(node_voltages(9, 470, 1000, 2200, 3300)), "KCL este respectată în nodul B")
+check(lambda: close(node_voltages(12, 1000, 1000, 1e12, 1000)[0], 6, tol=1e-6), "cu R3 aproape întrerupt, A este un simplu divizor de 6 V")
+```
+
+</Tests>
+
+<Hint>Pe diagonală este suma conductanțelor din fiecare nod: 1/r1 + 1/r2 + 1/r3 pentru A și 1/r3 + 1/r4 pentru B.</Hint>
+
+<Hint>În afara diagonalei este -1/r3. Sursa împinge vs / r1 în nodul A și nimic în B.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def node_voltages(vs, r1, r2, r3, r4):
+    G = np.array([[1/r1 + 1/r2 + 1/r3, -1/r3],
+                  [-1/r3,              1/r3 + 1/r4]])
+    i = np.array([vs / r1, 0.0])
+    return np.linalg.solve(G, i)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="kirch-bridge-balance"
+  question="O punte Wheatstone are în stânga R1 = 1 kΩ deasupra și R2 = 2 kΩ dedesubt, iar în dreapta sus R3 = 1,5 kΩ. Ce R4 o echilibrează?"
+  options={["750 Ω", "1,5 kΩ", "3 kΩ", "4,5 kΩ"]}
+  answer={2}
+  explanation="Echilibrul cere R1 / R2 = R3 / R4, deci R4 = R3 · R2 / R1 = 1,5 kΩ · 2 = 3 kΩ. Ambele puncte de mijloc sunt atunci la 2/3 din tensiunea sursei."
+/>
+
+<KeyIdeas>
+
+- KCL: suma curenților care intră într-un nod este egală cu suma celor care ies, pentru că sarcina nu se pierde.
+- KVL: pe orice buclă închisă, creșterile și căderile de tensiune se adună la zero. Parcurge bucla într-un singur sens și folosește o singură regulă de semn.
+- Alege un nod de masă la 0 V. Tensiunea pe o componentă este diferența potențialelor nodurilor ei, iar curentul prin ea este $(V_a - V_b)/R$.
+- Analiza nodală scrie KCL în fiecare nod necunoscut. Rezultatul este un sistem liniar $G\,v = i$, pe care `np.linalg.solve` îl rezolvă dintr-odată.
+- O punte Wheatstone înseamnă două divizoare cu un instrument între ele. Arată zero când $R_1/R_2 = R_3/R_4$, iar o mică schimbare a unui rezistor dă o tensiune mică.
+
+</KeyIdeas>

@@ -1,0 +1,651 @@
+O coardă de chitară, linia de ceas de pe o placă și bâzâitul unui transformator repetă aceeași formă iar și iar. Joseph Fourier a arătat în 1807 că orice semnal periodic de acest fel este o sumă de sinusoide simple, la o frecvență de bază și la multiplii ei întregi. Când cunoști aceste sinusoide, știi cum va trata semnalul orice circuit liniar, pentru că fiecare sinusoidă trece prin el separat.
+
+Aceste sinusoide apar pe orice masă de lucru. Un analizor de spectru le desenează ca linii. Un pin PWM de Arduino le pune pe linia de alimentare. Armonica a cincea a unui ceas de 20 MHz poate ajunge într-un radio FM. În lecția aceasta construiești unde dreptunghiulare, dinte de fierăstrău și triunghiulare din sinusoide și le citești spectrele cu FFT.
+
+<LessonMap recap={["O sinusoidă: amplitudine, frecvență $f$ și perioadă $T = 1/f$", "Un circuit LTI transformă o sinusoidă într-o sinusoidă de aceeași frecvență, scalată și defazată", "Media unui semnal pe o perioadă este componenta lui continuă", "Decibeli: $20 \\log_{10}$ dintr-un raport de tensiuni"]}>
+<Stage icon="🎼" title="Sume de sinusoide">Ce sinusoide poate conține un semnal periodic</Stage>
+<Stage icon="🧩" title="Construiește o undă">Cum se apropie sumele parțiale de undă</Stage>
+<Stage icon="🧮" title="Coeficienții">Cât de mare este fiecare armonică și de ce</Stage>
+<Stage icon="〽️" title="Supracreșterea Gibbs">Cei 9 % care nu dispar niciodată</Stage>
+<Stage icon="📊" title="Spectrul și FFT">De la linii la spectrul calculat</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">Pin GPIO, filtru RC, ceas și FM, FFT pe osciloscop</Stage>
+<Stage icon="🐍" title="Python">Sume parțiale și FFT în cod</Stage>
+</LessonMap>
+
+## Sume de sinusoide
+
+<Columns>
+<Column>
+
+Un semnal care se repetă la fiecare $T$ secunde are o <Term id="fundamental-frequency">frecvență fundamentală</Term> $f_0 = 1 / T$. O perioadă de 1 ms dă $f_0 = 1$ kHz.
+
+<Term id="fourier-series">Seria Fourier</Term> scrie semnalul ca o constantă plus sinusuri și cosinusuri la $f_0$, $2 f_0$, $3 f_0$ și așa mai departe. Componenta de la $n f_0$ este <Term id="harmonic">armonica</Term> de ordinul $n$. Armonica întâi este chiar fundamentala.
+
+</Column>
+<Column>
+
+<Analogy title="O prismă pentru semnale" icon="🌈" limits="Lumina soarelui conține toate culorile, într-o bandă continuă. Un semnal periodic conține doar frecvențe separate, multiplii lui f₀.">
+
+O prismă desface lumina albă în culorile ei. Seria Fourier desface o formă de undă în sinusoidele ei. Culoarea este frecvența, iar strălucirea fiecărei culori este amplitudinea sinusoidei respective.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De ce doar multiplii lui f₀ și de ce ajută">
+<Step title="Fiecare parte trebuie să se repete">Suma se repetă la fiecare $T$ doar dacă fiecare sinusoidă din ea se repetă la fiecare $T$. O sinusoidă la $n f_0$ face exact $n$ cicluri în $T$, deci se repetă.</Step>
+<Step title="Alte frecvențe nu încap">O sinusoidă la $1{,}5 f_0$ face un ciclu și jumătate în $T$. Ar face suma diferită în perioada următoare, deci nu poate face parte din semnal.</Step>
+<Step title="Circuitul tratează fiecare sinusoidă separat">Un circuit LTI transformă fiecare sinusoidă într-o sinusoidă de aceeași frecvență, scalată și defazată. Treci fiecare armonică separat prin circuit și aduni ieșirile.</Step>
+<Step title="La ce folosește">Un filtru care atenuează 3 kHz atenuează armonica a treia a unei unde dreptunghiulare de 1 kHz, și nimic altceva.</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Seria Fourier" kind="def" def="Seria Fourier reprezintă un semnal periodic cu perioada $T = 1/f_0$ ca sumă dintre o componentă continuă, egală cu valoarea lui medie, și o serie de sinusoide cu frecvențele $f_0$, $2f_0$, $3f_0$ și așa mai departe, numite armonici. Coeficienții seriei arată ponderea fiecărei armonici în semnal." tex="x(t) = a_0 + \sum_{n=1}^{\infty} \Big[ a_n \cos(2\pi n f_0 t) + b_n \sin(2\pi n f_0 t) \Big]" symbols={[["a_0", "valoarea medie, componenta continuă", "V"], ["a_n, b_n", "amplitudinile cosinusului și sinusului la $n f_0$", "V"], ["f_0", "frecvența fundamentală, $1/T$", "Hz"]]}>
+
+E valabilă pentru orice semnal periodic pe care îl poți produce în laborator. În punctul de salt, seria converge spre mijlocul saltului.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Amplitudinea unei armonici" kind="explain" def="Componentele în cosinus și în sinus ale aceleiași armonici se compun într-o singură sinusoidă cu o anumită fază inițială. Amplitudinea ei este $\sqrt{a_n^2 + b_n^2}$, iar frecvența armonicii de ordinul $n$ este de $n$ ori mai mare decât frecvența fundamentală." tex="A_n = \sqrt{a_n^2 + b_n^2} \qquad f_n = n \cdot f_0" symbols={[["A_n", "amplitudinea armonicii $n$", "V"], ["f_n", "frecvența ei", "Hz"]]}>
+
+Exemplu: $a_3 = 0{,}3$ V și $b_3 = 0{,}4$ V dau o sinusoidă de 0,5 V la $3 f_0$. Lecția [Semnale și sisteme liniare invariante în timp](/ro/lessons/signals-lti) arată de ce un circuit păstrează fiecare $f_n$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<InShort>Un semnal cu perioada T este o componentă continuă plus sinusoide la f₀ = 1/T și la multiplii ei întregi, iar un circuit liniar le tratează pe fiecare separat.</InShort>
+
+## Construiește o undă
+
+<Columns>
+<Column>
+
+O sumă parțială păstrează armonicile până la un anumit $n$ și le elimină pe celelalte. Cu o singură armonică, unda dreptunghiulară arată ca o simplă sinusoidă. Fiecare armonică impară adăugată face fronturile mai abrupte și palierele mai drepte. Armonicile înalte dau forma colțurilor; cele joase duc cea mai mare parte din putere.
+
+</Column>
+<Column>
+
+<Analogy title="Șlefuirea unei bucăți de lemn" icon="🪵" limits="Șlefuirea doar îndepărtează material. O armonică poate împinge curba în sus într-un loc și în jos în altul.">
+
+Fundamentala este tăietura brută: mărimea bună, forma greșită. Fiecare armonică este un șmirghel mai fin. Primele granulații schimbă mult forma; cele fine doar ascut muchiile.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Suma parțială a seriei Fourier" kind="def" def="Suma parțială este aproximarea unui semnal periodic prin componenta continuă și primele $N$ armonici ale seriei Fourier. Când $N$ crește, aproximarea se apropie de semnal, cu excepția depășirii Gibbs din vecinătatea discontinuităților, care nu dispare." tex="x_N(t) = a_0 + \sum_{n=1}^{N} A_n \sin(2\pi n f_0 t + \varphi_n)" symbols={[["x_N(t)","suma parțială cu $N$ armonici","V"],["a_0","componenta continuă","V"],["A_n","amplitudinea armonicii $n$","V"],["f_0","frecvența fundamentală","Hz"],["N","ordinul celei mai mari armonici păstrate",""],["\\varphi_n","faza inițială a armonicii $n$","rad"]]}>
+
+Pentru unda dreptunghiulară de amplitudine 1, $N = 1$ dă un vârf de 1,273, iar $N = 49$ un vârf de 1,179.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Teorema lui Parseval pentru seria Fourier" kind="explain" def="Teorema lui Parseval pentru seria Fourier: puterea medie a unui semnal periodic este suma dintre puterea componentei continue și puterile armonicilor considerate separat. Relația arată direct care armonici transportă cea mai mare parte din putere." tex="P = a_0^2 + \sum_{n=1}^{\infty} \frac{A_n^2}{2}" symbols={[["P","puterea medie pe 1 Ω","V²"],["a_0^2","puterea componentei continue","V²"],["A_n^2 / 2","puterea armonicii de ordinul $n$","V²"]]}>
+
+O undă dreptunghiulară de ±1 are $P = 1$. Fundamentala singură duce $(4/\pi)^2 / 2 = 0{,}811$, adică 81 %; până la armonica a cincea, 93 %.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Alege o undă și mută cursorul. Fiecare pas adaugă următoarea armonică la sumă. Curba roz este armonica abia adăugată. Barele de dedesubt arată amplitudinea fiecărei armonici: cele cyan sunt deja în sumă.
+
+<FourierLab />
+
+<Callout type="exercise" title="Experimente cu demonstrația">
+
+1. Unda dreptunghiulară: de câte sinusoide are nevoie suma ca palierele să pară drepte? Citește puterea cuprinsă în acel punct.
+2. Unda dreptunghiulară: treci de la n = 9 la n = 39. Coboară vârful sumei sub 1,1? Ce se întâmplă cu lățimea oscilației?
+3. Unda triunghiulară și dintele de fierăstrău: compară puterea cuprinsă doar de fundamentală (circa 99 % și 61 %) cu cei 81 % ai undei dreptunghiulare. Ce armonici are dintele de fierăstrău, pe care unda dreptunghiulară nu le are?
+
+</Callout>
+
+<InShort>Armonicile joase dau forma și cea mai mare parte din putere; armonicile înalte dau fronturile abrupte.</InShort>
+
+## Coeficienții
+
+<Columns>
+<Column>
+
+Fiecare coeficient este o medie. Înmulțești semnalul cu sinusul armonicii $n$ și faci media pe o perioadă. Produsul lui cu orice alt termen al seriei are media zero, deci rămâne doar termenul cu $b_n$. De aceea formulele de mai jos sunt toate medii.
+
+</Column>
+<Column>
+
+<Analogy title="Un radio acordat pe un post" icon="📻" limits="Un radio se acordă cu un circuit rezonant. Aici acordul se face prin înmulțire și medie, exact, pe perioade întregi.">
+
+Toate posturile ajung deodată la antenă. Rotești butonul și trece doar unul: celelalte dispar. Înmulțirea cu $\sin(2\pi n f_0 t)$ urmată de medie este butonul pentru armonica $n$.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="Calculul coeficienților Fourier" kind="explain" def="Coeficienții Fourier se calculează ca valori medii pe o perioadă. Coeficientul $a_0$ este valoarea medie a semnalului, iar $a_n$ și $b_n$ se obțin mediind produsul dintre semnal și cosinusul, respectiv sinusul armonicii de ordinul $n$; datorită ortogonalității funcțiilor trigonometrice, fiecare produs păstrează numai contribuția acelei armonici." tex="a_0 = \frac{1}{T}\int_0^T x(t)\,dt \qquad a_n = \frac{2}{T}\int_0^T x(t)\cos(2\pi n f_0 t)\,dt \qquad b_n = \frac{2}{T}\int_0^T x(t)\sin(2\pi n f_0 t)\,dt" symbols={[["T", "o perioadă", "s"], ["a_0", "media simplă", "V"], ["\\tfrac{2}{T}", "dublul mediei, pentru că pătratul unui sinus are media 1/2", "1/s"]]}>
+
+Merge orice perioadă întreagă: de la 0 la $T$ sau de la $-T/2$ la $T/2$, cum e mai ușor de integrat.
+
+</Formula>
+
+<Steps title="Unda dreptunghiulară, pas cu pas">
+<Step title="Unda">Unda dreptunghiulară este $+1$ în prima jumătate de perioadă și $-1$ în a doua. Media ei este zero, deci $a_0 = 0$. Este o funcție impară, deci toți $a_n = 0$.</Step>
+<Step title="Integrala">Împarte integrala pentru $b_n$ la $T/2$. Prima jumătate dă $\int_0^{T/2} \sin(2\pi n f_0 t)\,dt = \frac{T}{2\pi n}(1 - \cos \pi n)$. Pe a doua jumătate își schimbă semnul și unda, și această integrală, deci se adună aceeași valoare: $b_n = \frac{2}{T} \cdot \frac{T}{\pi n}(1 - \cos \pi n) = \frac{2}{\pi n}(1 - \cos \pi n)$.</Step>
+<Step title="n par și impar">Pentru $n$ par, $\cos \pi n = 1$ și $b_n = 0$. Pentru $n$ impar, $\cos \pi n = -1$ și $b_n = \frac{4}{\pi n}$.</Step>
+<Step title="Rezultatul">$x(t) = \frac{4}{\pi}\left[\sin(\omega_0 t) + \frac{1}{3}\sin(3\omega_0 t) + \frac{1}{5}\sin(5\omega_0 t) + \dots\right]$, cu $\omega_0 = 2\pi f_0$.</Step>
+</Steps>
+
+Aceleași integrale dau și celelalte două unde. Toate trei au vârful 1:
+
+<Columns>
+<Column>
+
+| Unda | Armonici | $b_n$ | $b_1$ | $b_2$ | $b_3$ | $b_5$ |
+|---|---|---|---|---|---|---|
+| Dreptunghiulară | doar impare | $\frac{4}{\pi n}$ | 1,273 | 0 | 0,424 | 0,255 |
+| Dinte de fierăstrău | toate | $(-1)^{n+1}\frac{2}{\pi n}$ | 0,637 | −0,318 | 0,212 | 0,127 |
+| Triunghiulară | doar impare | $\pm\frac{8}{\pi^2 n^2}$ | 0,811 | 0 | −0,090 | 0,032 |
+
+O undă dreptunghiulară de 1 V și 1 kHz conține o sinusoidă de 1,273 V la 1 kHz, una de 0,424 V la 3 kHz și una de 0,255 V la 5 kHz. Fundamentala este mai mare decât unda însăși: armonicile superioare aduc suma înapoi la 1 V.
+
+</Column>
+<Column>
+
+<Callout type="tip" title="Simetria scurtează calculul">
+
+O undă impară, $x(-t) = -x(t)$, are doar sinusuri. O undă cu $x(t + T/2) = -x(t)$ are doar armonici impare. Unda dreptunghiulară și cea triunghiulară au ambele proprietăți, deci toți $a_n$ și toți $b_n$ cu $n$ par sunt zero înainte să integrezi.
+
+</Callout>
+
+<Compare title="Salturi sau colțuri" options={["Dreptunghiulară, dinte de fierăstrău", "Triunghiulară"]} rows={[["Ce este ascuțit", "un salt al valorii", "un colț al pantei"], ["Coeficienții scad ca", "1/n", "1/n²"], ["Puterea în fundamentală", "81 % și 61 %", "99 %"]]} verdict="Cu cât unda e mai ascuțită, cu atât armonicile ei scad mai încet și îi trebuie mai multe." />
+
+</Column>
+</Columns>
+
+<InShort>Colțurile ascuțite cer multe armonici. Salturile fac coeficienții să scadă ca 1/n, colțurile fără salt ca 1/n².</InShort>
+
+## Supracreșterea Gibbs
+
+<Columns>
+<Column>
+
+Privește unda dreptunghiulară din demonstrație chiar lângă un salt. Suma trece de 1, revine și oscilează. Adăugarea de armonici nu elimină asta. Doar strânge oscilația mai aproape de salt.
+
+Acesta este <Term id="gibbs-phenomenon">fenomenul Gibbs</Term>. Primul vârf tinde spre $1{,}179$ pentru un salt de la $-1$ la $+1$. Supracreșterea este $0{,}179$, adică 9 % din saltul de 2.
+
+</Column>
+<Column>
+
+<Analogy title="O mașină care trebuie să oprească la o linie" icon="🚗" limits="Un șofer poate învăța să frâneze mai devreme. O sumă de sinusoide netede nu poate face o treaptă verticală fără să depășească.">
+
+Cere unei mașini să treacă de la 0 la viteză maximă într-o clipă și să oprească brusc la linia următoare. Nu poate: trece mereu puțin de linie, apoi se leagănă înapoi. Sinusoidele netede au aceeași problemă la un salt.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De ce mai multe armonici nu elimină supracreșterea">
+<Step title="O sumă de sinusoide este netedă">Fiecare sinusoidă are o pantă finită, deci orice sumă finită trece saltul cu o pantă finită și trebuie să recupereze după aceea.</Step>
+<Step title="Mai multe armonici o grăbesc">Cu armonici până la $N$, suma trece saltul mai repede: primul vârf apare la $T / (2(N + 1))$ după salt.</Step>
+<Step title="Forma rămâne aceeași">Privită la această scară de timp tot mai mică, oscilația are aceeași formă pentru orice $N$ mare. Deci înălțimea vârfului rămâne 1,179.</Step>
+<Step title="Dar energia dispare">Oscilația se îngustează, deci energia ei tinde la zero. Puterea cuprinsă urcă spre 100 %, iar vârful rămâne pe loc.</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Fenomenul Gibbs" kind="explain" def="Fenomenul Gibbs: în vecinătatea unei discontinuități, suma parțială a seriei Fourier depășește valoarea semnalului cu aproximativ 9 % din înălțimea saltului. Adăugarea de armonici îngustează zona depășirii, dar nu îi micșorează amplitudinea." tex="\text{supracreștere} \approx 0{,}09 \cdot \text{salt}" symbols={[["\\text{salt}", "înălțimea treptei din undă", "V"]]}>
+
+Un salt de la $-1$ la $+1$ are vârful la 1,179. Un front de la 0 la 5 V depășește cu circa 0,45 V.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Poziția primului vârf Gibbs" kind="explain" def="La unda dreptunghiulară, primul vârf al depășirii Gibbs apare la scurt timp după discontinuitate, la $T/(2(N + 1))$. Cu cât suma parțială conține mai multe armonici, cu atât vârful se apropie de discontinuitate, dar înălțimea lui rămâne aceeași." tex="t_{\text{vârf}} = \frac{T}{2\,(N + 1)}" symbols={[["N", "cea mai mare armonică impară păstrată", ""], ["T", "perioada", "s"]]}>
+
+Pentru $N = 9$ vârful este la $0{,}05\,T$ după salt; pentru $N = 49$, la $0{,}01\,T$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+| Cea mai mare armonică | 1 | 3 | 9 | 49 | limita |
+|---|---|---|---|---|---|
+| Vârful sumei | 1,273 | 1,200 | 1,182 | 1,179 | 1,179 |
+
+</Column>
+<Column>
+
+<Callout type="warning" title="O vezi pe fronturi reale">
+
+Un filtru trece-jos ideal, care lasă neschimbate primele armonici și le taie pe celelalte, face exact această trunchiere. O undă dreptunghiulară trecută prin el oscilează lângă fiecare front, cu aceeași supracreștere de 9 %. Și filtrele reale abrupte oscilează.
+
+</Callout>
+
+</Column>
+</Columns>
+
+<Quiz
+  id="fourier-gibbs"
+  question="Adaugi tot mai multe armonici la suma parțială a unei unde dreptunghiulare. Primul vârf de lângă fiecare salt:"
+  options={["Scade până la zero", "Rămâne la circa 9 % din salt și se îngustează", "Crește cu fiecare armonică", "Se mută la mijlocul semiperioadei"]}
+  answer={1}
+  explanation="Acesta este fenomenul Gibbs. Vârful tinde spre 1,179 pentru un salt de la −1 la +1, o supracreștere de 9 % din salt. Doar lățimea lui scade, deci energia erorii tinde totuși la zero."
+/>
+
+<InShort>Lângă un salt, o serie trunchiată depășește mereu cu circa 9 % din salt. Mai multe armonici doar îngustează oscilația.</InShort>
+
+## Spectrul și FFT
+
+<Columns>
+<Column>
+
+Desenează fiecare armonică drept o linie verticală la frecvența ei $n f_0$, înaltă cât amplitudinea $A_n$. Imaginea obținută este <Term id="amplitude-spectrum">spectrul de amplitudine</Term>. Un semnal periodic are un spectru de linii: linii la distanța $f_0$ și nimic între ele.
+
+Acum lasă perioada să crească. Liniile se apropie, la $f_0 = 1/T$ una de alta. Când semnalul nu se mai repetă, de exemplu un singur impuls, liniile se contopesc într-o curbă continuă: <Term id="fourier-transform">transformata Fourier</Term>.
+
+</Column>
+<Column>
+
+<Analogy title="Barele afișajului unui egalizor" icon="🎚️" limits="Un afișaj grupează multe frecvențe într-o bară. Un bin FFT este îngust: o secundă de semnal dă binuri de 1 Hz.">
+
+Barele unui egalizor hi-fi arată cât de tare este fiecare bandă a muzicii în acest moment. FFT-ul face același lucru cu mii de bare foarte subțiri, fiecare de lățime $f_s / N$.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De la formulă la spectrul calculat">
+<Step title="Eșantionezi">Un calculator lucrează cu eșantioane, nu cu formule. Iei $N$ eșantioane cu frecvența $f_s$, adică $N / f_s$ secunde.</Step>
+<Step title="Transformi">Transformata Fourier discretă dă spectrul la frecvențele $k f_s / N$, pentru $k = 0$ până la $N/2$.</Step>
+<Step title="Calculezi repede"><Term id="fft">FFT</Term> are nevoie de circa $N \log_2 N$ operații în loc de $N^2$. Pentru 8000 de eșantioane înseamnă circa 104 000 în loc de 64 de milioane, de aproximativ 600 de ori mai puține.</Step>
+<Step title="Scalezi">Ca să transformi o valoare $X_k$ în amplitudinea unei sinusoide, înmulțești modulul ei cu $2/N$.</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Transformata Fourier" kind="def" def="Transformata Fourier extinde analiza spectrală la semnalele neperiodice, cum este un impuls izolat. Spectrul obținut este o funcție continuă de frecvență, spre deosebire de spectrul de linii al unui semnal periodic, format din armonici." tex="X(f) = \int_{-\infty}^{\infty} x(t)\, e^{-j 2\pi f t}\, dt" symbols={[["X(f)", "spectrul, o funcție continuă de $f$", "V/Hz"], ["j", "unitatea imaginară", ""]]}>
+
+Un impuls dreptunghiular de amplitudine 1 și durată $\tau$ are $|X(f)| = \tau \left|\frac{\sin(\pi f \tau)}{\pi f \tau}\right|$, cu primul zero la $f = 1/\tau$. Un impuls de 1 µs are cea mai mare parte a energiei sub 1 MHz.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Interpretarea rezultatului unei FFT" kind="explain" def="Transformata Fourier rapidă (FFT) a $N$ eșantioane dă $N$ valori complexe $X_k$, câte una pentru fiecare canal spectral (bin), canalele fiind distanțate cu $f_s/N$. Pentru o sinusoidă a cărei frecvență coincide cu cea a canalului $k$, cu $0 \lt k \lt N/2$, amplitudinea este $2|X_k|/N$; componenta continuă, din canalul 0, este $|X_0|/N$." tex="f_k = k \cdot \frac{f_s}{N} \qquad A_k = \frac{2\,|X_k|}{N}" symbols={[["f_k","frecvența canalului $k$","Hz"],["X_k","valoarea complexă dată de FFT în canalul $k$","V"],["f_s","frecvența de eșantionare","Hz"],["N","numărul de eșantioane",""],["A_k","amplitudinea sinusoidei din canalul $k$","V"]]}>
+
+`np.fft.rfft(x)` returnează $N/2 + 1$ valori, iar `np.fft.rfftfreq(N, 1/fs)` frecvențele lor. O secundă de semnal dă canale spectrale distanțate cu 1 Hz.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Callout type="info" title="Scurgerea spectrală">
+
+Dacă înregistrarea nu conține un număr întreg de perioade ale unei sinusoide, linia ei se împrăștie în binurile vecine. Înregistrează perioade întregi sau înmulțește mai întâi cu o fereastră, de exemplu `np.hanning(N)`.
+
+</Callout>
+
+</Column>
+<Column>
+
+<Compare title="Trei feluri de a vedea un spectru" options={["Seria Fourier", "Transformata Fourier", "FFT"]} rows={[["Semnalul", "periodic", "oricare, o dată", "N eșantioane"], ["Spectrul", "linii la n·f₀", "curbă continuă", "binuri la fs/N"], ["Unde", "pe hârtie", "pe hârtie", "în cod, în osciloscop"]]} />
+
+</Column>
+</Columns>
+
+<InShort>Un semnal periodic are linii la distanța f₀; un singur impuls are un spectru continuu. FFT îl calculează din N eșantioane, cu binuri la fs/N și amplitudinea 2|X|/N.</InShort>
+
+<UseCases title="Unde o întâlnești" intro="Oricând un semnal nu este o sinusoidă pură, armonicile lui decid ce face cu el un circuit sau un ascultător.">
+<UseCase sector="Audio" icon="🎻" title="Sunetul unui instrument" impact="Aceeași notă, alte armonici.">O vioară și un flaut care cântă La la 440 Hz au aceeași fundamentală. Armonicile lor de la 880, 1320 și 1760 Hz au amplitudini diferite, iar urechea aude asta ca un timbru diferit.</UseCase>
+<UseCase sector="Energie" icon="🏭" title="Armonicile rețelei" impact="Redresoarele absorb curent la 150 Hz și 250 Hz.">Un redresor cu condensator de filtrare absoarbe curent în impulsuri scurte. Pe o rețea de 50 Hz, aceste impulsuri conțin armonici 3 și 5 puternice, care încălzesc transformatoarele. Standarde ca IEC 61000-3-2 limitează curentul fiecărei armonici.</UseCase>
+<UseCase sector="Electronică" icon="🖥️" title="Semnale de ceas și EMC" impact="Un ceas de 100 MHz radiază și la 300 și 500 MHz.">Un ceas digital este o undă dreptunghiulară cu fronturi rapide, deci are multe armonici impare puternice. Proiectanții încetinesc fronturile sau le filtrează, ca placa să treacă testele de emisii radio.</UseCase>
+<UseCase sector="Industrie" icon="⚙️" title="Analiza vibrațiilor" impact="Un rulment uzat apare ca o linie nouă.">Semnalul unui accelerometru montat pe motor intră într-un FFT. O linie la frecvența de defect a rulmentului anunță o avarie cu săptămâni înainte.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Problemele de mai jos duc coeficienții din lecție pe masa de lucru: un pin de microcontroler, un osciloscop, o linie de ceas și un filtru RC. Fiecare pornește de la tabelul undei dreptunghiulare de ±1 și îl scalează.
+
+<Problem title="Armonicile unei unde de 5 V de pe un pin GPIO" level={1} given={["pin de Arduino, 0 ... 5 V", "1 kHz, factor de umplere 50 %"]} find={["$a_0$", "primele patru armonici", "ce arată un aparat de măsură"]}>
+<Step title="Descompui">
+
+Unda este o componentă continuă de 2,5 V plus o undă dreptunghiulară de ±2,5 V. Deci $a_0 = 2{,}5$ V.
+
+</Step>
+<Step title="Scalezi tabelul">
+
+Unda dreptunghiulară de ±1 are $b_n = 4/(\pi n)$. Înmulțești cu 2,5 V: $b_n = 10/(\pi n)$ V.
+
+</Step>
+<Step title="Valorile">
+
+3,18 V la 1 kHz, 1,06 V la 3 kHz, 0,64 V la 5 kHz, 0,45 V la 7 kHz. Nimic la 2, 4 sau 6 kHz.
+
+</Step>
+<Step title="Verificare cu multimetrul">
+
+Un multimetru true-RMS pe AC arată 2,5 V, valoarea efectivă a părții de ±2,5 V. Fundamentala singură are $3{,}18 / \sqrt{2} = 2{,}25$ V efectivi, 90 % din aceasta. Ca putere, $0{,}9^2 = 81$ %, ca în lecție.
+
+</Step>
+<Answer>$a_0 = 2{,}5$ V; 3,18, 1,06, 0,64 și 0,45 V la 1, 3, 5 și 7 kHz. Un multimetru pe DC arată 2,5 V, unul true-RMS pe AC tot 2,5 V.</Answer>
+</Problem>
+
+<Problem title="Verificarea unei unde dreptunghiulare cu FFT-ul osciloscopului" level={2} given={["undă dreptunghiulară de ±1 V la 1 kHz", "FFT-ul osciloscopului în dBV", "dBV = $20 \\log_{10}(V_{ef} / 1\\ \\text{V})$"]} find={["nivelul armonicilor 1, 3 și 5 în dBV"]}>
+<Step title="Valorile de vârf">
+
+Din tabel: 1,273 V, 0,424 V și 0,255 V.
+
+</Step>
+<Step title="Valorile efective">
+
+Împarți la $\sqrt{2}$: 0,900 V, 0,300 V și 0,180 V.
+
+</Step>
+<Step title="dBV">
+
+$20 \log_{10} 0{,}900 = -0{,}9$ dBV, $20 \log_{10} 0{,}300 = -10{,}5$ dBV, $20 \log_{10} 0{,}180 = -14{,}9$ dBV.
+
+</Step>
+<Step title="Verificare">
+
+Diferențele față de fundamentală sunt $20 \log_{10} 3 = 9{,}5$ dB și $20 \log_{10} 5 = 14{,}0$ dB, oricare ar fi amplitudinea. O linie la 2 kHz ar însemna că factorul de umplere nu este exact 50 %.
+
+</Step>
+<Answer>−0,9 dBV la 1 kHz, −10,5 dBV la 3 kHz și −14,9 dBV la 5 kHz</Answer>
+</Problem>
+
+<Problem title="De ce un ceas de 20 MHz deranjează radioul FM" level={2} given={["ceas 0 ... 5 V, 20 MHz, 50 %", "banda FM 87,5 ... 108 MHz", "timp de creștere $t_r = 5$ ns"]} find={["armonica din banda FM", "amplitudinea ei"]}>
+<Step title="Armonicile impare">
+
+20, 60, 100, 140 MHz. A cincea, la 100 MHz, cade în banda FM.
+
+</Step>
+<Step title="Amplitudinea ei">
+
+$b_5 = 2{,}5 \cdot 4/(5\pi) = 0{,}64$ V, față de 3,18 V pentru fundamentală: $20\log_{10}(1/5) = -14$ dB.
+
+</Step>
+<Step title="Fronturile reale">
+
+Fronturile cu timp de creștere de 5 ns rotunjesc spectrul peste circa $1/(\pi t_r) = 64$ MHz. Deasupra, liniile scad ca $1/n^2$ în loc de $1/n$. La 100 MHz factorul suplimentar este $\sin(\pi f t_r)/(\pi f t_r) = 0{,}64$, deci armonica a cincea reală are circa 0,4 V.
+
+</Step>
+<Step title="Verificare și remediu">
+
+Chiar și câteva zecimi de volt la 100 MHz, pe câțiva centimetri de traseu, poate face placa să pice testul de emisii. Un rezistor serie de 33 Ω la ieșirea driverului încetinește fronturile și reduce armonicile înalte.
+
+</Step>
+<Answer>Armonica a cincea, 100 MHz, cu până la 0,64 V (cu 14 dB sub fundamentală)</Answer>
+</Problem>
+
+<Problem title="Din unda dreptunghiulară, o sinusoidă cu un filtru RC" level={3} given={["pinul de 0 ... 5 V, 1 kHz", "$R = 1{,}5$ kΩ", "$C = 100$ nF"]} find={["fiecare armonică la ieșire", "distorsiunea înainte și după"]}>
+<Step title="Frecvența de tăiere">
+
+$f_c = 1/(2\pi R C) = 1/(2\pi \cdot 1500 \cdot 100\,\text{nF}) = 1061$ Hz.
+
+</Step>
+<Step title="Câștigul la fiecare armonică">
+
+$|H(f)| = 1 / \sqrt{1 + (f/f_c)^2}$: 0,728 la 1 kHz, 0,333 la 3 kHz, 0,208 la 5 kHz.
+
+</Step>
+<Step title="Ieșirea">
+
+$3{,}18 \cdot 0{,}728 = 2{,}32$ V la 1 kHz, $1{,}06 \cdot 0{,}333 = 0{,}35$ V la 3 kHz, $0{,}64 \cdot 0{,}208 = 0{,}13$ V la 5 kHz. Componenta continuă de 2,5 V trece neschimbată.
+
+</Step>
+<Step title="Distorsiunea">
+
+Distorsiunea armonică totală (THD), adică valoarea efectivă a armonicilor de deasupra fundamentalei împărțită la fundamentală, scade de la 48 % pentru unda dreptunghiulară la 17 % după filtru. Osciloscopul arată o undă rotunjită, încă vizibil diferită de o sinusoidă.
+
+</Step>
+<Step title="Verifici pinul">
+
+Pinul dă cel mult $5 / 1500 = 3{,}3$ mA, mult sub cei 20 mA permiși de ATmega328P. Încarcă ieșirea doar cu o impedanță mare, de exemplu un repetor cu TL071.
+
+</Step>
+<Answer>2,32 V la 1 kHz, 0,35 V la 3 kHz, 0,13 V la 5 kHz; distorsiunea scade de la 48 % la 17 %. [Deschide-l în atelier](/ro/playground?example=lowpass)</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Pinul de Arduino dă acum PWM cu factor de umplere 25 %, 0 ... 5 V, 1 kHz. O undă de impulsuri de înălțime $V$ și factor de umplere $D$ are $a_0 = D V$ și armonicile $A_n = \frac{2V}{\pi n} \lvert \sin(\pi n D) \rvert$. Găsește componenta continuă și primele patru armonici.
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$a_0 = 0{,}25 \cdot 5 = 1{,}25$ V, adică ce arată un multimetru pe DC. $A_1 = \frac{10}{\pi} \sin 45^\circ = 2{,}25$ V, $A_2 = \frac{10}{2\pi} \sin 90^\circ = 1{,}59$ V, $A_3 = \frac{10}{3\pi} \sin 135^\circ = 0{,}75$ V, iar $A_4 = 0$ pentru că $\sin 180^\circ = 0$. Spre deosebire de unda cu 50 %, aceasta are și armonici pare.
+
+</details>
+
+</Column>
+<Column>
+
+O undă triunghiulară cu vârful de 1 V, la 500 Hz. Cât de mare este armonica a treia și cu câți dB este sub fundamentală?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$|b_3| = 8/(9\pi^2) = 0{,}090$ V la 1,5 kHz. Fundamentala este $8/\pi^2 = 0{,}811$ V, deci raportul este $1/9$, adică $-19{,}1$ dB.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Iei 5 V ca amplitudine a unei unde de 0 ... 5 V">Unda este 2,5 V continuu plus ±2,5 V, deci fundamentala are 3,18 V, nu 6,37 V.</Mistake>
+<Mistake wrong="Compari valori de vârf cu FFT-ul osciloscopului în dBV">dBV folosește valori efective. Vârful și valoarea efectivă diferă de $\sqrt{2}$ ori, adică 3 dB.</Mistake>
+<Mistake wrong="Cauți armonici pare într-o undă dreptunghiulară cu 50 %">Nu există. Apar când factorul de umplere se îndepărtează de 50 % sau când fronturile de urcare și de coborâre diferă.</Mistake>
+<Mistake wrong="Citești scurgerea spectrală drept frecvențe în plus">O înregistrare fără perioade întregi împrăștie fiecare linie. Înregistrează perioade întregi sau folosește fereastra Hann.</Mistake>
+<Mistake wrong="Aștepți ca mai multe armonici să elimine supracreșterea">Vârful Gibbs rămâne la circa 9 % din salt. Doar lățimea lui scade.</Mistake>
+<Mistake wrong="Uiți scalarea cu 2/N a FFT-ului">Modulul brut $|X_k|$ crește cu $N$. Înmulțește cu $2/N$ ca să obții amplitudinea sinusoidei.</Mistake>
+</Mistakes>
+
+## Calculează în Python
+
+Prima celulă adună armonicile impare ale unei unde dreptunghiulare și afișează vârful de lângă salt. Încearcă și alte valori pentru `n_max`.
+
+<CodeCell title="partial_sums.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+t = np.linspace(0, 2, 4001)          # două perioade, T = 1
+square = np.where((t % 1) < 0.5, 1.0, -1.0)
+
+def partial_square(t, n_max):
+    s = np.zeros_like(t)
+    for n in range(1, n_max + 1, 2):
+        s += 4 / (np.pi * n) * np.sin(2 * np.pi * n * t)
+    return s
+
+fig, ax = plt.subplots()
+ax.plot(t, square, "k--", lw=1, label="dreptunghiulară")
+for n_max in (1, 3, 9, 49):
+    s = partial_square(t, n_max)
+    print(f"n până la {n_max:2d}: vârf = {s.max():.3f}")
+    ax.plot(t, s, lw=1.2, label=f"n până la {n_max}")
+ax.set_xlabel("timp (perioade)")
+ax.legend()
+plt.show()
+```
+
+</CodeCell>
+
+A doua celulă eșantionează o undă dreptunghiulară de 50 Hz cu 8 kHz, timp de o secundă, și îi citește spectrul cu FFT. Amplitudinile se potrivesc cu $4/(\pi n)$ cu o abatere de circa 0,001.
+
+<CodeCell title="fft_square.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+fs = 8000                      # eșantioane pe secundă
+f0 = 50                        # Hz
+N = fs                         # o secundă, deci binurile sunt la 1 Hz
+t = np.arange(N) / fs
+x = np.where((t * f0) % 1 < 0.5, 1.0, -1.0)
+
+X = np.fft.rfft(x)
+f = np.fft.rfftfreq(N, 1 / fs)
+amp = 2 * np.abs(X) / N
+
+for n in (1, 2, 3, 5, 7):
+    k = n * f0                 # binul armonicii n
+    print(f"{f[k]:5.0f} Hz: FFT {amp[k]:.3f}   formula {(4 / (np.pi * n) if n % 2 else 0):.3f}")
+
+fig, ax = plt.subplots()
+ax.vlines(f[:1001], 0, amp[:1001])
+ax.set_xlabel("frecvență (Hz)")
+ax.set_ylabel("amplitudine")
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="fourier-square-coeff" title="Coeficienții unei unde dreptunghiulare">
+
+Scrie `square_coeff(n)`, care returnează coeficientul $b_n$ al sinusului pentru o undă dreptunghiulare care comută între $+1$ și $-1$: $\frac{4}{\pi n}$ pentru $n$ impar și 0 pentru $n$ par.
+
+<Starter>
+
+```python
+import numpy as np
+
+def square_coeff(n):
+    # aici lipsește faptul că armonicile pare sunt zero
+    return 4 / (np.pi * n)
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(square_coeff(1), 4 / np.pi), "fundamentala este 4/pi = 1,273")
+check(lambda: close(square_coeff(3), 0.42441318), "armonica a treia este 0,424")
+check(lambda: close(square_coeff(2), 0), "unda dreptunghiulară nu are armonica a doua")
+check(lambda: close(square_coeff(10), 0), "nicio armonică pară")
+check(lambda: close(square_coeff(1) / square_coeff(5), 5), "armonica a cincea este de cinci ori mai mică decât prima")
+```
+
+</Tests>
+
+<Hint>`n % 2` este 1 pentru n impar și 0 pentru n par.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def square_coeff(n):
+    if n % 2 == 0:
+        return 0.0
+    return 4 / (np.pi * n)
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="fourier-peak-freq" title="Găsește frecvența cea mai puternică">
+
+Scrie `peak_frequency(x, fs)`, care returnează frecvența în herți a celei mai puternice componente din eșantioanele `x`, luate cu `fs` eșantioane pe secundă. Folosește `np.fft.rfft` și ignoră binul de curent continuu (k = 0). Binurile sunt la `fs / len(x)` herți unul de altul.
+
+<Starter>
+
+```python
+import numpy as np
+
+def peak_frequency(x, fs):
+    X = np.abs(np.fft.rfft(x))
+    k = np.argmax(X)
+    # k este numărul binului, nu o frecvență, și poate fi binul de curent continuu
+    return k
+```
+
+</Starter>
+
+<Tests>
+
+```python
+t = np.arange(500) / 1000
+check(lambda: close(peak_frequency(np.sin(2 * np.pi * 50 * t), 1000), 50), "o sinusoidă de 50 Hz are vârful la 50 Hz")
+check(lambda: close(peak_frequency(0.3 * np.sin(2 * np.pi * 120 * t) + np.sin(2 * np.pi * 200 * t), 1000), 200), "câștigă cea mai mare dintre două sinusoide")
+check(lambda: close(peak_frequency(5 + 0.5 * np.sin(2 * np.pi * 30 * t), 1000), 30), "componenta continuă nu contează")
+check(lambda: close(peak_frequency(np.sin(2 * np.pi * 440 * np.arange(800) / 8000), 8000), 440), "440 Hz la 8 kHz")
+```
+
+</Tests>
+
+<Hint>Pune `X[0] = 0` înainte de `np.argmax`, ca binul de curent continuu să nu poată câștiga.</Hint>
+
+<Hint>Frecvența binului k este `k * fs / len(x)`.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def peak_frequency(x, fs):
+    X = np.abs(np.fft.rfft(x))
+    X[0] = 0
+    k = np.argmax(X)
+    return k * fs / len(x)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="fourier-square-lines"
+  question="O undă dreptunghiulară de 1 kHz intră într-un analizor de spectru. Ce linii apar pe ecran?"
+  options={["Doar o linie la 1 kHz", "Linii la 1, 2, 3, 4 kHz și așa mai departe", "Linii la 1, 3, 5, 7 kHz și așa mai departe, care scad ca 1/n", "Linii la 2, 4, 6 kHz și așa mai departe"]}
+  answer={2}
+  explanation="Unda dreptunghiulară are doar armonici impare, cu amplitudinile 4/(πn). Pentru o undă de 1 V: 1,27 V la 1 kHz, 0,42 V la 3 kHz, 0,25 V la 5 kHz."
+/>
+
+<KeyIdeas>
+
+- Un semnal cu perioada $T$ este o sumă de sinusoide la $f_0 = 1/T$ și la multiplii lui întregi, armonicile. Un circuit liniar tratează fiecare armonică separat.
+- Fiecare coeficient este media semnalului înmulțit cu o armonică, pentru că celelalte armonici dau media zero cu ea.
+- O undă dreptunghiulară de ±1 are doar armonici impare, $b_n = 4/(\pi n)$. Dintele de fierăstrău le are pe toate, $2/(\pi n)$. Unda triunghiulară scade ca $1/n^2$.
+- Lângă un salt, o serie trunchiată depășește cu circa 9 % din salt, oricâți termeni ar avea.
+- Spectrul de amplitudine arată amplitudinea fiecărei armonici în funcție de frecvență. `np.fft.rfft` îl calculează din $N$ eșantioane, cu binurile la $f_s / N$ și amplitudinea $2|X_k|/N$.
+
+</KeyIdeas>

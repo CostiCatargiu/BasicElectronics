@@ -1,0 +1,638 @@
+Un amplificator are de făcut două lucruri care par unul singur. Întâi, un curent continuu stabil trebuie să așeze tranzistorul la mijlocul regiunii active și să-l țină acolo, oricare ar fi exemplarul și temperatura. Apoi semnalul, adesea de doar câțiva milivolți, mișcă puțin tranzistorul în jurul acelui punct. În vecinătatea acestui punct caracteristica tranzistorului este practic o dreaptă, deci amplificarea devine un singur număr pe care îl poți calcula.
+
+Întâlnești asta în orice etaj analogic cu tranzistoare discrete: preamplificatorul de microfon dintr-o pedală de chitară, primul etaj al unui receptor radio, amplificatorul de senzor dintr-o mașină. Aceeași metodă explică și tranzistoarele din interiorul unui amplificator operațional. Lecția stabilește punctul de funcționare, apoi construiește modelul de semnal mic și îl folosește ca să afle amplificarea unui etaj cu emitor comun.
+
+<LessonMap recap={["Tranzistorul în regiunea activă: $I_C = \\beta I_B$ și $V_{BE} \\approx 0{,}7$ V", "Divizorul de tensiune: $V_{out} = V \\cdot R_2 / (R_1 + R_2)$", "Echivalentul Thevenin: o sursă $V_{TH}$ în spatele unui rezistor $R_{TH}$", "Reactanța unui condensator: $X_C = 1 / (2\\pi f C)$"]}>
+<Stage icon="🎯" title="Punctul de funcționare">Unde stă tranzistorul și de ce la mijloc</Stage>
+<Stage icon="⚖️" title="Polarizarea cu divizor">Un punct Q care ignoră β</Stage>
+<Stage icon="🔍" title="Ideea de semnal mic">O curbă care de aproape pare dreaptă: g_m și r_π</Stage>
+<Stage icon="📢" title="Amplificarea cu emitor comun">−g_m R_C și ce face R_E din ea</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">Un preamplificator de microfon pe 9 V</Stage>
+<Stage icon="🐍" title="Python">Polarizarea față de β și amplificarea</Stage>
+</LessonMap>
+
+<Photos lesson="small-signal" />
+
+## Punctul de funcționare
+
+<Columns>
+<Column>
+
+Tensiunile și curenții continui ai unui tranzistor fără semnal aplicat formează <Term id="operating-point">punctul de funcționare</Term>, sau punctul Q (de la cuvântul englez quiescent, „în repaus”). La un tranzistor bipolar este perechea $(V_{CE}, I_C)$, la un MOSFET $(V_{DS}, I_D)$. El stă pe <Term id="load-line">dreapta de sarcină</Term> a rezistorului de colector sau de drenă.
+
+Semnalul mișcă punctul în sus și în jos de-a lungul dreptei de sarcină. Dacă Q stă aproape de un capăt, ieșirea ajunge în blocare sau în saturație pe o jumătate a undei, iar vârfurile undei sunt retezate. Fenomenul se numește limitare. Un punct Q aproape de mijlocul dreptei de sarcină lasă cel mai mult loc în ambele sensuri.
+
+</Column>
+<Column>
+
+<Analogy title="Mașina la mijlocul benzii" icon="🚗" limits="O bandă este simetrică. Un tranzistor are de obicei mai mult loc de o parte a lui Q decât de cealaltă, iar partea mai mică dă limita.">
+
+Punctul Q este locul în care mașina merge cu volanul ținut drept. Semnalul este virajul. Dacă mergi lipit de bordură, la primul viraj mic spre ea o lovești. Dacă mergi pe mijloc, poți vira la fel de mult în ambele părți până să atingi ceva.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="Dreapta de sarcină a etajului cu emitor comun" kind="def" def="Dreapta de sarcină statică a etajului cu emitor comun cuprinde perechile $(V_{CE}, I_C)$ permise de rezistoarele de colector și de emitor, cu aproximația $I_E \approx I_C$. Punctul static de funcționare se alege pe această dreaptă, de obicei în zona ei mediană, pentru ca tensiunea de ieșire să poată varia simetric." tex="I_C = \frac{V_{CC} - V_{CE}}{R_C + R_E}" symbols={[["V_{CC}", "tensiunea de alimentare", "V"], ["V_{CE}", "tensiunea colector-emitor", "V"], ["R_C, R_E", "rezistoarele de colector și de emitor", "Ω"], ["I_C", "curentul de colector, cu $I_E \\approx I_C$", "A"]]}>
+
+Dreapta unește punctul de blocare ($I_C = 0$, $V_{CE} = V_{CC}$) cu punctul de saturație ($V_{CE} \approx 0{,}2$ V, $I_C \approx V_{CC}/(R_C + R_E)$). Cu $R_E = 0$ se obține dreapta din demonstrația cu MOSFET de mai jos.
+
+</Formula>
+
+Imaginea este aceeași pentru orice tranzistor. În această demonstrație tranzistorul este un MOSFET. La început Q stă la $V_{DS} = 6$ V, jumătate din $V_{DD} = 12$ V.
+
+<MosfetCurveLab />
+
+<Callout type="exercise" title="Trei experimente cu caracteristicile">
+
+1. Mută $V_{GS}$ la 2 V. Q urcă la circa 10,5 V. De ce parte mai rămâne puțin loc pentru semnal?
+2. Mută $V_{GS}$ la 3,5 V. Q coboară la circa 2,6 V, aproape de marginea regiunii de triodă. Care jumătate a unei unde mari de ieșire s-ar limita prima?
+3. Readu $V_{GS}$ la 3 V și înjumătățește $V_{DD}$. Unde este acum Q și mai este la mijloc?
+
+</Callout>
+
+Cel mai simplu mod de a stabili punctul Q al unui tranzistor NPN este un singur rezistor $R_B$ de la alimentare la bază. El fixează curentul de bază, $I_B = (V_{CC} - 0{,}7)/R_B$, iar curentul de colector este atunci $\beta I_B$. Problema este $\beta$. Două tranzistoare de același tip pot diferi de trei ori, iar $\beta$ crește și cu temperatura.
+
+<Columns>
+<Column>
+
+| Polarizare fixă, $V_{CC} = 12$ V, $R_B = 1$ MΩ, $R_C = 4{,}7$ kΩ | $\beta = 100$ | $\beta = 300$ |
+|---|---|---|
+| Curentul de bază | 11,3 µA | 11,3 µA |
+| Curentul de colector | 1,13 mA | ar fi 3,39 mA |
+| $V_{CE}$ | 6,7 V, aproape de mijloc | saturat, circa 0,2 V |
+
+Circuitul bine polarizat cu un tranzistor este saturat cu celălalt: 3,39 mA prin 4,7 kΩ ar cere 15,9 V, mai mult decât alimentarea.
+
+</Column>
+<Column>
+
+<Compare title="Două moduri de polarizare" options={["Curent de bază fix", "Divizor și R_E"]} rows={[["Piese", "1 rezistor", "4 rezistoare"], ["I_C stabilit de", "β · I_B", "(V_B − 0,7) / R_E"], ["β de la 100 la 300", "I_C × 3, se saturează", "I_C + 6 %"], ["Tranzistor încălzit", "punctul Q se mută", "punctul Q rămâne"]]} best={[0, 1, 1, 1]} verdict="Cu încă trei rezistoare obții un punct Q care nu depinde de exemplarul de tranzistor pe care l-ai luat." />
+
+</Column>
+</Columns>
+
+<InShort>Punctul Q este starea de curent continuu fără semnal. Așază-l aproape de mijlocul dreptei de sarcină și stabilește-l cu altceva decât β.</InShort>
+
+## Polarizarea cu divizor de tensiune
+
+<Columns>
+<Column>
+
+Circuitul standard folosește patru rezistoare. $R_1$ și $R_2$ formează un divizor de tensiune care ține baza la o tensiune fixă. Un rezistor $R_E$ merge de la emitor la masă, iar $R_C$ de la colector la alimentare. Valorile de aici sunt cele ale amplificatorului pe care îl încerci mai târziu în lecție: $V_{CC} = 12$ V, $R_1 = 47$ kΩ, $R_2 = 10$ kΩ, $R_C = 4{,}7$ kΩ, $R_E = 1$ kΩ.
+
+</Column>
+<Column>
+
+<Analogy title="Pilotul automat de viteză" icon="🛞" limits="Pilotul automat reacționează în câteva secunde. Rezistorul din emitor reacționează imediat, pentru că prin el trece chiar curentul pe care îl controlează.">
+
+Divizorul este viteza pe care o setezi. Dacă mașina merge mai repede, pilotul automat reduce accelerația; dacă merge mai încet, o mărește. Rezistorul din emitor face la fel cu curentul: mai mult curent înseamnă mai puțină comandă pe bază.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Găsirea punctului Q">
+<Step title="Tensiunea bazei">
+
+$V_B \approx V_{CC} \dfrac{R_2}{R_1 + R_2} = 12 \times \dfrac{10}{57} = 2{,}11$ V
+
+</Step>
+<Step title="Tensiunea emitorului">
+
+$V_E = V_B - 0{,}7 = 1{,}41$ V
+
+</Step>
+<Step title="Curentul de emitor și de colector">
+
+$I_C \approx I_E = V_E / R_E = 1{,}41$ mA
+
+</Step>
+<Step title="Tensiunea colector-emitor">
+
+$V_{CE} = V_{CC} - I_C R_C - I_E R_E \approx 12 - 6{,}6 - 1{,}4 = 4{,}0$ V
+
+</Step>
+</Steps>
+
+Niciunul dintre acești pași nu folosește $\beta$. Rezistorul din emitor face asta posibil. Să presupunem că $I_C$ încearcă să crească. Tensiunea pe $R_E$ crește odată cu el, iar cum divizorul ține baza pe loc, $V_{BE}$ scade. Un $V_{BE}$ mai mic înseamnă un curent de bază mai mic, care trage $I_C$ înapoi în jos. Această reacție negativă prin rezistorul din emitor este <Term id="emitter-degeneration">degenerarea în emitor</Term>.
+
+<Columns>
+<Column>
+
+<Formula title="Estimarea rapidă a punctului de funcționare" kind="explain" def="Estimarea rapidă a punctului static de funcționare neglijează curentul de bază: divizorul fixează potențialul bazei, emitorul se află cu aproximativ 0,7 V mai jos, iar rezistorul din emitor stabilește curentul. Aproximația este bună când curentul prin divizor este de cel puțin zece ori mai mare decât curentul de bază." tex="I_C \approx I_E = \frac{V_B - 0{,}7}{R_E} \qquad V_B = V_{CC} \frac{R_2}{R_1 + R_2}" symbols={[["I_C, I_E","curenții de colector și de emitor","A"],["V_B","potențialul bazei, fixat de divizor","V"],["V_{CC}","tensiunea de alimentare","V"],["R_1, R_2","rezistoarele divizorului, $R_2$ între bază și masă","Ω"],["R_E","rezistorul din emitor","Ω"]]}>
+
+Este precisă la circa 10 % când curentul prin divizor este de cel puțin zece ori curentul de bază. Aici dă 1,41 mA.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Polarizarea cu divizor, ținând seama de curentul de bază" kind="explain" def="Curentul de bază încarcă divizorul și coboară ușor potențialul bazei. Înlocuind divizorul cu generatorul lui echivalent Thévenin, se obține un curent mai precis decât la estimarea rapidă; văzută din bază, rezistența din emitor apare multiplicată cu $\beta + 1$." tex="I_E = \frac{V_{TH} - V_{BE}}{R_E + R_{TH}/(\beta + 1)} \qquad I_C = \frac{\beta}{\beta + 1} I_E" symbols={[["I_E","curentul de emitor","A"],["I_C","curentul de colector","A"],["V_{TH}","tensiunea Thévenin a divizorului, $V_{CC} R_2 / (R_1 + R_2)$","V"],["R_{TH}","rezistența Thévenin a divizorului, $R_1 \\parallel R_2$","Ω"],["V_{BE}","tensiunea bază-emitor, circa 0,7","V"],["R_E","rezistorul din emitor","Ω"],["\\beta","factorul de amplificare în curent",""]]}>
+
+$\beta$ contează foarte puțin cât timp $R_{TH} \ll (\beta + 1) R_E$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Aici $V_{TH} = 2{,}105$ V și $R_{TH} = 8{,}25$ kΩ. Cu $\beta = 100$ formula exactă dă $I_C = 1{,}29$ mA și $V_{CE} = 4{,}66$ V. Cu $\beta = 300$ dă $I_C = 1{,}36$ mA și $V_{CE} = 4{,}22$ V. Triplarea lui $\beta$ a schimbat curentul de colector cu 6 %. La polarizarea fixă ar fi triplat curentul, o schimbare de 200 %. Pașii simpli de mai sus au dat 1,41 mA pentru că ignoră curentul de bază care trece prin $R_{TH}$.
+
+<InShort>Divizorul fixează tensiunea bazei, rezistorul din emitor o transformă în curent, iar β dispare din calcul.</InShort>
+
+<Quiz
+  id="ss-why-stable"
+  question="De ce polarizarea cu divizor de tensiune și rezistor în emitor păstrează curentul de colector aproape același când β se schimbă de la 100 la 300?"
+  options={["Divizorul furnizează tot curentul de bază de care are nevoie tranzistorul", "Rezistorul din emitor dă o reacție negativă: dacă IC crește, VE crește și VBE scade", "Un β mai mare micșorează tensiunea pe rezistorul de colector", "Condensatorul de cuplaj blochează variația lui β"]}
+  answer={1}
+  explanation="Divizorul ține tensiunea bazei. Un IC mai mare ridică tensiunea pe RE, ceea ce micșorează VBE și curentul de bază. Astfel IC este stabilit de (VB - 0,7) / RE, nu de β."
+/>
+
+## Ideea de semnal mic
+
+<Columns>
+<Column>
+
+Curentul de colector al unui tranzistor bipolar depinde exponențial de tensiunea bază-emitor, $I_C = I_S e^{V_{BE}/V_T}$. Aici $V_T = kT/q$ este <Term id="thermal-voltage">tensiunea termică</Term>, circa 26 mV la temperatura camerei. O exponențială este departe de o dreaptă. Dar o bucată mică din orice curbă netedă arată dreaptă, deci pentru o variație mică $v_{be}$ în jurul punctului Q curentul variază proporțional.
+
+</Column>
+<Column>
+
+<Analogy title="Pământul pare plat" icon="🌍" limits="Dacă mergi destul de departe, curbura se vede. Pentru tranzistor, câțiva milivolți înseamnă deja departe: vezi tabelul de mai jos.">
+
+Pe un câmp, solul pare plat, deși Pământul este rotund. Vezi doar o bucată mică, iar o bucată mică dintr-o curbă netedă este aproape o dreaptă. Modelul de semnal mic privește caracteristica tranzistorului de la fel de aproape.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De la exponențială la o dreaptă">
+<Step title="Punctul de curent continuu">
+
+În punctul Q tranzistorul conduce $I_C$ la $V_{BE}$. Semnalul adaugă peste el o variație mică $v_{be}$.
+
+</Step>
+<Step title="Panta">
+
+Pentru un pas mic, variația curentului este panta înmulțită cu pasul: $i_c = \dfrac{dI_C}{dV_{BE}}\, v_{be}$.
+
+</Step>
+<Step title="Panta unei exponențiale">
+
+Derivata lui $I_S e^{V_{BE}/V_T}$ este aceeași exponențială împărțită la $V_T$, deci panta este $I_C / V_T$.
+
+</Step>
+<Step title="Rezultatul">
+
+$i_c = g_m v_{be}$, cu $g_m = I_C / V_T$. Panta depinde doar de curentul de polarizare.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Parametrii de semnal mic ai tranzistorului bipolar" kind="def" def="Transconductanța $g_m$ este raportul dintre variația curentului de colector și variația tensiunii bază-emitor care a produs-o, în jurul punctului static de funcționare; se măsoară în A/V. Pentru tranzistorul bipolar, $g_m = I_C/V_T$, deci crește proporțional cu curentul de polarizare. $r_\pi$ este rezistența de intrare a bazei pentru semnal mic." tex="g_m = \frac{I_C}{V_T} \qquad r_\pi = \frac{\beta}{g_m}" symbols={[["g_m","transconductanța","S"],["I_C","curentul de colector în punctul static de funcționare","A"],["V_T","tensiunea termică, circa 0,026","V"],["r_\\pi","rezistența de intrare a bazei pentru semnal mic","Ω"],["\\beta","factorul de amplificare în curent",""]]}>
+
+La $I_C = 1$ mA, $g_m = 38{,}5$ mS. La cei 1,29 mA ai circuitului nostru, $g_m = 49{,}5$ mS și, cu $\beta = 100$, $r_\pi = 2{,}02$ kΩ.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Transconductanța tranzistorului MOS" kind="def" def="Transconductanța tranzistorului MOS în saturație este raportul dintre variația curentului de drenă și variația tensiunii grilă-sursă care a produs-o. Pentru un tranzistor dat, ea crește proporțional cu rădăcina pătrată a curentului de drenă, deci mai lent decât la tranzistorul bipolar." tex="g_m = k \, V_{ov} = \frac{2 I_D}{V_{GS} - V_{th}}" symbols={[["g_m","transconductanța","S"],["k","factorul de proces și de geometrie, $\\mu_n C_{ox} W/L$","A/V²"],["V_{ov}","tensiunea efectivă de comandă, $V_{GS} - V_{th}$","V"],["V_{GS}","tensiunea grilă-sursă","V"],["V_{th}","tensiunea de prag","V"],["I_D","curentul de drenă în punctul static de funcționare","A"]]}>
+
+Grila nu absoarbe curent continuu, deci rezistența de intrare în grilă este practic infinită. MOSFET-ul din demonstrație, la 4 mA și $V_{ov} = 2$ V, are $g_m = 4$ mS.
+
+</Formula>
+
+</Column>
+</Columns>
+
+$g_m$ este <Term id="transconductance">transconductanța</Term>: câți amperi de curent de colector adaugă fiecare volt la intrare. Un tranzistor bipolar la aceiași 4 mA are $g_m = 4/26 = 154$ mS, de aproape 40 de ori mai mult decât MOSFET-ul. Tranzistoarele bipolare dau mai multă amplificare pe miliamper. MOSFET-urile câștigă la curentul de intrare și la densitate.
+
+<Columns>
+<Column>
+
+Cât de mic înseamnă mic? Compară exponențiala cu tangenta ei în Q, pentru un pas $v_{be}$ pe bază:
+
+| Pasul $v_{be}$ | Eroarea dreptei |
+|---|---|
+| 1 mV | 2 % |
+| 5 mV | 9 % |
+| 10 mV | 18 % |
+
+Modelul este bun pentru semnale de câțiva milivolți pe bază.
+
+</Column>
+<Column>
+
+<Cards cols={2}>
+<Card title="Între bază și emitor" icon="🔌">Un rezistor $r_\pi = \beta / g_m$. Pe el îl vede sursa de semnal la bază.</Card>
+<Card title="Între colector și emitor" icon="➡️">O sursă de curent $g_m v_{be}$, comandată de tensiunea de pe $r_\pi$.</Card>
+</Cards>
+
+Aceste două elemente liniare formează <Term id="small-signal-model">modelul de semnal mic</Term>. Ele înlocuiesc tranzistorul doar pentru semnal.
+
+</Column>
+</Columns>
+
+<Steps title="De la circuitul real la circuitul de semnal mic">
+<Step title="Găsește punctul Q">Rezolvă circuitul de curent continuu și află $I_C$, apoi $g_m$ și $r_\pi$.</Step>
+<Step title="Scurtcircuitează sursele continue">O tensiune constantă nu are variație, deci pentru semnal $V_{CC}$ este același nod cu masa.</Step>
+<Step title="Scurtcircuitează condensatoarele mari">La frecvența semnalului condensatoarele de cuplaj și de decuplare au o reactanță mult mai mică decât rezistențele din jurul lor.</Step>
+<Step title="Înlocuiește tranzistorul">Pune $r_\pi$ și sursa de curent $g_m v_{be}$, apoi rezolvă cu legile lui Ohm și Kirchhoff.</Step>
+</Steps>
+
+<InShort>În jurul lui Q, un semnal mic vede un tranzistor liniar: $i_c = g_m v_{be}$, cu $g_m = I_C / V_T$ și $r_\pi = \beta / g_m$.</InShort>
+
+## Amplificarea etajului cu emitor comun
+
+<Columns>
+<Column>
+
+În amplificatorul <Term id="common-emitter">cu emitor comun</Term> semnalul intră pe bază și iese pe colector. Dacă un condensator scurtcircuitează $R_E$ pentru semnal, tot semnalul de intrare este $v_{be}$. Curentul de colector variază cu $g_m v_{in}$, iar această variație trece prin $R_C$. Un curent care crește face tensiunea colectorului să scadă, deci ieșirea este inversată.
+
+</Column>
+<Column>
+
+<Analogy title="Un robinet și o țeavă îngustă" icon="🚰" limits="Un robinet nu inversează nimic. Semnul minus apare pentru că tensiunea colectorului, măsurată față de masă, este alimentarea minus căderea pe rezistorul de colector.">
+
+O rotire mică a robinetului (tensiunea bazei) schimbă mult debitul (curentul de colector). Debitul acesta printr-o țeavă îngustă (rezistorul de colector) dă o cădere mare de presiune. O țeavă mai îngustă transformă aceeași variație de debit într-o variație mai mare de presiune.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Amplificarea cu emitorul decuplat" kind="explain" def="Când rezistorul din emitor este decuplat de un condensator, emitorul se află la masă pentru semnal. Amplificarea este atunci mare și negativă, dar depinde de $g_m$, deci variază cu curentul de polarizare și cu temperatura." tex="A_v = \frac{v_{out}}{v_{in}} = -g_m R_C" symbols={[["A_v","amplificarea în tensiune",""],["v_{out}, v_{in}","tensiunile de semnal la ieșire și la intrare","V"],["g_m","transconductanța tranzistorului","S"],["R_C","rezistorul de colector, în paralel cu sarcina","Ω"]]}>
+
+Cu $g_m = 49{,}5$ mS și $R_C = 4{,}7$ kΩ, $A_v = -233$. O intrare de 1 mV vârf dă 0,23 V vârf, inversată. Semnul minus este defazajul de 180°.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Amplificarea cu emitorul nedecuplat" kind="explain" def="Fără condensator de decuplare, rezistorul din emitor introduce o reacție negativă serie. Amplificarea scade la aproximativ $R_C/R_E$, dar devine practic independentă de curentul de polarizare și de temperatură, iar distorsiunile scad." tex="A_v = -\frac{g_m R_C}{1 + g_m R_E} \approx -\frac{R_C}{R_E}" symbols={[["A_v","amplificarea în tensiune",""],["g_m","transconductanța tranzistorului","S"],["R_C","rezistorul de colector","Ω"],["R_E","rezistorul din emitor, nedecuplat","Ω"],["g_m R_E","factorul care arată cât de puternică este reacția negativă introdusă de $R_E$",""]]}>
+
+Aici $-232{,}5/(1 + 49{,}5) = -4{,}6$. Este de 50 de ori mai puțin, dar nu mai depinde de $I_C$ sau de temperatură, iar etajul suportă o intrare mult mai mare înainte să distorsioneze.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Două condensatoare permit etajului să-și păstreze polarizarea și totuși să lase semnalul să treacă. Un <Term id="coupling-capacitor">condensator de cuplaj</Term> în serie cu intrarea lasă să treacă semnalul și blochează componenta continuă, deci sursa nu poate muta punctul Q. Un <Term id="bypass-capacitor">condensator de decuplare</Term> în paralel cu $R_E$ păstrează reacția lui $R_E$ în curent continuu și o elimină pentru semnal. Le dimensionezi pe amândouă după cea mai joasă frecvență a semnalului, $f_L$.
+
+<Columns>
+<Column>
+
+<Formula title="Dimensionarea condensatorului de cuplaj" kind="explain" def="Condensatorul de cuplaj transmite componenta alternativă a semnalului spre bază și blochează componenta continuă. Împreună cu rezistența de intrare a etajului formează un filtru trece-sus; pentru ca frecvențele joase să nu fie atenuate, reactanța lui la cea mai joasă frecvență a semnalului nu trebuie să depășească rezistența de intrare." tex="C_{in} \ge \frac{1}{2\pi f_L R_{in}} \qquad R_{in} = R_1 \parallel R_2 \parallel r_\pi" symbols={[["C_{in}","capacitatea condensatorului de cuplaj","F"],["f_L","cea mai joasă frecvență a semnalului","Hz"],["R_{in}","rezistența de intrare a etajului","Ω"],["R_1, R_2","rezistoarele divizorului de polarizare","Ω"],["r_\\pi","rezistența de intrare a bazei pentru semnal mic","Ω"]]}>
+
+Aici $R_{in} = 1{,}62$ kΩ. Pentru semnale de la 100 Hz în sus este nevoie de cel puțin $1/(2\pi \cdot 100 \cdot 1620) = 0{,}98$ µF.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Dimensionarea condensatorului de decuplare" kind="explain" def="Condensatorul de decuplare scurtcircuitează rezistorul din emitor pentru semnal, fără să modifice polarizarea. La cea mai joasă frecvență a semnalului, reactanța lui trebuie să fie mai mică decât rezistența văzută în emitor, aproximativ $1/g_m$, ceea ce impune de obicei un condensator electrolitic de capacitate mare." tex="C_E \ge \frac{1}{2\pi f_L \cdot (1/g_m)} = \frac{g_m}{2\pi f_L}" symbols={[["C_E","capacitatea condensatorului de decuplare","F"],["f_L","cea mai joasă frecvență a semnalului","Hz"],["g_m","transconductanța tranzistorului","S"],["1/g_m","rezistența văzută la intrarea în emitor","Ω"]]}>
+
+La cea mai joasă frecvență, reactanța condensatorului nu trebuie să depășească $1/g_m = 20$ Ω. Pentru semnale de la 100 Hz în sus este nevoie de cel puțin 79 µF, deci 100 µF este o alegere obișnuită.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Circuitul de mai jos este amplificatorul polarizat cu divizor din această lecție, cu $\beta = 100$ și fără condensator de decuplare. O sursă de 0,1 V și 5 Hz comandă baza printr-un condensator de cuplaj de 47 µF, iar osciloscopul arată intrarea și semnalul de pe $R_C$. Te poți aștepta la o amplificare de circa 4,6: o ieșire de circa 0,46 V vârf, inversată. Selectează $R_E$ și citește tensiunea continuă din emitor, circa 1,3 V.
+
+<CircuitPlayground example="ce-amplifier" />
+
+<Callout type="exercise" title="Experimente">
+
+1. Măsoară vârful ieșirii și împarte-l la intrarea de 0,1 V. Este aproape de 4,6?
+2. Schimbă $R_E$ la 2 kΩ. Amplificarea ar trebui să scadă la circa 2,3. Ce se întâmplă cu tensiunea continuă din emitor?
+3. Încearcă acum $R_E = 500$ Ω. Curentul continuu ar crește la circa 2,4 mA, iar 2,4 mA prin 4,7 kΩ cer peste 11 V. Ce face ieșirea?
+4. Readu $R_E$ la 1 kΩ și crește amplitudinea intrării la 1 V. Mai arată ieșirea ca o sinusoidă?
+
+</Callout>
+
+<InShort>Amplificarea este $-g_m R_C$ cu emitorul decuplat și circa $-R_C/R_E$ fără decuplare: mai mică, dar stabilă și mai liniară.</InShort>
+
+<UseCases title="Unde o întâlnești" intro="Orice etaj analogic cu tranzistor începe cu un punct Q și cu o amplificare din modelul de semnal mic.">
+<UseCase sector="Audio" icon="🎙️" title="Preamplificatoare de microfon" impact="Câțiva milivolți devin un volt.">Un etaj cu tranzistor de zgomot redus, polarizat la o fracțiune de miliamper, adaugă un câștig de 30 până la 40 dB înainte ca semnalul să ajungă la un convertor.</UseCase>
+<UseCase sector="Telecom" icon="📡" title="Receptoare radio" impact="g_m stabilește amplificarea primului etaj.">Amplificatorul de zgomot redus de după antenă este un singur tranzistor al cărui curent de polarizare îi stabilește transconductanța, amplificarea și zgomotul.</UseCase>
+<UseCase sector="Circuite integrate" icon="🔬" title="Etajele de intrare ale amplificatoarelor operaționale" impact="Curenți de polarizare stabiliți de oglinzi de curent.">Într-un amplificator operațional fiecare tranzistor lucrează într-un punct Q stabilit de surse de curent de pe cip, iar amplificarea fiecărui etaj este $g_m$ înmulțit cu o rezistență de sarcină.</UseCase>
+<UseCase sector="Senzori" icon="🌡️" title="Etaje de intrare pentru senzori" impact="Amplificare stabilă cu temperatura.">Un rezistor în emitor sau în sursă păstrează amplificarea unui amplificator de senzor aceeași de la o pornire la rece până în compartimentul fierbinte al motorului.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Toate cele patru probleme folosesc același etaj audio: un BC547 alimentat de la o baterie de 9 V, care amplifică un microfon electret, cu $R_1$ = 68 kΩ, $R_2$ = 18 kΩ, $R_C$ = 3,9 kΩ și $R_E$ = 1 kΩ. Cu β = 200, formula divizorului dă punctul Q: $I_C$ = 1,10 mA, $V_E$ = 1,11 V și $V_C$ = 4,71 V. Semnalul audio coboară până la 20 Hz.
+
+<Problem title="Amplificarea și condensatoarele preamplificatorului" level={1} given={["$I_C = 1{,}10$ mA", "$\\beta = 200$", "$R_C = 3{,}9$ kΩ, $R_E$ complet decuplat", "$R_1 = 68$ kΩ, $R_2 = 18$ kΩ", "$f_L = 20$ Hz"]} find={["$A_v$", "$C_{in}$", "$C_E$"]}>
+<Step title="Parametrii de semnal mic">
+
+$g_m = 1{,}10\ \text{mA}/26\ \text{mV} = 42{,}3$ mS și $r_\pi = 200/0{,}0423 = 4{,}73$ kΩ.
+
+</Step>
+<Step title="Amplificarea">
+
+$A_v = -g_m R_C = -0{,}0423 \cdot 3900 = -165$.
+
+</Step>
+<Step title="Rezistența de intrare">
+
+Sursa vede divizorul și baza în paralel: $68 \parallel 18 \parallel 4{,}73 = 3{,}55$ kΩ.
+
+</Step>
+<Step title="Condensatorul de cuplaj">
+
+$C_{in} \ge 1/(2\pi \cdot 20 \cdot 3550) = 2{,}2$ µF. Iei 4,7 µF, care coboară frecvența de tăiere la 9,5 Hz.
+
+</Step>
+<Step title="Condensatorul de decuplare">
+
+La 20 Hz reactanța lui nu trebuie să depășească $1/g_m = 23{,}6$ Ω: $C_E \ge 1/(2\pi \cdot 20 \cdot 23{,}6) = 337$ µF. Iei 470 µF, de cel puțin 6,3 V. Emitorul stă la +1,1 V, deci borna + merge la emitor.
+
+</Step>
+<Answer>$A_v = -165$, $C_{in}$ = 4,7 µF și $C_E$ = 470 µF, ambele electrolitice</Answer>
+</Problem>
+
+<Problem title="Amplificare dată pe liniaritate" level={2} given={["etajul de mai sus", "amplificare dorită: circa 20", "$R_{E1} + R_{E2} = 1$ kΩ, doar $R_{E2}$ decuplat"]} find={["$R_{E1}$, $R_{E2}$", "$A_v$", "$R_{in}$", "noul condensator de decuplare"]}>
+<Step title="Partea nedecuplată">
+
+Din $A_v = -g_m R_C/(1 + g_m R_{E1}) = -20$, factorul $1 + g_m R_{E1}$ trebuie să fie $165/20 = 8{,}25$. Deci $R_{E1} = 7{,}25/0{,}0423 = 171$ Ω. Iei 180 Ω, iar $R_{E2}$ = 820 Ω. Suma rămâne 1 kΩ, deci punctul Q nu se mută.
+
+</Step>
+<Step title="Noua amplificare">
+
+$A_v = -\dfrac{165}{1 + 0{,}0423 \cdot 180} = -\dfrac{165}{8{,}62} = -19{,}2$
+
+</Step>
+<Step title="Noua rezistență de intrare">
+
+Baza are acum $r_\pi + (\beta + 1) R_{E1} = 4{,}73 + 201 \cdot 0{,}18 = 40{,}9$ kΩ. Cu tot cu divizorul, etajul are $68 \parallel 18 \parallel 40{,}9 = 10{,}6$ kΩ, de trei ori mai mult decât înainte. Acum ajunge un condensator de cuplaj de 1 µF.
+
+</Step>
+<Step title="Liniaritatea">
+
+Doar $1/8{,}62$ din intrare ajunge pe joncțiune. O intrare de 10 mV dă 1,16 mV pe joncțiune, deci eroarea modelului liniar scade de la 18 % la 2,2 %.
+
+</Step>
+<Step title="Verifici condensatorul de decuplare">
+
+Acum reactanța lui trebuie doar să rămână sub $R_{E1} + 1/g_m = 204$ Ω: cel puțin 39 µF pentru 20 Hz, deci 47 µF în loc de 470 µF.
+
+</Step>
+<Answer>$R_{E1}$ = 180 Ω și $R_{E2}$ = 820 Ω cu 47 µF în paralel: $A_v = -19{,}2$ și $R_{in}$ = 10,6 kΩ</Answer>
+</Problem>
+
+<Problem title="Etajul următor încarcă ieșirea" level={2} given={["$g_m = 42{,}3$ mS", "$R_C = 3{,}9$ kΩ", "etajul următor: $R_L = 10$ kΩ", "varianta cu rezistorul împărțit: $1 + g_m R_{E1} = 8{,}62$"]} find={["$A_v$ cu sarcină, ambele variante", "condensatorul de cuplaj de la ieșire"]}>
+<Step title="Sarcina este în paralel cu R_C">
+
+Pentru semnal alimentarea este masă, deci $R_L$ stă în paralel cu $R_C$: $3{,}9 \parallel 10 = 2{,}81$ kΩ.
+
+</Step>
+<Step title="Varianta decuplată">
+
+$A_v = -0{,}0423 \cdot 2810 = -119$ în loc de -165.
+
+</Step>
+<Step title="Varianta cu rezistorul împărțit">
+
+$A_v = -0{,}0423 \cdot 2810/8{,}62 = -13{,}8$ în loc de -19,2. Amplificarea scade cu aceiași 28 % în ambele variante.
+
+</Step>
+<Step title="Condensatorul de cuplaj de la ieșire">
+
+El vede $R_C + R_L = 13{,}9$ kΩ: $C \ge 1/(2\pi \cdot 20 \cdot 13\,900) = 0{,}57$ µF, deci 1 µF.
+
+</Step>
+<Step title="Verificare cu o sarcină ușoară">
+
+Un repetor cu TL071, polarizat printr-un rezistor de 1 MΩ, încarcă etajul cu doar 0,4 %, deci amplificarea rămâne -19,1. Rezistența de ieșire a unui etaj cu emitor comun este circa $R_C$.
+
+</Step>
+<Answer>-119 și -13,8 cu o sarcină de 10 kΩ; 1 µF la ieșire</Answer>
+</Problem>
+
+<Problem title="Cât de mare poate fi semnalul?" level={3} given={["$V_{CC} = 9$ V", "$V_C = 4{,}71$ V, $V_E = 1{,}11$ V", "$V_{CE,sat} \\approx 0{,}3$ V", "decuplat: $A_v = -165$", "împărțit: $A_v = -19{,}2$"]} find={["cea mai mare intrare fără limitare, ambele variante"]}>
+<Step title="Rezerva în sus">
+
+Colectorul poate urca la 9 V când tranzistorul se blochează: o rezervă de $9 - 4{,}71 = 4{,}29$ V.
+
+</Step>
+<Step title="Rezerva în jos">
+
+Poate coborî doar până la circa 0,3 V peste emitor: $4{,}71 - 1{,}11 - 0{,}3 = 3{,}30$ V. Partea de jos se limitează prima.
+
+</Step>
+<Step title="Varianta decuplată">
+
+$3{,}30/165 = 20$ mV. În practică limita este de câțiva mV, pentru că la 10 mV modelul liniar greșește deja cu 18 % și unda este vizibil distorsionată.
+
+</Step>
+<Step title="Varianta cu rezistorul împărțit">
+
+Acum se mișcă și emitorul, cu $7{,}62/8{,}62 = 0{,}88$ din intrare și în sens opus colectorului. Deci $V_{CE}$ variază de $19{,}2 + 0{,}88 = 20{,}0$ ori intrarea, iar rezerva de 3,30 V permite $3{,}30/20{,}0 = 165$ mV.
+
+</Step>
+<Step title="Verificare pe osciloscop">
+
+Crește intrarea până când vârfurile de jos ale tensiunii de colector se aplatizează. Amplitudinea aceea este limita și ar trebui să se potrivească cu numărul de mai sus, în limita dispersiei pieselor.
+
+</Step>
+<Answer>Circa 20 mV teoretic (câțiva mV în practică) cu decuplare, circa 165 mV în varianta cu rezistorul împărțit</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Un etaj lucrează la $I_C$ = 2 mA, cu $R_C$ = 2,2 kΩ și $R_E$ = 470 Ω. Află amplificarea cu și fără condensator de decuplare și condensatorul de decuplare pentru semnale de la 50 Hz în sus.
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$g_m = 2/26 = 76{,}9$ mS. Cu decuplare: $A_v = -0{,}0769 \cdot 2200 = -169$. Fără condensator: $-169/(1 + 0{,}0769 \cdot 470) = -169/37{,}2 = -4{,}55$, aproape de $-R_C/R_E = -4{,}68$. La 50 Hz reactanța condensatorului de decuplare nu trebuie să depășească $1/g_m = 13$ Ω: $C_E \ge 1/(2\pi \cdot 50 \cdot 13) = 245$ µF, deci 330 µF.
+
+</details>
+
+</Column>
+<Column>
+
+Un microfon dă 10 mV vârf la intrarea variantei cu rezistorul împărțit din problemele rezolvate, încărcată cu 10 kΩ. Ce vezi la ieșire?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+Amplificarea cu sarcină este -13,8, deci ieșirea are $13{,}8 \cdot 10 = 138$ mV vârf, inversată. Colectorul are o rezervă de circa 3 V în fiecare sens, deci forma de undă este curată.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Amesteci unitățile în g_m">Ia $I_C$ în amperi și $V_T$ în volți: 1 mA dă 0,001/0,026 = 38,5 mS.</Mistake>
+<Mistake wrong="Polarizezi cu un curent de bază fix">Punctul Q urmează atunci β, care variază de trei ori de la un exemplar la altul. Folosește un divizor și un rezistor în emitor.</Mistake>
+<Mistake wrong="Uiți sarcina">Etajul următor este în paralel cu $R_C$ pentru semnal și poate reduce amplificarea cu un sfert sau mai mult.</Mistake>
+<Mistake wrong="Montezi invers electroliticul de decuplare">Emitorul este peste masă, deci borna + merge la emitor.</Mistake>
+<Mistake wrong="Măsori amplificarea cu ieșirea limitată">Ține intrarea destul de mică încât ambele vârfuri ale ieșirii să rămână rotunde, altfel raportul nu înseamnă nimic.</Mistake>
+<Mistake wrong="Ai încredere în model la semnale mari">La 10 mV pe joncțiune dreapta greșește cu 18 %. Pentru intrări mai mari folosește un $R_E$ nedecuplat.</Mistake>
+</Mistakes>
+
+## Calculează în Python
+
+Celula compară polarizarea fixă cu polarizarea cu divizor când $\beta$ merge de la 50 la 400. Schimbă `re` sau `r2` și urmărește cum se mută curba divizorului.
+
+<CodeCell title="bias.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+vcc, rc, vbe = 12.0, 4700.0, 0.7
+r1, r2, re = 47e3, 10e3, 1e3
+rb = 1e6
+
+beta = np.linspace(50, 400, 100)
+
+# polarizare fixă: Ic = beta * Ib, dar niciodată mai mult decât permite circuitul de colector
+ic_fixed = np.minimum(beta * (vcc - vbe) / rb, (vcc - 0.2) / rc)
+
+# polarizare cu divizor, cu echivalentul Thevenin al divizorului
+vth = vcc * r2 / (r1 + r2)
+rth = r1 * r2 / (r1 + r2)
+ie = (vth - vbe) / (re + rth / (beta + 1))
+ic_div = beta / (beta + 1) * ie
+
+for b in [100, 200, 300]:
+    n = np.argmin(np.abs(beta - b))
+    print(f"beta = {b}: fixă {ic_fixed[n] * 1000:.2f} mA, divizor {ic_div[n] * 1000:.2f} mA")
+
+plt.plot(beta, ic_fixed * 1000, label="polarizare fixă")
+plt.plot(beta, ic_div * 1000, label="divizor + RE")
+plt.xlabel("beta")
+plt.ylabel("IC (mA)")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="ss-divider-bias" title="Curentul de colector al unui etaj polarizat cu divizor">
+
+Scrie `divider_bias_ic(vcc, r1, r2, re, beta, vbe=0.7)`, care returnează curentul de colector în amperi al unui tranzistor NPN polarizat cu divizor de tensiune. Folosește echivalentul Thevenin al divizorului și formula cu $R_{TH}/(\beta + 1)$, apoi $I_C = \frac{\beta}{\beta + 1} I_E$.
+
+<Starter>
+
+```python
+def divider_bias_ic(vcc, r1, r2, re, beta, vbe=0.7):
+    # scrie codul tău aici
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: abs(divider_bias_ic(12, 47e3, 10e3, 1e3, 100) / 1.28633e-3 - 1) < 1e-4, "circuitul din lecție cu beta = 100 dă 1,29 mA")
+check(lambda: abs(divider_bias_ic(12, 47e3, 10e3, 1e3, 300) / 1.36325e-3 - 1) < 1e-4, "cu beta = 300 dă 1,36 mA")
+check(lambda: abs(divider_bias_ic(12, 47e3, 10e3, 1e3, 1e9) / 1.40526e-3 - 1) < 1e-4, "cu un beta uriaș tinde la (VTH - VBE) / RE")
+check(lambda: divider_bias_ic(12, 47e3, 10e3, 1e3, 300) / divider_bias_ic(12, 47e3, 10e3, 1e3, 100) < 1.07, "triplarea lui beta schimbă IC cu mai puțin de 7 %")
+```
+
+</Tests>
+
+<Hint>vth = vcc * r2 / (r1 + r2) și rth = r1 * r2 / (r1 + r2).</Hint>
+
+<Hint>ie = (vth - vbe) / (re + rth / (beta + 1)), apoi înmulțește cu beta / (beta + 1).</Hint>
+
+<Solution>
+
+```python
+def divider_bias_ic(vcc, r1, r2, re, beta, vbe=0.7):
+    vth = vcc * r2 / (r1 + r2)
+    rth = r1 * r2 / (r1 + r2)
+    ie = (vth - vbe) / (re + rth / (beta + 1))
+    return beta / (beta + 1) * ie
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="ss-ce-gain" title="Amplificarea în tensiune a unui etaj cu emitor comun">
+
+Scrie `ce_gain(ic, rc, re=0.0)`, care returnează amplificarea în tensiune a unui etaj cu emitor comun polarizat la curentul de colector `ic`, cu rezistorul de colector `rc` și un rezistor de emitor nedecuplat `re` (0 când este decuplat). Folosește $V_T = 0{,}026$ V și $A_v = -g_m R_C / (1 + g_m R_E)$. Amplificarea este negativă.
+
+<Starter>
+
+```python
+def ce_gain(ic, rc, re=0.0):
+    gm = ic / 0.026
+    # aici lipsește rezistorul din emitor: corectează
+    return -gm * rc
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(ce_gain(2.6e-3, 1000), -100), "2,6 mA dă gm = 100 mS, deci 1 kOhm dă o amplificare de -100")
+check(lambda: abs(ce_gain(1e-3, 4700) / -180.769 - 1) < 1e-4, "1 mA și 4,7 kOhm dau circa -181")
+check(lambda: abs(ce_gain(2.6e-3, 4700, 1000) / -4.65347 - 1) < 1e-4, "un rezistor de emitor de 1 kOhm nedecuplat reduce amplificarea la circa -4,65")
+check(lambda: ce_gain(1e-3, 1000, 100) < 0, "etajul cu emitor comun inversează")
+```
+
+</Tests>
+
+<Hint>Întâi gm = ic / 0.026.</Hint>
+
+<Hint>Apoi împarte -gm * rc la 1 + gm * re.</Hint>
+
+<Solution>
+
+```python
+def ce_gain(ic, rc, re=0.0):
+    gm = ic / 0.026
+    return -gm * rc / (1 + gm * re)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="ss-gain"
+  question="Un etaj cu emitor comun este polarizat la IC = 2,6 mA, cu RC = 2,2 kΩ și rezistorul din emitor complet decuplat. Cu VT = 26 mV, amplificarea în tensiune este circa:"
+  options={["-22", "-85", "-220", "-2200"]}
+  answer={2}
+  explanation="gm = 2,6 mA / 26 mV = 100 mS. Amplificarea este -gm · RC = -0,1 S · 2200 Ω = -220."
+/>
+
+<KeyIdeas>
+
+- Punctul de funcționare (punctul Q) este starea de curent continuu a tranzistorului fără semnal. Așază-l aproape de mijlocul dreptei de sarcină, ca semnalul să poată varia în ambele sensuri.
+- Polarizarea cu curent de bază fix urmează β, care variază de trei ori. Polarizarea cu divizor de tensiune și rezistor în emitor stabilește $I_C \approx (V_B - 0{,}7)/R_E$, aproape independent de β.
+- În jurul punctului Q tranzistorul este liniar pentru semnale mici: $g_m = I_C / V_T$ la un tranzistor bipolar, $g_m = 2 I_D / (V_{GS} - V_{th})$ la un MOSFET și $r_\pi = \beta / g_m$.
+- Amplificarea etajului cu emitor comun este $-g_m R_C$ cu emitorul decuplat și circa $-R_C/R_E$ fără condensatorul de decuplare.
+- Condensatoarele de cuplaj lasă să treacă semnalul și blochează componenta continuă. Un condensator de decuplare elimină $R_E$ doar pentru semnal. Le dimensionezi pe amândouă după cea mai joasă frecvență a semnalului.
+
+</KeyIdeas>

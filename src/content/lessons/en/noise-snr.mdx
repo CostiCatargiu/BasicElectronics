@@ -1,0 +1,598 @@
+Every receiver hears a faint hiss, even with no station tuned in. It comes from the electrons in the resistors and transistors themselves, which never stop moving. This noise sets the weakest signal you can receive, so radio engineers measure everything against it. This lesson shows where noise comes from, how to compute it, and the tricks that keep it small.
+
+You meet it in the datasheet of every radio chip: the sensitivity of a LoRa module, the noise figure of an active GPS antenna, the input noise of an op amp in a microphone preamplifier. It is also why an ESP32 ADC reading jumps around, and why averaging 64 readings calms it down.
+
+<LessonMap recap={["Ohm's law and the voltage divider", "Power: $P = V^2 / R$, with rms voltages", "Logarithms: $\\log_{10} 100 = 2$, $\\log_{10} 2 \\approx 0.3$", "The rms value of a sine: amplitude divided by $\\sqrt{2}$"]}>
+<Stage icon="🌧️" title="Where noise comes from">Thermal noise, kTB and the noise floor</Stage>
+<Stage icon="🔩" title="Noise in a resistor">The noise voltage √(4kTRB)</Stage>
+<Stage icon="📶" title="Signal-to-noise ratio">SNR in decibels, from powers or voltages</Stage>
+<Stage icon="🔗" title="Noise figure and cascades">Why the first amplifier matters most</Stage>
+<Stage icon="➗" title="Averaging">Gaining 10 log N dB, paid for with time</Stage>
+<Stage icon="🛠️" title="Worked problems">LoRa, FM receiver, microphone, mast LNA</Stage>
+<Stage icon="🐍" title="Python">Average a noisy sine, compute noise and Friis</Stage>
+</LessonMap>
+
+<Photos lesson="noise-snr" />
+
+## Where noise comes from
+
+<Columns>
+<Column>
+
+In any conductor above absolute zero, the electrons jiggle with heat. At each instant slightly more of them move one way than the other, so a small random voltage appears across every resistor. This is <Term id="thermal-noise">thermal noise</Term>, also called Johnson noise. It has the same power in every hertz of bandwidth, from DC far into the gigahertz range, so it is called white noise.
+
+The power that a noise source can deliver to a matched load depends only on the temperature and the bandwidth.
+
+</Column>
+<Column>
+
+<Analogy title="Rain on a roof" icon="🌧️" limits="Rain stops. Thermal noise never does, and it only falls if you cool the part down.">
+
+Each raindrop is too small to hear, but millions of them make a steady hiss. The wider the roof, the more drops you collect. In the same way, the wider the bandwidth of a receiver, the more noise power it lets in.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Thermal noise power" kind="explain" def="The electrons in any resistor jiggle constantly because of heat, and produce a noise voltage. The largest noise power this can deliver is $kTB$: it grows with the absolute temperature and with the bandwidth, and does not depend on the resistance." tex="N = k T B" symbols={[["k", "Boltzmann's constant, $1.38 \\cdot 10^{-23}$", "J/K"], ["T", "temperature", "K"], ["B", "bandwidth", "Hz"]]}>
+
+At the reference temperature $T_0 = 290$ K, $kT = 4.00 \cdot 10^{-21}$ W/Hz.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="The noise floor in dBm" kind="explain" def="The noise floor is the thermal noise power in a receiver's bandwidth at room temperature. It starts at $-174$ dBm for a 1 Hz band and rises by 10 dB each time the bandwidth grows ten times." tex="N_{\text{dBm}} = -174 + 10 \log_{10} B" symbols={[["-174", "kT at 290 K, in dBm per hertz", "dBm/Hz"], ["B", "receiver bandwidth", "Hz"]]}>
+
+dBm is decibels relative to 1 mW: $10 \log_{10}(4.00 \cdot 10^{-21} / 10^{-3}) = -174$ dBm/Hz.
+
+</Formula>
+
+</Column>
+</Columns>
+
+To get the noise in a band, add $10 \log_{10} B$ to $-174$. This sum is the thermal <Term id="noise-floor">noise floor</Term>. A real receiver adds its noise figure on top, as shown later in this lesson.
+
+<Columns>
+<Column>
+
+| Bandwidth | Example | $10 \log_{10} B$ | Noise floor |
+|---|---|---|---|
+| 10 kHz | AM audio | 40 dB | -134 dBm |
+| 125 kHz | LoRa channel | 51 dB | -123 dBm |
+| 200 kHz | FM radio channel | 53 dB | -121 dBm |
+| 1 MHz | | 60 dB | -114 dBm |
+| 20 MHz | Wi-Fi channel | 73 dB | -101 dBm |
+
+</Column>
+<Column>
+
+<Cards cols={2}>
+<Card title="Shot noise" icon="🎯">A current through a junction is made of separate electrons, so it fluctuates: $i_n = \sqrt{2 q I B}$. 1 mA in 1 MHz gives 17.9 nA rms.</Card>
+<Card title="Flicker noise" icon="🕯️">Transistors and op amps add noise whose power density grows as $1/f$ toward low frequencies. Above its corner frequency, from tens of hertz to tens of kilohertz depending on the part, thermal and shot noise dominate.</Card>
+</Cards>
+
+</Column>
+</Columns>
+
+<InShort>Thermal noise is $kTB$: $-174$ dBm in each hertz, plus $10 \log_{10} B$ for the bandwidth.</InShort>
+
+## Noise in a resistor
+
+A resistor $R$ behaves like a noiseless resistor in series with a small noise voltage source. Its root mean square (rms) value grows with the square root of the resistance and of the bandwidth.
+
+<Formula title="Noise voltage of a resistor" kind="explain" def="The noise voltage of a resistor is the RMS value of the random voltage across it caused by heat. It grows with the square root of the resistance and of the bandwidth, so large resistors are noisier: about 4 nV per root-hertz for 1 kΩ." tex="v_n = \sqrt{4 k T R B}" symbols={[["v_n", "rms noise voltage", "V"], ["R", "resistance", "Ω"], ["B", "bandwidth", "Hz"], ["\\sqrt{4kTR}", "noise density, 4.0 nV per $\\sqrt{\\text{Hz}}$ for 1 kΩ", "V/√Hz"]]}>
+
+At 290 K: 1 kΩ in 10 kHz gives $4.0 \cdot \sqrt{10^4} = 400$ nV. 1 MΩ in the 20 kHz audio band gives 17.9 µV. 50 Ω, the usual resistance of radio cables, in 1 MHz gives 0.89 µV.
+
+</Formula>
+
+Why does every matched resistor deliver the same power, whatever its value? Follow the divider:
+
+<Steps title="From noise voltage to kTB">
+<Step title="The source">
+
+The noisy resistor is a source $v_n$ with internal resistance $R$.
+
+</Step>
+<Step title="A matched load">
+
+Connect a noiseless load of the same $R$. It forms a voltage divider and gets $v_n / 2$.
+
+</Step>
+<Step title="The power">
+
+$P = \dfrac{(v_n/2)^2}{R} = \dfrac{4kTRB}{4R} = kTB$
+
+</Step>
+<Step title="The resistance cancels">
+
+Every matched resistor, 50 Ω or 1 MΩ, delivers the same noise power, $kTB$. Only the voltage differs.
+
+</Step>
+</Steps>
+
+<Quiz
+  id="noise-floor-db"
+  question="What is the thermal noise power at 290 K in a 1 MHz bandwidth?"
+  options={["-174 dBm", "-144 dBm", "-114 dBm", "-84 dBm"]}
+  answer={2}
+  explanation="The noise density is -174 dBm/Hz. 1 MHz adds 10 · log10(10⁶) = 60 dB, so the noise floor is -174 + 60 = -114 dBm."
+/>
+
+<InShort>The voltage depends on R, the available power does not: it is always kTB.</InShort>
+
+## Signal-to-noise ratio
+
+What matters is not the noise alone, but how strong the signal is compared with it. The <Term id="signal-to-noise-ratio">signal-to-noise ratio</Term> (SNR) is the ratio of the two powers. It covers numbers from below 1 to above a billion, so we write it in <Term id="decibel">decibels</Term>.
+
+<Formula title="SNR in decibels" kind="def" def="The signal-to-noise ratio (SNR) compares the power of the useful signal with the power of the noise that comes with it. In decibels, power ratios use a factor of 10 and voltage ratios a factor of 20, because power grows with the square of voltage." tex="\text{SNR} = \frac{P_s}{P_n} \qquad \text{SNR}_{\text{dB}} = 10 \log_{10}\frac{P_s}{P_n} = 20 \log_{10}\frac{V_s}{V_n}" symbols={[["P_s, P_n", "signal and noise power", "W"], ["V_s, V_n", "signal and noise rms voltage", "V"]]}>
+
+Power goes with the square of the voltage, so voltage ratios get a factor 20 instead of 10. Example: 1 mV rms of signal over 10 µV rms of noise is a voltage ratio of 100, so 40 dB.
+
+</Formula>
+
+<Columns>
+<Column>
+
+| Signal | SNR |
+|---|---|
+| CD audio, 16 bits | 98 dB |
+| Good FM reception | 50 to 70 dB |
+| Wi-Fi with 64-QAM needs about | 25 dB |
+| GPS at the antenna, -130 dBm in 2 MHz | -19 dB |
+
+</Column>
+<Column>
+
+<Callout type="tip" title="Decibels you can do in your head">
+
+Each 3 dB doubles the power ratio, each 10 dB multiplies it by 10. A negative SNR means the signal is weaker than the noise. GPS still works because the receiver correlates over a long code, a form of the averaging shown later in this lesson.
+
+</Callout>
+
+</Column>
+</Columns>
+
+The lab below sends an AM or FM signal through a noisy channel. The carrier has an amplitude of 1 V into 1 Ω, so it carries 0.5 W. The receiver's filter passes only the band $B$, so the noise power it lets in is $N = N_0 B$, where $N_0$ is the noise density in W/Hz.
+
+<ModulationLab noise />
+
+<Callout type="exercise" title="Experiments">
+
+1. In AM, raise the noise density by 10 dB. How much does the SNR fall?
+2. Double the message frequency. The bandwidth doubles. What happens to the SNR, and why?
+3. Switch to FM with $\beta = 4$. The SNR in the band is lower than in AM. Why does FM still sound better after the demodulator?
+
+</Callout>
+
+<InShort>SNR is a power ratio: $10 \log_{10}$ of powers, or $20 \log_{10}$ of rms voltages.</InShort>
+
+## Noise figure and cascaded stages
+
+<Columns>
+<Column>
+
+Every amplifier adds some noise of its own, so the SNR at its output is lower than at its input. The <Term id="noise-figure">noise figure</Term> measures by how much, with the input noise taken at $T_0 = 290$ K.
+
+The noise factor $F$ is the plain ratio. The noise figure NF is the same ratio in decibels. A low-noise amplifier (LNA) with NF = 1 dB has $F = 1.26$ and $T_e = 75$ K. A mixer with NF = 10 dB has $F = 10$.
+
+</Column>
+<Column>
+
+<Analogy title="A bucket brigade" icon="🪣" limits="Water spilled is lost for good. In a receiver the gain makes up for the loss of signal, but not for the noise already added.">
+
+A line of people passes a bucket of water, and each person tops it up. A cup spilled at the start, when the bucket is nearly empty, is a large share of the water. A cup spilled near the end, when the bucket is full, hardly counts. The noise of each stage is the spilled cup, and the gain before it is the water already in the bucket.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Noise factor and noise figure" kind="def" def="The noise factor $F$ shows how many times a stage worsens the signal-to-noise ratio by adding its own noise. The noise figure NF is the same number in decibels; an ideal, noiseless stage has $F = 1$, that is 0 dB." tex="F = \frac{\text{SNR}_{\text{in}}}{\text{SNR}_{\text{out}}} \qquad \text{NF} = 10 \log_{10} F" symbols={[["F", "noise factor, plain ratio", ""], ["\\text{NF}", "noise figure", "dB"]]}>
+
+A perfect amplifier has $F = 1$, $\text{NF} = 0$ dB.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Equivalent noise temperature" kind="def" def="The equivalent noise temperature describes a stage's noise as a temperature: the temperature of a resistor at the input of a noiseless stage that would add the same noise. An ideal stage has 0 K; good satellite receivers reach a few tens of kelvin." tex="T_e = (F - 1)\,T_0" symbols={[["T_e", "temperature of an input resistor that adds the same noise", "K"], ["T_0", "reference, 290", "K"]]}>
+
+NF = 1 dB: $T_e = 0.259 \cdot 290 = 75$ K.
+
+</Formula>
+
+</Column>
+</Columns>
+
+A receiver has several stages in cascade. To compare their noise, refer it to the antenna. The signal there has passed no gain yet, so the noise a later stage adds is divided by the gain of all the stages in front of it:
+
+<Steps title="Why the first stage dominates">
+<Step title="Refer all noise to the input">
+
+Divide each stage's added noise by the total gain in front of it, so every contribution is measured at the antenna.
+
+</Step>
+<Step title="The first stage">
+
+Nothing is in front of it, so it counts in full: $F_1$.
+
+</Step>
+<Step title="The second stage">
+
+Its extra noise, $F_2 - 1$, is divided by $G_1$. With 20 dB of gain in front, it shrinks 100 times.
+
+</Step>
+<Step title="And so on">
+
+The third stage is divided by $G_1 G_2$. After a good LNA, later stages hardly count.
+
+</Step>
+</Steps>
+
+<Formula title="Friis formula" kind="explain" def="The Friis formula gives the noise factor of a chain of stages. The noise of each stage counts less the more gain the stages before it have, so the first stage must have low noise and high gain." tex="F = F_1 + \frac{F_2 - 1}{G_1} + \frac{F_3 - 1}{G_1 G_2} + \dots" symbols={[["F_i", "noise factor of stage $i$, plain ratio", ""], ["G_i", "power gain of stage $i$, plain ratio", ""]]}>
+
+All values are plain ratios, not decibels. A passive loss $L$ at 290 K (a cable, a filter) is a stage with $F = L$ and $G = 1/L$.
+
+</Formula>
+
+A worked example. A receiver has an LNA (NF 1 dB, gain 20 dB), a mixer (NF 10 dB, gain 10 dB) and an IF amplifier (NF 15 dB). In ratios: $F_1 = 1.259$, $G_1 = 100$, $F_2 = 10$, $G_2 = 10$, $F_3 = 31.6$.
+
+$$
+F = 1.259 + \frac{10 - 1}{100} + \frac{31.6 - 1}{100 \cdot 10} = 1.259 + 0.090 + 0.031 = 1.380
+$$
+
+That is NF = 1.40 dB, very close to the LNA alone. Remove the LNA and the mixer comes first: $F = 10 + 30.6 / 10 = 13.1$, or NF = 11.2 dB. The LNA lowers the noise figure by almost 10 dB.
+
+<Formula title="Sensitivity of a receiver" kind="def" def="The sensitivity of a receiver is the weakest signal it can still demodulate correctly. In dBm it is the noise floor in its bandwidth, plus its noise figure, plus the minimum signal-to-noise ratio its demodulator needs." tex="S_{\text{dBm}} = -174 + 10 \log_{10} B + \text{NF} + \text{SNR}_{\text{min}}" symbols={[["S", "weakest signal the receiver can use", "dBm"], ["\\text{SNR}_{\\text{min}}", "SNR the demodulator needs", "dB"]]}>
+
+The receiver above, with 1 MHz of bandwidth and a 10 dB SNR requirement: $-174 + 60 + 1.4 + 10 = -102.6$ dBm.
+
+</Formula>
+
+<InShort>The first stage sets the noise figure. Put a low-noise amplifier with high gain at the antenna, before any loss.</InShort>
+
+## Averaging improves the SNR
+
+<Columns>
+<Column>
+
+When a signal repeats, you can record it $N$ times and average the records. The signal is the same in every record, so it adds up to $N$ times itself. The noise is different each time, so it adds as random steps: its rms value grows only $\sqrt{N}$ times.
+
+The price is time: 100 records take 100 times longer. Oscilloscopes, radar and GPS receivers all use this.
+
+</Column>
+<Column>
+
+<Analogy title="Many people guessing a weight" icon="⚖️" limits="It works only if the errors are random. A scale that always reads 1 kg high keeps that error, however many readings you average.">
+
+Ask one person to guess the weight of a box and they may be off by 2 kg. Ask 100 people and average: the random errors cancel, and the average is off by only about 0.2 kg.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="Gain from averaging" kind="explain" def="Averaging $N$ recordings of a repeating signal keeps the signal and shrinks the random noise, because the noise differs from one recording to the next. The signal-to-noise power ratio grows $N$ times, that is by $10\log_{10} N$ dB." tex="\frac{V_s}{V_n}\ \text{improves}\ \sqrt{N}\ \text{times} \qquad \Delta\text{SNR}_{\text{dB}} = 10 \log_{10} N" symbols={[["N", "number of records averaged", ""]]}>
+
+16 records: noise 4 times smaller, 12 dB better. 100 records: 20 dB. Holds only for random noise that is different in each record.
+
+</Formula>
+
+The Python section below makes a noisy 50 Hz sine and checks this number on real samples.
+
+<InShort>Averaging $N$ records gains $10 \log_{10} N$ dB, paid for with $N$ times the measuring time.</InShort>
+
+## Worked problems
+
+These problems take the numbers from datasheets: a LoRa module, an FM receiver, two op amps and a mast-mounted LNA. They go from easy to hard.
+
+<Problem title="The sensitivity of a LoRa module" level={1} given={["bandwidth 125 kHz", "NF = 6 dB", "demodulates down to SNR = -20 dB (SF12)"]} find={["noise floor", "sensitivity $S$"]}>
+<Step title="Thermal noise in the band">
+
+$10 \log_{10}(125\,000) = 51.0$ dB, so $-174 + 51.0 = -123.0$ dBm.
+
+</Step>
+<Step title="Add the noise figure">
+
+$-123.0 + 6 = -117.0$ dBm is the noise floor of the receiver.
+
+</Step>
+<Step title="Add the required SNR">
+
+LoRa's spreading lets it work below the noise: $S = -117.0 - 20 = -137.0$ dBm.
+
+</Step>
+<Step title="Check with the datasheet">
+
+The SX1276 datasheet quotes $-137$ dBm at SF12 and 125 kHz, the same number.
+
+</Step>
+<Answer>Noise floor -117 dBm, sensitivity -137 dBm: the signal may be 20 dB below the noise</Answer>
+</Problem>
+
+<Problem title="The sensitivity of an FM receiver in microvolts" level={2} given={["IF filter 200 kHz", "NF = 6 dB", "demodulator needs SNR = 12 dB", "input 50 Ω"]} find={["sensitivity in dBm", "and in µV"]}>
+<Step title="The noise floor">
+
+$-174 + 10 \log_{10}(200\,000) = -174 + 53.0 = -121.0$ dBm. The noise figure raises it to $-115.0$ dBm.
+
+</Step>
+<Step title="The sensitivity">
+
+Add the required SNR: $S = -115.0 + 12 = -103.0$ dBm, which is $5.0 \cdot 10^{-14}$ W.
+
+</Step>
+<Step title="As a voltage">
+
+$V = \sqrt{P R} = \sqrt{5.0 \cdot 10^{-14} \cdot 50} = 1.58$ µV rms.
+
+</Step>
+<Step title="Check on the bench">
+
+Set a signal generator to −103 dBm at the antenna input. A good FM receiver datasheet quotes about 1 to 2 µV for this kind of test.
+
+</Step>
+<Answer>−103 dBm, or 1.58 µV rms across 50 Ω</Answer>
+</Problem>
+
+<Problem title="A microphone preamplifier: TL071 or LM358" level={2} given={["electret, 6.3 mV rms at 94 dB SPL", "speech at 1 m: 60 dB SPL", "10 kΩ input resistor", "audio band 20 kHz", "TL071: 18 nV/√Hz, LM358: 40 nV/√Hz"]} find={["SNR with each op amp"]}>
+<Step title="The signal">
+
+Speech is 34 dB quieter than 94 dB SPL: $6.3\ \text{mV} \cdot 10^{-34/20} = 126$ µV rms.
+
+</Step>
+<Step title="The resistor">
+
+$v_R = 12.7\ \text{nV}/\sqrt{\text{Hz}} \cdot \sqrt{20\,000} = 1.79$ µV. This is the worst case, as if all 10 kΩ were in series with the signal.
+
+</Step>
+<Step title="The op amps">
+
+Multiply each density by $\sqrt{20\,000} = 141$: 2.55 µV for the TL071, 5.66 µV for the LM358.
+
+</Step>
+<Step title="Add them as rms values">
+
+The sources are independent, so their powers add: $\sqrt{1.79^2 + 2.55^2} = 3.11$ µV and $\sqrt{1.79^2 + 5.66^2} = 5.93$ µV.
+
+</Step>
+<Step title="The SNR and a bench check">
+
+TL071: $20 \log_{10}(126 / 3.11) = 32.1$ dB. LM358: $20 \log_{10}(126 / 5.93) = 26.5$ dB. With a gain of 100 and the microphone unplugged, the TL071 stage should show about 311 µV rms at its output.
+
+</Step>
+<Answer>TL071: 32.1 dB, LM358: 26.5 dB. The TL071 wins by 5.6 dB</Answer>
+</Problem>
+
+<Problem title="Cable before or after the amplifier" level={3} given={["435 MHz antenna on a mast", "10 m RG-58, loss 3 dB", "receiver NF = 6 dB", "LNA: NF = 1 dB, gain 20 dB"]} find={["NF without LNA", "NF with the LNA at the antenna"]}>
+<Step title="A cable as a stage">
+
+For 3 dB, $F = L = 1.995$ and $G = 1/L = 0.501$. The receiver has $F = 10^{0.6} = 3.98$.
+
+</Step>
+<Step title="No LNA">
+
+$F = 1.995 + (3.98 - 1) / 0.501 = 7.94$, or NF = 9.0 dB. The cable loss adds straight to the noise figure.
+
+</Step>
+<Step title="LNA at the antenna">
+
+$F = 1.259 + \dfrac{1.995 - 1}{100} + \dfrac{3.98 - 1}{100 \cdot 0.501} = 1.259 + 0.010 + 0.059 = 1.328$, or NF = 1.23 dB.
+
+</Step>
+<Step title="What it buys">
+
+7.8 dB better. With 200 kHz of bandwidth and 12 dB of SNR, the sensitivity improves from −100.0 dBm to −107.8 dBm. The LNA gets its supply through the coax, from a bias tee at the receiver end.
+
+</Step>
+<Answer>9.0 dB without the LNA, 1.23 dB with it at the antenna: put the LNA before the cable</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+An RC low-pass filter has $R = 1$ kΩ and $C = 220$ µF. Its noise bandwidth is $1/(4RC)$. What rms thermal noise voltage appears on the capacitor? What does the same formula give for the 10 pF sampling capacitor of an ADC? [Open it in the workshop](/en/playground?example=lowpass)
+
+<details>
+<summary>Show the answer</summary>
+
+$v_n^2 = 4kTR \cdot \frac{1}{4RC} = \frac{kT}{C}$, so $R$ cancels and $v_n = \sqrt{kT/C}$. For 220 µF: $\sqrt{4.00 \cdot 10^{-21} / (220 \cdot 10^{-6})} = 4.3$ nV. For 10 pF: 20 µV, still only 1/40 of one step of a 12-bit ADC on 3.3 V (806 µV).
+
+</details>
+
+</Column>
+<Column>
+
+The readings of an ESP32 ADC jump around with 8 LSB rms of noise. How many readings must you average to get 1 LSB rms, and how many dB is that?
+
+<details>
+<summary>Show the answer</summary>
+
+The noise falls as $\sqrt{N}$, so $\sqrt{N} = 8$ and $N = 64$. The gain is $10 \log_{10} 64 = 18.1$ dB. The signal must stay constant during the 64 readings.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Adding noise voltages directly">Independent noise adds as powers: $\sqrt{1.79^2 + 2.55^2} = 3.11$ µV, not $1.79 + 2.55 = 4.34$ µV.</Mistake>
+<Mistake wrong="Putting dB values into the Friis formula">Convert every noise figure and gain to a plain ratio first, then convert the result back to dB.</Mistake>
+<Mistake wrong="Comparing a sine's peak value with rms noise">Use the rms value of the signal too. Mixing them gives a 3 dB error.</Mistake>
+<Mistake wrong="Using the message bandwidth">The noise that gets in is set by the receiver filter's bandwidth, which is often wider than the message.</Mistake>
+<Mistake wrong="Using 20 log for a power ratio">Powers take $10 \log_{10}$, voltages $20 \log_{10}$. A power ratio of 100 is 20 dB, not 40 dB.</Mistake>
+<Mistake wrong="Putting the LNA after a long cable">The cable loss then adds straight to the noise figure. Mount the LNA at the antenna.</Mistake>
+</Mistakes>
+
+<UseCases title="Where you meet this" intro="Wherever a signal is weak, the noise floor and the noise figure decide whether it can be used.">
+<UseCase sector="Telecom" icon="📡" title="Satellite and phone receivers" impact="The LNA sits right at the antenna.">A satellite dish has its low-noise amplifier in the box at the focus, so the cable loss comes after the gain. Friis's formula shows why: a loss before the LNA adds straight to the noise figure.</UseCase>
+<UseCase sector="Space" icon="🔭" title="Radio astronomy and deep space" impact="Amplifiers cooled to a few kelvin.">The receivers that hear the Voyager probes are cooled to cut thermal noise, since kTB falls with the temperature.</UseCase>
+<UseCase sector="Measurement" icon="📈" title="Oscilloscopes and lock-in amplifiers" impact="Averaging digs signals out of noise.">Averaging 1000 sweeps improves the SNR by 30 dB and shows a repeating signal that is invisible in a single sweep.</UseCase>
+<UseCase sector="Audio" icon="🎧" title="Microphone preamplifiers" impact="Low resistances, low noise.">Studio microphones use about 150 to 200 Ω and preamplifiers with input noise near 1 nV per √Hz, so their own noise stays well below the sound.</UseCase>
+<UseCase sector="IoT" icon="🛰️" title="LoRa and GPS" impact="Working below the noise.">LoRa decodes at -20 dB SNR and GPS at about -19 dB. Both spread the signal over a wide band, and the receiver collects its energy back over a long chirp or code.</UseCase>
+</UseCases>
+
+## Compute and check it in Python
+
+The cell below makes a 50 Hz sine of 1 V amplitude with Gaussian noise of 0.5 V rms. The signal power is $1^2/2 = 0.5$ and the noise power is $0.5^2 = 0.25$, so the SNR should be $10 \log_{10} 2 = 3.0$ dB. After averaging 100 records it should be about 23 dB.
+
+<CodeCell title="noisy_sine.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(1)
+fs = 10_000                      # samples per second
+t = np.arange(2000) / fs         # 0.2 s, ten periods of 50 Hz
+clean = 1.0 * np.sin(2 * np.pi * 50 * t)
+sigma = 0.5                      # noise, V rms
+
+def snr_db(noisy, clean):
+    noise = noisy - clean
+    return 10 * np.log10(np.mean(clean**2) / np.mean(noise**2))
+
+one = clean + rng.normal(0, sigma, t.size)
+print(f"expected SNR: {10 * np.log10(0.5 / sigma**2):.1f} dB")
+print(f"one record:   {snr_db(one, clean):.1f} dB")
+
+N = 100
+records = clean + rng.normal(0, sigma, (N, t.size))
+avg = records.mean(axis=0)
+print(f"average of {N}: {snr_db(avg, clean):.1f} dB  (gain {10 * np.log10(N):.0f} dB expected)")
+
+plt.plot(t * 1000, one, lw=0.6, alpha=0.6, label="one record")
+plt.plot(t * 1000, avg, lw=1.5, label=f"average of {N}")
+plt.xlabel("time (ms)")
+plt.ylabel("voltage (V)")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+In practice you do not know the clean signal. Then you measure the SNR from the spectrum: the power in the bin of the sine against the power spread over all the other bins.
+
+<Exercise id="noise-resistor" title="Noise voltage of a resistor">
+
+Write `resistor_noise(r, b, t=290)` that returns the rms thermal noise voltage in volts of a resistor `r` in ohms, in a bandwidth `b` in hertz, at temperature `t` in kelvin. The starter forgets something.
+
+<Starter>
+
+```python
+K = 1.380649e-23   # Boltzmann's constant, J/K
+
+def resistor_noise(r, b, t=290):
+    # this is the mean square voltage: fix it
+    return 4 * K * t * r * b
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(resistor_noise(1e3, 1e4) * 1e6, 0.40019, tol=1e-3), "1 kΩ in 10 kHz gives 0.40 µV")
+check(lambda: close(resistor_noise(1e6, 2e4) * 1e6, 17.897, tol=1e-2), "1 MΩ in 20 kHz gives 17.9 µV")
+check(lambda: close(resistor_noise(4e3, 1e4) / resistor_noise(1e3, 1e4), 2), "four times the resistance gives twice the voltage")
+check(lambda: close(resistor_noise(1e3, 1e4, 0), 0), "at absolute zero there is no thermal noise")
+```
+
+</Tests>
+
+<Hint>The formula is the square root of 4kTRB.</Hint>
+
+<Hint>Use (...) ** 0.5 or math.sqrt.</Hint>
+
+<Solution>
+
+```python
+K = 1.380649e-23   # Boltzmann's constant, J/K
+
+def resistor_noise(r, b, t=290):
+    return (4 * K * t * r * b) ** 0.5
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="noise-friis" title="Noise figure of a receiver chain">
+
+Write `friis(stages)` that returns the total noise figure in dB of a chain of stages. `stages` is a list of `(nf_db, gain_db)` pairs, in order from the antenna. Convert to ratios, apply the Friis formula, and convert the result back to dB. The starter only looks at the first stage.
+
+<Starter>
+
+```python
+import math
+
+def friis(stages):
+    # only the first stage: add the others
+    return stages[0][0]
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(friis([(3, 10)]), 3), "a single stage keeps its own noise figure")
+check(lambda: close(friis([(1, 20), (10, 10), (15, 0)]), 1.3974, tol=1e-3), "LNA, mixer and IF amplifier give 1.40 dB")
+check(lambda: close(friis([(10, 10), (15, 0)]), 11.160, tol=1e-3), "without the LNA it is 11.2 dB")
+check(lambda: friis([(1, 20), (10, 10)]) < friis([(10, 10), (1, 20)]), "the low-noise stage must come first")
+```
+
+</Tests>
+
+<Hint>A ratio from dB: 10 ** (db / 10). Back to dB: 10 * math.log10(ratio).</Hint>
+
+<Hint>Keep a running gain g, starting at 1. Add f for the first stage and (f - 1) / g for the others, then multiply g by the stage's gain.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def friis(stages):
+    f_total = 0.0
+    g = 1.0
+    for i, (nf_db, gain_db) in enumerate(stages):
+        f = 10 ** (nf_db / 10)
+        f_total += f if i == 0 else (f - 1) / g
+        g *= 10 ** (gain_db / 10)
+    return 10 * math.log10(f_total)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="noise-averaging"
+  question="You average 100 records of a repeating signal with random noise. By how much does the SNR improve?"
+  options={["2 dB", "10 dB", "20 dB", "100 dB"]}
+  answer={2}
+  explanation="The noise voltage falls by √100 = 10 times, so the power ratio improves 100 times: 10 · log10(100) = 20 dB."
+/>
+
+<KeyIdeas>
+
+- Thermal noise comes from the heat motion of electrons. A matched source delivers $kTB$, which is $-174$ dBm/Hz at 290 K, plus $10 \log_{10} B$ for the bandwidth. A resistor has a noise voltage $v_n = \sqrt{4kTRB}$: 4 nV per $\sqrt{\text{Hz}}$ for 1 kΩ.
+- The SNR is a power ratio, $10 \log_{10}(P_s/P_n)$, or $20 \log_{10}(V_s/V_n)$ for rms voltages. Independent noise sources add as powers.
+- The noise factor is $F = \text{SNR}_{\text{in}} / \text{SNR}_{\text{out}}$, and the noise figure is $10 \log_{10} F$. Sensitivity is $-174 + 10 \log_{10} B + \text{NF} + \text{SNR}_{\text{min}}$.
+- The Friis formula $F = F_1 + (F_2 - 1)/G_1 + \dots$ shows that the first stage dominates: put a low-noise amplifier with high gain first, before any cable loss.
+- Averaging $N$ records improves the ratio of rms voltages $\sqrt{N}$ times, so the SNR improves by $10 \log_{10} N$ dB.
+
+</KeyIdeas>

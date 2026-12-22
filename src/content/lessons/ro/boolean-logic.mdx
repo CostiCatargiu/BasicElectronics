@@ -1,0 +1,779 @@
+Un circuit digital nu se uită la valoarea exactă a tensiunii de pe un fir. Pune o singură întrebare: tensiunea este mare sau mică? Acest răspuns de tip da sau nu este un bit, iar câteva reguli simple de combinare a biților ajung ca să construiești un calculator de buzunar, un telefon sau un procesor. Lecția îți dă aceste reguli, porțile care le pun în practică și două metode prin care transformi o cerință („aprinde avertizarea când...”) în cel mai mic circuit.
+
+Logica booleană apare în avertizarea pentru centura de siguranță a unei mașini, în comanda cu două mâini a unei prese, în lumina de pe scară cu două întrerupătoare, în bitul de paritate al unei legături seriale și în fiecare `if` pe care îl rulează un Arduino sau un ESP32.
+
+<LessonMap recap={["Tensiune și masă: un fir are o tensiune față de 0 V", "Numere binare: 101 înseamnă 5, iar $n$ biți numără de la 0 la $2^n - 1$", "Un tranzistor poate lucra ca întrerupător: deschis sau blocat", "Legea lui Ohm: $I = V / R$"]}>
+<Stage icon="🎚️" title="Biți și niveluri logice">Ce tensiuni înseamnă 0 și 1</Stage>
+<Stage icon="🔣" title="Porțile de bază">NU, ȘI, SAU, ȘI-NU, SAU-NU, XOR</Stage>
+<Stage icon="🧮" title="Algebra booleană">Reguli, De Morgan, totul din NAND</Stage>
+<Stage icon="🗺️" title="De la tabel la circuit">Suma de produse și diagramele Karnaugh</Stage>
+<Stage icon="🔌" title="Porți din tranzistoare">Serie înseamnă ȘI, paralel înseamnă SAU</Stage>
+<Stage icon="🔬" title="În interiorul unei porți">Siliciul unui 74HC00</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">Niveluri ESP32, inversor, paritate, buzzer auto</Stage>
+<Stage icon="🐍" title="Python">Tabele de adevăr și mintermi</Stage>
+</LessonMap>
+
+<Photos lesson="boolean-logic" />
+
+## Biți și niveluri logice
+
+<Columns>
+<Column>
+
+Un <Term id="bit">bit</Term> are două valori, notate 0 și 1. Într-un circuit ele sunt două domenii de tensiune, <Term id="logic-level">nivelurile logice</Term>. La o alimentare de 5 V, circuitele TTL clasice citesc orice intrare sub 0,8 V drept 0 și orice intrare peste 2,0 V drept 1. Între ele rezultatul nu este definit, așa că o ieșire corectă nu rămâne niciodată acolo.
+
+Ieșirile garantează mai mult decât au nevoie intrările. O ieșire TTL dă cel mult 0,4 V pentru 0 și cel puțin 2,4 V pentru 1.
+
+</Column>
+<Column>
+
+<Analogy title="Un întrerupător, nu un variator" icon="💡" limits="O poartă reală are nevoie de câteva nanosecunde ca să treacă de la un nivel la altul, iar în acest timp tensiunea este între ele.">
+
+Un variator poate sta oriunde, deci o mică atingere schimbă lumina. Un întrerupător este fie sus, fie jos. O mică apăsare nu face nimic până nu basculează. Circuitele digitale folosesc întrerupătoare, așa că micile perturbații de pe un fir nu schimbă bitul.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De ce o legătură digitală ignoră zgomotul">
+<Step title="Ieșirea garantează un nivel">
+
+O ieșire TTL care trimite 1 garantează cel puțin 2,4 V.
+
+</Step>
+<Step title="Pe fir se adaugă zgomot">
+
+Un motor din apropiere adaugă până la câteva sute de milivolți, în orice sens.
+
+</Step>
+<Step title="Intrarea are o fereastră mai largă">
+
+Intrarea următoare citește drept 1 orice peste 2,0 V. Deci 1-ul rezistă cât timp zgomotul rămâne sub $2{,}4 - 2{,}0 = 0{,}4$ V.
+
+</Step>
+<Step title="Poarta reface nivelul">
+
+Poarta care primește semnalul scoate din nou un nivel curat, de 2,4 V sau mai mult. Zgomotul nu se adună de-a lungul unui lanț de porți, cum se întâmplă într-un lanț analogic.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+| Nivel | Ieșirea dă | Intrarea acceptă |
+|---|---|---|
+| 0 (jos) | cel mult 0,4 V | până la 0,8 V |
+| 1 (sus) | cel puțin 2,4 V | de la 2,0 V |
+| Margine de zgomot | | 0,4 V pe fiecare parte |
+
+</Column>
+<Column>
+
+<Formula title="Marginile de zgomot" kind="def" def="Marginea de zgomot este cea mai mare tensiune perturbatoare care se poate suprapune peste un semnal logic fără ca acesta să fie interpretat greșit. Ea este diferența dintre nivelul garantat la ieșirea porții de comandă și pragul cerut la intrarea porții comandate, separat pentru nivelul 1 și pentru nivelul 0." tex="NM_H = V_{OH} - V_{IH} \qquad NM_L = V_{IL} - V_{OL}" symbols={[["NM_H, NM_L","marginea de zgomot pentru nivelul 1 și pentru nivelul 0","V"],["V_{OH}, V_{OL}","nivelurile de ieșire garantate pentru 1 și 0","V"],["V_{IH}, V_{IL}","pragurile de intrare pentru 1 și 0","V"]]}>
+
+Se folosesc valorile garantate din foaia de catalog, nu cele tipice. TTL: $V_{OH} = 2{,}4$ V, $V_{IH} = 2$ V, $V_{IL} = 0{,}8$ V, $V_{OL} = 0{,}4$ V, deci $NM_H = NM_L = 0{,}4$ V.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Cu $n$ biți poți scrie $2^n$ combinații diferite. Doi biți dau 4 combinații (00, 01, 10, 11), trei biți dau 8, iar opt biți, un octet, dau 256.
+
+<InShort>Un bit este un domeniu de tensiune, nu o tensiune. Marginea de zgomot, diferența dintre ce garantează o ieșire și ce cere o intrare, le permite porților să ignore micile perturbații.</InShort>
+
+## Porțile de bază
+
+O <Term id="logic-gate">poartă logică</Term> este un circuit cu una sau mai multe intrări de un bit și o ieșire de un bit. Comportarea ei este descrisă complet de <Term id="truth-table">tabelul de adevăr</Term>: câte un rând pentru fiecare combinație de intrări, deci $2^n$ rânduri pentru $n$ intrări.
+
+<Cards cols={3}>
+<Card title="NU (NOT)" icon="🔄">
+
+Dă opusul singurei sale intrări. Se scrie $\overline{A}$. Simbolul este un triunghi cu un mic cerc, bulina, la ieșire.
+
+</Card>
+<Card title="ȘI (AND)" icon="✖️">
+
+Dă 1 doar când toate intrările sunt 1. Se scrie $A \cdot B$ sau simplu $AB$, ca un produs.
+
+</Card>
+<Card title="SAU (OR)" icon="➕">
+
+Dă 1 când cel puțin o intrare este 1. Se scrie $A + B$, ca o sumă, dar $1 + 1 = 1$.
+
+</Card>
+<Card title="ȘI-NU și SAU-NU" icon="⭕">
+
+NAND și NOR sunt AND și OR urmate de NU. Simbolurile lor sunt formele AND și OR cu o bulină.
+
+</Card>
+<Card title="SAU-exclusiv (XOR)" icon="⚖️">
+
+Dă 1 când cele două intrări diferă. Se scrie $A \oplus B$.
+
+</Card>
+<Card title="XNOR" icon="🟰">
+
+XOR urmat de NU: dă 1 când cele două intrări sunt egale. Este un detector de egalitate.
+
+</Card>
+</Cards>
+
+<Columns>
+<Column>
+
+| A | B | AND | OR | NAND | NOR | XOR | XNOR |
+|---|---|---|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | 1 | 1 | 0 | 1 |
+| 0 | 1 | 0 | 1 | 1 | 0 | 1 | 0 |
+| 1 | 0 | 0 | 1 | 1 | 0 | 1 | 0 |
+| 1 | 1 | 1 | 1 | 0 | 0 | 0 | 1 |
+
+</Column>
+<Column>
+
+<Analogy title="Uși și chei" icon="🚪" limits="O ușă nu are NU. În logică, un NU poate întoarce orice regulă pe dos, fără cost.">
+
+Un seif de bancă la care trebuie răsucite două chei deodată este ȘI. O casă cu o ușă în față și una în spate este SAU: oricare te lasă să intri. Lumina de pe un hol cu câte un întrerupător la fiecare capăt este XOR: oricare întrerupător acționat schimbă lumina.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+Încearcă fiecare poartă în laborator. Apasă pe comutatoare sau pe un rând din tabelul de adevăr ca să sari la el.
+
+<LogicGateLab />
+
+<Callout type="exercise" title="Experimente">
+
+1. Alege NAND și parcurge cele patru rânduri. În câte rânduri ieșirea este 1? Compară cu AND.
+2. Treci la 3 intrări și alege XOR. Ce rânduri dau 1? Numără biții de 1 din fiecare dintre aceste rânduri.
+3. Alege NOR și găsește singurul rând care aprinde LED-ul.
+
+</Callout>
+
+<InShort>NU, ȘI și SAU sunt porțile de bază. NAND și NOR adaugă un NU, XOR dă 1 când intrările diferă, iar un tabel de adevăr cu $2^n$ rânduri descrie complet orice poartă.</InShort>
+
+## Regulile algebrei booleene
+
+<Columns>
+<Column>
+
+George Boole a scris algebra lui adevărat și fals în 1854. În 1937 Claude Shannon a arătat că aceeași algebră descrie circuitele cu întrerupătoare. Regulile îți permit să rescrii o expresie într-una mai simplă, cu același tabel de adevăr, iar o expresie mai simplă înseamnă mai puține porți.
+
+</Column>
+<Column>
+
+<Analogy title="Simplificarea unei fracții" icon="➗" limits="O fracție are o singură formă ireductibilă. O expresie booleană poate avea mai multe forme minime de aceeași mărime.">
+
+$12/18$ și $2/3$ sunt același număr, dar cu $2/3$ lucrezi mai ușor. Regulile booleene fac la fel cu logica: același tabel de adevăr, mai puține porți.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+| Regula | Forma cu ȘI | Forma cu SAU |
+|---|---|---|
+| Element neutru | $A \cdot 1 = A$ | $A + 0 = A$ |
+| Element absorbant | $A \cdot 0 = 0$ | $A + 1 = 1$ |
+| Idempotență | $A \cdot A = A$ | $A + A = A$ |
+| Complement | $A \cdot \overline{A} = 0$ | $A + \overline{A} = 1$ |
+| Dubla negație | $\overline{\overline{A}} = A$ | |
+| Distributivitate | $A(B + C) = AB + AC$ | $A + BC = (A + B)(A + C)$ |
+| Absorbție | $A(A + B) = A$ | $A + AB = A$ |
+
+</Column>
+<Column>
+
+<Formula title="Legile lui De Morgan" kind="explain" def="Legile lui De Morgan: negația unui produs logic este suma logică a negațiilor, iar negația unei sume logice este produsul logic al negațiilor. Ele permit realizarea oricărei funcții logice numai cu porți ȘI-NU (NAND) sau numai cu porți SAU-NU (NOR)." tex="\overline{A \cdot B} = \overline{A} + \overline{B} \qquad \overline{A + B} = \overline{A} \cdot \overline{B}" symbols={[["\\overline{A}", "NU A", ""], ["A \\cdot B", "A ȘI B", ""], ["A + B", "A SAU B", ""]]}>
+
+Ca să treci un NU în interiorul unei paranteze, negi fiecare variabilă și schimbi ȘI cu SAU. Verificare pe $A = 1$, $B = 0$: stânga $\overline{0} = 1$, dreapta $0 + 1 = 1$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Comutativitatea și asociativitatea sunt valabile ca în algebra obișnuită. A doua lege de distributivitate nu are corespondent la numere. Poți verifica orice regulă încercând toate intrările: $A + BC$ și $(A+B)(A+C)$ coincid în toate cele 8 rânduri. <Term id="de-morgan">Legile lui De Morgan</Term> spun că un NAND este un OR cu intrările negate, iar un NOR este un AND cu intrările negate.
+
+<Steps title="Simplificarea unei expresii">
+<Step title="Punctul de plecare">
+
+$F = AB + A\overline{B} + \overline{A}B$ are nevoie de trei porți AND, o poartă OR și două inversoare.
+
+</Step>
+<Step title="Scoate A factor comun din primii doi termeni">
+
+$AB + A\overline{B} = A(B + \overline{B}) = A \cdot 1 = A$, deci $F = A + \overline{A}B$.
+
+</Step>
+<Step title="Folosește a doua lege de distributivitate">
+
+$A + \overline{A}B = (A + \overline{A})(A + B) = 1 \cdot (A + B)$.
+
+</Step>
+<Step title="Rezultatul">
+
+$F = A + B$: o singură poartă OR face aceeași treabă ca șase porți.
+
+</Step>
+</Steps>
+
+### NAND este o poartă universală
+
+Numai cu NAND poți construi orice altă poartă, de aceea este o <Term id="universal-gate">poartă universală</Term>. NOR este și ea universală. Producătorilor de cipuri le convine: o singură celulă bine optimizată ajunge ca să construiești orice logică.
+
+<Cards cols={4}>
+<Card title="NU: 1 NAND" icon="1️⃣">Legi cele două intrări împreună: $\overline{A \cdot A} = \overline{A}$.</Card>
+<Card title="ȘI: 2 NAND-uri" icon="2️⃣">Un NAND urmat de un NAND folosit ca NU.</Card>
+<Card title="SAU: 3 NAND-uri" icon="3️⃣">Negi ambele intrări, apoi NAND: $\overline{\overline{A} \cdot \overline{B}} = A + B$ după De Morgan.</Card>
+<Card title="XOR: 4 NAND-uri" icon="4️⃣">Primul dă $N = \overline{AB}$, următoarele două dau $\overline{AN}$ și $\overline{BN}$, iar ultimul face NAND între ele.</Card>
+</Cards>
+
+<Quiz
+  id="bool-demorgan"
+  question="După legea lui De Morgan, NU (A ȘI B) este același lucru cu:"
+  options={["(NU A) ȘI (NU B)", "(NU A) SAU (NU B)", "A SAU B", "NU (A SAU B)"]}
+  answer={1}
+  explanation="Când treci negația în interior, negi fiecare variabilă și ȘI devine SAU. Verifică A = 1, B = 0: NU(1 ȘI 0) = 1, iar (NU 1) SAU (NU 0) = 0 SAU 1 = 1."
+/>
+
+<InShort>Regulile booleene rescriu o expresie într-una mai mică, cu același tabel de adevăr. De Morgan schimbă ȘI cu SAU sub un NU, de aceea numai cu NAND poți construi orice circuit.</InShort>
+
+## De la tabelul de adevăr la circuit
+
+<Columns>
+<Column>
+
+De obicei pornești de la o cerință, scrisă ca tabel de adevăr, și ai nevoie de un circuit. Ia funcția majoritate cu trei intrări: ieșirea este 1 când cel puțin două dintre A, B și C sunt 1. Un sistem de siguranță o poate folosi ca să decidă după votul a trei senzori.
+
+</Column>
+<Column>
+
+<Analogy title="Votul într-o comisie" icon="🗳️" limits="O comisie poate să se certe. Poarta răspunde în nanosecunde și nu se abține niciodată.">
+
+Trei ingineri votează dacă se oprește un reactor. Ajung oricare două voturi pentru oprire. Un singur inginer care greșește nu poate opri centrala, iar unul care votează mereu împotrivă nu poate împiedica o oprire reală.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+### Suma de produse
+
+<Columns>
+<Column>
+
+| Rând | A | B | C | M |
+|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | 0 |
+| 1 | 0 | 0 | 1 | 0 |
+| 2 | 0 | 1 | 0 | 0 |
+| 3 | 0 | 1 | 1 | 1 |
+| 4 | 1 | 0 | 0 | 0 |
+| 5 | 1 | 0 | 1 | 1 |
+| 6 | 1 | 1 | 0 | 1 |
+| 7 | 1 | 1 | 1 | 1 |
+
+</Column>
+<Column>
+
+Pentru fiecare rând cu 1, scrii un termen ȘI care este 1 doar pe acel rând: o variabilă care este 1 apare ca atare, o variabilă care este 0 apare negată. Un astfel de termen este un minterm. Apoi faci SAU între toți mintermii. Rezultatul este <Term id="sum-of-products">suma de produse</Term>:
+
+$$
+M = \overline{A}BC + A\overline{B}C + AB\overline{C} + ABC
+$$
+
+Este mereu corectă, dar rareori cea mai mică. Aici are nevoie de patru porți AND cu 3 intrări și o poartă OR cu 4 intrări.
+
+</Column>
+</Columns>
+
+### Diagrame Karnaugh
+
+O <Term id="karnaugh-map">diagramă Karnaugh</Term> desenează același tabel de adevăr ca o grilă. Rândurile și coloanele sunt în ordinea <Term id="gray-code">codului Gray</Term>, 00, 01, 11, 10, deci două celule vecine diferă printr-o singură variabilă. Când două celule vecine sunt ambele 1, acea variabilă nu contează și dispare din termen. Diagrama se închide pe margini: marginea stângă se învecinează cu cea dreaptă, iar cea de sus cu cea de jos.
+
+<Steps title="Cum citești diagrama funcției majoritate">
+<Step title="Desenezi diagrama">
+
+A pe rânduri, BC pe coloane, în ordinea 00, 01, 11, 10. Copiezi cei patru de 1 din tabelul de adevăr.
+
+</Step>
+<Step title="Grupezi coloana BC = 11">
+
+Ambele celule sunt 1, iar A se schimbă între ele, deci A dispare: $BC$.
+
+</Step>
+<Step title="Grupezi perechi în rândul A = 1">
+
+Celulele 01 și 11 dau $AC$. Celulele 11 și 10 dau $AB$.
+
+</Step>
+<Step title="Aduni grupurile">
+
+$M = AB + AC + BC$: trei porți AND cu 2 intrări și o poartă OR cu 3 intrări. Celula 111 este în toate trei perechile, ceea ce e permis.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+| | BC = 00 | 01 | 11 | 10 |
+|---|---|---|---|---|
+| A = 0 | 0 | 0 | 1 | 0 |
+| A = 1 | 0 | 1 | 1 | 1 |
+
+</Column>
+<Column>
+
+<Formula title="Simplificarea prin grupare în diagrama Karnaugh" kind="explain" def="Într-o diagramă Karnaugh, un grup de $2^k$ celule adiacente care conțin 1 corespunde unui singur termen produs. Cele $k$ variabile care își schimbă valoarea în interiorul grupului se elimină, deci un grup mai mare dă un termen mai simplu." tex="2^k \text{ celule} \;\Rightarrow\; \text{rămân } n - k \text{ variabile}" symbols={[["n", "numărul de variabile de intrare", ""], ["k", "un grup are $2^k$ celule: 1, 2, 4 sau 8", ""]]}>
+
+Grupurile sunt dreptunghiuri. Fă fiecare grup cât mai mare. Fiecare 1 trebuie să fie în cel puțin un grup.
+
+</Formula>
+
+</Column>
+</Columns>
+
+O diagramă cu 4 variabile are 16 celule. Ia $F = 1$ pe rândurile 0, 2, 5, 7, 8, 10, 13 și 15, cu AB pe rânduri și CD pe coloane:
+
+<Columns>
+<Column>
+
+| | CD = 00 | 01 | 11 | 10 |
+|---|---|---|---|---|
+| AB = 00 | 1 | 0 | 0 | 1 |
+| AB = 01 | 0 | 1 | 1 | 0 |
+| AB = 11 | 0 | 1 | 1 | 0 |
+| AB = 10 | 1 | 0 | 0 | 1 |
+
+</Column>
+<Column>
+
+Cele patru celule din centru formează un grup în care B = 1 și D = 1, deci dau $BD$. Cele patru colțuri sunt vecine prin închiderea marginilor, iar în toate B = 0 și D = 0: ele dau $\overline{B}\,\overline{D}$. Fiecare grup de patru elimină două variabile:
+
+$$
+F = BD + \overline{B}\,\overline{D} = \overline{B \oplus D}
+$$
+
+Opt mintermi cu câte patru variabile au devenit o singură poartă XNOR.
+
+</Column>
+</Columns>
+
+O diagramă cu 2 variabile funcționează la fel, cu 4 celule: pentru $\overline{A}B + AB$ cei doi de 1 stau în coloana B = 1, deci rezultatul este simplu $B$.
+
+<InShort>O sumă de produse transformă orice tabel de adevăr în porți. O diagramă Karnaugh grupează apoi celulele vecine cu 1, iar un grup de $2^k$ celule elimină $k$ variabile.</InShort>
+
+## Porți făcute din tranzistoare
+
+<Columns>
+<Column>
+
+O poartă este formată din câteva <Term id="transistor">tranzistoare</Term> folosite ca întrerupătoare. Cea mai simplă este un NU făcut dintr-un tranzistor NPN și două rezistoare. Un 1 la intrare trimite curent prin rezistorul din bază, tranzistorul intră în saturație și coboară ieșirea la circa 0,2 V. Un 0 la intrare lasă tranzistorul blocat, iar rezistorul din colector ridică ieșirea la tensiunea de alimentare.
+
+</Column>
+<Column>
+
+<Analogy title="Robinete pe un furtun" icon="🚿" limits="Un robinet poate fi pe jumătate deschis. Un tranzistor din logică este comandat complet deschis sau complet blocat.">
+
+Două robinete unul după altul: apa curge doar dacă ambele sunt deschise. Două robinete pe ramuri paralele: ajunge unul deschis. Serie înseamnă ȘI, paralel înseamnă SAU.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De la întrerupătoare la porți">
+<Step title="Serie">
+
+Două tranzistoare în serie lasă curentul să treacă doar când ambele conduc: aceasta este poarta ȘI.
+
+</Step>
+<Step title="Paralel">
+
+Două tranzistoare în paralel lasă curentul să treacă când conduce oricare dintre ele: aceasta este poarta SAU.
+
+</Step>
+<Step title="Rezistorul de ridicare inversează">
+
+Când întrerupătoarele trag ieșirea la masă și un rezistor o ridică, ieșirea este negația rețelei de întrerupătoare. Întrerupătoarele în serie dau atunci NAND, cele în paralel NOR.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Callout type="info" title="CMOS">
+
+Cipurile folosesc perechi de <Term id="mosfet">MOSFET</Term> în tehnologie <Term id="cmos">CMOS</Term>. Un inversor CMOS are un tranzistor cu canal p spre alimentare și unul cu canal n spre masă. Un NAND are două cu canal p în paralel și două cu canal n în serie: 4 tranzistoare. Un AND este un NAND plus un inversor: 6.
+
+</Callout>
+
+</Column>
+<Column>
+
+Într-o poartă CMOS, una dintre cele două rețele este mereu blocată când intrările sunt stabile, deci nu trece curent de la alimentare la masă. Poarta consumă putere mai ales când comută. De aceea un procesor cu miliarde de porți poate sta în repaus cu o fracțiune de watt.
+
+</Column>
+</Columns>
+
+În circuitul din atelier de mai jos, două tranzistoare NPN stau în serie sub un LED. LED-ul se aprinde doar când ambele întrerupătoare sunt închise.
+
+<CircuitPlayground example="and-gate" />
+
+<Callout type="exercise" title="Experimente în atelier">
+
+1. Închide un întrerupător, apoi pe celălalt, apoi pe amândouă. Urmează LED-ul tabelul de adevăr al porții ȘI?
+2. Deschide exemplul SAU din aceeași listă: [poarta SAU în atelier](/ro/playground?example=or-gate). Ce combinații de întrerupătoare aprind acum LED-ul?
+
+</Callout>
+
+<InShort>Porțile sunt tranzistoare folosite ca întrerupătoare: în serie pentru ȘI, în paralel pentru SAU. Un NAND CMOS are 4 tranzistoare și consumă putere mai ales când comută.</InShort>
+
+## În interiorul unei porți logice
+
+Un 74HC00 vine în capsulă DIP cu 14 pini, de circa 19 mm pe 6,4 mm. Înăuntru, un cadru de cupru ține cipul de siliciu, iar 14 fire de aur groase de circa 25 µm îl leagă de pini. Pe cip sunt cele patru porți NAND, fiecare construită în jurul a 2 MOSFET cu canal P și 2 cu canal N, plus diode de protecție la fiecare intrare, care trimit vârfurile de tensiune spre $V_{CC}$ sau spre masă.
+
+Fiecare MOSFET este un teanc de straturi la suprafața siliciului. Un tranzistor cu canal N are sursa și drena din siliciu n+, puternic dopat, așezate în siliciu de tip p. Un tranzistor cu canal P are sursa și drena p+, așezate într-o zonă de tip n numită insulă (well). Între sursă și drenă, o poartă din polisiliciu stă pe un strat de oxid care o izolează. Oxidul avea circa 100 nm grosime în cipurile din anii 1970. Într-un procesor modern izolatorul este echivalent cu doar circa 1 nm de oxid.
+
+<CmosGateInsideAnimDiagram />
+
+<Columns>
+<Column>
+
+Tensiunea de pe poartă creează canalul. Ridică poarta unui tranzistor cu canal N cu un volt sau ceva mai mult peste sursă și ea atrage electroni sub oxid. Ei formează un strat gros de câțiva nanometri care leagă sursa de drenă. Coboară poarta unui tranzistor cu canal P sub sursa lui, care stă la $V_{DD}$, și acolo se adună goluri. Așa, aceeași tensiune de intrare deschide un tip și îl blochează pe celălalt, iar ieșirea are mereu exact o cale, spre $V_{DD}$ sau spre masă.
+
+</Column>
+<Column>
+
+Poarta NAND rezultă din conexiuni. Cele două tranzistoare cu canal N sunt în serie, deci ieșirea ajunge la masă doar când A și B sunt ambele 1. Cele două tranzistoare cu canal P sunt în paralel, deci oricare intrare la 0 leagă ieșirea la $V_{DD}$. Un etaj CMOS inversează mereu. De aceea o poartă AND are nevoie de un NAND plus un inversor, adică 6 tranzistoare. Golurile se mișcă în siliciu de circa 3 ori mai încet decât electronii, așa că tranzistoarele cu canal P se fac de 2 până la 3 ori mai late, ca să tragă ieșirea în sus la fel de tare cum o trag în jos cele cu canal N.
+
+</Column>
+</Columns>
+
+<Formula title="Puterea de comutare CMOS" kind="explain" def="Puterea dinamică a unei porți CMOS se datorează încărcării și descărcării capacității de sarcină de la ieșire la fiecare comutare. Ea este proporțională cu frecvența de comutare, cu capacitatea și cu pătratul tensiunii de alimentare; curenții de scurgere sunt neglijați." tex="P = C\,V^2 f" symbols={[["P","puterea dinamică","W"],["C","capacitatea încărcată de ieșire: trasee și intrări comandate","F"],["V","tensiunea de alimentare","V"],["f","numărul de cicluri de încărcare și descărcare ale ieșirii pe secundă","Hz"]]}>
+
+Aici $f$ numără ciclurile complete: o încărcare și o descărcare. Exemplu: 10 pF la 5 V, încărcați și descărcați de un milion de ori pe secundă, consumă $10\text{ pF} \cdot (5\text{ V})^2 \cdot 1\text{ MHz} = 0{,}25$ mW. Dacă ceasul este oprit, rămâne doar puterea datorată curenților de scurgere.
+
+</Formula>
+
+<Timeline title="De la relee la miliarde de tranzistoare">
+<Milestone year="1937" title="Întrerupătoarele urmează algebra booleană">Claude Shannon arată, în teza sa de master de la MIT, că circuitele cu relee pot calcula orice expresie booleană.</Milestone>
+<Milestone year="1946" title="Logică cu tuburi electronice">ENIAC este prezentat la Philadelphia. Folosește peste 17 000 de tuburi electronice ca întrerupătoare și consumă circa 150 kW.</Milestone>
+<Milestone year="1961" title="Logică pe un cip">Logica rezistor-tranzistor (RTL) devine prima familie logică făcută ca circuite integrate. Urmează logica diodă-tranzistor (DTL) și, din 1963, logica tranzistor-tranzistor (TTL).</Milestone>
+<Milestone year="1963" title="CMOS">Frank Wanlass și Chih-Tang Sah, la Fairchild, prezintă circuitul MOS complementar: un tranzistor cu canal P și unul cu canal N care împreună nu consumă aproape deloc curent în repaus.</Milestone>
+<Milestone year="1964" title="Seria 7400">Texas Instruments lansează familia TTL 5400, începând cu o poartă NAND cvadruplă. Varianta ieftină 7400 în plastic urmează în 1966 și devine cipul logic standard.</Milestone>
+<Milestone year="1968" title="Cipuri logice CMOS">RCA lansează seria 4000, prima familie de cipuri logice CMOS.</Milestone>
+<Milestone year="2020" title="Miliarde de tranzistoare">Procesorul Apple M1 are circa 16 miliarde de tranzistoare pe un singur cip, aproape toate în porți CMOS ca cele de mai sus.</Milestone>
+</Timeline>
+
+<InShort>Un NAND CMOS înseamnă două MOSFET cu canal N în serie și două cu canal P în paralel. Ieșirea are mereu exact o cale, iar puterea se duce mai ales în încărcarea sarcinii, $P = CV^2 f$.</InShort>
+
+<UseCases title="Unde o întâlnești" intro="Orice produs digital este făcut din porți, dar unele aplicații sunt destul de simple încât să vezi direct expresia booleană.">
+<UseCase sector="Auto" icon="🚗" title="Avertizarea pentru centură" impact="W = contact ȘI NU centură.">Martorul se aprinde când contactul este pus și centura nu este cuplată. Un inversor și o poartă AND rezolvă problema, sau câteva linii de cod într-un calculator de caroserie.</UseCase>
+<UseCase sector="Industrie" icon="🏭" title="Comanda cu două mâini la o presă" impact="ȘI ține ambele mâini departe de sculă.">Presa se mișcă doar când ambele butoane sunt apăsate. Butoanele sunt depărtate, deci operatorul nu poate avea mâinile sub sculă.</UseCase>
+<UseCase sector="Consum" icon="🏠" title="Lumina de pe scară" impact="XOR între două întrerupătoare.">O lampă cu un întrerupător sus și unul jos își schimbă starea când oricare întrerupător este acționat. Starea ei este XOR între pozițiile celor două întrerupătoare.</UseCase>
+<UseCase sector="Calculatoare" icon="🖥️" title="Procesoare" impact="Miliarde de celule de tip NAND.">Unitatea aritmetică a unui procesor este făcută din porți așezate în sumatoare și comparatoare, subiectul lecției următoare.</UseCase>
+<UseCase sector="Telecom" icon="📡" title="Paritate și sume de control" impact="XOR prinde un bit inversat.">O legătură serială sau un cip de memorie adaugă un bit de paritate făcut din porți XOR, ca un bit inversat să fie detectat.</UseCase>
+<UseCase sector="Siguranță" icon="🛡️" title="Votul doi din trei" impact="Un senzor defect nu poate declanșa sistemul.">Avioanele și reactoarele trec trei senzori printr-o poartă majoritate, $AB + AC + BC$.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Patru probleme de pe masa de lucru. Fiecare folosește un circuit integrat obișnuit și valorile garantate din foaia lui de catalog, nu pe cele tipice.
+
+<Problem title="Un ESP32 de 3,3 V comandă o poartă de 5 V" level={1} given={["ESP32 la 3,3 V: $V_{OH} \\ge 0{,}8 \\cdot V_{DD}$", "74HC00 la 5 V: $V_{IH} \\ge 0{,}7 \\cdot V_{CC}$", "74HCT00 la 5 V: $V_{IH} = 2{,}0$ V"]} find={["Ajunge mereu un 1?", "marginea de zgomot"]}>
+<Step title="Ce garantează ESP32">
+
+$V_{OH} \ge 0{,}8 \cdot 3{,}3 = 2{,}64$ V pentru un 1.
+
+</Step>
+<Step title="Ce cere 74HC00">
+
+$V_{IH} \ge 0{,}7 \cdot 5 = 3{,}5$ V ca să citească 1.
+
+</Step>
+<Step title="Comparația">
+
+2,64 V este sub 3,5 V, ba chiar și 3,3 V perfecți sunt sub acest prag. Poarta poate merge pe masa ta și poate da greș cu alt lot de cipuri sau într-o dimineață rece.
+
+</Step>
+<Step title="Soluția și verificarea">
+
+Un 74HCT00 are intrări cu niveluri TTL, $V_{IH} = 2{,}0$ V, deci $NM_H = 2{,}64 - 2{,}0 = 0{,}64$ V. Ieșirile lui urcă tot până la 5 V. Un multimetru pe pinul ESP32 fără sarcină arată circa 3,3 V, dar proiectezi pentru minimul de 2,64 V.
+
+</Step>
+<Answer>Cu un 74HC00, nu: 2,64 V este sub 3,5 V. Cu un 74HCT00, da, cu o margine de zgomot pe 1 de 0,64 V</Answer>
+</Problem>
+
+<Problem title="O poartă NU dintr-un BC547" level={2} given={["pin ESP32, 3,3 V", "intrare 74HC la 5 V", "BC547, $h_{FE} \\ge 110$", "$V_{BE} = 0{,}7$ V, $V_{CE(sat)} = 0{,}2$ V"]} find={["$R_C$", "$R_B$", "nivelurile de ieșire"]}>
+<Step title="Rezistorul din colector">
+
+Alegi $R_C = 1$ kΩ. Cu tranzistorul deschis, $I_C = (5 - 0{,}2) / 1000 = 4{,}8$ mA.
+
+</Step>
+<Step title="Curentul de bază">
+
+Pentru o saturație sigură folosești un câștig forțat de 10, mult sub $h_{FE}$ minim de 110: $I_B = 0{,}48$ mA.
+
+</Step>
+<Step title="Rezistorul din bază">
+
+$R_B = (3{,}3 - 0{,}7) / 0{,}48\,\text{mA} = 5{,}4$ kΩ. Iei valoarea E12 imediat inferioară, 4,7 kΩ: $I_B = 2{,}6 / 4700 = 0{,}55$ mA, ușor de dat pentru pinul ESP32.
+
+</Step>
+<Step title="Puterea">
+
+Când ieșirea este pe 0, $R_C$ disipă $4{,}8\text{ V} \cdot 4{,}8\text{ mA} = 23$ mW. Un rezistor de 0,25 W ajunge din plin.
+
+</Step>
+<Step title="Verifici nivelurile">
+
+Cu 1 la intrare, ieșirea are 0,1 până la 0,2 V, mult sub 1,5 V ($0{,}3 \cdot V_{CC}$), pragul sub care un 74HC citește 0. Cu 0 la intrare, $R_C$ ridică ieșirea la 5 V, pentru că o intrare CMOS consumă sub 1 µA.
+
+</Step>
+<Answer>$R_C = 1$ kΩ, $R_B = 4{,}7$ kΩ: un translator de nivel de la 3,3 V la 5 V, care inversează. [Deschide-l în atelier](/ro/playground?example=npn)</Answer>
+</Problem>
+
+<Problem title="Bitul de paritate, unde diagrama Karnaugh nu ajută" level={2} given={["cuvânt de 4 biți ABCD", "paritate pară: numărul total de 1 este par", "cuvântul trimis: ABCD = 1011"]} find={["expresia lui P", "P pentru 1011", "porțile"]}>
+<Step title="Numeri rândurile">
+
+P este 1 când ABCD are un număr impar de 1: 8 din cele 16 rânduri.
+
+</Step>
+<Step title="Încerci diagrama">
+
+Pe diagrama Karnaugh aceste 8 celule formează o tablă de șah. Orice schimbare a unui bit schimbă paritatea, deci niciun 1 nu are vecin 1 și nu se formează niciun grup. Suma de produse rămâne cu opt porți AND cu 4 intrări și o poartă OR cu 8 intrări.
+
+</Step>
+<Step title="Folosești XOR">
+
+XOR dă paritatea a doi biți, deci $P = A \oplus B \oplus C \oplus D$: trei porți XOR dintr-un 74HC86, care are patru. Le legi ca $(A \oplus B) \oplus (C \oplus D)$, ca semnalul să treacă prin 2 porți în loc de 3.
+
+</Step>
+<Step title="Verifici pe 1011">
+
+$1 \oplus 0 = 1$, $1 \oplus 1 = 0$, apoi $1 \oplus 0 = 1$. Deci P = 1, iar cei 5 biți trimiși, 10111, au patru de 1: număr par.
+
+</Step>
+<Answer>$P = (A \oplus B) \oplus (C \oplus D)$, trei porți XOR. P = 1 pentru 1011. Un bit inversat este detectat, doi nu</Answer>
+</Problem>
+
+<Problem title="Avertizor sonor auto dintr-un singur cip cu patru NAND-uri" level={3} given={["K: cheia în contact", "D: ușa șoferului deschisă", "L: luminile aprinse", "I: contactul pus", "semnalele din mașină între 11 și 14,4 V", "74HCT00 la 5 V"]} find={["expresia", "circuitul cu NAND", "divizoarele de intrare"]}>
+<Step title="Scrii expresia">
+
+Sună când cheia este în contact și ușa deschisă, sau când luminile sunt aprinse și contactul este luat: $F = KD + L\overline{I}$. Este 1 pe 7 din cele 16 rânduri: 4 rânduri au $KD = 1$, 4 au $L\overline{I} = 1$, iar un rând este în ambele.
+
+</Step>
+<Step title="Treci la porți NAND">
+
+După De Morgan, $F = \overline{\overline{KD} \cdot \overline{L\overline{I}}}$. Orice sumă de produse devine astfel un NAND de NAND-uri.
+
+</Step>
+<Step title="Numeri porțile">
+
+Un NAND cu intrările legate împreună dă $\overline{I}$, unul dă $\overline{KD}$, unul dă $\overline{L\overline{I}}$ și unul dă F. Patru porți: exact un 74HCT00.
+
+</Step>
+<Step title="Legi semnalele de 12 V">
+
+Un divizor de 22 kΩ peste 10 kΩ dă $12 \cdot 10 / 32 = 3{,}75$ V, iar pe tot domeniul între 3,44 V și 4,5 V: peste $V_{IH} = 2{,}0$ V și sub 5 V. Fiecare divizor consumă $12 / 32\,\text{kΩ} = 0{,}375$ mA.
+
+</Step>
+<Step title="Comanzi buzzerul">
+
+O ieșire de poartă dă doar câțiva miliamperi, deci buzzerul are nevoie de un tranzistor BC547. Într-o mașină reală adaugi pe fiecare intrare un condensator mic sau o diodă de limitare, contra vârfurilor de tensiune.
+
+</Step>
+<Answer>$F = \overline{\overline{KD} \cdot \overline{L\overline{I}}}$: un 74HCT00, patru divizoare de 22 kΩ / 10 kΩ și un BC547 pentru buzzer</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Simplifică funcția $F(A, B, C)$ care este 1 pe rândurile 0, 2, 4, 5 și 6.
+
+<details>
+<summary>Arată răspunsul</summary>
+
+Cu A pe rânduri și BC pe coloane, rândul A = 0 are 1 0 0 1, iar rândul A = 1 are 1 1 0 1. Coloanele BC = 00 și BC = 10 sunt vecine prin închiderea marginilor și formează împreună un grup de patru în care C = 0: $\overline{C}$. Celula 101 face pereche cu celula 100: $A\overline{B}$. Deci $F = \overline{C} + A\overline{B}$.
+
+</details>
+
+</Column>
+<Column>
+
+Construiește $F = AB + CD$ cu un singur 74HC00. Ce faci cu poarta pe care nu o folosești?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$F = \overline{\overline{AB} \cdot \overline{CD}}$: trei porți NAND. Legi ambele intrări ale celei de-a patra porți la masă sau la $V_{CC}$. O intrare CMOS lăsată în aer poate ajunge pe la jumătatea alimentării, unde conduc ambele tranzistoare, deci cipul consumă curent în plus, iar poarta poate oscila.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Scrii coloanele diagramei 00, 01, 10, 11">Celulele vecine diferă atunci prin doi biți, iar grupurile dau termeni greșiți. Folosește ordinea Gray: 00, 01, 11, 10.</Mistake>
+<Mistake wrong="Treci negația în paranteză fără să schimbi ȘI cu SAU">$\overline{AB}$ nu este $\overline{A}\,\overline{B}$. Este $\overline{A} + \overline{B}$.</Mistake>
+<Mistake wrong="Crezi că XOR cu 3 intrări dă 1 doar când exact o intrare este 1">Dă 1 pentru un număr impar de 1, deci 111 dă 1.</Mistake>
+<Mistake wrong="Lași în aer intrările CMOS nefolosite">Pot ajunge pe la jumătatea alimentării, unde consumă curent în plus și pot oscila. Leagă-le la masă sau la $V_{CC}$.</Mistake>
+<Mistake wrong="Proiectezi cu tensiunea pe care ai măsurat-o">Folosește $V_{OH}$ și $V_{IH}$ garantate din foaia de catalog, nu valoarea tipică de pe masa ta.</Mistake>
+<Mistake wrong="Tratezi + ca pe o adunare obișnuită">În algebra booleană $1 + 1 = 1$. Două intrări adevărate într-un SAU dau tot o singură ieșire adevărată.</Mistake>
+</Mistakes>
+
+## Verifică în Python
+
+Python are operatori pe biți care se comportă ca porțile pe 0 și 1: `&` este ȘI, `|` este SAU, `^` este XOR, iar `1 - a` este NU. Celula afișează tabelele de adevăr, verifică legea lui De Morgan pe fiecare rând și verifică rezultatul din diagrama Karnaugh de mai sus.
+
+<CodeCell title="gates.py">
+
+```python
+from itertools import product
+
+gates = {
+    "AND":  lambda a, b: a & b,
+    "OR":   lambda a, b: a | b,
+    "NAND": lambda a, b: 1 - (a & b),
+    "NOR":  lambda a, b: 1 - (a | b),
+    "XOR":  lambda a, b: a ^ b,
+    "XNOR": lambda a, b: 1 - (a ^ b),
+}
+
+print("A B | " + " ".join(f"{g:>4}" for g in gates))
+for a, b in product((0, 1), repeat=2):
+    print(f"{a} {b} | " + " ".join(f"{f(a, b):>4}" for f in gates.values()))
+
+# De Morgan: NU(A ȘI B) == (NU A) SAU (NU B) pe fiecare rând
+ok = all(1 - (a & b) == (1 - a) | (1 - b) for a, b in product((0, 1), repeat=2))
+print("De Morgan este adevărată:", ok)
+
+# Rezultatul Karnaugh: rândurile 0, 2, 5, 7, 8, 10, 13, 15 trebuie să dea BD + (NU B)(NU D)
+rows = []
+for a, b, c, d in product((0, 1), repeat=4):
+    f = (b & d) | ((1 - b) & (1 - d))
+    if f:
+        rows.append(8 * a + 4 * b + 2 * c + d)
+print("F este 1 pe rândurile", rows)
+```
+
+</CodeCell>
+
+<Exercise id="bool-majority" title="Poarta majoritate">
+
+Scrie `majority(a, b, c)`, care returnează 1 când cel puțin două dintre cele trei intrări sunt 1 și 0 în rest. Fiecare intrare este 0 sau 1. Folosește operatorii pe biți `&` și `|`.
+
+<Starter>
+
+```python
+def majority(a, b, c):
+    # se uită doar la a și b: corectează
+    return a & b
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: majority(0, 0, 0) == 0, "nicio intrare nu este 1")
+check(lambda: majority(1, 1, 0) == 1, "A și B sunt 1")
+check(lambda: majority(1, 0, 1) == 1, "A și C sunt 1")
+check(lambda: majority(0, 1, 0) == 0, "doar B este 1")
+check(lambda: all(majority(a, b, c) == (1 if a + b + c >= 2 else 0) for a in (0, 1) for b in (0, 1) for c in (0, 1)), "toate cele 8 rânduri sunt corecte")
+```
+
+</Tests>
+
+<Hint>Diagrama Karnaugh a dat M = AB + AC + BC.</Hint>
+
+<Hint>În Python: (a & b) | (a & c) | (b & c).</Hint>
+
+<Solution>
+
+```python
+def majority(a, b, c):
+    return (a & b) | (a & c) | (b & c)
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="bool-minterms" title="Găsește mintermii">
+
+Scrie `minterms(f, n)`, care returnează lista sortată a numerelor de rând pe care funcția `f` cu `n` intrări dă 1. Rândul `i` pune prima intrare pe bitul cel mai semnificativ: pentru `n = 3`, rândul 6 este `f(1, 1, 0)`.
+
+<Starter>
+
+```python
+def minterms(f, n):
+    result = []
+    # încearcă aici fiecare rând
+    return result
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: minterms(lambda a, b: a & b, 2) == [3], "AND este 1 doar pe rândul 3")
+check(lambda: minterms(lambda a, b: a ^ b, 2) == [1, 2], "XOR este 1 pe rândurile 1 și 2")
+check(lambda: minterms(lambda a, b, c: (a & b) | (a & c) | (b & c), 3) == [3, 5, 6, 7], "majoritatea este 1 pe rândurile 3, 5, 6, 7")
+check(lambda: minterms(lambda a, b, c: 1 - a, 3) == [0, 1, 2, 3], "NU A este 1 pe prima jumătate")
+```
+
+</Tests>
+
+<Hint>Parcurge i în range(2 ** n). Bitul k al rândului, numărat de la stânga, este (i >> (n - 1 - k)) & 1.</Hint>
+
+<Hint>Construiește lista de biți, apoi apelează f(*bits).</Hint>
+
+<Solution>
+
+```python
+def minterms(f, n):
+    result = []
+    for i in range(2 ** n):
+        bits = [(i >> (n - 1 - k)) & 1 for k in range(n)]
+        if f(*bits):
+            result.append(i)
+    return result
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="bool-kmap-group"
+  question="Într-o diagramă Karnaugh cu 4 variabile, un grup de patru celule vecine cu 1 dă un termen produs cu câte variabile?"
+  options={["4", "3", "2", "1"]}
+  answer={2}
+  explanation="Un grup de 2^k celule elimină k variabile. Patru celule înseamnă k = 2, deci rămân 4 − 2 = 2 variabile, ca în BD."
+/>
+
+<KeyIdeas>
+
+- Un bit este 0 sau 1. Într-un circuit este un domeniu de tensiune, iar marginea de zgomot, 0,4 V la TTL, permite unei porți să ignore micile perturbații.
+- NU, ȘI și SAU ajung pentru orice logică. NAND și NOR adaugă un NU la ieșire, XOR dă 1 când intrările diferă.
+- Legile lui De Morgan: $\overline{AB} = \overline{A} + \overline{B}$ și $\overline{A + B} = \overline{A}\,\overline{B}$. Numai cu NAND poți construi orice poartă.
+- Orice tabel de adevăr devine o sumă de produse. O diagramă Karnaugh grupează celulele vecine cu 1, iar un grup de $2^k$ celule elimină $k$ variabile.
+- Porțile sunt tranzistoare folosite ca întrerupătoare: în serie pentru ȘI, în paralel pentru SAU. Un NAND CMOS are 4 tranzistoare și consumă putere mai ales când comută.
+
+</KeyIdeas>

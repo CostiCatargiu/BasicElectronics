@@ -1,0 +1,610 @@
+Cât de departe ajunge un router Wi-Fi și cât de repede? Două numere decid: cât de lat este canalul și câtă putere emisă rămâne peste zgomot la receptor. Lecția le calculează pe amândouă în decibeli, unde fiecare pas este o adunare sau o scădere, ca să poți face bilanțul unei legături și să spui câtă marjă rămâne.
+
+Orice legătură radio se planifică așa: un senzor cu ESP32 în grădină, un nod LoRa la 2 km de gateway, o antenă pe acoperiș, o antenă de satelit. Lecția continuă [Modulațiile digitale](/ro/lessons/digital-modulation): un semnal mai curat permite radioului să folosească o constelație cu mai multe puncte, deci mai mulți biți pe simbol.
+
+<LessonMap recap={["SNR ca raport de puteri și în dB", "Zgomotul termic: $-174$ dBm/Hz plus $10 \\log_{10} B$", "Lungimea de undă: $\\lambda = c / f$", "Biți pe simbol: $k = \\log_2 M$"]}>
+<Stage icon="🛣️" title="Banda și capacitatea canalului">Limita lui Shannon, C = B log2(1 + SNR)</Stage>
+<Stage icon="🧮" title="Decibeli și dBm">Produsele devin sume</Stage>
+<Stage icon="🌐" title="Atenuarea pe drum și câștigul antenei">Unde se duce puterea pe drum</Stage>
+<Stage icon="📋" title="Bilanțul legăturii">Puterea recepționată, SNR și marja</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">ESP32, antenă pe acoperiș, LoRa, TV prin satelit</Stage>
+<Stage icon="🐍" title="Python">Calculezi un bilanț, capacitatea și raza</Stage>
+</LessonMap>
+
+## Banda și capacitatea canalului
+
+<Columns>
+<Column>
+
+Banda $B$ a unui canal este lățimea benzii de frecvențe pe care o poate folosi, în herți. Un canal Wi-Fi are 20 MHz, o purtătoare LTE până la 20 MHz, un post de radio FM circa 200 kHz. Un canal radio de lățime $B$ poate transporta cel mult aproximativ $B$ simboluri pe secundă fără ca ele să se amestece. Fiecare simbol are o valoare $I$ și una $Q$, deci asta înseamnă $2B$ numere pe secundă.
+
+În 1948, Claude Shannon a demonstrat că și zgomotul impune o limită fermă. Nicio codare nu poate transporta fără erori mai mult decât <Term id="channel-capacity">capacitatea canalului</Term> $C$, iar o codare bună se poate apropia de ea.
+
+</Column>
+<Column>
+
+<Analogy title="Un drum pe ceață" icon="🛣️" limits="Pe un drum mai încape mereu o mașină lentă. Limita lui Shannon este fermă: peste C erorile nu mai pot fi făcute mici.">
+
+Banda este numărul de benzi de circulație: de două ori mai multe benzi, de două ori mai mult trafic. SNR este cât de limpede e aerul: pe vreme senină șoferii merg aproape unul de altul, pe ceață trebuie să lase distanțe mari. Când ceața se risipește traficul crește, dar mult mai puțin decât cu benzi în plus.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De unde vine formula (pe scurt)">
+<Step title="Eșantioane pe secundă">
+
+Un canal cu banda $B$ transportă circa $2B$ eșantioane reale independente pe secundă (teorema eșantionării). La un canal radio, acestea sunt valorile $I$ și $Q$ ale celor $B$ simboluri.
+
+</Step>
+<Step title="Niveluri pe care le poți deosebi">
+
+Cu zgomot, receptorul poate deosebi circa $\sqrt{1 + \text{SNR}}$ niveluri de amplitudine în fiecare eșantion.
+
+</Step>
+<Step title="Biți pe eșantion">
+
+Asta înseamnă $\log_2 \sqrt{1 + \text{SNR}} = \tfrac{1}{2}\log_2(1 + \text{SNR})$ biți pe eșantion.
+
+</Step>
+<Step title="Înmulțești">
+
+$2B \cdot \tfrac{1}{2}\log_2(1 + \text{SNR}) = B \log_2(1 + \text{SNR})$ bit/s.
+
+</Step>
+</Steps>
+
+<Formula title="Capacitatea canalului (formula lui Shannon)" kind="def" def="Capacitatea Shannon este debitul maxim de informație care poate fi transmis printr-un canal de bandă limitată, afectat de zgomot alb gaussian, cu o probabilitate de eroare oricât de mică. Ea depinde numai de lărgimea de bandă și de raportul semnal-zgomot și nu poate fi depășită de nicio modulație sau codare." tex="C = B \log_2\left(1 + \mathrm{SNR}\right)" symbols={[["C","capacitatea canalului, debitul maxim cu probabilitate de eroare oricât de mică","bit/s"],["B","lărgimea de bandă","Hz"],["\\mathrm{SNR}","raportul semnal-zgomot, raport simplu de puteri",""],["C / B","eficiența spectrală maximă","bit/s/Hz"]]}>
+
+Wi-Fi de 20 MHz la 25 dB: $10^{2{,}5} = 316$, deci $C = 20 \cdot 10^6 \cdot \log_2 317 = 20 \cdot 10^6 \cdot 8{,}31 \approx 166$ Mbit/s.
+
+</Formula>
+
+<Columns>
+<Column>
+
+| SNR | SNR ca raport | $C / B$ | Capacitatea în 20 MHz |
+|---|---|---|---|
+| 0 dB | 1 | 1,00 bit/s/Hz | 20 Mbit/s |
+| 10 dB | 10 | 3,46 bit/s/Hz | 69 Mbit/s |
+| 20 dB | 100 | 6,66 bit/s/Hz | 133 Mbit/s |
+| 30 dB | 1000 | 9,97 bit/s/Hz | 199 Mbit/s |
+
+</Column>
+<Column>
+
+<Callout type="info" title="Capacitatea și constelațiile">
+
+Dublarea benzii dublează capacitatea. Dublarea puterii semnalului adaugă doar circa 1 bit/s/Hz când SNR este mare. 16-QAM duce 4 biți pe simbol, circa 4 bit/s/Hz când viteza de simbol este egală cu banda: după Shannon, asta cere cel puțin $2^4 - 1 = 15$, adică 11,8 dB de SNR. Un 16-QAM real, cu o codare bună, cere câțiva dB în plus.
+
+</Callout>
+
+</Column>
+</Columns>
+
+<InShort>Capacitatea crește proporțional cu banda $B$, dar doar cu logaritmul SNR. Raportul $C / B$ este <Term id="spectral-efficiency">eficiența spectrală</Term>.</InShort>
+
+## Decibeli și dBm
+
+<Columns>
+<Column>
+
+Puterile radio acoperă un domeniu uriaș: un emițător dă 0,1 W, iar receptorul primește o milionime de milionime din ea. Decibelii transformă aceste rapoarte în sume. Un raport de puteri $r$ în dB este $10 \log_{10} r$: +3 dB dublează puterea, +10 dB o înmulțește cu 10, −10 dB o împarte la 10.
+
+<Term id="dbm">dBm</Term> înseamnă o putere raportată la 1 mW.
+
+</Column>
+<Column>
+
+<Analogy title="Un extras de cont" icon="🧾" limits="Banii se adună ca sume. Decibelii se adună doar pentru că sunt logaritmi de rapoarte; două puteri în dBm nu se adună niciodată.">
+
+Contul pornește cu un sold (puterea emisă în dBm). Fiecare rând din extras este o depunere (un câștig de antenă) sau o retragere (o pierdere). Soldul final este puterea recepționată. Nu înmulțești nimic, doar aduni și scazi.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Puterea exprimată în dBm" kind="def" def="dBm este unitatea care exprimă o putere în decibeli față de puterea de referință de 1 mW: 0 dBm corespunde la 1 mW, 30 dBm la 1 W, iar fiecare creștere de 10 dB înseamnă o putere de zece ori mai mare. Pe această scară, câștigurile și atenuările unei legături se adună." tex="P_{\text{dBm}} = 10 \log_{10}\left(\frac{P}{1\ \text{mW}}\right) \qquad P = 1\ \text{mW} \cdot 10^{P_{\text{dBm}}/10}" symbols={[["P", "puterea", "W"], ["P_{\\text{dBm}}", "puterea în dBm", "dBm"]]}>
+
+100 mW înseamnă 20 dBm. −70 dBm înseamnă $10^{-7}$ mW, adică 100 pW.
+
+</Formula>
+
+</Column>
+<Column>
+
+| Puterea | dBm | Exemplu |
+|---|---|---|
+| 1 W | 30 dBm | O stație radio portabilă |
+| 100 mW | 20 dBm | Un router Wi-Fi |
+| 1 mW | 0 dBm | Un radio Bluetooth de mică putere |
+| 1 µW | −30 dBm | La câțiva metri de un router |
+| 1 nW | −60 dBm | Wi-Fi bun în camera alăturată |
+| 1 pW | −90 dBm | Marginea zonei de acoperire Wi-Fi |
+
+</Column>
+</Columns>
+
+<Steps title="Regulile calculului în dB">
+<Step title="dBm plus dB dă dBm">
+
+O putere în dBm plus un câștig, sau minus o pierdere, în dB dă o putere în dBm: $20\ \text{dBm} + 2\ \text{dB} = 22$ dBm.
+
+</Step>
+<Step title="dBm minus dBm dă dB">
+
+Diferența a două puteri în dBm este un raport în dB: $-66 - (-82) = 16$ dB de marjă.
+
+</Step>
+<Step title="Niciodată dBm plus dBm">
+
+Două puteri de 0 dBm (câte 1 mW) înseamnă împreună 2 mW, adică 3 dBm, nu 0 dBm + 0 dBm.
+
+</Step>
+</Steps>
+
+<InShort>În decibeli, înmulțirea cu câștiguri și împărțirea la pierderi devin adunări și scăderi.</InShort>
+
+## Atenuarea pe drum și câștigul antenei
+
+<Columns>
+<Column>
+
+O antenă care radiază la fel în toate direcțiile își împrăștie puterea pe o sferă. La distanța $d$, sfera are aria $4\pi d^2$, deci puterea pe metru pătrat scade cu pătratul distanței. Antena de recepție culege puterea care cade pe aria ei efectivă, iar această arie este proporțională cu $\lambda^2$. Împreună, ele dau <Term id="free-space-path-loss">atenuarea în spațiu liber</Term>.
+
+</Column>
+<Column>
+
+<Analogy title="Vopsea cu spray pe un perete" icon="🎨" limits="Vopseaua se oprește în perete. Undele radio se și reflectă, ocolesc obstacolele și trec prin pereți, deci drumurile reale diferă de spațiul liber.">
+
+Ține tubul de spray aproape de perete și obții o pată mică și închisă. Fă un pas înapoi la distanță dublă și aceeași vopsea acoperă o arie de patru ori mai mare, deci fiecare centimetru pătrat primește un sfert din vopsea. Asta înseamnă cu 6 dB mai puțin la fiecare dublare a distanței.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De la sferă la atenuarea pe drum">
+<Step title="Densitatea de putere">
+
+La distanța $d$, un emițător izotrop de putere $P_{tx}$ dă $P_{tx} / (4\pi d^2)$ wați pe metru pătrat.
+
+</Step>
+<Step title="Aria de recepție">
+
+O antenă de recepție izotropă are aria efectivă $\lambda^2 / (4\pi)$. O lungime de undă mai scurtă înseamnă o antenă mai mică, care prinde mai puțin.
+
+</Step>
+<Step title="Înmulțești">
+
+$P_{rx} = P_{tx} \cdot \dfrac{1}{4\pi d^2} \cdot \dfrac{\lambda^2}{4\pi} = P_{tx} \left(\dfrac{\lambda}{4\pi d}\right)^2$.
+
+</Step>
+<Step title="Scrii totul cu frecvența">
+
+Cu $\lambda = c / f$, atenuarea este $\left(4\pi d f / c\right)^2$.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Atenuarea în spațiul liber" kind="explain" def="Atenuarea în spațiul liber este raportul dintre puterea emisă și puterea recepționată între două antene izotrope aflate în vizibilitate directă, fără obstacole. Ea crește cu 6 dB la fiecare dublare a distanței, din cauza împrăștierii energiei pe o suprafață tot mai mare, și cu 6 dB la fiecare dublare a frecvenței, pentru că aria efectivă a antenei izotrope de recepție scade cu $\lambda^2$." tex="\mathrm{FSPL}_{\text{dB}} = 20 \log_{10} d + 20 \log_{10} f - 147{,}55" symbols={[["\\mathrm{FSPL}_{\\text{dB}}","atenuarea în spațiul liber","dB"],["d","distanța","m"],["f","frecvența","Hz"],["-147{,}55","$20 \\log_{10}(4\\pi / c)$","dB"]]}>
+
+2,4 GHz, 100 m: $40 + 187{,}60 - 147{,}55 = 80{,}05$ dB. Cu km și MHz constanta devine +32,45.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Câștigul antenei parabolice" kind="def" def="Câștigul unei antene este raportul dintre densitatea de putere radiată pe direcția de maxim și densitatea de putere pe care ar produce-o, la aceeași distanță, o antenă izotropă alimentată cu aceeași putere. La antena parabolică el este proporțional cu pătratul raportului dintre diametru și lungimea de undă, înmulțit cu randamentul aperturii $\eta$, de obicei între 0,55 și 0,7." tex="G = \eta \left(\frac{\pi D}{\lambda}\right)^2" symbols={[["G","câștigul față de o antenă izotropă, ca raport; $10 \\log_{10} G$ dă valoarea în dBi",""],["D","diametrul parabolei","m"],["\\lambda","lungimea de undă","m"],["\\eta","randamentul aperturii, circa 0,65",""]]}>
+
+O parabolă de 60 cm la 12 GHz: $G = 3700$, adică 35,7 dBi. Un dipol în semiundă are 2,15 dBi.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+| Distanța la 2,4 GHz | 1 m | 10 m | 100 m | 1 km |
+|---|---|---|---|---|
+| FSPL | 40,0 dB | 60,0 dB | 80,0 dB | 100,0 dB |
+
+Fiecare dublare a distanței adaugă 6 dB, iar fiecare factor de 10 adaugă 20 dB. Aceiași 100 m la 5 GHz costă 86,4 dB. Un satelit geostaționar aflat la 36 000 km, la 12 GHz, are 205,2 dB.
+
+</Column>
+<Column>
+
+<Callout type="tip" title="Câștigul înseamnă concentrare, nu putere">
+
+O antenă nu creează putere, dar o poate concentra. <Term id="antenna-gain">Câștigul antenei</Term> compară puterea trimisă în direcția ei cea mai bună cu cea a unei antene izotrope, în dBi. Mai mult câștig într-o direcție înseamnă mai puțin în celelalte. dBi = dBd + 2,15.
+
+</Callout>
+
+</Column>
+</Columns>
+
+<Quiz
+  id="lb-doubling"
+  question="Atenuarea în spațiu liber la 2,4 GHz este 80 dB la 100 m. Cât este la 200 m?"
+  options={["80 dB", "83 dB", "86 dB", "160 dB"]}
+  answer={2}
+  explanation="Atenuarea crește cu pătratul distanței. Dublarea lui d o înmulțește cu 4, iar 10 log10 4 = 6 dB, deci atenuarea este 86 dB."
+/>
+
+<InShort>Spațiul liber costă $20 \log_{10} d + 20 \log_{10} f - 147{,}55$ dB: cu 6 dB mai mult la fiecare dublare a distanței. Antenele recuperează o parte prin concentrare.</InShort>
+
+## Bilanțul legăturii
+
+Un <Term id="link-budget">bilanț al legăturii</Term> urmărește puterea de la emițător la receptor, adunând câștigurile și scăzând pierderile în dB.
+
+<Columns>
+<Column>
+
+<Formula title="Bilanțul energetic al legăturii" kind="def" def="Bilanțul energetic al legăturii este calculul puterii recepționate pornind de la puterea emisă. În decibeli, câștigurile antenelor se adună, iar atenuarea pe traseu și celelalte pierderi (cabluri, conectori, pereți) se scad." tex="P_{rx} = P_{tx} + G_{tx} + G_{rx} - L_{\text{drum}} - L_{\text{altele}}" symbols={[["P_{tx}, P_{rx}","puterea emisă și cea recepționată","dBm"],["G_{tx}, G_{rx}","câștigurile antenelor de emisie și de recepție","dBi"],["L_{\\text{drum}}","atenuarea pe traseu (în spațiul liber)","dB"],["L_{\\text{altele}}","celelalte pierderi: pereți, cabluri, conectori","dB"]]}>
+
+Pereții, corpurile, cablurile și conectorii intră toți în $L_{\text{altele}}$.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Marja legăturii" kind="def" def="Marja legăturii este diferența, exprimată în decibeli, dintre puterea recepționată și sensibilitatea receptorului. Ea reprezintă rezerva care acoperă fadingul și pierderile neincluse în bilanț și trebuie să fie pozitivă." tex="\text{marja} = P_{rx} - S \qquad S = -174 + 10 \log_{10} B + \text{NF} + \text{SNR}_{\text{min}}" symbols={[["P_{rx}","puterea recepționată","dBm"],["S","sensibilitatea receptorului","dBm"],["B","lărgimea de bandă a receptorului","Hz"],["\\text{NF}","cifra de zgomot a receptorului","dB"],["\\text{SNR}_{\\text{min}}","raportul semnal-zgomot minim cerut de demodulator","dB"]]}>
+
+Foile de catalog dau $S$ pentru fiecare debit. Păstrează cel puțin 10 dB pentru fading.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Term id="receiver-sensitivity">Sensibilitatea receptorului</Term> $S$ este semnalul cel mai slab la care receptorul încă funcționează la un anumit debit, de exemplu cu mai puțin de 10 % din pachete pierdute. Un debit mai mare folosește o constelație mai densă și cere un semnal mai puternic. <Term id="link-margin">Marja legăturii</Term> acoperă ce bilanțul nu a prevăzut: o persoană care trece, o ușă care se închide, fadingul produs de reflexii.
+
+<Steps title="O legătură Wi-Fi prin doi pereți">
+<Step title="Câștiguri și pierderi">
+
+Un router emite 20 dBm (100 mW) printr-o antenă de 2 dBi. Laptopul este la 100 m, cu o antenă de 2 dBi. Spațiul liber la 2,4 GHz costă 80,05 dB, iar doi pereți încă circa 10 dB.
+
+</Step>
+<Step title="Puterea recepționată">
+
+$P_{rx} = 20 + 2 + 2 - 80{,}05 - 10 = -66{,}05$ dBm, adică 0,25 nW.
+
+</Step>
+<Step title="Zgomotul și SNR">
+
+În 20 MHz zgomotul termic este $-174 + 10 \log_{10}(2 \cdot 10^7) = -101$ dBm. O cifră de zgomot de 6 dB îl ridică la −95 dBm, deci SNR este de circa 29 dB.
+
+</Step>
+<Step title="Marja și debitul">
+
+802.11n trebuie să decodeze 6,5 Mbit/s la −82 dBm: 16 dB de marjă. 65 Mbit/s cere −64 dBm: lipsesc 2 dB. Routerul se oprește la 39 Mbit/s, care cere −70 dBm, cu 4 dB de marjă.
+
+</Step>
+</Steps>
+
+Shannon permite $20 \cdot 10^6 \cdot \log_2(1 + 794) \approx 193$ Mbit/s la 29 dB, de cinci ori cei 39 Mbit/s folosiți de legătură. Legăturile reale rămân sub limită pentru că păstrează o marjă pentru fading, folosesc un set fix de debite și folosesc o parte din fiecare cadru pentru antete și semnale pilot.
+
+Demonstrația construiește această legătură. Fiecare cursor schimbă o linie din bilanț, iar constelația din stânga arată ce face SNR-ul recepționat cu simbolurile.
+
+<ConstellationLab link />
+
+<Callout type="exercise" title="Experimente">
+
+1. Pune 100 m și 10 dB de alte pierderi, ca în exemplul de mai sus. Verifică puterea recepționată și SNR.
+2. Rămâi la 16-QAM și mărește distanța până apar puncte roz. Cât este SNR acolo? Treci la QPSK: câte erori rămân și la ce debit renunți?
+3. Scade puterea de emisie cu 6 dB. Cu cât trebuie apropiat receptorul ca să obții același SNR?
+
+</Callout>
+
+<InShort>Puterea recepționată este puterea emisă plus câștigurile minus pierderile. Marja arată cât stă ea peste sensibilitatea debitului dorit.</InShort>
+
+## Probleme rezolvate
+
+Problemele urmăresc bilanțul de la un senzor din grădină până la o antenă de satelit. Sunt ordonate de la ușor la greu.
+
+<Problem title="Un senzor cu ESP32 în grădină" level={1} given={["40 m, canalul Wi-Fi 6, 2,437 GHz", "router 20 dBm, 2 dBi", "antenă pe cablaj ESP32, 2 dBi", "un perete de cărămidă, 10 dB"]} find={["$P_{rx}$", "marja la 1 și la 54 Mbit/s"]}>
+<Step title="Atenuarea pe drum">
+
+$20 \log_{10} 40 + 20 \log_{10}(2{,}437 \cdot 10^9) - 147{,}55 = 32{,}04 + 187{,}74 - 147{,}55 = 72{,}2$ dB.
+
+</Step>
+<Step title="Puterea recepționată">
+
+$P_{rx} = 20 + 2 + 2 - 72{,}2 - 10 = -58{,}2$ dBm.
+
+</Step>
+<Step title="Marjele">
+
+Foaia de catalog a ESP32 dă circa −98 dBm la 1 Mbit/s (802.11b) și circa −75 dBm la 54 Mbit/s (802.11g). Marjele sunt 39,8 dB și 16,8 dB.
+
+</Step>
+<Step title="Cât de departe la 54 Mbit/s">
+
+Păstrezi 10 dB pentru fading. Rămân 6,8 dB, iar în spațiu liber distanța poate crește de $10^{6{,}8/20} = 2{,}19$ ori, până la circa 87 m.
+
+</Step>
+<Step title="Verifici în program">
+
+`WiFi.RSSI()` ar trebui să citească circa −58 dBm. O valoare aproape de −75 dBm înseamnă o pierdere pe care bilanțul nu a prins-o, de exemplu un geam cu strat metalic.
+
+</Step>
+<Answer>−58,2 dBm, cu 39,8 dB marjă la 1 Mbit/s și 16,8 dB la 54 Mbit/s</Answer>
+</Problem>
+
+<Problem title="O antenă pe acoperiș și limita de putere" level={2} given={["router 20 dBm", "antenă de 8 dBi", "15 m de cablu coaxial", "RG-58: 0,79 dB/m, LMR-400: 0,22 dB/m", "limita UE: 20 dBm EIRP"]} find={["EIRP", "reglajul routerului", "avantajul LMR-400 la recepție"]}>
+<Step title="Pierderea din cablu">
+
+RG-58: $15 \cdot 0{,}79 = 11{,}9$ dB. LMR-400: $15 \cdot 0{,}22 = 3{,}3$ dB.
+
+</Step>
+<Step title="EIRP">
+
+$\text{EIRP} = P_{tx} - L_{\text{cablu}} + G$. Cu LMR-400: $20 - 3{,}3 + 8 = 24{,}7$ dBm, cu 4,7 dB peste limită.
+
+</Step>
+<Step title="Reglajul routerului">
+
+$20 + 3{,}3 - 8 = 15{,}3$ dBm, deci setezi 15 dBm în meniul routerului.
+
+</Step>
+<Step title="Recepția">
+
+La recepție nu există o limită, iar pierderea din cablu contează din nou. LMR-400 dă cu 8,6 dB mai multă putere recepționată decât RG-58, adică de $10^{8{,}6/20} = 2{,}7$ ori raza în spațiu liber.
+
+</Step>
+<Answer>24,7 dBm EIRP, deci reduci routerul la 15 dBm. LMR-400 dă de 2,7 ori raza de recepție a RG-58</Answer>
+</Problem>
+
+<Problem title="Un senzor LoRa la 2 km" level={2} given={["SX1276, 14 dBm, 868 MHz", "dipoli de 2,15 dBi la ambele capete", "2 km, obstacolele adaugă 40 dB"]} find={["$P_{rx}$", "factorul de împrăștiere"]}>
+<Step title="Atenuarea pe drum">
+
+În spațiu liber: $20 \log_{10} 2000 + 20 \log_{10}(868 \cdot 10^6) - 147{,}55 = 97{,}2$ dB. Cu obstacolele, 137,2 dB.
+
+</Step>
+<Step title="Puterea recepționată">
+
+$P_{rx} = 14 + 2{,}15 + 2{,}15 - 137{,}2 = -118{,}9$ dBm.
+
+</Step>
+<Step title="Comparația cu zgomotul">
+
+În 125 kHz, cu NF = 6 dB, nivelul de zgomot este $-174 + 51{,}0 + 6 = -117{,}0$ dBm. Semnalul este cu 1,9 dB sub el. LoRa funcționează totuși, pentru că împrăștie fiecare simbol pe multe cipuri, $2^{SF}$ la număr, iar receptorul le corelează.
+
+</Step>
+<Step title="Debitul în schimbul marjei">
+
+Sensibilitatea SX1276 este −123 dBm la SF7 (5,5 kbit/s), −132 dBm la SF10 (977 bit/s) și −137 dBm la SF12 (293 bit/s). Marjele sunt 4,1, 13,1 și 18,1 dB.
+
+</Step>
+<Answer>−118,9 dBm. SF7 este prea aproape de limită; SF10 lasă 13 dB pentru ploaia pe frunze și o dubă parcată</Answer>
+</Problem>
+
+<Problem title="O antenă de televiziune prin satelit" level={3} given={["EIRP satelit 52 dBW (82 dBm)", "12 GHz, 36 000 km", "parabolă de 60 cm, randament 0,65", "canal de 27 MHz, temperatura de zgomot a sistemului 100 K", "presupui că QPSK 3/4 cere SNR ≈ 7 dB"]} find={["$P_{rx}$", "SNR", "marja"]}>
+<Step title="Atenuarea pe drum">
+
+$20 \log_{10}(3{,}6 \cdot 10^7) + 20 \log_{10}(1{,}2 \cdot 10^{10}) - 147{,}55 = 205{,}2$ dB.
+
+</Step>
+<Step title="Câștigul parabolei">
+
+$\lambda = 2{,}5$ cm, deci $G = 0{,}65 \cdot (\pi \cdot 0{,}6 / 0{,}025)^2 = 3700$, adică 35,7 dBi.
+
+</Step>
+<Step title="Puterea recepționată">
+
+$P_{rx} = 82 + 35{,}7 - 205{,}2 = -87{,}5$ dBm, circa 1,8 pW.
+
+</Step>
+<Step title="Zgomotul și SNR">
+
+$N = kTB = 1{,}38 \cdot 10^{-23} \cdot 100 \cdot 27 \cdot 10^6$ W, adică −104,3 dBm. SNR $= -87{,}5 + 104{,}3 = 16{,}8$ dB.
+
+</Step>
+<Step title="Marja">
+
+$16{,}8 - 7 = 9{,}8$ dB. Atât poate lua o ploaie puternică la 12 GHz, deci 60 cm este cam cea mai mică parabolă care păstrează imaginea pe furtună.
+
+</Step>
+<Answer>−87,5 dBm, un SNR de 16,8 dB și circa 10 dB marjă pentru ploaie</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+O etichetă Bluetooth Low Energy emite 0 dBm la 2,44 GHz. Ambele capete au antene ceramice de 0 dBi, sensibilitatea receptorului este −96 dBm și păstrezi 15 dB pentru corpul uman și pereți. Cât de departe ajunge?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+Atenuarea permisă este $0 + 0 + 0 + 96 - 15 = 81$ dB. Atunci $20 \log_{10} d = 81 - 187{,}75 + 147{,}55 = 40{,}8$, deci $d = 10^{40{,}8/20} = 110$ m.
+
+</details>
+
+</Column>
+<Column>
+
+Un analizor de spectru cu intrare de 50 Ω arată −70 dBm. Cât înseamnă asta în wați și ce tensiune efectivă este la intrare?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$P = 10^{-70/10}$ mW $= 10^{-7}$ mW $= 100$ pW. $V = \sqrt{P R} = \sqrt{10^{-10} \cdot 50} = 70{,}7$ µV.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Aduni două puteri în dBm">La o valoare în dBm se adună doar câștiguri și pierderi în dB. Două semnale de 0 dBm dau împreună 3 dBm.</Mistake>
+<Mistake wrong="Pui km și MHz în formula cu −147,55">Constanta cere metri și herți. Cu km și MHz ea devine +32,45.</Mistake>
+<Mistake wrong="Uiți cablurile și conectorii">Contează la ambele capete. 15 m de RG-58 la 2,4 GHz pierd 11,9 dB.</Mistake>
+<Mistake wrong="Amesteci dBd cu dBi">dBi = dBd + 2,15. O antenă de 5 dBd are 7,15 dBi.</Mistake>
+<Mistake wrong="Pui SNR în dB în formula lui Shannon">Transformă întâi: 30 dB înseamnă un raport de 1000, deci $\log_2 1001 = 9{,}97$, nu $\log_2 31$.</Mistake>
+<Mistake wrong="Planifici fără marjă">Fadingul, oamenii și ușile iau 10 dB sau mai mult. O legătură cu marjă de 0 dB cade jumătate din timp.</Mistake>
+</Mistakes>
+
+<UseCases title="Unde o întâlnești" intro="Orice legătură radio este planificată cu un bilanț înainte să urce cineva pe stâlp.">
+<UseCase sector="Telecom" icon="📶" title="Planificarea Wi-Fi" impact="Decide unde se montează punctele de acces.">Un instalator adaugă pierderile din pereți la atenuarea în spațiu liber și așază punctele de acces astfel încât fiecare birou să păstreze o marjă de cel puțin 10 dB peste sensibilitatea pentru debitul de care au nevoie utilizatorii.</UseCase>
+<UseCase sector="Spațiu" icon="🛰️" title="Televiziunea prin satelit" impact="205 dB atenuare pe drum, 36 dBi la parabolă.">Cei 82 dBm EIRP ai satelitului ajung ca −87,5 dBm într-o parabolă de 60 cm, tot cu circa 17 dB peste zgomotul unui canal de 27 MHz.</UseCase>
+<UseCase sector="Telecom" icon="📱" title="Rețele mobile" impact="Capacitatea crește cu banda.">Operatorii cumpără spectru mai larg pentru că capacitatea Shannon crește proporțional cu $B$, dar doar cu logaritmul SNR. 5G adaugă purtătoare de 100 MHz.</UseCase>
+<UseCase sector="Industrie" icon="📟" title="Rețele de senzori" impact="Debitele mici ajung departe.">Senzorii LoRa sacrifică debitul pentru rază de acțiune. La câteva sute de bit/s, receptoarele lor funcționează sub −130 dBm, deci un emițător de 14 dBm ajunge la câțiva kilometri.</UseCase>
+</UseCases>
+
+## Exersează în Python
+
+Celula calculează exemplul Wi-Fi de mai sus și desenează puterea recepționată în funcție de distanță, cu sensibilitatea pentru două debite.
+
+<CodeCell title="link_budget.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+def fspl_db(d, f):
+    return 20 * np.log10(d) + 20 * np.log10(f) + 20 * np.log10(4 * np.pi / 299792458)
+
+p_tx, g_tx, g_rx, walls = 20, 2, 2, 10      # dBm, dBi, dBi, dB
+f = 2.4e9
+noise = -174 + 10 * np.log10(20e6) + 6      # dBm in 20 MHz, cifra de zgomot 6 dB
+
+d = 100
+p_rx = p_tx + g_tx + g_rx - fspl_db(d, f) - walls
+print(f"FSPL la {d} m: {fspl_db(d, f):.2f} dB")
+print(f"putere receptionata: {p_rx:.2f} dBm, zgomot: {noise:.1f} dBm, SNR: {p_rx - noise:.1f} dB")
+for rate, sens in [(6.5, -82), (39, -70), (65, -64)]:
+    print(f"{rate:5.1f} Mbit/s cere {sens} dBm: marja {p_rx - sens:5.1f} dB")
+
+dist = np.logspace(0, 3, 200)
+plt.semilogx(dist, p_tx + g_tx + g_rx - fspl_db(dist, f) - walls, label="putere receptionata")
+for rate, sens in [(6.5, -82), (65, -64)]:
+    plt.axhline(sens, linestyle="--", label=f"sensibilitate pentru {rate} Mbit/s")
+plt.xlabel("distanta (m)")
+plt.ylabel("putere (dBm)")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="lb-shannon" title="Capacitatea Shannon dintr-un SNR în dB">
+
+Scrie `shannon_capacity(b_hz, snr_db)` care întoarce capacitatea în bit/s a unui canal cu banda `b_hz` herți și un SNR de `snr_db` decibeli.
+
+<Starter>
+
+```python
+import numpy as np
+
+def shannon_capacity(b_hz, snr_db):
+    # aici SNR in dB este folosit ca un raport: corecteaza
+    return b_hz * np.log2(1 + snr_db)
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(shannon_capacity(1e6, 0), 1e6), "1 MHz la 0 dB transportă 1 Mbit/s")
+check(lambda: close(shannon_capacity(20e6, 30), 199.3445e6, tol=1e3), "20 MHz la 30 dB transportă circa 199 Mbit/s")
+check(lambda: close(shannon_capacity(1e6, 10), 3.4594e6, tol=1e3), "1 MHz la 10 dB transportă circa 3,46 Mbit/s")
+check(lambda: close(shannon_capacity(3100, 30), 30898.4, tol=1), "o linie telefonică de 3,1 kHz la 30 dB transportă circa 31 kbit/s")
+```
+
+</Tests>
+
+<Hint>Convertește întâi: snr = 10 ** (snr_db / 10).</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def shannon_capacity(b_hz, snr_db):
+    snr = 10 ** (snr_db / 10)
+    return b_hz * np.log2(1 + snr)
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="lb-max-range" title="Raza de acțiune a unei legături">
+
+Scrie `max_range(p_tx_dbm, g_tx_dbi, g_rx_dbi, sens_dbm, f_hz)` care întoarce distanța maximă în metri la care legătura în spațiu liber mai aduce sensibilitatea `sens_dbm`. Află întâi atenuarea pe care și-o permite bilanțul, $L = P_{tx} + G_{tx} + G_{rx} - S$. Apoi rezolvă formula FSPL în raport cu $d$.
+
+<Starter>
+
+```python
+import numpy as np
+
+def max_range(p_tx_dbm, g_tx_dbi, g_rx_dbi, sens_dbm, f_hz):
+    loss = p_tx_dbm + g_tx_dbi + g_rx_dbi - sens_dbm
+    # codul tau aici: transforma atenuarea permisa intr-o distanta
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(max_range(20, 2, 2, -82, 2.4e9), 1983.35, tol=0.5), "o legătură Wi-Fi la -82 dBm ajunge la circa 2 km în spațiu liber")
+check(lambda: close(max_range(20, 0, 0, -60, 2.4e9), 99.40, tol=0.05), "80 dB de atenuare permisă la 2,4 GHz înseamnă circa 100 m")
+check(lambda: close(max_range(26, 2, 2, -82, 2.4e9) / max_range(20, 2, 2, -82, 2.4e9), 1.9953, tol=1e-3), "6 dB de putere în plus aproape dublează raza")
+check(lambda: close(max_range(20, 2, 2, -82, 5e9) / max_range(20, 2, 2, -82, 2.4e9), 0.48, tol=1e-6), "la 5 GHz raza este 2,4/5 din raza la 2,4 GHz")
+```
+
+</Tests>
+
+<Hint>20 log10(d) = L - 20 log10(f) - 20 log10(4π/c).</Hint>
+
+<Hint>Apoi d = 10 ** (rezultatul / 20).</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def max_range(p_tx_dbm, g_tx_dbi, g_rx_dbi, sens_dbm, f_hz):
+    loss = p_tx_dbm + g_tx_dbi + g_rx_dbi - sens_dbm
+    k = 20 * np.log10(4 * np.pi / 299792458)
+    return 10 ** ((loss - 20 * np.log10(f_hz) - k) / 20)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="lb-margin"
+  question="Un emițător trimite 14 dBm, ambele antene au 3 dBi, atenuarea pe drum este 95 dB, iar sensibilitatea receptorului este −90 dBm. Cât este marja legăturii?"
+  options={["5 dB", "15 dB", "25 dB", "−75 dB"]}
+  answer={1}
+  explanation="P_rx = 14 + 3 + 3 − 95 = −75 dBm. Marja este −75 − (−90) = 15 dB."
+/>
+
+<KeyIdeas>
+
+- Capacitatea canalului $C = B \log_2(1 + \mathrm{SNR})$ crește proporțional cu banda, dar doar cu logaritmul SNR.
+- dBm înseamnă putere raportată la 1 mW: 20 dBm sunt 100 mW, iar −90 dBm sunt 1 pW. Câștigurile și pierderile în dB se adună la puterile în dBm; două valori în dBm nu se adună niciodată.
+- Atenuarea în spațiu liber în dB este $20 \log_{10} d + 20 \log_{10} f - 147{,}55$: 80 dB pentru 100 m la 2,4 GHz, plus 6 dB la fiecare dublare a distanței.
+- Bilanțul legăturii este $P_{rx} = P_{tx} + G_{tx} + G_{rx} - L$. Marja arată cât de mult este $P_{rx}$ peste sensibilitatea receptorului; păstrează cel puțin 10 dB pentru fading.
+- Un semnal recepționat mai puternic dă un SNR mai mare, care permite o constelație mai densă și un debit mai mare.
+
+</KeyIdeas>

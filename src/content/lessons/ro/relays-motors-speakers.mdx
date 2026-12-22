@@ -1,0 +1,862 @@
+Un senzor transformă lumea într-un semnal. Un element de execuție face invers: transformă un curent în mișcare, forță sau sunet. Releele, motoarele și difuzoarele arată foarte diferit, dar toate trei transformă un curent într-o forță prin intermediul unui câmp magnetic. Lecția arată cum face fiecare asta, cum îl comanzi de la un tranzistor mic și cu ce calcule îl dimensionezi.
+
+Întâlnești aceste componente oriunde electronica mișcă ceva. O priză inteligentă comută cu un releu un radiator de 2 kW, comandat de un ESP32. O mașină are zeci de motoare mici de curent continuu pentru geamuri, oglinzi, ștergătoare și pompa de combustibil, multe dintre ele comandate prin PWM. Orice telefon, cască sau boxă Bluetooth împinge aerul cu o bobină mobilă.
+
+<LessonMap recap={["Legea lui Ohm și puterea: $I = V / R$, $P = V \\cdot I$", "O bobină se opune variației curentului: $v = L \\, di/dt$", "Tranzistorul NPN folosit ca întrerupător: $I_C \\le \\beta \\cdot I_B$", "Valori efective: $P = V_{ef}^2 / R$"]}>
+<Stage icon="🧲" title="Curentul produce forță">O singură regulă, F = B · I · l</Stage>
+<Stage icon="🔌" title="Releul">Tranzistorul de comandă și dioda de descărcare</Stage>
+<Stage icon="🔬" title="În interiorul releului">De ce armătura se lipește brusc</Stage>
+<Stage icon="⚙️" title="Motorul de curent continuu">Tensiunea contraelectromotoare, curentul de blocare, cuplul</Stage>
+<Stage icon="🌀" title="În interiorul motorului">De unde vine k</Stage>
+<Stage icon="〰️" title="Reglajul turației prin PWM">Tensiunea medie, ondulația, 20 kHz</Stage>
+<Stage icon="🔊" title="Difuzorul">Impedanța și puterea</Stage>
+<Stage icon="🎵" title="În interiorul difuzorului">O bobină într-un întrefier radial</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">Priză inteligentă, buzzer, pompă, PWM</Stage>
+<Stage icon="🐍" title="Python">Curbele motorului și curentul PWM</Stage>
+</LessonMap>
+
+<Photos lesson="relays-motors-speakers" />
+
+## Curentul produce forță
+
+<Columns>
+<Column>
+
+Un <Term id="actuator">element de execuție</Term> este partea unui sistem care acționează: mută un contact, rotește un ax sau împinge aerul. Majoritatea elementelor de execuție electrice mici folosesc magnetismul.
+
+În jurul unui conductor prin care trece curent apare un câmp magnetic. Înfășori conductorul într-o bobină pe un miez de fier și obții un <Term id="electromagnet">electromagnet</Term>, care atrage fierul cât timp trece curentul și îl eliberează când curentul se oprește.
+
+Asupra unui conductor parcurs de curent, aflat în câmpul unui magnet permanent, acționează o forță laterală. Aceasta este forța Lorentz, iar ea rotește motoarele și mișcă membrana unui difuzor.
+
+</Column>
+<Column>
+
+<Analogy title="Un furtun de grădină care zvâcnește" icon="🚿" limits="Furtunul împinge înapoi din cauza impulsului apei. Conductorul este împins de câmp, iar forța este perpendiculară și pe conductor, și pe câmp.">
+
+Ține lejer un furtun de grădină și deschide robinetul: zvâcnește lateral. Curgerea din interior îl mișcă. Un conductor într-un magnet face la fel: fără curent, fără forță; mai mult curent, o împingere mai puternică. Inversezi curentul și forța se inversează.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="Forța electromagnetică (forța Laplace)" kind="explain" def="Asupra unui conductor parcurs de curent, aflat într-un câmp magnetic, acționează forța electromagnetică (forța Laplace), perpendiculară atât pe direcția câmpului, cât și pe cea a curentului. Pentru un conductor rectiliniu perpendicular pe liniile de câmp, modulul forței este produsul dintre inducția magnetică, intensitatea curentului și lungimea conductorului aflat în câmp. Pe acest principiu funcționează motoarele electrice și difuzoarele." tex="F = B \cdot I \cdot l" symbols={[["F", "forța asupra conductorului", "N"], ["B", "inducția magnetică", "T"], ["I", "curentul prin conductor", "A"], ["l", "lungimea conductorului aflat în câmp", "m"]]}>
+
+Este valabilă când conductorul este perpendicular pe câmp. Cu 1 T, 1 A și 1 m de conductor, forța este 1 N. Dublezi curentul și forța se dublează.
+
+</Formula>
+
+<Cards cols={3}>
+<Card title="Releul" icon="🔌">Un electromagnet atrage o armătură de fier, care mută un contact. Contactul este fie deschis, fie închis, fără stări intermediare.</Card>
+<Card title="Motorul de curent continuu" icon="⚙️">Forța Lorentz acționează asupra bobinelor de pe rotor, aflate în câmpul unui magnet, și rotește axul. Cuplul urmează curentul.</Card>
+<Card title="Difuzorul" icon="🔊">O bobină din întrefierul unui magnet împinge o membrană înainte și înapoi, iar membrana mișcă aerul. Forța urmează semnalul audio.</Card>
+</Cards>
+
+<InShort>Toate trei elementele de execuție transformă curentul în forță printr-un câmp magnetic: $F = B \cdot I \cdot l$ sau atracția unui electromagnet asupra fierului.</InShort>
+
+## Releul
+
+<Columns>
+<Column>
+
+Un <Term id="relay">releu</Term> este un întrerupător acționat de un electromagnet. Când trece curent prin bobină, miezul atrage o armătură de fier articulată, iar armătura mută un contact. Un arc o trage înapoi când curentul se oprește.
+
+Contactul mobil este borna comună, COM. Cu bobina nealimentată, COM atinge contactul normal închis, NC. Cu bobina alimentată, COM atinge contactul normal deschis, NO. Un releu ține cele două circuite separate: un microcontroler de 3,3 V poate comuta o lampă de 230 V fără niciun fir între ele.
+
+</Column>
+<Column>
+
+<Analogy title="Un buton apăsat de un magnet" icon="🚪" limits="Un releu nu are memorie: eliberează contactul imediat ce curentul bobinei scade destul. Releul bistabil este excepția.">
+
+Bobina este o mână, armătura este un deget, iar contactele sunt un întrerupător mare de perete. Un semnal slab este suficient ca să miște mâna, iar întrerupătorul apăsat poate duce curentul unui radiator, care ar topi firele circuitului de comandă.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+Bobina unui releu obișnuit de 5 V are circa 70 Ω, deci ia $5 / 70 = 71$ mA și $5 \cdot 0{,}071 = 0{,}36$ W. Contactele lui suportă 10 A la 250 V c.a., iar releul are nevoie de circa 5 până la 10 ms ca să se închidă. Un pin de microcontroler poate da cel mult 20 până la 40 mA, mult sub 71 mA. Comutarea o face un <Term id="transistor">tranzistor</Term> NPN: bobina stă între alimentarea de 5 V și colector, iar pinul comandă baza printr-un rezistor.
+
+<Steps title="Alegerea rezistorului de bază">
+<Step title="Curentul de bază necesar">Cu un factor de amplificare β de cel puțin 100, tranzistorul are nevoie de $71 / 100 = 0{,}71$ mA în bază ca să ducă 71 mA.</Step>
+<Step title="Adaugă o rezervă">Ca să fii sigur că intră în saturație, dă-i de 3 până la 4 ori mai mult, circa 2,5 mA.</Step>
+<Step title="Rezistorul">De la un pin de 3,3 V, minus 0,7 V pe bază: $R_B = (3{,}3 - 0{,}7) / 0{,}0025 = 1{,}04$ kΩ. Cu valoarea E12 de 1 kΩ curentul de bază este 2,6 mA.</Step>
+<Step title="Verifici pinul">2,6 mA este mult sub cei 20 până la 40 mA pe care îi poate da un pin GPIO, iar tranzistorul duce cei 71 mA.</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Curentul și puterea bobinei releului" kind="explain" def="În regim staționar, bobina releului se comportă ca rezistența sârmei din care este înfășurată, iar curentul se obține din legea lui Ohm. Cât timp releul este anclanșat, întreaga putere absorbită de bobină se transformă în căldură." tex="I_{bob} = \frac{V_{bob}}{R_{bob}} \qquad P = V_{bob} \cdot I_{bob}" symbols={[["I_{bob}","intensitatea curentului prin bobină","A"],["V_{bob}","tensiunea nominală a bobinei","V"],["R_{bob}","rezistența bobinei, din foaia de catalog","Ω"],["P","puterea absorbită de bobină","W"]]}>
+
+O bobină de 5 V și 70 Ω: 71 mA și 0,36 W. O bobină de 12 V și 400 Ω: 30 mA și 0,36 W.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Rezistorul de bază pentru comanda releului" kind="explain" def="Rezistorul de bază limitează curentul injectat de pinul logic în baza tranzistorului care comandă releul. Curentul de bază minim este curentul bobinei împărțit la $\beta$; rezistorul se dimensionează pentru un curent de $m$ ori mai mare, de obicei de 2 până la 5 ori, astfel încât tranzistorul să fie sigur saturat." tex="R_B = \frac{V_{pin} - V_{BE}}{m \cdot I_{bob} / \beta}" symbols={[["R_B","rezistorul de bază","Ω"],["V_{pin}","tensiunea pinului logic în starea 1","V"],["V_{BE}","tensiunea bază-emitor, circa 0,7","V"],["I_{bob}","intensitatea curentului prin bobina releului","A"],["\\beta","valoarea minimă a factorului de amplificare în curent, din foaia de catalog",""],["m","factorul de suprasaturare, de obicei 2 până la 5",""]]}>
+
+Rotunjești la valoarea E12 de dedesubt, ca baza să primească puțin mai mult curent, nu mai puțin.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Bobina este o <Term id="inductor">inductanță</Term>, iar o inductanță își menține curentul. Când tranzistorul se blochează, curentul nu mai are pe unde să treacă, iar $v = L \, di/dt$ devine foarte mare. Cu o bobină de 0,1 H și 71 mA care se opresc în 1 µs, formula dă 7100 V. Un tranzistor mic precum 2N2222A suportă doar 40 V, așa că în practică tensiunea crește până când tranzistorul se străpunge.
+
+<Steps title="Ce face dioda de descărcare la blocare">
+<Step title="Înainte">
+
+Tranzistorul conduce și 71 mA trec de la +5 V prin bobină în colector. Dioda din paralel cu bobina este polarizată invers și nu conduce.
+
+</Step>
+<Step title="Tranzistorul se blochează">
+
+Bobina continuă să împingă 71 mA. Capătul ei de jos, colectorul, urcă până când dioda începe să conducă, la $5 + 0{,}7 = 5{,}7$ V.
+
+</Step>
+<Step title="Curentul circulă în buclă">
+
+Curentul trece acum prin bucla bobină-diodă. În buclă sunt cei 70 Ω ai bobinei și cei 0,7 V ai diodei, deci curentul scade cu constanta de timp $\tau = L / R = 0{,}1 / 70 = 1{,}4$ ms.
+
+</Step>
+<Step title="Releul eliberează">
+
+Armătura cade când curentul scade la circa 7 mA (0,5 V pe 70 Ω), după circa 2,2 ms. Această întârziere este prețul diodei.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Tensiunea pe bobină" kind="explain" def="Tensiunea la bornele unei bobine ideale este proporțională cu viteza de variație a intensității curentului prin ea, coeficientul de proporționalitate fiind inductanța $L$. Ca urmare, bobina se opune variațiilor bruște ale curentului, iar în curent continuu, în regim staționar, tensiunea la bornele ei este nulă." tex="v_L = L \, \frac{di}{dt}" symbols={[["v_L","tensiunea la bornele bobinei","V"],["L","inductanța bobinei","H"],["\\dfrac{di}{dt}","viteza de variație a curentului","A/s"]]}>
+
+O întrerupere rapidă produce o tensiune foarte mare: 0,1 H și 71 mA anulați în 1 µs dau $0{,}1 \cdot 0{,}071 / 10^{-6} = 7100$ V. Dioda de descărcare limitează tensiunea la o cădere de diodă peste tensiunea de alimentare.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Compare title="Cum preiei curentul bobinei" options={["Fără diodă", "Diodă", "Diodă plus Zener de 12 V"]} rows={[["Vârful pe colector", "până la străpungerea tranzistorului", "5,7 V", "circa 18 V"], ["Tranzistorul", "se străpunge", "în siguranță", "în siguranță dacă suportă peste 18 V"], ["Întârzierea la eliberare", "rapidă, dar tranzistorul se poate defecta", "circa 2,2 ms", "circa 0,4 ms"]]} verdict="Dioda simplă este alegerea implicită. Adaugi o diodă Zener doar când releul trebuie să deschidă repede." />
+
+</Column>
+</Columns>
+
+O <Term id="flyback-diode">diodă de descărcare</Term> pusă în paralel cu bobina, cu catodul la plusul alimentării, previne asta. Circuitul de mai jos arată aceeași situație, încetinită: un întrerupător în locul tranzistorului, un bec, o bobină de 10 H și o diodă în paralel cu bobina.
+
+<CircuitPlayground example="rl" />
+
+<Callout type="exercise" title="Trei experimente în atelier">
+
+1. Închide întrerupătorul, așteaptă ca becul să lumineze la maximum, apoi deschide-l. Pe unde trece curentul bobinei?
+2. Șterge dioda și repetă. Ce se întâmplă cu tensiunea pe bobină când se deschide întrerupătorul?
+3. Pune dioda înapoi, dar invers, și închide întrerupătorul. De ce este mai rău decât fără diodă?
+
+</Callout>
+
+<InShort>Comanzi bobina unui releu cu un tranzistor, alegi rezistorul de bază cu o rezervă de 3 până la 4 și pui întotdeauna o diodă de descărcare în paralel cu bobina.</InShort>
+
+## În interiorul releului
+
+Un releu mic pentru cablaj imprimat este un cub de plastic de circa 19 × 15 × 15 mm. Sub capac, două părți stau pe aceeași bază. Electromagnetul este o bobină din sârmă de cupru emailată, groasă de o fracțiune de milimetru, înfășurată pe o carcasă de plastic în jurul unui miez de fier moale. Un jug de fier în formă de L urcă de la baza miezului până la o articulație.
+
+Întrerupătorul este o lamelă elastică de bronz, contactul COM, nituită pe o armătură de fier articulată care stă la mai puțin de 1 mm deasupra miezului. Un arc de revenire ține armătura sus, așa că lamela se sprijină pe contactul NC. Vârfurile contactelor sunt dintr-un aliaj de argint, care conduce bine și rezistă la scânteile comutării.
+
+<RelayInsideAnimDiagram />
+
+Fierul conduce ușor câmpul magnetic, așa că aproape toată reluctanța circuitului magnetic, adică „rezistența” lui magnetică, se află în întrefierul mic $g$ dintre miez și armătură.
+
+<Columns>
+<Column>
+
+<Formula title="Inducția magnetică în întrefier" kind="explain" def="Curentul din bobina releului produce un câmp magnetic în întrefier, spațiul de aer dintre miez și armătură. Neglijând reluctanța miezului de fier, inducția magnetică din întrefier este proporțională cu solenația $NI$ (numărul de amper-spire) și invers proporțională cu lungimea întrefierului." tex="B = \frac{\mu_0 \, N \, I}{g}" symbols={[["B","inducția magnetică în întrefier","T"],["\\mu_0","permeabilitatea vidului (practic aceeași în aer), $4\\pi \\cdot 10^{-7}$","H/m"],["N","numărul de spire",""],["I","intensitatea curentului prin bobină","A"],["N I","solenația (amper-spirele bobinei)","A"],["g","lungimea întrefierului","m"]]}>
+
+1000 de spire la 71 mA și un întrefier de 0,5 mm: $B = 4\pi \cdot 10^{-7} \cdot 1000 \cdot 0{,}071 / 0{,}0005 = 0{,}18$ T.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Forța de atracție asupra armăturii" kind="explain" def="Forța de atracție exercitată de miez asupra armăturii este proporțională cu pătratul inducției magnetice din întrefier și cu aria polului. Pe măsură ce întrefierul se micșorează, inducția crește, deci forța crește rapid, iar releul anclanșează brusc." tex="F = \frac{B^2 A}{2 \mu_0}" symbols={[["F","forța de atracție asupra armăturii","N"],["B","inducția magnetică în întrefier","T"],["A","aria feței polare","m²"],["\\mu_0","permeabilitatea vidului, $4\\pi \\cdot 10^{-7}$","H/m"]]}>
+
+Un miez cu diametrul de 5 mm are 19,6 mm²: $F = 0{,}18^2 \cdot 19{,}6 \cdot 10^{-6} / (2 \cdot 4\pi \cdot 10^{-7}) = 0{,}25$ N, cam greutatea a 25 g.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Forța crește ca $1/g^2$: înjumătățești întrefierul la 0,25 mm și forța crește de 4 ori, la 1,0 N. De aceea armătura accelerează pe măsură ce întrefierul se închide și se lipește brusc de miez. Odată lipită, un curent mult mai mic o ține. De aceea foaia de catalog a unui releu obișnuit de 5 V dă o tensiune de anclanșare de 3,75 V, dar o tensiune de declanșare de numai 0,5 V.
+
+<Cards cols={3}>
+<Card title="Releul electromecanic" icon="🔌">O bobină mișcă niște contacte de metal. Comută c.a. sau c.c. aproape fără cădere de tensiune, dar contactele se uzează: un releu mic are de obicei circa 100 000 de comutări garantate la sarcina nominală.</Card>
+<Card title="Releul reed" icon="🧲">Două lamele magnetice închise într-un tub de sticlă se ating când se alimentează o bobină din jurul tubului. Este mic și rapid, pentru semnale mici.</Card>
+<Card title="Releul static" icon="⚡">Un LED din interior luminează un comutator fotosensibil care comandă un triac sau tranzistoare MOSFET. Nimic nu se mișcă și nimic nu se uzează, dar un triac are o cădere de circa 1 V și cere radiator la curent mare.</Card>
+</Cards>
+
+<Timeline title="De la telegraf la releul pentru cablaj imprimat">
+<Milestone year="1824" title="Electromagnetul">William Sturgeon înfășoară sârmă de cupru pe o potcoavă de fier lăcuită. Ea atrage fierul doar cât timp trece curentul.</Milestone>
+<Milestone year="1835" title="Releul">Joseph Henry folosește un curent slab ca să acționeze un electromagnet care deschide și închide un al doilea circuit, mai puternic.</Milestone>
+<Milestone year="1844" title="Liniile de telegraf">Samuel Morse deschide linia dintre Washington și Baltimore. Cu ajutorul releelor, curentul slab care ajunge la capătul unei linii lungi comută un circuit local puternic.</Milestone>
+<Milestone year="1937" title="Relee care adună">George Stibitz, de la Bell Labs, construiește din relee un sumator binar pe masa din bucătărie, „Model K”.</Milestone>
+<Milestone year="1941" title="Un calculator cu relee">Konrad Zuse termină Z3, un calculator programabil construit din circa 2600 de relee.</Milestone>
+<Milestone year="Azi" title="Relee pentru cablaj și relee statice">Un releu de 19 mm pentru cablaj imprimat comută 10 A la 250 V c.a. cu 0,36 W în bobină. Releele statice fac același lucru cu un triac sau cu tranzistoare MOSFET, fără piese în mișcare.</Milestone>
+</Timeline>
+
+<InShort>Aproape toată rezistența magnetică se află în întrefier, iar forța crește ca $1/g^2$. De aceea un releu se închide brusc și apoi rămâne închis cu o fracțiune din tensiunea de anclanșare.</InShort>
+
+## Motorul de curent continuu
+
+<Columns>
+<Column>
+
+Un motor de curent continuu cu perii are bobine pe rotor, între magneți permanenți. Forța Lorentz asupra bobinelor produce un cuplu, iar un colector din lamele de cupru, cu perii de grafit, inversează curentul din fiecare bobină la fiecare jumătate de tură, așa că cuplul își păstrează sensul.
+
+Două fapte descriu motorul. Cuplul este proporțional cu curentul: $\tau = k \cdot I$. În plus, un motor care se rotește este și generator: produce o tensiune opusă alimentării, <Term id="back-emf">tensiunea contraelectromotoare</Term> $E = k \cdot \omega$, proporțională cu viteza unghiulară $\omega$ în radiani pe secundă.
+
+</Column>
+<Column>
+
+<Analogy title="Un biciclist la deal" icon="🚴" limits="Un biciclist obosește. Un motor doar se încălzește, iar căldura este $I^2 R$, cea mai mare când este blocat.">
+
+Pornind de pe loc, biciclistul apasă tare pe pedale: forță mare, viteză zero. Când bicicleta a prins viteză, pedalele fug de sub picioare și fiecare apăsare e mai ușoară. Curentul motorului corespunde apăsării. Tensiunea contraelectromotoare corespunde pedalelor care fug: cu cât axul se rotește mai repede, cu atât sursa poate împinge mai puțin curent.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De la circuit la ecuațiile motorului">
+<Step title="Kirchhoff pe buclă">
+
+Sursa vede în serie rezistența înfășurării și tensiunea contraelectromotoare: $V = I R + E$.
+
+</Step>
+<Step title="Introduci turația">
+
+$E = k \omega$, deci $V = I R + k \omega$ și $I = (V - k\omega) / R$.
+
+</Step>
+<Step title="Cuplul din curent">
+
+$\tau = k I = k (V - k\omega) / R$: cuplul scade liniar de la blocare la turația de mers în gol.
+
+</Step>
+<Step title="Puterea la ieșire">
+
+Puterea mecanică este $E \cdot I = k\omega \cdot I$. Este zero la blocare (fără turație) și în gol (fără curent) și este maximă la jumătate din turația de mers în gol.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Ecuațiile motorului de curent continuu" kind="explain" def="Motorul de curent continuu cu perii este descris de două ecuații. Tensiunea de alimentare acoperă căderea de tensiune pe rezistența înfășurării rotorului și tensiunea contraelectromotoare $k\omega$, indusă în rotor prin rotație. Cuplul electromagnetic este proporțional cu intensitatea curentului." tex="V = I R + k \omega \qquad \tau = k I" symbols={[["V","tensiunea de alimentare","V"],["I","intensitatea curentului prin rotor","A"],["R","rezistența înfășurării rotorului","Ω"],["k","constanta motorului","V·s/rad = N·m/A"],["\\omega","viteza unghiulară, egală cu turația în rot/min înmulțită cu $2\\pi / 60$","rad/s"],["\\tau","cuplul electromagnetic","N·m"]]}>
+
+Același $k$ leagă tensiunea de turație și curentul de cuplu, în unități SI.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Curentul de blocare și turația de mers în gol" kind="explain" def="Cu rotorul blocat, tensiunea contraelectromotoare este nulă, iar curentul, limitat numai de rezistența înfășurării, are valoarea maximă, numită curent de pornire sau de blocare. La funcționarea în gol, motorul accelerează până când tensiunea contraelectromotoare devine aproape egală cu tensiunea de alimentare; viteza atinsă este turația de mers în gol." tex="I_{bl} = \frac{V}{R} \qquad \omega_0 = \frac{V}{k}" symbols={[["I_{bl}","curentul cu rotorul blocat","A"],["\\omega_0","viteza unghiulară de mers în gol","rad/s"],["V","tensiunea de alimentare","V"],["R","rezistența înfășurării rotorului","Ω"],["k","constanta motorului","V·s/rad"]]}>
+
+Puterea mecanică maximă apare la $\omega_0 / 2$ și $I_{bl} / 2$: $P_{max} = V^2 / (4R)$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Ia un motor mic de 12 V cu $R = 2$ Ω și $k = 0{,}02$ V·s/rad:
+
+<Columns>
+<Column>
+
+| Turația | Tensiune contraelectromotoare | Curent | Cuplu | Putere la ieșire |
+|---|---|---|---|---|
+| 0, blocat | 0 V | 6,00 A | 0,120 N·m | 0 W |
+| 1500 rot/min | 3,14 V | 4,43 A | 0,089 N·m | 13,9 W |
+| 3000 rot/min | 6,28 V | 2,86 A | 0,057 N·m | 18,0 W |
+| 4500 rot/min | 9,42 V | 1,29 A | 0,026 N·m | 12,1 W |
+| 5730 rot/min, în gol | 12,0 V | 0 A | 0 | 0 W |
+
+</Column>
+<Column>
+
+<Term id="stall-current">Curentul de blocare</Term> este $12 / 2 = 6$ A. Fără sarcină, motorul accelerează până când tensiunea contraelectromotoare ajunge aproape egală cu alimentarea: $\omega_0 = 12 / 0{,}02 = 600$ rad/s, circa 5730 rot/min. Un motor real ia totuși puțin curent ca să învingă frecările.
+
+La 3000 rot/min puterea la ieșire este 18 W din $12 \cdot 2{,}86 = 34$ W la intrare, un randament de 52 %. La 4500 rot/min randamentul este 79 %. În jurul puterii maxime jumătate din puterea absorbită se pierde în căldură, de aceea motoarele se folosesc mai aproape de turația de mers în gol.
+
+<Callout type="warning" title="Dimensionează pentru curentul de blocare">
+
+La pornire motorul stă pe loc, deci ia pentru un moment tot curentul de blocare. Tranzistorul, sursa și siguranța trebuie să suporte 6 A, chiar dacă motorul merge la 1 A.
+
+</Callout>
+
+</Column>
+</Columns>
+
+<Quiz
+  id="rms-stall-current"
+  question="Un motor de curent continuu de 12 V, cu rezistența înfășurării de 2 Ω, este ținut astfel încât să nu se poată roti. Ce curent ia?"
+  options={["Aproape zero, pentru că nu se mișcă", "1 A", "6 A", "24 A"]}
+  answer={2}
+  explanation="Un motor care nu se rotește nu produce tensiune contraelectromotoare, deci doar rezistența înfășurării limitează curentul: 12 / 2 = 6 A. Acesta este curentul de blocare, cel mai mare curent pe care îl ia motorul în funcționare normală."
+/>
+
+<InShort>Un motor ia cel mai mult curent când este blocat. Cu cât se rotește mai repede, cu atât produce mai multă tensiune contraelectromotoare și ia mai puțin curent.</InShort>
+
+## În interiorul motorului de curent continuu
+
+Un motor mic cu perii, ca motorul de mărimea 130 din jucării, este o carcasă de oțel lungă de circa 25 mm și lată de 20 mm. Pe peretele interior sunt lipiți doi magneți curbați de ferită. Carcasa face parte din circuitul magnetic: închide câmpul de la un magnet la celălalt.
+
+Rotorul este un pachet de tole de fier groase de circa 0,5 mm, izolate între ele ca să nu circule prin fier curenți mari induși de câmpul variabil. Înfășurările de cupru stau în crestăturile pachetului, la mai puțin de 1 mm de magneți. La capătul din spate, colectorul, un inel de lamele de cupru, se rotește cu axul. Pe el apasă două perii: blocuri de grafit la motoarele mai mari, lamele elastice de metal la cele mai mici.
+
+<MotorInsideAnimDiagram />
+
+<Columns>
+<Column>
+
+Asupra fiecărui conductor dintr-o crestătură acționează forța $F = B \cdot I \cdot l$, unde $l$ este lungimea rotorului. O bobină cu $N$ spire are două laturi la raza $r$, împinse în sensuri opuse, deci cuplul este $\tau = (2 N B l r) \cdot I$. Aceleași conductoare, mișcându-se prin câmp, produc tensiunea contraelectromotoare $E = k \cdot \omega$.
+
+Ia 125 de spire, un rotor lung de 20 mm și cu diametrul de 20 mm ($r = 10$ mm), și $B = 0{,}4$ T. Atunci $k = 2 \cdot 125 \cdot 0{,}4 \cdot 0{,}02 \cdot 0{,}01 = 0{,}02$ N·m/A, constanta motorului de 12 V de mai sus.
+
+</Column>
+<Column>
+
+<Formula title="Constanta motorului" kind="def" def="Constanta motorului $k$ depinde numai de construcția acestuia: numărul de spire, inducția magnetică produsă de magnet și dimensiunile rotorului. În unități SI, constanta de cuplu (N·m/A) și constanta tensiunii contraelectromotoare (V·s/rad) au aceeași valoare numerică." tex="k = 2 N B l r" symbols={[["k","constanta motorului","N·m/A = V·s/rad"],["N","numărul de spire ale bobinei rotorului",""],["B","inducția magnetică în dreptul rotorului","T"],["l","lungimea activă a rotorului","m"],["r","raza rotorului","m"]]}>
+
+Mai multe spire sau un magnet mai puternic dau mai mult cuplu pe amper și o turație de mers în gol $V / k$ mai mică. Producătorii aleg un compromis între ele.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Fără colector, cuplul și-ar schimba sensul la fiecare jumătate de tură, iar rotorul doar s-ar legăna. Colectorul inversează curentul din bobină la fiecare jumătate de tură: la 3000 rot/min, adică 50 de ture pe secundă, o face de 100 de ori pe secundă. Fiecare inversare produce o mică scânteie la perii, iar periile se uzează. Motoarele cu 3 sau mai mulți poli rotorici au mereu o bobină într-o poziție bună, deci pornesc din orice unghi.
+
+<Cards cols={3}>
+<Card title="Motorul cu perii" icon="⚙️">Colectorul și periile inversează curentul. Merge de la o sursă simplă de curent continuu și un singur tranzistor, dar periile se uzează și scânteiază.</Card>
+<Card title="Motorul fără perii" icon="🌀">Magneții sunt pe rotor, iar bobinele pe stator. Tranzistoarele inversează curentul, deci are nevoie de un driver, dar durează mai mult și e mai silențios.</Card>
+<Card title="Motorul pas cu pas" icon="🎯">Driverul alimentează bobinele pe rând, iar axul se mișcă în pași ficși, de obicei 200 pe tură (câte 1,8°). Imprimantele 3D le folosesc.</Card>
+</Cards>
+
+<Timeline title="De la firul lui Faraday la motoarele de azi">
+<Milestone year="1821" title="Rotația electromagnetică">Michael Faraday face un conductor parcurs de curent să se rotească în jurul unui magnet așezat într-o cupă cu mercur. Este prima mișcare continuă obținută dintr-un curent.</Milestone>
+<Milestone year="1834" title="Un motor rotativ care funcționează">Moritz Jacobi construiește un motor electric rotativ la Königsberg. În 1838 unul mai mare propulsează o barcă cu pasageri pe Neva.</Milestone>
+<Milestone year="1837" title="Primul brevet de motor">Thomas Davenport, un fierar din Vermont, primește un brevet american pentru un motor electric.</Milestone>
+<Milestone year="1873" title="Motorul și generatorul sunt aceeași mașină">La expoziția de la Viena, un dinam Gramme alimentat de la un al doilea dinam funcționează ca motor.</Milestone>
+<Milestone year="1888" title="Tramvaiele electrice">Motoarele de curent continuu ale lui Frank Sprague pun în mișcare o rețea de tramvaie în Richmond, Virginia.</Milestone>
+<Milestone year="Azi" title="Cu perii și fără perii">O mașină are zeci de motoare mici de curent continuu cu perii. Motoarele fără perii înlocuiesc colectorul cu tranzistoare care comută bobinele după poziția rotorului și antrenează ventilatoare, drone și hard diskuri.</Milestone>
+</Timeline>
+
+<InShort>Constanta motorului vine din geometrie și magnet: $k = 2NBlr$. Același $k$ dă cuplul pe amper și tensiunea contraelectromotoare pe rad/s.</InShort>
+
+## Reglajul turației prin PWM
+
+<Columns>
+<Column>
+
+Un rezistor în serie ar putea scădea tensiunea pe motor, dar ar pierde putere sub formă de căldură. <Term id="pwm">PWM</Term>, modulația în durată a impulsurilor, în schimb conectează și deconectează repede întreaga tensiune de alimentare. Tranzistorul, adesea un <Term id="mosfet">MOSFET</Term> cu prag logic, este fie complet deschis, fie complet blocat, deci pierde puțină putere.
+
+Fracțiunea din fiecare perioadă în care comutatorul este închis este <Term id="duty-cycle">factorul de umplere</Term> $D$. Inductanța înfășurării netezește curentul, așa că motorul răspunde la tensiunea medie.
+
+</Column>
+<Column>
+
+<Analogy title="Un robinet deschis și închis repede" icon="🚰" limits="Apa nu are inductanță care s-o țină în mișcare. La motor bobina menține curentul în timpul pauzei, prin dioda de descărcare.">
+
+Umpli o găleată deschizând robinetul complet o secundă din fiecare patru. În medie obții un sfert din debit, iar robinetul nu pierde nimic într-o poziție pe jumătate deschisă. Pentru găleată impulsurile nu contează, cât timp sunt scurte față de timpul în care se umple.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Valoarea medie a tensiunii PWM" kind="explain" def="Un semnal PWM comută periodic între 0 și tensiunea de alimentare; factorul de umplere $D$ este raportul dintre durata impulsului și perioadă. Valoarea medie a tensiunii este $D$ înmulțit cu tensiunea de alimentare. Inductanța și inerția motorului netezesc impulsurile, astfel încât motorul răspunde la această valoare medie." tex="V_{med} = D \cdot V_{alim}" symbols={[["V_{med}","valoarea medie a tensiunii","V"],["D","factorul de umplere, durata impulsului raportată la perioadă, între 0 și 1",""],["V_{alim}","tensiunea de alimentare","V"]]}>
+
+La 25 % din 12 V, media este 3 V. Fără sarcină, motorul se rotește la circa un sfert din turația maximă.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Ondulația curentului motorului" kind="explain" def="La comanda PWM, curentul motorului crește pe durata impulsului și scade în pauză. Ondulația este diferența dintre valoarea maximă și cea minimă a curentului într-o perioadă; ea scade când inductanța înfășurării sau frecvența PWM cresc." tex="\Delta I \approx \frac{(V - E - I R) \cdot D}{L \cdot f}" symbols={[["\\Delta I","ondulația curentului (vârf la vârf)","A"],["V","tensiunea de alimentare","V"],["E","tensiunea contraelectromotoare","V"],["I","valoarea medie a curentului","A"],["R","rezistența înfășurării","Ω"],["D","factorul de umplere",""],["L","inductanța înfășurării","H"],["f","frecvența PWM","Hz"]]}>
+
+Ondulația este mică atunci când perioada $1/f$ este scurtă față de constanta de timp $L/R$. Un motor blocat ($E = 0$) de 2 Ω și 1 mH, alimentat la 12 V cu 25 % și 20 kHz, absoarbe în medie 1,5 A: $\Delta I = (12 - 1{,}5 \cdot 2) \cdot 0{,}25 / (0{,}001 \cdot 20\,000) = 0{,}11$ A.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Callout type="info" title="De ce 20 kHz">
+
+La 20 kHz o perioadă durează 50 µs. Înfășurarea, de exemplu 1 mH cu 2 Ω, are o constantă de timp de 0,5 ms, adică zece perioade, deci curentul aproape nu se schimbă într-o perioadă. În plus, peste 20 kHz oamenii nu mai aud șuieratul comutării.
+
+</Callout>
+
+Motorul are nevoie de o diodă de descărcare din același motiv ca releul: este o bobină. Ca să meargă în ambele sensuri, o punte H din patru tranzistoare inversează polaritatea. Acolo, curentul bobinei la blocare trece prin diodele interne ale tranzistoarelor MOSFET sau prin diode montate în paralel cu fiecare tranzistor. Circuitul din atelier de mai jos are o sursă de 12 V, un „motor” de 22 Ω și 0,1 H, un MOSFET comutat la 200 Hz și o diodă Schottky de descărcare.
+
+<CircuitPlayground example="pwm-motor" />
+
+<Callout type="exercise" title="Trei experimente cu motorul comandat prin PWM">
+
+1. Urmărește curentul motorului pe osciloscop. Scade la zero în pauză sau continuă să treacă prin diodă?
+2. Compară $L / R = 0{,}1 / 22 = 4{,}5$ ms cu perioada de 5 ms. Cum ar arăta curentul cu o perioadă de zece ori mai scurtă?
+3. Șterge dioda. Ce se întâmplă cu tensiunea pe drenă la fiecare blocare?
+
+</Callout>
+
+<InShort>PWM stabilește tensiunea medie $D \cdot V$ cu un comutator complet închis sau complet deschis. Alegi o frecvență a cărei perioadă este mult mai scurtă decât $L/R$ și păstrezi dioda de descărcare.</InShort>
+
+## Difuzorul
+
+<Columns>
+<Column>
+
+Un difuzor electrodinamic are o <Term id="voice-coil">bobină mobilă</Term> înfășurată pe un tub, prinsă de o membrană din hârtie sau plastic și așezată în întrefierul îngust al unui magnet inelar. Curentul audio își schimbă sensul prin bobină în ritmul semnalului. Forța Lorentz împinge bobina înainte și înapoi, bobina trage membrana după ea, iar membrana împinge aerul.
+
+Cu $B \cdot l = 5$ T·m, o valoare tipică pentru un difuzor de bas mic, un curent de 0,35 A dă o forță de $5 \cdot 0{,}35 = 1{,}75$ N. Aceeași componentă funcționează și invers: mișcată de sunet, produce o tensiune. Un microfon dinamic este construit așa.
+
+</Column>
+<Column>
+
+<Analogy title="Un piston ținut de arcuri și împins de o bobină" icon="🥁" limits="Aerul real este o sarcină care se schimbă cu frecvența, iar membrana nu se mai mișcă dintr-o bucată la frecvențe înalte.">
+
+Membrana este un piston ușor ținut de arcuri moi. Bobina îl împinge în ritmul muzicii. La o anumită frecvență, frecvența de rezonanță, arcurile și masa în mișcare oscilează ușor, iar bobina are nevoie de puțin curent. Acolo impedanța are un vârf.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Puterea transmisă difuzorului" kind="explain" def="Considerând difuzorul o sarcină rezistivă egală cu impedanța lui nominală $Z$, puterea primită este proporțională cu pătratul tensiunii efective furnizate de amplificator. La aceeași tensiune, un difuzor de 4 Ω primește o putere dublă față de unul de 8 Ω. Impedanța reală a difuzorului variază cu frecvența." tex="P = \frac{V_{ef}^2}{Z} \qquad I_{ef} = \frac{V_{ef}}{Z}" symbols={[["P","puterea primită de difuzor","W"],["I_{ef}","valoarea efectivă a curentului","A"],["Z","impedanța nominală, 4 sau 8","Ω"],["V_{ef}","valoarea efectivă a tensiunii date de amplificator","V"]]}>
+
+Un watt pe 8 Ω cere $\sqrt{8} = 2{,}83$ V efectivi și 0,35 A efectivi. 10 W pe 4 Ω cer 6,32 V și 1,58 A.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Forța asupra bobinei mobile a difuzorului" kind="explain" def="Curentul de audiofrecvență din bobina mobilă, aflată în câmpul magnetului permanent, produce o forță electromagnetică care deplasează bobina și membrana înainte și înapoi. Forța este proporțională cu intensitatea curentului; factorul de forță $Bl$, din foaia de catalog, arată câți newtoni produce fiecare amper." tex="F = (B l) \cdot I" symbols={[["F","forța asupra bobinei mobile","N"],["B l","factorul de forță, din foaia de catalog","T·m = N/A"],["I","intensitatea curentului prin bobina mobilă","A"]]}>
+
+Un difuzor de bas cu $Bl = 5$ T·m, la 0,35 A, împinge cu 1,75 N. Doar circa 0,3 % din puterea electrică devine sunet.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Term id="impedance">Impedanța</Term> nu este o rezistență fixă. Bobina unui difuzor „de 8 Ω” are în curent continuu o rezistență de circa 6 Ω. La rezonanță, de obicei între 40 și 100 Hz la un difuzor de bas, impedanța crește de câteva ori. La frecvențe înalte, inductanța bobinei o face să crească din nou. Valoarea nominală este apropiată de impedanța minimă de deasupra rezonanței, iar standardul permite ca minimul să coboare la 80 % din ea. Amplificatorul trebuie să suporte această valoare minimă.
+
+<Columns>
+<Column>
+
+| Ieșirea amplificatorului | Pe 8 Ω | Pe 4 Ω |
+|---|---|---|
+| 2,83 V efectivi | 1 W, 0,35 A | 2 W, 0,71 A |
+| 4 V efectivi | 2 W, 0,5 A | 4 W, 1 A |
+| 6,32 V efectivi | 5 W, 0,79 A | 10 W, 1,58 A |
+
+</Column>
+<Column>
+
+Aceeași tensiune a amplificatorului aplicată unui difuzor de 4 Ω dă un curent de două ori mai mare, deci o putere de două ori mai mare. Difuzoarele au randament mic: unul obișnuit transformă în sunet doar circa 0,3 % din puterea electrică. Restul încălzește bobina mobilă, de aceea difuzoarele au o putere nominală.
+
+</Column>
+</Columns>
+
+<InShort>Un difuzor este o bobină mobilă într-un întrefier magnetic: forța $Bl \cdot I$, puterea $V_{ef}^2 / Z$. Înjumătățirea impedanței dublează puterea la aceeași tensiune.</InShort>
+
+## În interiorul difuzorului
+
+Un difuzor are un magnet inelar, de obicei din ferită, strâns între două plăci de oțel. Multe difuzoare mici folosesc în schimb un magnet de neodim, adesea un disc așezat în interiorul bobinei mobile. Placa din spate poartă o piesă polară de oțel care trece prin gaura inelului. Între piesa polară și placa frontală rămâne un întrefier în formă de inel, lat de circa 1 mm.
+
+În acest întrefier stă bobina mobilă: câteva straturi de sârmă de cupru sau aluminiu pe un tub ușor de hârtie sau Kapton, numit carcasa bobinei. Carcasa este lipită de membrană. În spate, un inel ondulat de țesătură, centrorul, iar în față un inel de cauciuc sau burete, suspensia, lasă membrana să se miște câțiva milimetri de-a lungul axei. Tot ele țin bobina centrată, ca să nu se frece de pereții întrefierului.
+
+<SpeakerInsideAnimDiagram />
+
+<Columns>
+<Column>
+
+Forma întrefierului face câmpul radial, deci fiecare spiră a bobinei este perpendiculară pe el. Forța pe fiecare spiră are direcția axei, iar forțele tuturor spirelor se adună: $F = B \cdot l \cdot I$, unde $l$ este lungimea totală a sârmei din întrefier.
+
+Aproape toată tensiunea magnetică a magnetului cade pe aerul din întrefier, așa că un întrefier mai lat ar da un câmp mult mai slab. Întrefierul se face doar atât de lat cât să se miște bobina liber.
+
+</Column>
+<Column>
+
+<Formula title="Lungimea conductorului din întrefier" kind="explain" def="Lungimea conductorului aflat în întrefier este produsul dintre numărul de spire și lungimea unei spire. Înmulțită cu inducția magnetică din întrefier, ea dă factorul de forță $Bl$ al difuzorului." tex="l = N \cdot \pi \cdot d" symbols={[["l","lungimea conductorului aflat în întrefier","m"],["N","numărul de spire aflate în întrefier",""],["d","diametrul bobinei mobile","m"]]}>
+
+64 de spire pe 25 mm: $l = 64 \cdot \pi \cdot 0{,}025 = 5{,}0$ m. Cu 1 T în întrefier, $Bl = 5$ T·m, valoarea de difuzor de bas folosită mai sus.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Cards cols={3}>
+<Card title="Difuzorul electrodinamic" icon="🔊">Construcția cu bobină mobilă de mai sus. Difuzoarele de bas, de medii și de înalte își împart domeniul audio de la 20 Hz la 20 kHz.</Card>
+<Card title="Buzzerul piezoelectric" icon="🔔">Un disc ceramic se îndoaie când i se aplică o tensiune. Sună tare în jurul rezonanței lui, de obicei între 2 și 4 kHz, dar nu este potrivit pentru muzică.</Card>
+<Card title="Armătura echilibrată" icon="🎧">O armătură mică de fier, între magneți, mișcă o membrană printr-o tijă subțire. O folosesc aparatele auditive și căștile intraauriculare de monitorizare.</Card>
+</Cards>
+
+<Timeline title="De la receptorul telefonic la difuzorul din telefon">
+<Milestone year="1876" title="Telefonul">Alexander Graham Bell brevetează telefonul. Receptorul lui este o membrană de fier în fața unui electromagnet și sună destul de tare pentru o ureche.</Milestone>
+<Milestone year="1925" title="Difuzorul cu bobină mobilă și con">Chester Rice și Edward Kellogg, de la General Electric, publică construcția folosită și azi: o bobină mobilă într-un întrefier radial, care mișcă o membrană ușoară pe o suspensie moale.</Milestone>
+<Milestone year="1954" title="Incinta închisă">Suspensia acustică a lui Edgar Villchur folosește aerul dintr-o incintă închisă ca arc, așa că o incintă mică dă bas adânc.</Milestone>
+<Milestone year="1984" title="Magneții de neodim">General Motors și Sumitomo dezvoltă magneții NdFeB. Sunt mult mai puternici decât ferita, deci un difuzor cu aceeași forță poate fi mai mic și mai ușor.</Milestone>
+<Milestone year="Azi" title="Microdifuzoarele">Difuzorul unui telefon, gros de câțiva milimetri, are o bobină mobilă de câțiva ohmi și un magnet de neodim și primește mai puțin de 1 W.</Milestone>
+</Timeline>
+
+<InShort>Un întrefier radial face fiecare spiră perpendiculară pe câmp, așa că forțele tuturor spirelor se adună de-a lungul axei.</InShort>
+
+<UseCases title="Unde le întâlnești" intro="Oricând electronica trebuie să miște ceva, una dintre aceste componente face treaba.">
+<UseCase sector="Locuință" icon="🏠" title="Mașini de spălat și încălzire" impact="Releele comută sarcinile de la rețea.">Controlerul unei mașini de spălat comută rezistența de încălzire, pompa și încuietoarea ușii cu relee. O priză inteligentă este un releu cu un modul radio și un microcontroler.</UseCase>
+<UseCase sector="Auto" icon="🚗" title="Electronica de caroserie" impact="Zeci de motoare mici de curent continuu într-o mașină.">Geamurile, oglinzile, scaunele, ștergătoarele și pompa de combustibil sunt acționate de motoare de curent continuu, multe dintre ele comandate prin PWM. Electromotorul de pornire ia sute de amperi și este comutat printr-un releu.</UseCase>
+<UseCase sector="Industrie" icon="🏭" title="Benzi transportoare și roboți" impact="PWM stabilește turația și cuplul.">Un driver de motor măsoară curentul, din care află cuplul, și ajustează factorul de umplere de mii de ori pe secundă.</UseCase>
+<UseCase sector="Consum" icon="🎧" title="Telefoane, căști și boxe" impact="O bobină mobilă în fiecare.">Difuzorul unui telefon are o bobină mobilă de câțiva ohmi și primește sub 1 W. Căștile folosesc același principiu, cu bobine de 16 până la 300 Ω.</UseCase>
+<UseCase sector="Consum" icon="🖨️" title="Imprimante 3D și drone" impact="Motoare pas cu pas și fără perii.">O imprimantă 3D își mișcă capul cu motoare pas cu pas de 200 de pași pe tură. O dronă rotește patru motoare fără perii, fiecare comandat de trei semipunți.</UseCase>
+<UseCase sector="Siguranță" icon="🚨" title="Alarme și buzzere" impact="Un tranzistor și un difuzor sau un disc piezo.">Detectoarele de fum și senzorii de parcare ai mașinilor emit semnale sonore printr-un disc piezo sau un difuzor mic, comandat de un tranzistor de la un pin de microcontroler.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Fiecare problemă dimensionează un circuit de comandă real, cu numere din foile de catalog. Metoda este aceeași: afli curentul sarcinii, alegi comutatorul și comanda lui, îl protejezi de bobină, apoi spui ce ai măsura pe masa de lucru.
+
+<Problem title="O priză inteligentă pentru un radiator de 2 kW" level={1} given={["pinul ESP32: 3,3 V", "radiator: 2 kW la 230 V", "bobina releului: 12 V, circa 400 Ω", "BC547: $\\beta \\ge 110$, $V_{CE,max} = 45$ V"]} find={["releul potrivit", "curentul bobinei", "rezistorul de bază", "tensiunea pe colector la blocare"]}>
+<Step title="Curentul prin contacte">
+
+$I = P / V = 2000 / 230 = 8{,}7$ A. Un releu de 10 A ar merge ore întregi la 87 % din curentul nominal. Alegi un releu de 16 A, 250 V c.a., cu bobină de 12 V: 54 % din curentul nominal.
+
+</Step>
+<Step title="Curentul bobinei">
+
+$I_C = 12 / 400 = 30$ mA și $P = 12 \cdot 0{,}03 = 0{,}36$ W. Pinul ESP32-ului dă doar 3,3 V și nu poate alimenta o bobină de 12 V, așa că bobina este comutată de un BC547.
+
+</Step>
+<Step title="Rezistorul de bază">
+
+Minimum $30 / 110 = 0{,}27$ mA. Țintești circa 1 mA: $R_B = (3{,}3 - 0{,}7) / 0{,}001 = 2{,}6$ kΩ. Valoarea E12 de 2,7 kΩ dă 0,96 mA.
+
+</Step>
+<Step title="Dioda de descărcare">
+
+O diodă 1N4148 în paralel cu bobina, cu catodul la +12 V, preia cei 30 mA la blocare. Colectorul urcă la $12 + 0{,}7 = 12{,}7$ V, mult sub 45 V.
+
+</Step>
+<Step title="Verificare pe masa de lucru">
+
+Cu alimentarea oprită, ohmmetrul arată circa 400 Ω pe bobină. Cu releul acționat, colectorul stă la 0,2 V sau mai puțin. Legi împreună masa sursei de 12 V și masa ESP32-ului.
+
+</Step>
+<Answer>Un releu de 16 A, 30 mA în bobină, rezistor de bază de 2,7 kΩ și o diodă 1N4148. Colectorul urcă cel mult la 12,7 V. [Deschide o bobină cu diodă de descărcare în atelier](/ro/playground?example=rl)</Answer>
+</Problem>
+
+<Problem title="Un buzzer pe un pin de Arduino" level={2} given={["difuzor: 8 Ω, 0,5 W", "ton: dreptunghiular de 1 kHz, factor de umplere 50 %", "pinul Arduino: 5 V, maximum absolut 40 mA", "2N2222, $V_{CE,sat} = 0{,}2$ V"]} find={["rezistorul serie", "puterea în difuzor", "rezistorul de bază"]}>
+<Step title="De ce nu direct pe pin">
+
+$5 / 8 = 0{,}63$ A, de șaisprezece ori peste maximul de 40 mA al pinului. Trebuie un tranzistor care să-l comute.
+
+</Step>
+<Step title="Limitezi curentul">
+
+Cu 22 Ω în serie: $I = (5 - 0{,}2) / (8 + 22) = 0{,}16$ A în fiecare impuls.
+
+</Step>
+<Step title="Puterea pe fiecare componentă">
+
+La factor de umplere 50 %, $I_{ef} = 0{,}16 / \sqrt{2} = 0{,}113$ A. Difuzorul ia $0{,}113^2 \cdot 8 = 0{,}10$ W, o cincime din puterea nominală. Rezistorul ia $0{,}113^2 \cdot 22 = 0{,}28$ W, deci folosești unul de ½ W.
+
+</Step>
+<Step title="Rezistorul de bază">
+
+Cu un câștig forțat de 20, baza are nevoie de $0{,}16 / 20 = 8$ mA: $R_B = (5 - 0{,}7) / 0{,}008 = 538$ Ω. Valoarea E12 de 470 Ω dă 9,1 mA, sub cei 20 mA recomandați pe pin.
+
+</Step>
+<Step title="Verificare">
+
+Un rezistor serie mai mic dă un sunet mai tare: cu 10 Ω, difuzorul ia 0,28 W, tot sub 0,5 W. O diodă 1N4148 în paralel cu difuzorul preia vârful dat de inductanța bobinei mobile.
+
+</Step>
+<Answer>22 Ω (½ W) în serie, 470 Ω în bază. Difuzorul primește 0,10 W la 1 kHz.</Answer>
+</Problem>
+
+<Problem title="O pompă de 12 V comandată cu un MOSFET" level={2} given={["pompă: 12 V, 0,8 A în funcționare", "înfășurarea: 3 Ω, măsurată cu alimentarea oprită", "Arduino Uno: 5 V pe grilă", "IRLZ44N: circa 0,025 Ω la 5 V, 62 °C/W fără radiator"]} find={["curentul de blocare", "tensiunea contraelectromotoare", "încălzirea MOSFET-ului", "dioda și siguranța"]}>
+<Step title="Curentul de blocare">
+
+La pornire motorul stă pe loc și nu produce tensiune contraelectromotoare: $I = 12 / 3 = 4$ A, de cinci ori curentul de funcționare.
+
+</Step>
+<Step title="Tensiunea contraelectromotoare în funcționare">
+
+$E = 12 - 0{,}8 \cdot 3 = 9{,}6$ V. Din cei 9,6 W absorbiți, $0{,}8^2 \cdot 3 = 1{,}9$ W încălzesc înfășurarea.
+
+</Step>
+<Step title="Tranzistorul MOSFET">
+
+În funcționare: $0{,}8^2 \cdot 0{,}025 = 16$ mW. Blocat: $4^2 \cdot 0{,}025 = 0{,}4$ W, care încălzește capsula TO-220 cu $0{,}4 \cdot 62 = 25$ °C fără radiator. Pui 100 Ω în serie cu grila și 10 kΩ de la grilă la masă, ca pompa să rămână oprită cât timp pornește Arduino-ul.
+
+</Step>
+<Step title="Dioda și siguranța">
+
+O diodă Schottky 1N5822 (3 A, 40 V) în paralel cu motorul preia curentul la blocare. O siguranță lentă de 2 A lasă să treacă pentru o clipă cei 4 A de la pornire, dar se arde dacă pompa rămâne blocată.
+
+</Step>
+<Step title="Verificare pe masa de lucru">
+
+Un multimetru pe domeniul de 10 A arată 0,8 A cât timp pompa merge. Impulsul de 4 A de la pornire durează doar o fracțiune de secundă, prea puțin pentru un multimetru: îl vezi pe osciloscop, pe un șunt de 0,1 Ω.
+
+</Step>
+<Answer>4 A la blocare, 9,6 V tensiune contraelectromotoare, cel mult 0,4 W în MOSFET, o diodă 1N5822 și o siguranță lentă de 2 A. [Deschide un motor comandat prin PWM în atelier](/ro/playground?example=pwm-motor)</Answer>
+</Problem>
+
+<Problem title="Jumătate de turație cu PWM" level={3} given={["pompa de mai sus: 3 Ω, 0,8 A, 9,6 V tensiune contraelectromotoare la turația maximă", "același cuplu de sarcină la jumătate de turație", "inductanța înfășurării 1 mH", "PWM pe pinul 9 al Arduino Uno: 490 Hz"]} find={["factorul de umplere", "valoarea pentru analogWrite", "dacă 490 Hz sunt de ajuns"]}>
+<Step title="Curentul rămâne">
+
+Sarcina stabilește cuplul, iar $\tau = k I$, deci curentul rămâne 0,8 A.
+
+</Step>
+<Step title="Tensiunea medie">
+
+Jumătate de turație înseamnă jumătate din tensiunea contraelectromotoare, 4,8 V. Adaugi înfășurarea: $V_{med} = 4{,}8 + 0{,}8 \cdot 3 = 7{,}2$ V.
+
+</Step>
+<Step title="Factorul de umplere">
+
+$D = 7{,}2 / 12 = 60$ %, nu 50 %. `analogWrite(9, 153)` dă $153 / 255 = 60$ %.
+
+</Step>
+<Step title="Frecvența">
+
+$L / R = 1\ \text{mH} / 3\ \Omega = 0{,}33$ ms, de șase ori mai puțin decât perioada de 2 ms la 490 Hz. Curentul scade la zero în fiecare pauză, iar motorul țiuie. Cât timp nu trece curent, la bornele motorului apare tensiunea contraelectromotoare în loc de 0 V, deci tensiunea medie iese mai mare decât $D \cdot V$, iar pompa merge ceva mai repede decât la jumătate de turație.
+
+</Step>
+<Step title="La 20 kHz">
+
+$\Delta I = (12 - 4{,}8 - 2{,}4) \cdot 0{,}6 / (0{,}001 \cdot 20\,000) = 0{,}14$ A, 18 % din 0,8 A, și nu se aude. Un ESP32 poate genera 20 kHz, dar cei 3,3 V ai lui nu deschid complet IRLZ44N: folosești un driver de grilă sau un MOSFET cu rezistența în conducție garantată la 2,5 V pe grilă.
+
+</Step>
+<Answer>Factor de umplere 60 %, valoarea 153 pentru analogWrite. La 490 Hz merge, puțin mai repede decât s-a calculat, dar țiuie. La 20 kHz ondulația scade la 0,14 A.</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Un releu industrial de 24 V are bobina de 1,2 kΩ. Un pin de 3,3 V îl comandă printr-un BC547 cu câștig de cel puțin 110. Află curentul și puterea bobinei, un rezistor de bază E12 cu o rezervă de circa 3 și tensiunea pe colector la blocare, cu diodă de descărcare.
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$I_C = 24 / 1200 = 20$ mA și $P = 24 \cdot 0{,}02 = 0{,}48$ W. Curentul minim de bază este $20 / 110 = 0{,}18$ mA, deci țintești circa 0,55 mA: $R_B = 2{,}6 / 0{,}00055 = 4{,}73$ kΩ. Alegi 4,7 kΩ, care dă 0,55 mA. La blocare colectorul urcă la $24 + 0{,}7 = 24{,}7$ V, sub cei 45 V ai BC547.
+
+</details>
+
+</Column>
+<Column>
+
+Un amplificator auto merge la 14,4 V. Poate o singură ieșire să dea 10 W pe un difuzor de 8 Ω?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+Nu. 10 W pe 8 Ω cer $\sqrt{10 \cdot 8} = 8{,}94$ V efectivi, adică $8{,}94 \cdot \sqrt{2} = 12{,}6$ V de vârf. O ieșire variază în jurul mijlocului celor 14,4 V. Cu circa 2 V pierduți pe tranzistoarele de ieșire, poate varia 12,4 V vârf la vârf, deci doar circa 6,2 V de vârf: $6{,}2^2 / (2 \cdot 8) = 2{,}4$ W. O ieșire în punte comandă ambele capete ale difuzorului în sensuri opuse și ajunge la circa 12,4 V de vârf: 9,6 W pe 8 Ω și 19 W pe 4 Ω. De aceea difuzoarele auto au 4 Ω.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Lipsește dioda de descărcare sau este montată invers">Fără ea tranzistorul se străpunge la blocare. Invers, scurtcircuitează alimentarea de fiecare dată când tranzistorul conduce. Catodul merge la plusul alimentării.</Mistake>
+<Mistake wrong="Dimensionezi după curentul de funcționare al motorului">Tranzistorul, sursa și siguranța trebuie să suporte curentul de blocare, $V / R$, care trece la fiecare pornire.</Mistake>
+<Mistake wrong="Comanzi bobina unui releu sau un difuzor direct dintr-un pin">Un pin dă 20 până la 40 mA. Un releu de 5 V ia 71 mA, iar un difuzor de 8 Ω 0,63 A. Folosește un tranzistor.</Mistake>
+<Mistake wrong="Uiți să legi masele împreună">Tensiunea pe bază sau pe grilă se măsoară față de masă. Fără masă comună, tranzistorul nu se deschide corect.</Mistake>
+<Mistake wrong="Alegi un releu doar după tensiunea bobinei">Verifică și curentul și tensiunea suportate de contacte, cu rezervă pentru sarcinile care stau pornite ore întregi.</Mistake>
+<Mistake wrong="Comanzi un MOSFET cu prag logic de la 3,3 V fără să verifici">La multe dintre ele rezistența în conducție este garantată doar la 4 sau 5 V pe grilă. Verifică rezistența în conducție la tensiunea ta de grilă.</Mistake>
+</Mistakes>
+
+## Calculează în Python
+
+Prima celulă ia motorul din exemplu și calculează curentul, cuplul și puterea mecanică la fiecare turație, de la blocare la mers în gol.
+
+<CodeCell title="dc_motor.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+V, R, k = 12.0, 2.0, 0.02          # alimentare (V), înfășurare (ohm), constanta motorului (V*s/rad)
+w = np.linspace(0, V / k, 200)     # de la blocare la mers în gol (rad/s)
+i = (V - k * w) / R                # curentul (A)
+torque = k * i                     # N*m
+p_mech = k * w * i                 # W
+
+for rpm in [0, 1500, 3000, 4500]:
+    wi = rpm * 2 * np.pi / 60
+    ii = (V - k * wi) / R
+    print(f"{rpm:5d} rot/min: I = {ii:.2f} A, cuplu = {k * ii * 1000:.0f} mN*m, P = {k * wi * ii:.1f} W")
+
+fig, ax = plt.subplots()
+ax.plot(w * 60 / (2 * np.pi), i, label="curent (A)")
+ax.plot(w * 60 / (2 * np.pi), p_mech, label="putere mecanică (W)")
+ax.set_xlabel("turație (rot/min)")
+ax.legend()
+plt.show()
+```
+
+</CodeCell>
+
+A doua celulă alimentează un motor blocat, 2 Ω și 1 mH, cu PWM de 12 V la 25 % și 20 kHz. Calculează curentul pas cu pas cu $di/dt = (v - R\,i) / L$. În timpul pauzei, curentul continuă să circule prin dioda de descărcare.
+
+<CodeCell title="pwm.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+V, D, f = 12.0, 0.25, 20_000       # alimentare, factor de umplere, frecvența PWM
+R, L = 2.0, 1e-3                    # rezistența și inductanța înfășurării
+dt = 0.5e-6
+t = np.arange(0, 3e-3, dt)
+v = np.where((t * f) % 1 < D, V, 0.0)
+
+i = np.zeros_like(t)
+for n in range(1, len(t)):
+    i[n] = i[n - 1] + (v[n - 1] - R * i[n - 1]) / L * dt
+
+last = t > 2e-3
+print(f"tensiunea medie: {v.mean():.2f} V  (D * V = {D * V:.2f} V)")
+print(f"curentul mediu: {i[last].mean():.2f} A, ondulație {i[last].max() - i[last].min():.2f} A")
+
+plt.plot(t * 1000, i)
+plt.xlabel("timp (ms)")
+plt.ylabel("curentul motorului (A)")
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="rms-motor-current" title="Curentul motorului la o turație dată">
+
+Scrie `motor_current(v, r, k, rpm)` care întoarce curentul în amperi al unui motor de curent continuu alimentat cu `v` volți, cu rezistența înfășurării `r` ohmi și constanta motorului `k` în V·s/rad, care se rotește cu `rpm` rotații pe minut.
+
+<Starter>
+
+```python
+import math
+
+def motor_current(v, r, k, rpm):
+    # aici lipsește tensiunea contraelectromotoare: corecteaz-o
+    return v / r
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(motor_current(12, 2, 0.02, 0), 6), "blocat, curentul este V / R = 6 A")
+check(lambda: close(motor_current(12, 2, 0.02, 3000), 2.858407, tol=1e-5), "la 3000 rot/min tensiunea contraelectromotoare este 6,28 V, deci 2,86 A")
+check(lambda: close(motor_current(12, 2, 0.02, 5729.5779513), 0, tol=1e-6), "la turația de mers în gol tensiunea contraelectromotoare egalează alimentarea")
+check(lambda: close(motor_current(24, 1, 0.05, 1000), 18.764012, tol=1e-5), "24 V, 1 ohm, k = 0,05, 1000 rot/min dau 18,76 A")
+```
+
+</Tests>
+
+<Hint>Treci în radiani pe secundă: omega = rpm * 2 * math.pi / 60.</Hint>
+
+<Hint>Tensiunea contraelectromotoare k * omega se scade din alimentare înainte să împarți la r.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def motor_current(v, r, k, rpm):
+    omega = rpm * 2 * math.pi / 60
+    return (v - k * omega) / r
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="rms-pwm-speed" title="Turația motorului cu PWM și sarcină">
+
+Un motor cu rezistența înfășurării `r` și constanta `k` este alimentat prin PWM cu factorul de umplere `duty` (de la 0 la 1) dintr-o sursă de `v_supply` volți și antrenează o sarcină de `torque` N·m. Scrie `pwm_motor_speed(duty, v_supply, r, k, torque)` care întoarce turația de regim în rad/s. Sarcina stabilește curentul, $I = \tau / k$, iar tensiunea medie trebuie să acopere $I \cdot R$ plus tensiunea contraelectromotoare. Dacă tensiunea medie este prea mică pentru acel curent, motorul nu se rotește: întoarce 0.
+
+<Starter>
+
+```python
+def pwm_motor_speed(duty, v_supply, r, k, torque):
+    # aici se ignoră sarcina
+    return duty * v_supply / k
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(pwm_motor_speed(0.5, 12, 2, 0.02, 0.02), 200), "50 % cu o sarcină de 0,02 N*m: (6 - 2) / 0,02 = 200 rad/s")
+check(lambda: close(pwm_motor_speed(1.0, 12, 2, 0.02, 0.02), 500), "factorul de umplere maxim cu aceeași sarcină dă 500 rad/s")
+check(lambda: close(pwm_motor_speed(0.1, 12, 2, 0.02, 0.02), 0), "la 10 % motorul nu poate porni împotriva sarcinii")
+check(lambda: close(pwm_motor_speed(0.5, 12, 2, 0.02, 0), 300), "fără sarcină, jumătate din factorul de umplere dă jumătate din 600 rad/s")
+```
+
+</Tests>
+
+<Hint>Curentul este i = torque / k. Tensiunea rămasă pentru tensiunea contraelectromotoare este duty * v_supply - i * r.</Hint>
+
+<Hint>Împarte-o la k și folosește max(0, ...) ca să nu fie niciodată negativă.</Hint>
+
+<Solution>
+
+```python
+def pwm_motor_speed(duty, v_supply, r, k, torque):
+    i = torque / k
+    return max(0, (duty * v_supply - i * r) / k)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="rms-speaker-power"
+  question="Un amplificator dă 4 V efectivi. Ce putere ajunge într-un difuzor de 8 Ω și ce putere într-unul de 4 Ω?"
+  options={["2 W pe 8 Ω și 4 W pe 4 Ω", "2 W pe ambele", "4 W pe 8 Ω și 2 W pe 4 Ω", "0,5 W pe 8 Ω și 1 W pe 4 Ω"]}
+  answer={0}
+  explanation="P = V² / Z: 16 / 8 = 2 W și 16 / 4 = 4 W. Aceeași tensiune pe jumătate din impedanță dă un curent dublu și o putere dublă."
+/>
+
+<KeyIdeas>
+
+- Un element de execuție transformă un curent în mișcare, forță sau sunet. Toate trei își iau forța dintr-un câmp magnetic: releul din atracția unui electromagnet asupra fierului, motorul și difuzorul din forța asupra unui curent, $F = B \cdot I \cdot l$.
+- Un releu este un întrerupător acționat de un electromagnet, cu contactele COM, NO și NC. Comandă-i bobina cu un tranzistor și pune întotdeauna o diodă de descărcare în paralel cu ea.
+- Un motor de curent continuu urmează $V = I R + k \omega$ și $\tau = k I$. Blocat, ia tot $V / R$. În gol, tensiunea contraelectromotoare ajunge aproape egală cu alimentarea.
+- PWM stabilește tensiunea medie $D \cdot V$ cu un comutator complet închis sau complet deschis. Perioada lui trebuie să fie scurtă față de $L / R$.
+- Bobina mobilă a unui difuzor are impedanța nominală de 4 sau 8 Ω, iar $P = V_{ef}^2 / Z$. Doar circa 0,3 % din putere devine sunet.
+
+</KeyIdeas>

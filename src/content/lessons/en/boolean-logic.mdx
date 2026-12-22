@@ -1,0 +1,779 @@
+A digital circuit does not care about the exact voltage on a wire. It only asks one question: is the voltage high or low? That single yes-or-no answer is a bit, and a few simple rules for combining bits are enough to build a calculator, a phone or a processor. This lesson gives you those rules, the gates that carry them out, and two methods to turn a wish ("light the warning when...") into the smallest circuit.
+
+You meet Boolean logic in the seat-belt warning of a car, the two-hand safety control of a press, the staircase light with two switches, the parity bit of a serial link, and in every `if` that an Arduino or ESP32 runs.
+
+<LessonMap recap={["Voltage and ground: a wire is at some voltage relative to 0 V", "Binary numbers: 101 is 5, and $n$ bits count from 0 to $2^n - 1$", "A transistor can act as a switch: on or off", "Ohm's law: $I = V / R$"]}>
+<Stage icon="🎚️" title="Bits and logic levels">Which voltages count as 0 and 1</Stage>
+<Stage icon="🔣" title="The basic gates">NOT, AND, OR, NAND, NOR, XOR</Stage>
+<Stage icon="🧮" title="Boolean algebra">Rules, De Morgan, NAND everywhere</Stage>
+<Stage icon="🗺️" title="Truth table to circuit">Sum of products and Karnaugh maps</Stage>
+<Stage icon="🔌" title="Gates from transistors">Series is AND, parallel is OR</Stage>
+<Stage icon="🔬" title="Inside a logic gate">The silicon of a 74HC00</Stage>
+<Stage icon="🛠️" title="Worked problems">ESP32 levels, inverter, parity, car buzzer</Stage>
+<Stage icon="🐍" title="Python">Truth tables and minterms</Stage>
+</LessonMap>
+
+<Photos lesson="boolean-logic" />
+
+## Bits and logic levels
+
+<Columns>
+<Column>
+
+A <Term id="bit">bit</Term> has two values, written 0 and 1. In a circuit they are two voltage ranges, the <Term id="logic-level">logic levels</Term>. With a 5 V supply, classic TTL chips read any input below 0.8 V as 0 and any input above 2.0 V as 1. Between the two the result is not defined, so a good output never stays there.
+
+The outputs promise more than the inputs need. A TTL output gives at most 0.4 V for a 0 and at least 2.4 V for a 1.
+
+</Column>
+<Column>
+
+<Analogy title="A light switch, not a dimmer" icon="💡" limits="A real gate takes a few nanoseconds to go from one level to the other, and during that time the voltage is in between.">
+
+A dimmer can sit anywhere, so a small push changes the light. A switch is either up or down. A small push does nothing until it flips. Digital circuits use switches, so small disturbances on a wire do not change the bit.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Why a digital link shrugs off noise">
+<Step title="The output promises a level">
+
+A TTL output that sends a 1 guarantees at least 2.4 V.
+
+</Step>
+<Step title="Noise is added on the wire">
+
+A nearby motor adds up to a few hundred millivolts, in either direction.
+
+</Step>
+<Step title="The input has a wider window">
+
+The next input reads anything above 2.0 V as 1. So the 1 survives as long as the noise stays below $2.4 - 2.0 = 0.4$ V.
+
+</Step>
+<Step title="The gate restores the level">
+
+The receiving gate outputs a clean 2.4 V or more again. Noise does not add up along a chain of gates, unlike in an analog chain.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+| Level | Output gives | Input accepts |
+|---|---|---|
+| 0 (low) | at most 0.4 V | up to 0.8 V |
+| 1 (high) | at least 2.4 V | from 2.0 V |
+| Noise margin | | 0.4 V on each side |
+
+</Column>
+<Column>
+
+<Formula title="Noise margins" kind="def" def="The noise margin is the largest noise voltage a logic signal can pick up without being read wrongly. It is the gap between the level a gate guarantees at its output and the threshold the next gate needs at its input, separately for 1 and for 0." tex="NM_H = V_{OH} - V_{IH} \qquad NM_L = V_{IL} - V_{OL}" symbols={[["V_{OH}, V_{OL}", "guaranteed output levels for 1 and 0", "V"], ["V_{IH}, V_{IL}", "input thresholds for 1 and 0", "V"]]}>
+
+Use the guaranteed datasheet values, not the typical ones. TTL: $NM_H = NM_L = 0.4$ V.
+
+</Formula>
+
+</Column>
+</Columns>
+
+With $n$ bits you can write $2^n$ different patterns. Two bits give 4 patterns (00, 01, 10, 11), three bits give 8, and eight bits, one byte, give 256.
+
+<InShort>A bit is a voltage range, not a voltage. The noise margin, the gap between what an output promises and what an input needs, lets gates ignore small disturbances.</InShort>
+
+## The basic gates
+
+A <Term id="logic-gate">logic gate</Term> is a circuit with one or more bit inputs and one bit output. Its behaviour is fully described by its <Term id="truth-table">truth table</Term>: one row for every input pattern, so $2^n$ rows for $n$ inputs.
+
+<Cards cols={3}>
+<Card title="NOT" icon="🔄">
+
+Gives the opposite of its one input. Written $\overline{A}$. A triangle with a small circle, the bubble, on its output.
+
+</Card>
+<Card title="AND" icon="✖️">
+
+Gives 1 only when every input is 1. Written $A \cdot B$ or just $AB$, like a product.
+
+</Card>
+<Card title="OR" icon="➕">
+
+Gives 1 when at least one input is 1. Written $A + B$, like a sum, but $1 + 1 = 1$.
+
+</Card>
+<Card title="NAND and NOR" icon="⭕">
+
+AND and OR followed by NOT. Their symbols are the AND and OR shapes with a bubble.
+
+</Card>
+<Card title="XOR" icon="⚖️">
+
+Exclusive OR: 1 when the two inputs differ. Written $A \oplus B$.
+
+</Card>
+<Card title="XNOR" icon="🟰">
+
+XOR followed by NOT: 1 when the two inputs are equal. It is an equality detector.
+
+</Card>
+</Cards>
+
+<Columns>
+<Column>
+
+| A | B | AND | OR | NAND | NOR | XOR | XNOR |
+|---|---|---|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | 1 | 1 | 0 | 1 |
+| 0 | 1 | 0 | 1 | 1 | 0 | 1 | 0 |
+| 1 | 0 | 0 | 1 | 1 | 0 | 1 | 0 |
+| 1 | 1 | 1 | 1 | 0 | 0 | 0 | 1 |
+
+</Column>
+<Column>
+
+<Analogy title="Doors and keys" icon="🚪" limits="A door has no NOT. In logic, a NOT can turn any rule upside down for free.">
+
+A bank vault that needs two keys turned at once is AND. A house with a front and a back door is OR: either one lets you in. A hallway light with a switch at each end is XOR: flipping either switch changes the light.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+Try every gate in the lab. Click the switches, or click a row of the truth table to jump to it.
+
+<LogicGateLab />
+
+<Callout type="exercise" title="Experiments">
+
+1. Choose NAND and walk through the four rows. In how many rows is the output 1? Compare with AND.
+2. Switch to 3 inputs and choose XOR. Which rows give 1? Count the 1s in each of those rows.
+3. Choose NOR and find the only row that lights the LED.
+
+</Callout>
+
+<InShort>NOT, AND and OR are the base gates. NAND and NOR add a NOT, XOR gives 1 when its inputs differ, and a truth table of $2^n$ rows describes any gate completely.</InShort>
+
+## Rules of Boolean algebra
+
+<Columns>
+<Column>
+
+George Boole wrote down the algebra of true and false in 1854. In 1937 Claude Shannon showed that the same algebra describes circuits of switches. The rules let you rewrite an expression into a simpler one that gives the same truth table, and a simpler expression means fewer gates.
+
+</Column>
+<Column>
+
+<Analogy title="Reducing a fraction" icon="➗" limits="A fraction has one simplest form. A Boolean expression can have several minimal forms of the same size.">
+
+$12/18$ and $2/3$ are the same number, but $2/3$ is easier to work with. Boolean rules do the same for logic: same truth table, fewer gates.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+| Rule | AND form | OR form |
+|---|---|---|
+| Identity | $A \cdot 1 = A$ | $A + 0 = A$ |
+| Null | $A \cdot 0 = 0$ | $A + 1 = 1$ |
+| Idempotent | $A \cdot A = A$ | $A + A = A$ |
+| Complement | $A \cdot \overline{A} = 0$ | $A + \overline{A} = 1$ |
+| Double NOT | $\overline{\overline{A}} = A$ | |
+| Distributive | $A(B + C) = AB + AC$ | $A + BC = (A + B)(A + C)$ |
+| Absorption | $A(A + B) = A$ | $A + AB = A$ |
+
+</Column>
+<Column>
+
+<Formula title="De Morgan's laws" kind="explain" def="De Morgan's laws: to negate an AND or an OR, negate each variable and swap AND with OR. They let any AND-OR circuit be built from NAND gates only." tex="\overline{A \cdot B} = \overline{A} + \overline{B} \qquad \overline{A + B} = \overline{A} \cdot \overline{B}" symbols={[["\\overline{A}", "NOT A", ""], ["A \\cdot B", "A AND B", ""], ["A + B", "A OR B", ""]]}>
+
+To push a NOT through a bracket, invert each variable and swap AND with OR. Check on $A = 1$, $B = 0$: left $\overline{0} = 1$, right $0 + 1 = 1$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Commutative and associative laws hold too, as in ordinary algebra. The second distributive law has no counterpart for numbers. You can check any rule by trying all inputs: $A + BC$ and $(A+B)(A+C)$ agree in all 8 rows. <Term id="de-morgan">De Morgan's laws</Term> say that a NAND is an OR with inverted inputs, and a NOR is an AND with inverted inputs.
+
+<Steps title="Simplifying an expression">
+<Step title="Start">
+
+$F = AB + A\overline{B} + \overline{A}B$ needs three AND gates, one OR gate and two inverters.
+
+</Step>
+<Step title="Factor A out of the first two terms">
+
+$AB + A\overline{B} = A(B + \overline{B}) = A \cdot 1 = A$, so $F = A + \overline{A}B$.
+
+</Step>
+<Step title="Use the second distributive law">
+
+$A + \overline{A}B = (A + \overline{A})(A + B) = 1 \cdot (A + B)$.
+
+</Step>
+<Step title="Result">
+
+$F = A + B$: one OR gate does the same job as six gates.
+
+</Step>
+</Steps>
+
+### NAND is a universal gate
+
+NAND alone can build every other gate, so it is a <Term id="universal-gate">universal gate</Term>. NOR is universal too. Chip makers like this: one well-tuned cell is enough to build any logic.
+
+<Cards cols={4}>
+<Card title="NOT: 1 NAND" icon="1️⃣">Tie both inputs together: $\overline{A \cdot A} = \overline{A}$.</Card>
+<Card title="AND: 2 NANDs" icon="2️⃣">A NAND followed by a NAND used as NOT.</Card>
+<Card title="OR: 3 NANDs" icon="3️⃣">Invert both inputs, then NAND: $\overline{\overline{A} \cdot \overline{B}} = A + B$ by De Morgan.</Card>
+<Card title="XOR: 4 NANDs" icon="4️⃣">The first makes $N = \overline{AB}$, the next two make $\overline{AN}$ and $\overline{BN}$, and the last NANDs those two.</Card>
+</Cards>
+
+<Quiz
+  id="bool-demorgan"
+  question="By De Morgan's law, NOT (A AND B) is the same as:"
+  options={["(NOT A) AND (NOT B)", "(NOT A) OR (NOT B)", "A OR B", "NOT (A OR B)"]}
+  answer={1}
+  explanation="Pushing the NOT inside inverts each variable and turns AND into OR. Check A = 1, B = 0: NOT(1 AND 0) = 1 and (NOT 1) OR (NOT 0) = 0 OR 1 = 1."
+/>
+
+<InShort>Boolean rules rewrite an expression into a smaller one with the same truth table. De Morgan swaps AND and OR under a NOT, which is why NAND alone can build any circuit.</InShort>
+
+## From truth table to circuit
+
+<Columns>
+<Column>
+
+Usually you start from a wish, written as a truth table, and need a circuit. Take the majority function of three inputs: the output is 1 when at least two of A, B and C are 1. A safety system can use it to trust the vote of three sensors.
+
+</Column>
+<Column>
+
+<Analogy title="A committee vote" icon="🗳️" limits="A committee can argue. The gate answers in nanoseconds and never abstains.">
+
+Three engineers vote on whether to shut down a reactor. Any two votes for shutdown are enough. One engineer who is wrong can never shut the plant down alone, and one who always votes no can never block a real shutdown.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+### Sum of products
+
+<Columns>
+<Column>
+
+| Row | A | B | C | M |
+|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | 0 |
+| 1 | 0 | 0 | 1 | 0 |
+| 2 | 0 | 1 | 0 | 0 |
+| 3 | 0 | 1 | 1 | 1 |
+| 4 | 1 | 0 | 0 | 0 |
+| 5 | 1 | 0 | 1 | 1 |
+| 6 | 1 | 1 | 0 | 1 |
+| 7 | 1 | 1 | 1 | 1 |
+
+</Column>
+<Column>
+
+For each row with a 1, write one AND term that is 1 only on that row: a variable that is 1 appears as is, a variable that is 0 appears inverted. Such a term is a minterm. Then OR all the minterms. The result is the <Term id="sum-of-products">sum of products</Term>:
+
+$$
+M = \overline{A}BC + A\overline{B}C + AB\overline{C} + ABC
+$$
+
+It is always correct, but rarely the smallest. Here it needs four 3-input AND gates and a 4-input OR gate.
+
+</Column>
+</Columns>
+
+### Karnaugh maps
+
+A <Term id="karnaugh-map">Karnaugh map</Term> draws the same truth table as a grid. The rows and columns are in <Term id="gray-code">Gray code</Term> order, 00, 01, 11, 10, so neighbouring cells differ in exactly one variable. When two neighbouring cells are both 1, that variable does not matter, and it drops out of the term. The map also wraps around: the left edge touches the right edge, and the top touches the bottom.
+
+<Steps title="Reading the majority map">
+<Step title="Draw the map">
+
+A on the rows, BC on the columns, in the order 00, 01, 11, 10. Copy the four 1s from the truth table.
+
+</Step>
+<Step title="Group the column BC = 11">
+
+Both cells are 1, A changes between them, so A drops out: $BC$.
+
+</Step>
+<Step title="Group pairs in row A = 1">
+
+Cells 01 and 11 give $AC$. Cells 11 and 10 give $AB$.
+
+</Step>
+<Step title="Collect the groups">
+
+$M = AB + AC + BC$: three 2-input AND gates and one 3-input OR gate. Cell 111 is in all three pairs, which is allowed.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+| | BC = 00 | 01 | 11 | 10 |
+|---|---|---|---|---|
+| A = 0 | 0 | 0 | 1 | 0 |
+| A = 1 | 0 | 1 | 1 | 1 |
+
+</Column>
+<Column>
+
+<Formula title="What a group removes" kind="explain" def="On a Karnaugh map, a group of $2^k$ neighbouring cells with 1 becomes a single product term. The $k$ variables that change inside the group drop out, so a bigger group gives a shorter term." tex="2^k \text{ cells} \;\Rightarrow\; n - k \text{ variables left}" symbols={[["n", "number of input variables", ""], ["k", "a group holds $2^k$ cells: 1, 2, 4 or 8", ""]]}>
+
+Groups are rectangles. Make each as large as you can. Every 1 must be in at least one group.
+
+</Formula>
+
+</Column>
+</Columns>
+
+A 4-variable map has 16 cells. Take $F = 1$ on rows 0, 2, 5, 7, 8, 10, 13 and 15, with AB on the rows and CD on the columns:
+
+<Columns>
+<Column>
+
+| | CD = 00 | 01 | 11 | 10 |
+|---|---|---|---|---|
+| AB = 00 | 1 | 0 | 0 | 1 |
+| AB = 01 | 0 | 1 | 1 | 0 |
+| AB = 11 | 0 | 1 | 1 | 0 |
+| AB = 10 | 1 | 0 | 0 | 1 |
+
+</Column>
+<Column>
+
+The four centre cells form one group where B = 1 and D = 1, so they give $BD$. The four corners are neighbours through the wrap-around, and in all of them B = 0 and D = 0: they give $\overline{B}\,\overline{D}$. Each group of four removes two variables:
+
+$$
+F = BD + \overline{B}\,\overline{D} = \overline{B \oplus D}
+$$
+
+Eight minterms of four variables each became one XNOR gate.
+
+</Column>
+</Columns>
+
+A 2-variable map works the same way with 4 cells: for $\overline{A}B + AB$ the two 1s sit in the column B = 1, so the result is just $B$.
+
+<InShort>A sum of products turns any truth table into gates. A Karnaugh map then groups neighbouring 1s, and a group of $2^k$ cells removes $k$ variables.</InShort>
+
+## Gates made from transistors
+
+<Columns>
+<Column>
+
+A gate is a few <Term id="transistor">transistors</Term> used as switches. The simplest is a NOT made from one NPN transistor and two resistors. A 1 on the input drives base current through the base resistor, the transistor saturates and pulls the output down to about 0.2 V. A 0 on the input leaves the transistor off, and the collector resistor pulls the output up to the supply.
+
+</Column>
+<Column>
+
+<Analogy title="Valves on a garden hose" icon="🚿" limits="A valve can be half open. A logic transistor is driven hard on or hard off.">
+
+Two valves one after the other: water flows only if both are open. Two valves on parallel branches: either one open is enough. Series is AND, parallel is OR.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="From switches to gates">
+<Step title="Series">
+
+Two transistors in series pass current only when both are on: that is AND.
+
+</Step>
+<Step title="Parallel">
+
+Two transistors in parallel pass current when either one is on: that is OR.
+
+</Step>
+<Step title="Pull-up inverts">
+
+When the switches pull the output down to ground and a resistor pulls it up, the output is the NOT of the switch network. Series switches then give NAND, parallel ones NOR.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Callout type="info" title="CMOS">
+
+Chips use <Term id="mosfet">MOSFET</Term> pairs in <Term id="cmos">CMOS</Term>. A CMOS inverter has one p-channel transistor to the supply and one n-channel transistor to ground. A NAND has two p-channel in parallel and two n-channel in series: 4 transistors. An AND is a NAND plus an inverter: 6.
+
+</Callout>
+
+</Column>
+<Column>
+
+In a CMOS gate, one of the two networks is always off when the inputs are steady, so no current flows from the supply to ground. The gate draws power mainly when it switches. This is why a processor with billions of gates can idle at a fraction of a watt.
+
+</Column>
+</Columns>
+
+In the workshop circuit below, two NPN transistors sit in series under an LED. The LED lights only when both switches are closed.
+
+<CircuitPlayground example="and-gate" />
+
+<Callout type="exercise" title="Experiments in the workshop">
+
+1. Close one switch, then the other, then both. Does the LED follow the AND truth table?
+2. Open the OR example from the same list: [OR gate in the workshop](/en/playground?example=or-gate). Which switch combinations light the LED now?
+
+</Callout>
+
+<InShort>Gates are transistors used as switches: in series for AND, in parallel for OR. A CMOS NAND has 4 transistors and draws power mainly when it switches.</InShort>
+
+## Inside a logic gate
+
+A 74HC00 comes in a 14-pin DIP about 19 mm by 6.4 mm. Inside, a copper lead frame holds the silicon die, and 14 gold wires about 25 µm thick join it to the pins. The die carries the four NAND gates, each built around 2 P-channel and 2 N-channel MOSFETs, and protection diodes on every input that send spikes to $V_{CC}$ or to ground.
+
+Each MOSFET is a stack of layers at the surface of the silicon. An N-channel transistor has a source and a drain of heavily doped n+ silicon, set into p-type silicon. A P-channel transistor has p+ source and drain, set into an n-type region called a well. Between source and drain, a gate of polysilicon sits on a layer of oxide that insulates it. That oxide was about 100 nm thick in chips of the 1970s. In a modern processor the insulator is equivalent to only about 1 nm of oxide.
+
+<CmosGateInsideAnimDiagram />
+
+<Columns>
+<Column>
+
+The gate voltage creates the channel. Raise the gate of an N-channel transistor a volt or so above its source and it pulls electrons up under the oxide. They form a layer a few nanometres thick that links source and drain. Lower the gate of a P-channel transistor below its source, which sits at $V_{DD}$, and holes gather there instead. So the same input voltage turns one type on and the other off, and the output always has exactly one path, to $V_{DD}$ or to ground.
+
+</Column>
+<Column>
+
+The NAND follows from the wiring. The two N-channel transistors are in series, so the output reaches ground only when A and B are both 1. The two P-channel transistors are in parallel, so either input at 0 connects the output to $V_{DD}$. A CMOS stage always inverts. That is why an AND gate needs a NAND plus an inverter, 6 transistors. Holes move about 3 times slower than electrons in silicon, so the P-channel transistors are made 2 to 3 times wider to pull up as strongly as the N-channel ones pull down.
+
+</Column>
+</Columns>
+
+<Formula title="Switching power of CMOS" kind="explain" def="A CMOS gate uses power mainly when it switches, because each switching charges and discharges the capacitance at its output. The power grows in proportion to the frequency and to the square of the supply voltage." tex="P = C\,V^2 f" symbols={[["C", "capacitance the output charges: wires and inputs", "F"], ["V", "supply voltage", "V"], ["f", "charge and discharge cycles of the output per second", "Hz"]]}>
+
+Here $f$ counts full cycles: one charge and one discharge. Example: 10 pF at 5 V, charged and discharged 1 million times a second, takes $10\text{ pF} \cdot (5\text{ V})^2 \cdot 1\text{ MHz} = 0.25$ mW. Stop the clock and the power falls to the leakage of the transistors.
+
+</Formula>
+
+<Timeline title="From relays to billions of transistors">
+<Milestone year="1937" title="Switches follow Boolean algebra">Claude Shannon shows in his master's thesis at MIT that circuits of relays can compute any Boolean expression.</Milestone>
+<Milestone year="1946" title="Vacuum-tube logic">ENIAC is presented in Philadelphia. It uses more than 17 000 vacuum tubes as switches and draws about 150 kW.</Milestone>
+<Milestone year="1961" title="Logic on a chip">Resistor-transistor logic (RTL) becomes the first logic family made as integrated circuits. Diode-transistor logic (DTL) and, from 1963, transistor-transistor logic (TTL) follow.</Milestone>
+<Milestone year="1963" title="CMOS">Frank Wanlass and Chih-Tang Sah at Fairchild present the complementary MOS circuit: a P-channel and an N-channel transistor that together draw almost no current while idle.</Milestone>
+<Milestone year="1964" title="The 7400 series">Texas Instruments introduces its 5400 TTL family, starting with a quad NAND gate. The cheap plastic 7400 version follows in 1966 and becomes the standard logic chip.</Milestone>
+<Milestone year="1968" title="CMOS logic chips">RCA starts the 4000 series, the first family of CMOS logic chips.</Milestone>
+<Milestone year="2020" title="Billions of transistors">The Apple M1 processor holds about 16 billion transistors on one chip, nearly all of them in CMOS gates like the ones above.</Milestone>
+</Timeline>
+
+<InShort>A CMOS NAND is two N-channel MOSFETs in series and two P-channel in parallel. The output always has exactly one path, and power goes mainly into charging the load, $P = CV^2 f$.</InShort>
+
+<UseCases title="Where you meet this" intro="Every digital product is built from gates, but some uses are simple enough to see the Boolean expression directly.">
+<UseCase sector="Automotive" icon="🚗" title="Seat belt warning" impact="W = ignition AND NOT belt.">The warning lamp lights when the ignition is on and the belt is not fastened. One inverter and one AND gate do it, or a few lines of code in a body controller.</UseCase>
+<UseCase sector="Industry" icon="🏭" title="Two-hand control on a press" impact="AND keeps both hands away from the tool.">A press moves only when both buttons are held. The buttons sit far apart, so the operator's two hands cannot be under the tool.</UseCase>
+<UseCase sector="Consumer" icon="🏠" title="Staircase light" impact="XOR of two switches.">A lamp with a switch at the top and the bottom of the stairs changes state when either switch is flipped. Its state is the XOR of the two switch positions.</UseCase>
+<UseCase sector="Computing" icon="🖥️" title="Processors" impact="Billions of NAND-like cells.">The arithmetic unit of a processor is gates arranged into adders and comparators, the topic of the next lesson.</UseCase>
+<UseCase sector="Telecom" icon="📡" title="Parity and checksums" impact="XOR catches a flipped bit.">A serial link or a memory chip adds a parity bit made of XOR gates, so one flipped bit is detected.</UseCase>
+<UseCase sector="Safety" icon="🛡️" title="Two-out-of-three voting" impact="One failed sensor cannot trip the system.">Aircraft and reactors feed three sensors into a majority gate, $AB + AC + BC$.</UseCase>
+</UseCases>
+
+## Worked problems
+
+Four problems from a real bench. Each one uses a common chip and the guaranteed numbers from its datasheet, not the typical ones.
+
+<Problem title="A 3.3 V ESP32 drives a 5 V gate" level={1} given={["ESP32 at 3.3 V: $V_{OH} \\ge 0.8 \\cdot V_{DD}$", "74HC00 at 5 V: $V_{IH} \\ge 0.7 \\cdot V_{CC}$", "74HCT00 at 5 V: $V_{IH} = 2.0$ V"]} find={["Does a 1 always arrive?", "the noise margin"]}>
+<Step title="What the ESP32 promises">
+
+$V_{OH} \ge 0.8 \cdot 3.3 = 2.64$ V for a 1.
+
+</Step>
+<Step title="What the 74HC00 needs">
+
+$V_{IH} \ge 0.7 \cdot 5 = 3.5$ V to read a 1.
+
+</Step>
+<Step title="Compare">
+
+2.64 V is below 3.5 V, and even a perfect 3.3 V is below it. The gate may work on your desk and fail with another batch of chips or on a cold morning.
+
+</Step>
+<Step title="Fix and check">
+
+A 74HCT00 has TTL input levels, $V_{IH} = 2.0$ V, so $NM_H = 2.64 - 2.0 = 0.64$ V. Its outputs still swing to 5 V. A multimeter on the unloaded ESP32 pin shows about 3.3 V, but you design for the 2.64 V minimum.
+
+</Step>
+<Answer>With a 74HC00, no: 2.64 V is below 3.5 V. With a 74HCT00, yes, with 0.64 V of high noise margin</Answer>
+</Problem>
+
+<Problem title="A NOT gate from one BC547" level={2} given={["ESP32 pin, 3.3 V", "74HC input at 5 V", "BC547, $h_{FE} \\ge 110$", "$V_{BE} = 0.7$ V, $V_{CE(sat)} = 0.2$ V"]} find={["$R_C$", "$R_B$", "the output levels"]}>
+<Step title="Collector resistor">
+
+Choose $R_C = 1$ kΩ. With the transistor on, $I_C = (5 - 0.2) / 1000 = 4.8$ mA.
+
+</Step>
+<Step title="Base current">
+
+For a hard saturation, use a forced gain of 10, far below the minimum $h_{FE}$ of 110: $I_B = 0.48$ mA.
+
+</Step>
+<Step title="Base resistor">
+
+$R_B = (3.3 - 0.7) / 0.48\,\text{mA} = 5.4$ kΩ. Take the next lower E12 value, 4.7 kΩ: $I_B = 2.6 / 4700 = 0.55$ mA, easy for the ESP32 pin.
+
+</Step>
+<Step title="Power">
+
+When the output is low, $R_C$ dissipates $4.8\text{ V} \cdot 4.8\text{ mA} = 23$ mW. A 0.25 W resistor is plenty.
+
+</Step>
+<Step title="Check the levels">
+
+With a 1 at the input, the output sits at 0.1 to 0.2 V, well below the 1.5 V ($0.3 \cdot V_{CC}$) under which a 74HC reads 0. With a 0 at the input, $R_C$ pulls the output to 5 V, because a CMOS input draws less than 1 µA.
+
+</Step>
+<Answer>$R_C = 1$ kΩ, $R_B = 4.7$ kΩ: an inverting 3.3 V to 5 V level shifter. [Open it in the workshop](/en/playground?example=npn)</Answer>
+</Problem>
+
+<Problem title="A parity bit, where a Karnaugh map cannot help" level={2} given={["4-bit word ABCD", "even parity: total number of 1s even", "word sent: ABCD = 1011"]} find={["the expression for P", "P for 1011", "the gates"]}>
+<Step title="Count the rows">
+
+P is 1 when ABCD holds an odd number of 1s: 8 of the 16 rows.
+
+</Step>
+<Step title="Try the map">
+
+On a Karnaugh map these 8 cells form a checkerboard. Changing one bit always changes the parity, so no two 1s are neighbours and no group forms. The sum of products stays at eight 4-input AND gates and an 8-input OR gate.
+
+</Step>
+<Step title="Use XOR instead">
+
+XOR gives the parity of two bits, so $P = A \oplus B \oplus C \oplus D$: three XOR gates of one 74HC86, which has four. Wire it as $(A \oplus B) \oplus (C \oplus D)$ so the signal passes 2 gates instead of 3.
+
+</Step>
+<Step title="Check on 1011">
+
+$1 \oplus 0 = 1$, $1 \oplus 1 = 0$, then $1 \oplus 0 = 1$. So P = 1, and the 5 bits sent, 10111, hold four 1s: even.
+
+</Step>
+<Answer>$P = (A \oplus B) \oplus (C \oplus D)$, three XOR gates. P = 1 for 1011. One flipped bit is caught, two are not</Answer>
+</Problem>
+
+<Problem title="A car warning buzzer from one quad NAND chip" level={3} given={["K: key in", "D: driver's door open", "L: lights on", "I: ignition on", "car signals 11 to 14.4 V", "74HCT00 at 5 V"]} find={["the expression", "the NAND circuit", "the input dividers"]}>
+<Step title="Write the expression">
+
+Sound when the key is in and the door open, or the lights on and the ignition off: $F = KD + L\overline{I}$. It is 1 on 7 of the 16 rows: 4 rows have $KD = 1$, 4 have $L\overline{I} = 1$, and one row is in both.
+
+</Step>
+<Step title="Turn it into NAND gates">
+
+By De Morgan, $F = \overline{\overline{KD} \cdot \overline{L\overline{I}}}$. Any sum of products becomes a NAND of NANDs this way.
+
+</Step>
+<Step title="Count the gates">
+
+One NAND with its inputs tied makes $\overline{I}$, one makes $\overline{KD}$, one makes $\overline{L\overline{I}}$ and one makes F. Four gates: exactly one 74HCT00.
+
+</Step>
+<Step title="Connect the 12 V signals">
+
+A divider of 22 kΩ over 10 kΩ gives $12 \cdot 10 / 32 = 3.75$ V, and 3.44 V to 4.5 V over the whole range: above $V_{IH} = 2.0$ V and below 5 V. Each divider draws $12 / 32\,\text{kΩ} = 0.375$ mA.
+
+</Step>
+<Step title="Drive the buzzer">
+
+A gate output gives only a few milliamps, so the buzzer needs a BC547 driver. In a real car, add a small capacitor or a clamp diode on each input against voltage spikes.
+
+</Step>
+<Answer>$F = \overline{\overline{KD} \cdot \overline{L\overline{I}}}$: one 74HCT00, four 22 kΩ / 10 kΩ dividers and a BC547 for the buzzer</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+Simplify the function $F(A, B, C)$ that is 1 on rows 0, 2, 4, 5 and 6.
+
+<details>
+<summary>Show the answer</summary>
+
+With A on the rows and BC on the columns, row A = 0 reads 1 0 0 1 and row A = 1 reads 1 1 0 1. The columns BC = 00 and BC = 10 touch through the wrap-around, and together they form a group of four where C = 0: $\overline{C}$. Cell 101 pairs with cell 100: $A\overline{B}$. So $F = \overline{C} + A\overline{B}$.
+
+</details>
+
+</Column>
+<Column>
+
+Build $F = AB + CD$ with one 74HC00. What do you do with the gate you do not use?
+
+<details>
+<summary>Show the answer</summary>
+
+$F = \overline{\overline{AB} \cdot \overline{CD}}$: three NAND gates. Tie both inputs of the fourth gate to ground or to $V_{CC}$. A floating CMOS input can drift to about half the supply, where both transistors conduct, so the chip draws extra current and the gate can oscillate.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Writing the map columns as 00, 01, 10, 11">Neighbouring cells then differ in two bits, and the groups give wrong terms. Use Gray order: 00, 01, 11, 10.</Mistake>
+<Mistake wrong="Pushing a NOT through a bracket without swapping AND and OR">$\overline{AB}$ is not $\overline{A}\,\overline{B}$. It is $\overline{A} + \overline{B}$.</Mistake>
+<Mistake wrong="Thinking a 3-input XOR gives 1 only when exactly one input is 1">It is 1 for an odd number of 1s, so 111 gives 1.</Mistake>
+<Mistake wrong="Leaving unused CMOS inputs floating">They can drift to mid-supply, draw extra current and oscillate. Tie them to ground or $V_{CC}$.</Mistake>
+<Mistake wrong="Designing with the voltage you measured">Use the guaranteed $V_{OH}$ and $V_{IH}$ from the datasheet, not the typical value on your bench.</Mistake>
+<Mistake wrong="Treating + as ordinary addition">In Boolean algebra $1 + 1 = 1$. Two true inputs to an OR still give one true output.</Mistake>
+</Mistakes>
+
+## Check it in Python
+
+Python has bit operators that act like gates on 0 and 1: `&` is AND, `|` is OR, `^` is XOR, and `1 - a` is NOT. The cell prints the truth tables, checks De Morgan's law on every row, and checks the Karnaugh result from above.
+
+<CodeCell title="gates.py">
+
+```python
+from itertools import product
+
+gates = {
+    "AND":  lambda a, b: a & b,
+    "OR":   lambda a, b: a | b,
+    "NAND": lambda a, b: 1 - (a & b),
+    "NOR":  lambda a, b: 1 - (a | b),
+    "XOR":  lambda a, b: a ^ b,
+    "XNOR": lambda a, b: 1 - (a ^ b),
+}
+
+print("A B | " + " ".join(f"{g:>4}" for g in gates))
+for a, b in product((0, 1), repeat=2):
+    print(f"{a} {b} | " + " ".join(f"{f(a, b):>4}" for f in gates.values()))
+
+# De Morgan: NOT(A AND B) == (NOT A) OR (NOT B) on every row
+ok = all(1 - (a & b) == (1 - a) | (1 - b) for a, b in product((0, 1), repeat=2))
+print("De Morgan holds:", ok)
+
+# Karnaugh result: rows 0, 2, 5, 7, 8, 10, 13, 15 should equal BD + (NOT B)(NOT D)
+rows = []
+for a, b, c, d in product((0, 1), repeat=4):
+    f = (b & d) | ((1 - b) & (1 - d))
+    if f:
+        rows.append(8 * a + 4 * b + 2 * c + d)
+print("F is 1 on rows", rows)
+```
+
+</CodeCell>
+
+<Exercise id="bool-majority" title="The majority gate">
+
+Write `majority(a, b, c)` that returns 1 when at least two of the three inputs are 1, and 0 otherwise. Each input is 0 or 1. Use the bit operators `&` and `|`.
+
+<Starter>
+
+```python
+def majority(a, b, c):
+    # this only looks at a and b: fix it
+    return a & b
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: majority(0, 0, 0) == 0, "no input is 1")
+check(lambda: majority(1, 1, 0) == 1, "A and B are 1")
+check(lambda: majority(1, 0, 1) == 1, "A and C are 1")
+check(lambda: majority(0, 1, 0) == 0, "only B is 1")
+check(lambda: all(majority(a, b, c) == (1 if a + b + c >= 2 else 0) for a in (0, 1) for b in (0, 1) for c in (0, 1)), "all 8 rows are right")
+```
+
+</Tests>
+
+<Hint>The Karnaugh map gave M = AB + AC + BC.</Hint>
+
+<Hint>In Python: (a & b) | (a & c) | (b & c).</Hint>
+
+<Solution>
+
+```python
+def majority(a, b, c):
+    return (a & b) | (a & c) | (b & c)
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="bool-minterms" title="Find the minterms">
+
+Write `minterms(f, n)` that returns the sorted list of row numbers where the function `f` of `n` inputs gives 1. Row number `i` puts the first input in the most significant bit: for `n = 3`, row 6 is `f(1, 1, 0)`.
+
+<Starter>
+
+```python
+def minterms(f, n):
+    result = []
+    # try every row here
+    return result
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: minterms(lambda a, b: a & b, 2) == [3], "AND is 1 only on row 3")
+check(lambda: minterms(lambda a, b: a ^ b, 2) == [1, 2], "XOR is 1 on rows 1 and 2")
+check(lambda: minterms(lambda a, b, c: (a & b) | (a & c) | (b & c), 3) == [3, 5, 6, 7], "majority is 1 on rows 3, 5, 6, 7")
+check(lambda: minterms(lambda a, b, c: 1 - a, 3) == [0, 1, 2, 3], "NOT A is 1 on the first half")
+```
+
+</Tests>
+
+<Hint>Loop i over range(2 ** n). Bit k of the row, counted from the left, is (i >> (n - 1 - k)) & 1.</Hint>
+
+<Hint>Build the list of bits, then call f(*bits).</Hint>
+
+<Solution>
+
+```python
+def minterms(f, n):
+    result = []
+    for i in range(2 ** n):
+        bits = [(i >> (n - 1 - k)) & 1 for k in range(n)]
+        if f(*bits):
+            result.append(i)
+    return result
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="bool-kmap-group"
+  question="In a 4-variable Karnaugh map, a group of four neighbouring 1s gives a product term with how many variables?"
+  options={["4", "3", "2", "1"]}
+  answer={2}
+  explanation="A group of 2^k cells removes k variables. Four cells means k = 2, so 4 − 2 = 2 variables remain, as in BD."
+/>
+
+<KeyIdeas>
+
+- A bit is 0 or 1. In a circuit it is a voltage range, and the noise margin, 0.4 V for TTL, lets a gate ignore small disturbances.
+- NOT, AND and OR are enough for any logic. NAND and NOR add a NOT at the output, XOR gives 1 when its inputs differ.
+- De Morgan's laws: $\overline{AB} = \overline{A} + \overline{B}$ and $\overline{A + B} = \overline{A}\,\overline{B}$. NAND alone can build every gate.
+- Any truth table becomes a sum of products. A Karnaugh map groups neighbouring 1s, and a group of $2^k$ cells removes $k$ variables.
+- Gates are transistors used as switches: in series for AND, in parallel for OR. A CMOS NAND has 4 transistors and draws power mainly when it switches.
+
+</KeyIdeas>

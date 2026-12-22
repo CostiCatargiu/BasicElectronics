@@ -1,0 +1,609 @@
+An RC filter is cheap, but it can only lose signal, it changes when you load it, and it falls by only 20 dB per decade. An op-amp fixes all three: it adds gain, it isolates the load, and with two capacitors it makes a second-order filter that falls twice as fast. Make the feedback positive, so that the circuit sustains its own signal, and the same parts make an oscillator, a circuit that produces a sine or a square wave from a DC supply.
+
+You meet these circuits in the anti-aliasing filter in front of a data logger's ADC, the crossover of a subwoofer, the 1 kHz test tone of an audio analyser, the sawtooth inside a switching power supply, and the NE555 that blinks an LED or drives a buzzer.
+
+<LessonMap recap={["RC filter: $f_c = 1/(2\\pi RC)$, $-3$ dB and 20 dB per decade", "Inverting amplifier: gain $-R_f/R_{in}$; non-inverting: $1 + R_f/R_g$", "Capacitor charging: $v = V(1 - e^{-t/RC})$", "Decibels: $G = 20\\log_{10}|H|$"]}>
+<Stage icon="🔧" title="Why an op-amp in a filter">Gain, a stiff output, no inductors</Stage>
+<Stage icon="📐" title="The Sallen-Key filter">Second order, f₀ and Q</Stage>
+<Stage icon="🔁" title="From filter to oscillator">Barkhausen and the Wien bridge</Stage>
+<Stage icon="⏱️" title="Relaxation and the 555">Square waves from RC and two thresholds</Stage>
+<Stage icon="🛠️" title="Worked problems">LED blinker, subwoofer, test tone</Stage>
+<Stage icon="🐍" title="Python">Bode curves and a time simulation</Stage>
+</LessonMap>
+
+<Photos lesson="active-filters-oscillators" />
+
+## Why put an op-amp in a filter
+
+<Columns>
+<Column>
+
+A passive RC filter has three limits. An <Term id="active-filter">active filter</Term> uses an <Term id="op-amp">op-amp</Term> together with resistors and capacitors to remove all three. It needs no inductors, which at audio frequencies would be large and heavy.
+
+</Column>
+<Column>
+
+<Analogy title="A water tower with a pump" icon="🗼" limits="A pump can lift water above the source. An op-amp can also give gain above 1, but only up to its supply voltage.">
+
+A gravity-fed pipe can only lose pressure, and every tap you open drops it for the others. Add a pump and a tower: the pressure at the taps no longer depends on how many are open.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Cards cols={3}>
+<Card title="Gain of at most 1" icon="📉">A passive RC filter can only lose signal: at best 0 dB. An op-amp stage can give 10 or 100 in the passband.</Card>
+<Card title="The load changes it" icon="🔌">A load in parallel with the output changes both the gain and the cut-off frequency. An op-amp output has a near-zero output impedance, so a load does not change the response.</Card>
+<Card title="A soft knee" icon="〰️">Two buffered RC stages give 40 dB per decade far away, but each is already at $-3$ dB at $f_c$, so the pair is at $-6$ dB there.</Card>
+</Cards>
+
+<Steps title="An inverting amplifier that becomes a low-pass">
+<Step title="Start from the inverting amplifier">
+
+With input resistor $R_{in}$ and feedback resistor $R_f$, the gain is $-R_f/R_{in}$ at every frequency.
+
+</Step>
+<Step title="Add C across R_f">
+
+At low frequencies $C$ is an open circuit and the stage is a normal inverting amplifier.
+
+</Step>
+<Step title="High frequencies">
+
+At high frequencies $C$ shorts $R_f$, the feedback impedance falls, and so does the gain. The corner is where $R_f$ equals the reactance of $C$.
+
+</Step>
+</Steps>
+
+<Formula title="Inverting low-pass with gain" kind="explain" def="An inverting amplifier with a capacitor across its feedback resistor $R_f$. Below the cut-off frequency it amplifies by $R_f/R_{in}$; above it the capacitor takes over and the gain falls by 20 dB per decade." tex="H(j\omega) = -\frac{R_f}{R_{in}} \cdot \frac{1}{1 + j\omega R_f C} \qquad f_c = \frac{1}{2\pi R_f C}" symbols={[["R_{in}", "input resistor", "Ω"], ["R_f", "feedback resistor", "Ω"], ["C", "capacitor across $R_f$", "F"], ["f_c", "cut-off frequency", "Hz"]]}>
+
+Example: $R_{in} = 10$ kΩ, $R_f = 100$ kΩ and $C = 1.6$ nF give a gain of 10, or 20 dB, up to $f_c = 995$ Hz. Above that it falls 20 dB per decade, so at 10 kHz it is back to about 1. A load on the output does not change any of this.
+
+</Formula>
+
+<InShort>The op-amp gives the filter gain and a low output impedance. The RC still decides the frequency.</InShort>
+
+## The Sallen-Key filter
+
+<Columns>
+<Column>
+
+R. P. Sallen and E. L. Key of MIT Lincoln Laboratory published the <Term id="sallen-key-filter">Sallen-Key filter</Term> in 1955. It is still the most common second-order active filter. The unity-gain low-pass version has two resistors, two capacitors and an op-amp wired as a <Term id="voltage-follower">voltage follower</Term>.
+
+</Column>
+<Column>
+
+<Analogy title="A swing pushed at the right moment" icon="🛝" limits="A swing has one natural frequency and little damping. A filter's Q is set by the parts and is usually kept below 1.">
+
+A small push in step with the swing makes it go higher near its natural frequency. The capacitor to the output pushes the middle node in step with the signal near $f_0$, which lifts the gain there and sharpens the knee.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="The unity-gain Sallen-Key low-pass">
+<Step title="Two resistors in series">The input goes through $R_1$ to a middle node, then through $R_2$ to the + input of the op-amp.</Step>
+<Step title="One capacitor to ground">$C_2$ goes from the + input to ground. With only these parts it would be two RC stages in a row.</Step>
+<Step title="One capacitor to the output">$C_1$ goes from the middle node to the op-amp output. The output is connected to the − input, so it follows the + input with gain 1.</Step>
+<Step title="Why it is sharper">Near the cut-off, $C_1$ feeds part of the output back to the middle node. This positive feedback lifts the gain around $f_0$ and makes the knee sharper than two separate RC stages can.</Step>
+</Steps>
+
+<Formula title="Unity-gain Sallen-Key low-pass" kind="explain" def="The Sallen-Key filter is a second-order low-pass made with one op-amp, two resistors and two capacitors. $f_0$ shows where the gain curve starts to fall, $Q$ how sharply it bends there, and above $f_0$ the gain falls by 40 dB per decade, twice as fast as a single RC." tex="H(j\omega) = \frac{1}{1 - (f/f_0)^2 + j\,(f/f_0)/Q} \qquad f_0 = \frac{1}{2\pi\sqrt{R_1 R_2 C_1 C_2}} \qquad Q = \frac{\sqrt{R_1 R_2 C_1 C_2}}{C_2\,(R_1 + R_2)}" symbols={[["f_0", "natural frequency", "Hz"], ["Q", "quality factor, the gain at $f_0$", ""], ["C_1", "capacitor from the middle node to the output", "F"], ["C_2", "capacitor from the + input to ground", "F"]]}>
+
+With equal resistors $R_1 = R_2 = R$: $f_0 = 1/(2\pi R\sqrt{C_1 C_2})$ and $Q = \tfrac{1}{2}\sqrt{C_1/C_2}$. Far above $f_0$ the gain falls 40 dB per decade and the phase goes to $-180°$.
+
+</Formula>
+
+$f_0$ is the natural frequency and $Q$ is the <Term id="quality-factor">quality factor</Term>. At $f_0$ the gain is exactly $Q$. The <Term id="butterworth-response">Butterworth response</Term>, with $Q = 1/\sqrt{2} = 0.707$, is the flattest passband possible: at $f_0$ it is at $-3$ dB, like the RC filter.
+
+<Steps title="A design for 1 kHz">
+<Step title="Pick C2">
+
+Take $C_2 = 10$ nF.
+
+</Step>
+<Step title="Set Q with the capacitor ratio">
+
+For $Q = 0.707$ with equal resistors, $\sqrt{C_1/C_2} = 1.414$, so $C_1 = 2C_2 = 20$ nF.
+
+</Step>
+<Step title="Compute R">
+
+$R = 1/(2\pi \cdot 1000 \cdot \sqrt{20\,\text{nF} \cdot 10\,\text{nF}}) = 11.25$ kΩ.
+
+</Step>
+<Step title="Check with a standard value">
+
+The nearest E96 value, 11.3 kΩ, gives $f_0 = 996$ Hz.
+
+</Step>
+</Steps>
+
+<BodePlotLab order={2} />
+
+<Callout type="exercise" title="Experiments">
+
+1. Press the Butterworth button and set the test frequency to $f_0$. Is the gain $-3$ dB? What is the phase?
+2. Move the test frequency up one decade from $f_0$. How many dB does the gain drop now, compared with 20 dB for one RC?
+3. Raise Q to 2, then lower it to 0.5. How high is the peak, and where is the $-3$ dB point in each case?
+
+</Callout>
+
+<Columns>
+<Column>
+
+| Second-order low-pass | Q | Gain at $f_0$ | Largest gain |
+|---|---|---|---|
+| Two buffered RC stages | 0.5 | $-6.0$ dB | 0 dB, at DC |
+| Butterworth | 0.707 | $-3.0$ dB | 0 dB, flat |
+| Peaked | 1 | 0 dB | $+1.2$ dB |
+| Strongly peaked | 2 | $+6.0$ dB | $+6.3$ dB |
+
+</Column>
+<Column>
+
+| Butterworth order | Slope | Gain at $2 f_c$ | Gain at $10 f_c$ |
+|---|---|---|---|
+| 1 | 20 dB/decade | $-7.0$ dB | $-20.0$ dB |
+| 2 | 40 dB/decade | $-12.3$ dB | $-40.0$ dB |
+| 3 | 60 dB/decade | $-18.1$ dB | $-60.0$ dB |
+| 4 | 80 dB/decade | $-24.1$ dB | $-80.0$ dB |
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Butterworth of order n" kind="explain" def="Among filters of the same order, the Butterworth filter has the flattest passband, with no ripple, and is always at $-3$ dB at its cut-off frequency. Well above it, the gain falls by 20 dB per decade for each order." tex="|H| = \frac{1}{\sqrt{1 + (f/f_c)^{2n}}}" symbols={[["n", "order: the number of capacitors that shape the response", ""], ["f_c", "cut-off frequency, $-3$ dB", "Hz"]]}>
+
+Falls $20n$ dB per decade. Orders 3 and up are cascades of first- and second-order stages, each with its own Q.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Equal-component Sallen-Key" kind="explain" def="With equal resistors and equal capacitors, $f_0$ of a Sallen-Key filter depends only on $RC$. The amplifier gain $K$ then sets $Q$: about 1.59 gives a Butterworth response, and at $K = 3$ the filter turns into an oscillator." tex="f_0 = \frac{1}{2\pi R C} \qquad Q = \frac{1}{3 - K}" symbols={[["K", "gain of the non-inverting amplifier", ""]]}>
+
+$R_1 = R_2$, $C_1 = C_2$. Butterworth needs $K = 1.586$. At $K = 3$, Q is infinite and the filter rings forever after any disturbance. Above 3 the oscillation grows. This is a first hint of the next section.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Cards cols={3}>
+<Card title="Butterworth" icon="📏">Q = 0.707 for second order. The flattest passband, a little overshoot on a step. The usual choice for anti-aliasing.</Card>
+<Card title="Bessel" icon="🎯">Q = 0.577 for second order. The most constant time delay across the passband, so a square wave keeps its shape. The edge is softer.</Card>
+<Card title="Chebyshev" icon="🪚">Q above 0.707, about 0.96 for 1 dB of ripple. A steeper edge, paid for with ripple in the passband.</Card>
+</Cards>
+
+<Quiz
+  id="afo-order-slope"
+  question="A second-order Butterworth low-pass has its cut-off at 1 kHz. By how much does it attenuate a 10 kHz signal?"
+  options={["3 dB", "20 dB", "40 dB", "60 dB"]}
+  answer={2}
+  explanation="A second-order filter falls by 40 dB per decade. 10 kHz is one decade above the cut-off, so the gain is -40 dB, a factor of 0.01. A first-order RC filter would give only -20 dB."
+/>
+
+<InShort>A Sallen-Key stage gives a second-order filter: 40 dB per decade, with $f_0$ set by the RC product and Q set by the capacitor ratio. Q = 0.707 is Butterworth.</InShort>
+
+## From filter to oscillator
+
+<Columns>
+<Column>
+
+An amplifier with gain $A$ sends part of its output back to its input through a network with gain $\beta$. If the feedback adds to the input instead of subtracting, it is positive feedback. When the signal comes back the same size and in step with itself, it sustains itself with no input at all. This is the <Term id="barkhausen-criterion">Barkhausen criterion</Term>, stated by Heinrich Barkhausen in 1921.
+
+</Column>
+<Column>
+
+<Analogy title="Microphone howl" icon="🎤" limits="Howl picks whatever frequency the room happens to favour. An oscillator's network picks one exact frequency.">
+
+Hold a microphone near its own loudspeaker and a howl builds up from nothing. The sound goes round the loop, comes back louder, and grows until the amplifier clips. An oscillator is the same loop, tamed.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="Barkhausen criterion" kind="explain" def="The Barkhausen condition: a signal that goes once around the feedback loop must come back with the same amplitude and in phase. The circuit then oscillates steadily at the frequency where this happens. Real oscillators use a loop gain slightly above 1 to start, and limit the amplitude." tex="A\,\beta(j\omega_0) = 1 \quad\Longleftrightarrow\quad |A\beta| = 1 \;\text{ and }\; \angle A\beta = 0^\circ \text{ (or } 360^\circ\text{)}" symbols={[["A", "amplifier gain", ""], ["\\beta", "gain of the feedback network", ""], ["\\omega_0", "the one frequency with 0° of loop phase", "rad/s"]]}>
+
+The circuit oscillates at the frequency where the loop shifts the phase by exactly 0°. To start, $|A\beta|$ must be a little above 1.
+
+</Formula>
+
+<Steps title="How an oscillator starts">
+<Step title="Noise">At power-up, thermal noise contains every frequency, with microvolts of amplitude.</Step>
+<Step title="Growth">The network passes $f_0$ with 0° of phase. If $|A\beta|$ is a little above 1, that frequency grows and the others die out. The growth is fast: in the Wien bridge below, a loop gain of 1.05 raises the amplitude by about 60 % per period.</Step>
+<Step title="Limiting">The amplitude grows until something nonlinear lowers the gain: the op-amp output reaching its supply, a pair of diodes, or a lamp that heats up.</Step>
+<Step title="Steady state">The loop gain settles at exactly 1, and the amplitude stays constant.</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+The <Term id="wien-bridge-oscillator">Wien-bridge oscillator</Term> uses a series RC and a parallel RC as its network $\beta$. The series RC goes from the op-amp output to the + input, and the parallel RC from the + input to ground. At low frequencies the series capacitor blocks the signal. At high frequencies the parallel capacitor shorts it. In between there is one frequency where the network passes exactly a third of the signal with 0° of phase.
+
+</Column>
+<Column>
+
+<Formula title="The Wien network" kind="explain" def="The Wien network, a series RC followed by a parallel RC, feeds part of the output back to the amplifier input. At $f_0$ it passes exactly one third of the signal with no phase shift, so an amplifier with a gain of 3 makes the circuit oscillate at $f_0$." tex="\beta(j\omega) = \frac{1}{3 + j\left(\omega R C - \dfrac{1}{\omega R C}\right)} \qquad f_0 = \frac{1}{2\pi R C}" symbols={[["\\beta(j\\omega_0)", "exactly 1/3, with 0° of phase", ""], ["R, C", "equal in both arms", "Ω, F"]]}>
+
+So the amplifier needs a gain of 3: a non-inverting stage with $R_f = 2R_g$. With $R = 10$ kΩ and $C = 16$ nF, $f_0 = 995$ Hz.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Compare title="The gain of a Wien-bridge amplifier" options={["Gain 2.9", "Gain 3.0", "Gain 3.1"]} rows={[["Loop gain", "0.97", "1.00", "1.03"], ["After power-up", "noise dies out", "may never start", "a sine grows"], ["In the end", "no output", "unstable amplitude", "clips at the supply"]]} verdict="Real circuits start a little above 3 and add diodes or a lamp that bring the gain down to 3 as the amplitude grows." />
+
+<Callout type="info" title="The first HP product">
+
+The first product of Hewlett-Packard, in 1939, was the 200A audio oscillator: a Wien bridge with a small incandescent lamp as $R_g$. As the amplitude grows, the lamp heats, its resistance rises and the gain falls back to 3.
+
+</Callout>
+
+<InShort>An oscillator is an amplifier whose loop gain is 1 with 0° of phase at one frequency. The Wien network passes 1/3 at $f_0 = 1/(2\pi RC)$, so its amplifier needs a gain of 3.</InShort>
+
+## Relaxation oscillators and the 555
+
+<Columns>
+<Column>
+
+A <Term id="relaxation-oscillator">relaxation oscillator</Term> charges a capacitor until it reaches a threshold, then switches and discharges it. The output is a square wave, not a sine.
+
+With an op-amp, the switch is a <Term id="schmitt-trigger">Schmitt trigger</Term>: a comparator with positive feedback through $R_1$ (output to + input) and $R_2$ (+ input to ground). Its output sits at $+V_{sat}$ or $-V_{sat}$. The + input is then at $\pm\beta V_{sat}$ with $\beta = R_2/(R_1 + R_2)$, and these are the two thresholds. A resistor $R$ from the output charges a capacitor $C$ on the − input.
+
+</Column>
+<Column>
+
+<Analogy title="A toilet cistern" icon="🚽" limits="A cistern empties far faster than it fills. The op-amp version charges and discharges through the same R, so both halves are equal.">
+
+Water fills the tank slowly until the float reaches the top, then the valve flips and the tank empties. How fast it fills and how far apart the two levels are set how often it cycles.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Where the period comes from">
+<Step title="Charging up">The output is at $+V_{sat}$. The capacitor starts at $-\beta V_{sat}$ and charges through $R$ towards $+V_{sat}$: $v(t) = V_{sat} - (1 + \beta)V_{sat}\,e^{-t/RC}$.</Step>
+<Step title="The switch">When $v$ reaches $+\beta V_{sat}$, the comparator flips. That takes $e^{-t/RC} = (1 - \beta)/(1 + \beta)$, so half a period is $RC\ln\frac{1+\beta}{1-\beta}$.</Step>
+<Step title="Charging down">The output is now at $-V_{sat}$ and the same thing happens downwards. The two halves are equal, so $T$ is twice the half period.</Step>
+<Step title="The supply cancels">$V_{sat}$ appears in the thresholds and in the target, so it drops out. The period depends only on R, C and β.</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Op-amp relaxation oscillator" kind="explain" def="The relaxation oscillator is a Schmitt trigger that charges and discharges its capacitor through $R$ between its two thresholds. The period of the square wave depends only on $R$, $C$ and the feedback divider, not on the supply." tex="T = 2 R C \ln\frac{1 + \beta}{1 - \beta} \qquad \beta = \frac{R_2}{R_1 + R_2}" symbols={[["T", "period", "s"], ["\\beta", "Schmitt trigger divider ratio", ""]]}>
+
+With $R_1 = R_2$, $\beta = 0.5$ and $T = 2RC\ln 3 = 2.197\,RC$. Example: 10 kΩ and 100 nF give 2.197 ms, or 455 Hz, whatever the supply.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="NE555 astable" kind="explain" def="In astable mode, the 555 timer produces a square wave by charging its capacitor through $R_A$ and $R_B$ and discharging it through $R_B$ only. That is why the high state always lasts longer than the low state. The factor 0.693 is $\ln 2$." tex="t_{high} = 0.693\,(R_A + R_B)\,C \qquad t_{low} = 0.693\,R_B\,C \qquad f = \frac{1.44}{(R_A + 2R_B)\,C}" symbols={[["R_A", "from the supply to the discharge pin", "Ω"], ["R_B", "from the discharge pin to the capacitor", "Ω"], ["0.693", "$\\ln 2$, from 1/3 to 2/3 of the supply", ""]]}>
+
+Example: $R_A = 1$ kΩ, $R_B = 10$ kΩ, $C = 10$ µF give 76 ms high, 69 ms low and 6.9 Hz.
+
+</Formula>
+
+</Column>
+</Columns>
+
+The 555 timer, made since 1972, is the same idea in one chip. In its astable mode, the capacitor charges through $R_A + R_B$ and discharges through $R_B$, between $\tfrac{1}{3}$ and $\tfrac{2}{3}$ of the supply. In this basic circuit, charging uses both resistors and discharging only one, so the high time is always longer than the low time.
+
+<InShort>A relaxation oscillator charges a capacitor between two thresholds, so its period is RC times a logarithm that the thresholds set. The 555 does it between 1/3 and 2/3 of the supply.</InShort>
+
+<UseCases title="Where you meet this" intro="Every receiver filters, and every digital system needs a clock.">
+<UseCase sector="Measurement" icon="📈" title="Anti-aliasing filters" impact="40 to 80 dB per decade before the ADC.">A data logger puts a second- or fourth-order Butterworth Sallen-Key filter before its converter, to remove frequencies it would otherwise sample wrongly.</UseCase>
+<UseCase sector="Audio" icon="🎛️" title="Equalisers and test tones" impact="Q sets how narrow a band is.">A graphic equaliser is a row of active band-pass filters. A Wien-bridge oscillator can make a clean 1 kHz test tone with under 0.01 % distortion.</UseCase>
+<UseCase sector="Digital" icon="⏱️" title="Clocks" impact="Barkhausen at a fixed frequency.">A microcontroller clock is an oscillator whose network is a quartz crystal, so the phase condition holds at one very precise frequency, for example 16 MHz.</UseCase>
+<UseCase sector="Energy" icon="🔋" title="Switching power supplies" impact="A ramp sets the switching frequency.">The controller of a switching supply has a relaxation oscillator that makes a sawtooth, often at 100 kHz or more. Comparing it with the error voltage gives the PWM signal.</UseCase>
+</UseCases>
+
+## Worked problems
+
+Each design below ends with a standard part value, the error that value brings, and what you should see on a scope or a multimeter.
+
+<Problem title="A 1 Hz LED blinker with an NE555" level={1} given={["12 V adapter", "$C = 10$ µF", "red LED, 2 V at 15 mA", "target: about 1 Hz"]} find={["$R_A$, $R_B$", "LED resistor"]}>
+<Step title="Pick the resistors">
+
+$R_A + 2R_B = 1.44 / (1 \cdot 10^{-5}) = 144$ kΩ. With $R_A = 10$ kΩ and $R_B = 68$ kΩ the sum is 146 kΩ.
+
+</Step>
+<Step title="Compute the timing">
+
+$t_{high} = 0.693 \cdot 78\,000 \cdot 10^{-5} = 0.54$ s and $t_{low} = 0.693 \cdot 68\,000 \cdot 10^{-5} = 0.47$ s. The frequency is 0.99 Hz and the LED is on 53 % of the time.
+
+</Step>
+<Step title="Size the LED resistor">
+
+The output high sits about 1.5 V below the supply, about 10.5 V. For 15 mA, $R = (10.5 - 2) / 0.015 = 567$ Ω, so 560 Ω gives 15.2 mA and 0.13 W. A 1/4 W resistor is fine.
+
+</Step>
+<Step title="Expect the tolerance">
+
+Electrolytic capacitors are often $\pm 20$ %, so the frequency lands anywhere from 0.82 Hz to 1.23 Hz. For a precise rate, trim $R_B$ with a potentiometer, or use a crystal and a microcontroller.
+
+</Step>
+<Answer>$R_A = 10$ kΩ, $R_B = 68$ kΩ: 0.99 Hz, on 53 % of the time. LED resistor 560 Ω, 1/4 W</Answer>
+</Problem>
+
+<Problem title="A 100 Hz low-pass for a subwoofer" level={2} given={["TL071 on $\\pm 12$ V", "unity-gain Sallen-Key", "Butterworth, $f_0 \\approx 100$ Hz", "film capacitors, 5 %"]} find={["$C_1$, $C_2$, $R$", "gain at 50 Hz, 200 Hz and 1 kHz"]}>
+<Step title="Pick the capacitors">
+
+For $Q$ near 0.707 with equal resistors, $C_1$ must be twice $C_2$. Standard values give $C_2 = 100$ nF and $C_1 = 220$ nF, so $Q = 0.5\sqrt{2.2} = 0.742$. Its gain peak is only 0.04 dB.
+
+</Step>
+<Step title="Compute R">
+
+$R = 1 / (2\pi \cdot 100 \cdot \sqrt{220\text{ nF} \cdot 100\text{ nF}}) = 10.7$ kΩ. The E24 value 11 kΩ gives $f_0 = 97.5$ Hz. The E12 value 10 kΩ would give 107 Hz.
+
+</Step>
+<Step title="Check the response">
+
+With 11 kΩ, the gain is $-0.09$ dB at 50 Hz, $-2.8$ dB at 100 Hz, $-12.5$ dB at 200 Hz and $-40.4$ dB at 1 kHz. The $-3$ dB point is 102 Hz, a little above $f_0$ because $Q$ is above 0.707.
+
+</Step>
+<Step title="Check on the bench">
+
+5 % capacitors move $f_0$ between 93 Hz and 103 Hz. On a scope at $f_0$, the output lags the input by exactly a quarter period, 90°: that is the easiest way to find $f_0$ on the bench.
+
+</Step>
+<Answer>$C_1 = 220$ nF, $C_2 = 100$ nF, $R = 11$ kΩ: $f_0 = 97.5$ Hz, $-3$ dB at 102 Hz, $-40.4$ dB at 1 kHz</Answer>
+</Problem>
+
+<Problem title="A 1 kHz Wien-bridge test tone" level={3} given={["TL071 on $\\pm 12$ V", "$C = 10$ nF", "two 1N4148 diodes", "$R_g = 10$ kΩ"]} find={["$R$", "$R_f$", "the amplitude"]}>
+<Step title="Set the frequency">
+
+$R = 1 / (2\pi \cdot 1000 \cdot 10^{-8}) = 15.9$ kΩ. The E24 value 16 kΩ gives $f_0 = 995$ Hz. The E12 value 15 kΩ would give 1061 Hz.
+
+</Step>
+<Step title="Make it start">
+
+For $R_f$ put 15 kΩ in series with 6.8 kΩ. The gain at power-up is $1 + 21.8 / 10 = 3.18$, so the loop gain is 1.06. The noise at $f_0$ grows into a sine, about 1.8 times larger each period, so it goes from microvolts to volts in about 25 ms.
+
+</Step>
+<Step title="Make it stop growing">
+
+Connect two 1N4148 diodes in antiparallel across the 6.8 kΩ. The feedback current puts $6.8 / 31.8 = 0.21$ of the output across it. Near 0.5 V the diodes start to conduct and short part of the 6.8 kΩ, so the gain falls towards $1 + 15/10 = 2.5$. The amplitude settles where the gain is exactly 3.
+
+</Step>
+<Step title="Measure it">
+
+The diodes start at an output of about $0.5 / 0.21 = 2.3$ V peak, and a simulation with the 1N4148 model settles at 2.9 V peak and 992 Hz. A multimeter on its Hz range should show about 990 Hz. With 5 % capacitors, expect anything from 950 Hz to 1050 Hz.
+
+</Step>
+<Answer>$R = 16$ kΩ, $R_f = 15$ kΩ + 6.8 kΩ with the diodes across the 6.8 kΩ: about 2.9 V peak at about 990 Hz (995 Hz from the formula)</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+An ESP32 samples a signal of up to 1 kHz at 10 kHz. A Butterworth low-pass with $f_c = 1$ kHz must attenuate 5 kHz, half the sample rate, by at least 40 dB. What order do you need?
+
+<details>
+<summary>Show the answer</summary>
+
+At $5 f_c$, $|H| = 1 / \sqrt{1 + 5^{2n}}$. Order 1 gives $-14.1$ dB, order 2 gives $-28.0$ dB and order 3 gives $-41.9$ dB. You need order 3: one first-order stage, such as the inverting low-pass above, followed by one Sallen-Key stage with $Q = 1$, both at 1 kHz.
+
+</details>
+
+</Column>
+<Column>
+
+An NE555 drives a piezo buzzer with $R_A = 1$ kΩ, $R_B = 3.3$ kΩ and $C = 100$ nF. Find the frequency and the duty cycle.
+
+<details>
+<summary>Show the answer</summary>
+
+$f = 1.44 / ((1000 + 6600) \cdot 10^{-7}) = 1895$ Hz. The duty cycle is $(R_A + R_B) / (R_A + 2R_B) = 4.3 / 7.6 = 57$ %, with $t_{high} = 298$ µs and $t_{low} = 229$ µs.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Swapping C1 and C2 in a Sallen-Key">The larger capacitor goes to the output. With 20 nF and 10 nF swapped, Q falls from 0.707 to 0.354.</Mistake>
+<Mistake wrong="Using X7R or Y5V ceramics in a filter">Their value moves with voltage and temperature by tens of percent. Use C0G or film capacitors.</Mistake>
+<Mistake wrong="Setting a Wien-bridge gain to exactly 3">It may never start. Go a little above 3 and add a limiter: diodes, a lamp or a JFET.</Mistake>
+<Mistake wrong="Expecting 1 % accuracy from a 555 with an electrolytic">A $\pm 20$ % capacitor gives a $\pm 20$ % frequency. Trim a resistor, or use a crystal.</Mistake>
+<Mistake wrong="Ignoring the op-amp's bandwidth">A filter at 100 kHz with a 1 MHz op-amp is no longer ideal. Keep $f_0$ times Q well below the gain-bandwidth product.</Mistake>
+</Mistakes>
+
+## Compute it in Python
+
+The first cell draws a first-order filter and three second-order filters with different Q on the same Bode plot. The second cell steps the op-amp relaxation oscillator in time and compares the period it measures with the formula.
+
+<CodeCell title="sallen_key.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+f0 = 1000.0
+f = np.logspace(1, 5, 400)
+x = f / f0
+
+H1 = 1 / (1 + 1j * x)
+plt.semilogx(f, 20 * np.log10(abs(H1)), "k--", label="1st order RC")
+for Q in [0.5, 0.707, 2.0]:
+    H = 1 / (1 - x**2 + 1j * x / Q)
+    plt.semilogx(f, 20 * np.log10(abs(H)), label=f"2nd order, Q = {Q}")
+    at_f0 = 20 * np.log10(Q)
+    at_10 = 20 * np.log10(abs(1 / (1 - 100 + 10j / Q)))
+    print(f"Q = {Q:5.3f}: {at_f0:6.2f} dB at f0, {at_10:6.2f} dB at 10 f0")
+
+plt.axhline(-3, color="gray", ls=":")
+plt.ylim(-80, 15)
+plt.xlabel("frequency (Hz)")
+plt.ylabel("gain (dB)")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<CodeCell title="relaxation.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+Vsat = 12.0                  # op-amp output swing, volts
+R, C = 10e3, 100e-9          # timing resistor and capacitor
+R1, R2 = 10e3, 10e3          # Schmitt trigger divider
+beta = R2 / (R1 + R2)
+
+dt = 1e-6
+n = 10000                    # 10 ms
+t = np.arange(n) * dt
+vc = np.zeros(n)
+vo = np.zeros(n)
+out, v = Vsat, 0.0
+edges = []
+for k in range(n):
+    v += (out - v) / (R * C) * dt          # the capacitor charges towards the output
+    if out > 0 and v >= beta * Vsat:
+        out = -Vsat
+        edges.append(t[k])
+    elif out < 0 and v <= -beta * Vsat:
+        out = Vsat
+        edges.append(t[k])
+    vc[k], vo[k] = v, out
+
+T_sim = 2 * np.mean(np.diff(edges[1:]))
+T_formula = 2 * R * C * np.log((1 + beta) / (1 - beta))
+print(f"simulated period: {T_sim * 1000:.3f} ms")
+print(f"formula:          {T_formula * 1000:.3f} ms, f = {1 / T_formula:.0f} Hz")
+
+plt.plot(t * 1000, vo, label="output")
+plt.plot(t * 1000, vc, label="capacitor")
+plt.xlabel("time (ms)")
+plt.ylabel("voltage (V)")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="afo-sallen-key" title="Design numbers of a Sallen-Key filter">
+
+Write `sallen_key(r, c1, c2)` for a unity-gain Sallen-Key low-pass with two equal resistors `r`. `c1` is the capacitor to the output and `c2` the capacitor to ground. Return the pair `(f0, q)`: the natural frequency in hertz and the quality factor.
+
+<Starter>
+
+```python
+import math
+
+def sallen_key(r, c1, c2):
+    # your code here
+    return 0, 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(sallen_key(11253.95, 20e-9, 10e-9), (1000.0, 0.70711), tol=1e-4), "11.25 kΩ, 20 nF and 10 nF give a 1 kHz Butterworth filter")
+check(lambda: close(sallen_key(10e3, 10e-9, 10e-9), (1591.549, 0.5), tol=1e-4), "equal capacitors give Q = 0.5")
+check(lambda: close(sallen_key(10e3, 40e-9, 10e-9)[1], 1.0, tol=1e-6), "C1 four times C2 gives Q = 1")
+check(lambda: close(sallen_key(20e3, 20e-9, 10e-9)[0], sallen_key(10e3, 20e-9, 10e-9)[0] / 2), "doubling R halves f0")
+```
+
+</Tests>
+
+<Hint>With equal resistors, f0 = 1 / (2π R √(C1 C2)).</Hint>
+
+<Hint>Q = 0.5 · √(C1 / C2). Use `math.sqrt`.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def sallen_key(r, c1, c2):
+    f0 = 1 / (2 * math.pi * r * math.sqrt(c1 * c2))
+    q = 0.5 * math.sqrt(c1 / c2)
+    return f0, q
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="afo-relax-period" title="Period of a relaxation oscillator">
+
+Write `relaxation_period(r, c, r1, r2)` that returns the period in seconds of the op-amp relaxation oscillator: timing resistor `r`, capacitor `c`, and the Schmitt trigger divider `r1` (output to + input) and `r2` (+ input to ground).
+
+<Starter>
+
+```python
+import math
+
+def relaxation_period(r, c, r1, r2):
+    # this is only right when r1 equals r2
+    return 2.197 * r * c
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(relaxation_period(10e3, 100e-9, 10e3, 10e3) * 1000, 2.19722, tol=1e-4), "R1 = R2, 10 kΩ and 100 nF give 2.197 ms")
+check(lambda: close(relaxation_period(10e3, 1e-6, 10e3, 10e3) * 1000, 21.9722, tol=1e-4), "ten times C gives ten times the period")
+check(lambda: close(relaxation_period(10e3, 100e-9, 100e3, 10e3) * 1000, 0.364643, tol=1e-4), "beta = 1/11 gives a much shorter period, 0.365 ms")
+check(lambda: relaxation_period(10e3, 100e-9, 10e3, 20e3) > relaxation_period(10e3, 100e-9, 10e3, 10e3), "more positive feedback means wider thresholds and a longer period")
+```
+
+</Tests>
+
+<Hint>First find beta = r2 / (r1 + r2).</Hint>
+
+<Hint>Then T = 2 · r · c · ln((1 + beta) / (1 - beta)), with `math.log`.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def relaxation_period(r, c, r1, r2):
+    beta = r2 / (r1 + r2)
+    return 2 * r * c * math.log((1 + beta) / (1 - beta))
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="afo-wien-gain"
+  question="A Wien-bridge oscillator uses a non-inverting amplifier. What gain must the amplifier have for a steady sine?"
+  options={["1", "2", "3", "29"]}
+  answer={2}
+  explanation="At f0 the Wien network passes 1/3 of the signal with 0° of phase. The loop gain A · β must be 1, so A = 3. 29 is the gain the three-stage RC phase-shift oscillator needs."
+/>
+
+<KeyIdeas>
+
+- An op-amp gives a filter gain above 1 and a low output impedance, so a load does not change its response, and it needs no inductors.
+- A second-order filter falls by 40 dB per decade. Its shape near $f_0$ is set by Q: 0.707 is Butterworth, the flattest, and a higher Q makes a peak of about Q at $f_0$.
+- In a unity-gain Sallen-Key low-pass with equal resistors, $f_0 = 1/(2\pi R\sqrt{C_1 C_2})$ and $Q = \tfrac{1}{2}\sqrt{C_1/C_2}$.
+- An oscillator meets the Barkhausen criterion: loop gain 1 and phase 0° at one frequency. The Wien bridge passes 1/3 at $f_0 = 1/(2\pi RC)$, so its amplifier needs a gain of 3, and a nonlinear part holds the amplitude.
+- A relaxation oscillator charges a capacitor between two thresholds, with $T = 2RC\ln\frac{1+\beta}{1-\beta}$. The 555 does the same between 1/3 and 2/3 of the supply.
+
+</KeyIdeas>

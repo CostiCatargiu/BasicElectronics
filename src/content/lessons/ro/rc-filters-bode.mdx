@@ -1,0 +1,792 @@
+Un rezistor tratează toate frecvențele la fel. Un condensator nu: blochează un semnal lent și lasă să treacă unul rapid. Pune-le împreună și obții un filtru, un circuit care păstrează unele frecvențe și le elimină pe altele. Lecția construiește filtrul RC trece-jos și trece-sus, găsește frecvența de tăiere, care desparte frecvențele care trec de cele blocate, și le desenează comportarea pe o diagramă Bode, graficul folosit în orice foaie de catalog a unui filtru.
+
+Filtrele RC apar în aproape orice aparat: după pinul PWM al unui Arduino, ca să obții o tensiune constantă, în fața ADC-ului unui ESP32, ca să elimini zgomotul, drept condensator de cuplaj la intrarea unui amplificator audio și în reglajul de ton al unui amplificator de chitară.
+
+<LessonMap recap={["Divizorul de tensiune: $V_{out} = V_{in} \\cdot \\dfrac{R_2}{R_1 + R_2}$", "Constanta de timp $\\tau = R \\cdot C$ din lecția despre circuitul RC", "O sinusoidă are frecvența $f$ în Hz, iar $\\omega = 2\\pi f$", "Logaritmi: $\\log_{10} 10 = 1$, $\\log_{10} 100 = 2$"]}>
+<Stage icon="🧽" title="Ce face un filtru">De ce condensatorul tratează diferit frecvențele</Stage>
+<Stage icon="📉" title="Filtrul trece-jos">Frecvența de tăiere, câștigul și faza</Stage>
+<Stage icon="📏" title="Decibeli și diagrama Bode">Cum citești 20 dB pe decadă pe o axă logaritmică</Stage>
+<Stage icon="📈" title="Filtrul trece-sus">Imaginea în oglindă și condensatorul de cuplaj</Stage>
+<Stage icon="🎚️" title="Trece-bandă din două etaje">Două frecvențe de tăiere și încărcarea dintre etaje</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">PWM, intrare audio, ADC, baterie auto</Stage>
+<Stage icon="🐍" title="Python">Diagrama Bode cu numere complexe</Stage>
+</LessonMap>
+
+<Photos lesson="rc-filters-bode" />
+
+## Ce face un filtru
+
+<Columns>
+<Column>
+
+Un <Term id="capacitor">condensator</Term> are nevoie de timp ca să se încarce. O sinusoidă lentă îi dă acest timp, așa că tensiunea pe condensator urmărește intrarea aproape complet. O sinusoidă rapidă își schimbă sensul înainte să sosească multă sarcină, așa că tensiunea pe condensator abia se mișcă.
+
+Un <Term id="voltage-divider">divizor de tensiune</Term> format dintr-un rezistor și un condensator împarte deci cu o altă valoare la fiecare frecvență. Asta este tot ce face un filtru.
+
+</Column>
+<Column>
+
+<Analogy title="Un burete într-o țeavă" icon="🧽" limits="Un burete stochează apă și o și pierde. Un condensator ideal stochează sarcină fără pierderi, iar reactanța lui urmează o formulă exactă.">
+
+Împinge apa încet înainte și înapoi printr-o țeavă care are un burete pe o parte. Buretele are timp să se umple și să se golească, deci urmărește fiecare impuls. Agită apa repede și buretele nu mai ține pasul: rămâne aproape nemișcat, iar apa trece pe lângă el.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De ce impedanța unui condensator scade cu frecvența">
+<Step title="Legea condensatorului">
+
+Curentul printr-un condensator este $i = C\,dv/dt$: depinde de cât de repede se schimbă tensiunea, nu de tensiunea însăși.
+
+</Step>
+<Step title="Aceeași amplitudine, sinusoidă mai rapidă">
+
+O sinusoidă de amplitudine $V$ și frecvență $f$ se schimbă cu cel mult $2\pi f V$ volți pe secundă. De zece ori frecvența înseamnă de zece ori viteza de variație, deci de zece ori curentul.
+
+</Step>
+<Step title="Mai mult curent la aceeași tensiune">
+
+Mai mult curent la aceeași tensiune înseamnă o impedanță mai mică. Deci $|Z_C| = V / I$ scade ca $1/f$.
+
+</Step>
+<Step title="Defazajul de un sfert de perioadă">
+
+Curentul are vârful acolo unde tensiunea se schimbă cel mai repede, cu un sfert de perioadă înaintea vârfului tensiunii. Factorul $j$ din formulă notează acest avans de 90°.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Impedanța condensatorului" kind="def" def="Impedanța complexă a unui condensator ideal are modulul $1/(\omega C)$, care scade când frecvența crește. Factorul $1/j$ arată că, în regim sinusoidal, curentul prin condensator este defazat înaintea tensiunii cu 90°." tex="Z_C = \frac{1}{j \omega C} \qquad \omega = 2 \pi f" symbols={[["Z_C","impedanța condensatorului","Ω"],["j","unitatea imaginară, care corespunde unui defazaj de 90°",""],["\\omega","pulsația","rad/s"],["C","capacitatea","F"],["f","frecvența","Hz"]]}>
+
+Exemplu: 100 nF are $|Z_C| = 15{,}9$ kΩ la 100 Hz și doar 159 Ω la 10 kHz.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Funcția de transfer" kind="def" def="Funcția de transfer este raportul dintre fazorul tensiunii de ieșire și fazorul tensiunii de intrare ale unui circuit, în funcție de frecvență. Modulul ei este câștigul la frecvența respectivă, iar argumentul ei este defazajul ieșirii față de intrare." tex="H(j\omega) = \frac{V_{out}}{V_{in}} = |H|\, e^{j\varphi}" symbols={[["H(j\\omega)","funcția de transfer, un număr complex",""],["V_{out}, V_{in}","fazorii tensiunii de ieșire și de intrare","V"],["\\omega","pulsația","rad/s"],["|H|","modulul: raportul amplitudinilor ieșire pe intrare",""],["\\varphi","argumentul: defazajul ieșirii față de intrare","°"]]}>
+
+Funcția de transfer se definește în regim sinusoidal permanent, pentru circuite liniare. Un semnal periodic oarecare se descompune într-o sumă de sinusoide (serie Fourier), iar fiecare componentă se tratează separat.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Raportul dintre ieșire și intrare, ca funcție de frecvență, este <Term id="transfer-function">funcția de transfer</Term> $H(j\omega)$. Modulul ei spune cât din sinusoidă iese, iar argumentul spune cu cât este deplasată în timp sinusoida de ieșire.
+
+<InShort>Un filtru este un divizor care depinde de frecvență. Condensatorul, cu $|Z_C| = 1/(2\pi f C)$, stabilește ce frecvențe câștigă.</InShort>
+
+## Filtrul trece-jos
+
+<Columns>
+<Column>
+
+Pune rezistorul $R$ în serie și ia ieșirea pe condensatorul $C$. Semnalele lente văd un condensator care este aproape un circuit deschis, deci ajung la ieșire neschimbate. Semnalele rapide văd un condensator care este aproape un scurtcircuit, deci ieșirea rămâne aproape de zero. Acesta este un <Term id="low-pass-filter">filtru trece-jos</Term>.
+
+</Column>
+<Column>
+
+<Analogy title="Suspensia unei mașini" icon="🚗" limits="O suspensie are un arc și o masă, deci poate oscila. Un filtru RC nu are masă și nu depășește niciodată valoarea finală.">
+
+Caroseria urmărește complet un deal lung, dar o groapă bruscă abia ajunge la scaune. Schimbările lente trec, cele rapide sunt netezite.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De la divizor la formulă">
+<Step title="Scrii divizorul">
+
+Ieșirea este pe $C$, deci $H = \dfrac{Z_C}{R + Z_C}$.
+
+</Step>
+<Step title="Elimini fracția">
+
+Înmulțești numărătorul și numitorul cu $j\omega C$: $H = \dfrac{1}{1 + j\omega RC}$.
+
+</Step>
+<Step title="Găsești frecvența de tăiere">
+
+Partea reală 1 și partea imaginară $\omega RC$ sunt egale când $\omega RC = 1$. Această frecvență este $f_c = 1/(2\pi RC)$, unde $R$ este egal cu reactanța $1/(\omega C)$.
+
+</Step>
+<Step title="Câștigul și faza">
+
+Cu $x = f/f_c$, $H = 1/(1 + jx)$. Modulul este $1/\sqrt{1 + x^2}$, iar argumentul este $-\arctan x$.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Frecvența de tăiere" kind="def" def="Frecvența de tăiere a unui filtru RC de ordinul întâi este frecvența la care reactanța condensatorului este egală cu rezistența. La această frecvență tensiunea de ieșire este 0,707 din cea de intrare, adică $-3$ dB, iar puterea de ieșire scade la jumătate. Ea separă banda de trecere de banda de oprire." tex="f_c = \frac{1}{2 \pi R C} = \frac{1}{2\pi\tau}" symbols={[["f_c", "frecvența de tăiere", "Hz"], ["R", "rezistența serie", "Ω"], ["C", "capacitatea", "F"], ["\\tau", "constanta de timp, $R \\cdot C$", "s"]]}>
+
+Exemplu: 1,6 kΩ și 100 nF dau $f_c = 995$ Hz, aproximativ 1 kHz.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Filtrul RC trece-jos" kind="explain" def="Filtrul RC trece-jos transmite aproape neatenuate frecvențele mult mai mici decât frecvența de tăiere și le atenuează din ce în ce mai mult pe cele mai mari. Tensiunea de ieșire este defazată în urma celei de intrare cu un unghi care crește de la 0° la 90°, fiind 45° la frecvența de tăiere." tex="|H| = \frac{1}{\sqrt{1 + (f/f_c)^2}} \qquad \varphi = -\arctan\frac{f}{f_c}" symbols={[["|H|","câștigul, raportul amplitudinilor ieșire pe intrare",""],["\\varphi","defazajul; negativ înseamnă ieșire întârziată","°"],["f","frecvența semnalului","Hz"],["f_c","frecvența de tăiere","Hz"]]}>
+
+La $f_c$: $|H| = 0{,}707$ și $\varphi = -45°$. E valabilă fără sarcină la ieșire.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Frecvența $f_c$ este <Term id="cutoff-frequency">frecvența de tăiere</Term>. Ea este și $1/(2\pi\tau)$, unde $\tau = RC$ este <Term id="time-constant">constanta de timp</Term> din lecția despre circuitul RC.
+
+<Steps title="Un exemplu numeric: R = 1,6 kΩ și C = 100 nF">
+<Step title="Frecvența de tăiere">$f_c = 1 / (2\pi \cdot 1600 \cdot 100 \cdot 10^{-9}) = 995$ Hz, aproximativ 1 kHz.</Step>
+<Step title="La 100 Hz, o zecime din frecvența de tăiere">$|H| = 1/\sqrt{1 + 0{,}01} = 0{,}995$. Sinusoida trece aproape neschimbată și este întârziată cu $\arctan 0{,}1 = 5{,}7°$.</Step>
+<Step title="La frecvența de tăiere">$|H| = 1/\sqrt{2} = 0{,}707$, iar faza este $-45°$. O intrare de 1 V dă o ieșire de 0,707 V.</Step>
+<Step title="La 10 kHz, de zece ori frecvența de tăiere">$f/f_c = 10{,}05$, deci $|H| = 1/\sqrt{1 + 101} = 0{,}099$. Iese doar o zecime din intrare, întârziată cu 84°.</Step>
+</Steps>
+
+Circuitul de mai jos este un filtru RC trece-jos cu R = 1 kΩ și C = 220 µF, deci frecvența lui de tăiere este doar 0,72 Hz. Sursa lucrează la 2 Hz, aproape de trei ori $f_c$, așa că voltmetrul de pe condensator oscilează la circa o treime din amplitudinea sursei. Selectează sursa, schimbă-i frecvența și urmărește cum crește sau scade ieșirea.
+
+<CircuitPlayground example="lowpass" />
+
+<Callout type="exercise" title="Două experimente în atelier">
+
+1. Pune sursa la 0,72 Hz, frecvența de tăiere. Ajunge tensiunea pe condensator la circa 0,7 din amplitudinea sursei?
+2. Pune-o la 7 Hz, de zece ori frecvența de tăiere. Oscilația este acum aproape o zecime?
+
+</Callout>
+
+<InShort>Un trece-jos RC lasă să treacă ce este sub $f_c = 1/(2\pi RC)$ și micșorează ce este peste. La $f_c$ câștigul este 0,707, iar ieșirea întârzie cu 45°.</InShort>
+
+## Decibeli și diagrama Bode
+
+<Columns>
+<Column>
+
+Un filtru poate micșora un semnal de 10, de 1000 sau de un milion de ori. Rapoartele care acoperă atâtea ordine de mărime se citesc mai ușor pe o scară logaritmică, de aceea inginerii dau câștigul în <Term id="decibel">decibeli</Term>.
+
+O <Term id="bode-plot">diagramă Bode</Term> are două grafice cu aceeași axă logaritmică a frecvenței: câștigul în dB sus, faza în grade jos. Pe o axă logaritmică fiecare <Term id="decade">decadă</Term>, adică un factor de 10 în frecvență, ocupă aceeași lățime. Hendrik Bode le-a desenat așa la Bell Labs în anii 1930, pentru că pe această axă curbele filtrelor RC devin aproape linii drepte.
+
+</Column>
+<Column>
+
+<Analogy title="Claviatura unui pian" icon="🎹" limits="Claviatura merge în octave, un factor de 2. Axa unei diagrame Bode este de obicei gradată în decade, un factor de 10.">
+
+Fiecare octavă la pian dublează frecvența, totuși fiecare octavă ocupă aceeași lățime de clape. Și urechea aude frecvența tot așa, ca rapoarte. O diagramă Bode desenează frecvența ca o claviatură și câștigul cum aude urechea intensitatea.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Cum desenezi de mână diagrama Bode a unui trece-jos RC">
+<Step title="Sub frecvența de tăiere">
+
+Pentru $f \ll f_c$, $|H| \approx 1$: o dreaptă orizontală la 0 dB.
+
+</Step>
+<Step title="Peste frecvența de tăiere">
+
+Pentru $f \gg f_c$, $|H| \approx f_c/f$. De zece ori frecvența dă o zecime din câștig, adică $-20$ dB. Deci dreapta scade cu 20 dB pe decadă.
+
+</Step>
+<Step title="Punctul de frângere">
+
+Cele două drepte, numite asimptote, se întâlnesc la $f_c$, în punctul de frângere. Curba reală trece cu 3 dB sub acest punct.
+
+</Step>
+<Step title="Faza">
+
+Faza merge de la 0° la $-90°$, trece prin $-45°$ la $f_c$ și este la mai puțin de 6° de valorile finale la o decadă distanță.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Câștigul în tensiune exprimat în decibeli" kind="def" def="Câștigul în tensiune exprimat în decibeli este de douăzeci de ori logaritmul zecimal al raportului tensiunilor. Factorul este 20, nu 10, deoarece puterea este proporțională cu pătratul tensiunii. Pe această scară, câștigurile etajelor conectate în cascadă se adună; un raport de 0,1 corespunde la $-20$ dB." tex="G_{\text{dB}} = 20 \log_{10} |H|" symbols={[["G_{\\text{dB}}", "câștigul în decibeli", "dB"], ["|H|", "raportul tensiunilor, ieșire pe intrare", ""]]}>
+
+1 înseamnă 0 dB, 0,1 înseamnă $-20$ dB, 0,01 înseamnă $-40$ dB, iar $1/\sqrt{2}$ înseamnă $-3{,}01$ dB. Tensiunile cer 20, puterile 10.
+
+</Formula>
+
+<Formula title="Raportul de puteri exprimat în decibeli" kind="def" def="Decibelul exprimă raportul a două puteri pe o scară logaritmică: de zece ori logaritmul zecimal al raportului. O putere dublă corespunde la +3 dB, iar una de zece ori mai mare la +10 dB. Valorile pozitive indică un câștig, cele negative o atenuare, iar de-a lungul unui lanț de etaje ele se adună." tex="G = 10 \log_{10} \frac{P_2}{P_1}" symbols={[["G", "câștigul", "dB"], ["P_1, P_2", "puterea de intrare și de ieșire", "W"]]}>
+
+Puterea dublă înseamnă +3 dB, de zece ori înseamnă +10 dB.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Comportarea mult peste frecvența de tăiere" kind="explain" def="La frecvențe mult mai mari decât frecvența de tăiere, câștigul unui filtru trece-jos de ordinul întâi este invers proporțional cu frecvența. Pe diagrama Bode această porțiune este o dreaptă (asimptotă) cu panta de −20 dB pe decadă, adică −6 dB pe octavă." tex="|H| \approx \frac{f_c}{f} \qquad \Delta G = -20\ \text{dB pe decadă}" symbols={[["|H|","câștigul",""],["f","frecvența semnalului, mult peste $f_c$","Hz"],["f_c","frecvența de tăiere","Hz"],["\\Delta G","variația câștigului când frecvența crește de 10 ori","dB"]]}>
+
+Aproximarea este bună de la circa $3 f_c$ în sus. Exemplu: 490 Hz printr-un filtru cu $f_c = 1{,}59$ Hz dă $|H| \approx 0{,}0032$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+| Frecvența | Câștigul | Câștigul (dB) | Faza |
+|---|---|---|---|
+| $0{,}1\,f_c$ | 0,995 | $-0{,}04$ | $-5{,}7°$ |
+| $f_c$ | 0,707 | $-3{,}01$ | $-45°$ |
+| $10\,f_c$ | 0,0995 | $-20{,}04$ | $-84{,}3°$ |
+| $100\,f_c$ | 0,0100 | $-40{,}00$ | $-89{,}4°$ |
+
+</Column>
+<Column>
+
+<Callout type="tip" title="De ce -3 dB e punctul de jumătate de putere">
+
+Un câștig de $1/\sqrt{2} = 0{,}707$ înseamnă $-3{,}01$ dB. Puterea merge cu pătratul tensiunii, deci la această frecvență ieșirea dă jumătate din puterea pe care o dă în banda de trecere. De aceea frecvența de tăiere se mai numește punctul de $-3$ dB.
+
+</Callout>
+
+</Column>
+</Columns>
+
+<BodePlotLab />
+
+<Callout type="exercise" title="Experimente">
+
+1. Pune frecvența de test la $f_c$. Citește câștigul și faza. Obții $-3$ dB și $-45°$?
+2. Crește frecvența de test cu exact o decadă. Cu câți dB scade câștigul?
+3. Dublează C. Unde se mută $f_c$ și se schimbă forma curbei?
+
+</Callout>
+
+<Quiz
+  id="bode-decade"
+  question="Un filtru RC trece-jos are frecvența de tăiere la 1 kHz. La intrare vine o sinusoidă de 1 V la 10 kHz. Cam cât de mare este ieșirea?"
+  options={["0,707 V", "0,5 V", "0,1 V", "0,01 V"]}
+  answer={2}
+  explanation="10 kHz este cu o decadă peste frecvența de tăiere, deci câștigul este circa -20 dB, adică un factor de 0,1. Valoarea exactă este 1 / √101 = 0,0995, deci iese circa 0,1 V."
+/>
+
+<InShort>În dB, $G = 20\log_{10}|H|$. Pe diagrama Bode, trece-josul RC este plat până la $f_c$, apoi scade cu 20 dB pe decadă, iar faza lui merge de la 0° la $-90°$.</InShort>
+
+## Filtrul trece-sus
+
+<Columns>
+<Column>
+
+Inversează cele două componente: condensatorul în serie, ieșirea pe rezistor. Acum semnalele lente sunt blocate de condensator, iar cele rapide trec. Acesta este un <Term id="high-pass-filter">filtru trece-sus</Term>, cu aceeași frecvență de tăiere.
+
+</Column>
+<Column>
+
+<Analogy title="Observi doar schimbarea" icon="👂" limits="Urechea se adaptează în câteva secunde și destul de vag. Un trece-sus RC are o singură constantă de timp exactă și o pantă de exact 20 dB pe decadă.">
+
+Observi clipa în care frigiderul pornește să bâzâie, dar după un minut nu mai auzi sunetul constant. Atenția ta lasă să treacă schimbările și blochează ce rămâne la fel.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De ce inversarea transformă trece-josul în trece-sus">
+<Step title="Curentul continuu e blocat">
+
+La 0 Hz condensatorul este un circuit deschis. Nu trece curent, deci rezistorul are 0 V și ieșirea este 0.
+
+</Step>
+<Step title="Frecvențele înalte trec">
+
+Mult peste $f_c$ condensatorul este aproape un scurtcircuit, deci toată intrarea apare pe rezistor.
+
+</Step>
+<Step title="Formula">
+
+Divizorul este acum $H = \dfrac{R}{R + Z_C} = \dfrac{j\omega RC}{1 + j\omega RC}$. Factorul $j$ de la numărător adaugă $+90°$ la fază.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Filtrul RC trece-sus" kind="explain" def="Filtrul RC trece-sus, cu ieșirea luată de pe rezistor, transmite frecvențele mult mai mari decât frecvența de tăiere și le atenuează pe cele mai mici. Tensiunea de ieșire este defazată înaintea celei de intrare cu un unghi care scade de la 90° la 0° când frecvența crește." tex="|H| = \frac{f/f_c}{\sqrt{1 + (f/f_c)^2}} \qquad \varphi = 90^\circ - \arctan\frac{f}{f_c}" symbols={[["|H|","câștigul, raportul amplitudinilor ieșire pe intrare",""],["\\varphi","defazajul; pozitiv înseamnă ieșire în avans","°"],["f","frecvența semnalului","Hz"],["f_c","frecvența de tăiere","Hz"]]}>
+
+Aceeași $f_c = 1/(2\pi RC)$. La $f_c$: $|H| = 0{,}707$ și $\varphi = +45°$.
+
+</Formula>
+
+Diagrama Bode este imaginea în oglindă a celei de trece-jos. Sub $f_c$ câștigul crește cu 20 dB pe decadă. Peste $f_c$ este constant, 0 dB. O fază pozitivă înseamnă că ieșirea este în avans: vârfurile ei vin înaintea vârfurilor intrării. Cu 1,6 kΩ și 100 nF, 100 Hz iese la 0,1, adică $-20$ dB, iar 10 kHz la 0,995.
+
+</Column>
+<Column>
+
+<Compare title="Trece-jos și trece-sus" options={["Trece-jos", "Trece-sus"]} rows={[["Componenta serie", "rezistorul", "condensatorul"], ["Ieșirea pe", "condensator", "rezistor"], ["În curent continuu", "câștig 1", "câștig 0"], ["Mult peste f_c", "scade cu 20 dB pe decadă", "câștig 1"], ["Faza la f_c", "-45°, întârziată", "+45°, în avans"]]} verdict="Aceleași componente, aceeași f_c. Componenta de pe care iei ieșirea decide ce trece." />
+
+<Callout type="tip" title="Condensatorul de cuplaj">
+
+Un <Term id="coupling-capacitor">condensator de cuplaj</Term> în serie cu intrarea unui amplificator este un filtru trece-sus. Blochează tensiunea continuă de polarizare a etajului anterior și lasă să treacă semnalul audio. Cu o rezistență de intrare de 10 kΩ, 1 µF dă $f_c = 16$ Hz, sub 20 Hz, cea mai joasă frecvență pe care o auzi.
+
+</Callout>
+
+</Column>
+</Columns>
+
+<CircuitPlayground example="highpass" />
+
+<Callout type="exercise" title="Experimente">
+
+1. În laboratorul Bode de mai sus, treci pe trece-sus. În graficul mic, ieșirea este acum întârziată sau în avans față de intrare?
+2. În circuitul din atelier, 1 kΩ și 47 µF dau $f_c = 3{,}4$ Hz. La 2 Hz, ieșirea este cam jumătate din intrare?
+
+</Callout>
+
+<InShort>Trece-susul RC blochează curentul continuu, lasă să treacă ce este peste $f_c$ și este în avans cu 45° la $f_c$. Așa elimină un condensator de cuplaj o tensiune continuă.</InShort>
+
+## Trece-bandă din două etaje
+
+<Columns>
+<Column>
+
+Un <Term id="band-pass-filter">filtru trece-bandă</Term> păstrează o bandă de frecvențe și elimină ce este sub ea și peste ea. Cel mai simplu este un trece-sus urmat de un trece-jos. Trece-susul stabilește marginea de jos $f_L$, trece-josul marginea de sus $f_H$, iar câștigurile în dB se adună.
+
+</Column>
+<Column>
+
+<Analogy title="Două site" icon="🥣" limits="Sitele nu se influențează una pe alta. Două etaje RC da: al doilea ia curent din primul.">
+
+O sită rară oprește pietrele mari. O sită deasă pusă sub ea lasă nisipul să cadă. Ce rămâne pe sita deasă este o bandă de mărimi, stabilită de ambele site.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="O bandă vocală de la 300 Hz la 3,4 kHz">
+<Step title="Marginea de jos">
+
+Trece-sus cu 10 kΩ și 47 nF: $f_L = 1/(2\pi \cdot 10^4 \cdot 47 \cdot 10^{-9}) = 339$ Hz.
+
+</Step>
+<Step title="Marginea de sus">
+
+Trece-jos cu 100 kΩ și 470 pF: $f_H = 3{,}39$ kHz.
+
+</Step>
+<Step title="Mijlocul benzii">
+
+La $\sqrt{f_L f_H} = 1{,}07$ kHz fiecare etaj pierde 0,41 dB, deci câștigul total este $-0{,}8$ dB.
+
+</Step>
+<Step title="În afara benzii">
+
+La fiecare margine câștigul este circa $-3$ dB. Dincolo de margini scade cu 20 dB pe decadă de ambele părți: brumul de 50 Hz iese la $-16{,}7$ dB.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Limitele și frecvența centrală a benzii de trecere" kind="explain" def="Un filtru trece-sus urmat de un filtru trece-jos formează un filtru trece-bandă, care transmite frecvențele cuprinse între cele două frecvențe de tăiere, $f_L$ și $f_H$. Frecvența centrală este media lor geometrică, adică mijlocul benzii pe o axă logaritmică. Relațiile sunt valabile dacă $f_L \ll f_H$ și al doilea filtru nu îl încarcă pe primul." tex="f_L = \frac{1}{2\pi R_1 C_1} \qquad f_H = \frac{1}{2\pi R_2 C_2} \qquad f_0 = \sqrt{f_L f_H}" symbols={[["f_L","frecvența de tăiere inferioară, dată de filtrul trece-sus","Hz"],["f_H","frecvența de tăiere superioară, dată de filtrul trece-jos","Hz"],["R_1, C_1","rezistorul și condensatorul filtrului trece-sus","Ω, F"],["R_2, C_2","rezistorul și condensatorul filtrului trece-jos","Ω, F"],["f_0","frecvența centrală","Hz"]]}>
+
+Exemplu: $f_L = 100$ Hz și $f_H = 10$ kHz dau $f_0 = \sqrt{100 \cdot 10\,000} = 1$ kHz, la câte o decadă de fiecare margine.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Etaje conectate în cascadă" kind="explain" def="Funcția de transfer a mai multor etaje conectate în cascadă este produsul funcțiilor lor de transfer, deci câștigurile exprimate în decibeli se adună. Regula este valabilă numai dacă niciun etaj nu îl încarcă pe cel precedent, de exemplu dacă între ele există un repetor." tex="G_{\text{dB}} = G_1 + G_2 \qquad |H| = |H_1| \cdot |H_2|" symbols={[["G_{\\text{dB}}","câștigul total","dB"],["G_1, G_2","câștigul fiecărui etaj","dB"],["|H_1|, |H_2|","raportul tensiunilor pentru fiecare etaj",""],["|H|","raportul tensiunilor pentru întregul lanț",""]]}>
+
+În practică, încărcarea se poate neglija când impedanța de intrare a etajului al doilea este de cel puțin 10 ori mai mare decât impedanța de ieșire a primului. Cu un repetor între etaje, regula este exactă.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Callout type="warning" title="Al doilea etaj îl încarcă pe primul">
+
+Trece-josul ia curent din trece-sus, deci etajele nu se înmulțesc pur și simplu. Cu o rezistență de 10 ori mai mare în al doilea etaj, ca aici, eroarea este sub 0,1 dB. Cu rezistoare egale (10 kΩ și 4,7 nF în trece-jos, aceeași $f_H$), câștigul la mijloc scade de la $-0{,}8$ dB la $-1{,}6$ dB. Un <Term id="voltage-follower">repetor de tensiune</Term> între etaje elimină eroarea.
+
+</Callout>
+
+Circuitul din atelier de mai jos leagă în cascadă două etaje RC trece-jos egale. Măsoară pe ambele condensatoare și vezi cum fiecare etaj ia din amplitudine și adaugă întârziere.
+
+<CircuitPlayground example="two-stage-rc" />
+
+<Callout type="exercise" title="Experimente">
+
+1. Compară amplitudinea pe primul și pe al doilea condensator. A doua este mai mică și mai întârziată?
+2. Crește frecvența sursei. Ieșirea cărui etaj scade mai repede?
+
+</Callout>
+
+<InShort>Un trece-sus urmat de un trece-jos este un trece-bandă de la $f_L$ la $f_H$. Câștigurile în dB se adună cât timp al doilea etaj are o impedanță mult mai mare sau un repetor separă etajele.</InShort>
+
+<UseCases title="Unde o întâlnești" intro="Aproape orice lanț de semnal are un filtru RC la intrare sau la ieșire.">
+<UseCase sector="Audio" icon="🎚️" title="Reglajul de ton și filtrele de separare" impact="Un trece-jos și un trece-sus împart sunetul.">Butoanele de bas și de înalte ale unui amplificator folosesc rețele RC ca să amplifice sau să atenueze frecvențele joase și pe cele înalte. Filtrul de separare al unei boxe trimite frecvențele joase la woofer și pe cele înalte la tweeter.</UseCase>
+<UseCase sector="Măsurări" icon="📈" title="Filtrul anti-aliasing din fața unui ADC" impact="Elimină ce convertorul nu poate eșantiona.">Un trece-jos în fața unui convertor analog-numeric atenuează frecvențele de peste jumătate din frecvența de eșantionare, care altfel s-ar întoarce ca semnale false.</UseCase>
+<UseCase sector="Telecom" icon="☎️" title="Banda vocală" impact="Între 300 Hz și 3,4 kHz.">Canalele telefonice păstrează doar banda de care are nevoie vorbirea. Filtrele trece-bandă de la ambele capete elimină brumul și zgomotul de frecvență înaltă.</UseCase>
+<UseCase sector="Digital" icon="🔘" title="Vibrațiile contactului unui buton" impact="Un τ de câteva milisecunde ascunde vibrațiile.">Un trece-jos RC pe un buton netezește vibrațiile rapide ale contactului într-un singur front curat pentru microcontroler.</UseCase>
+<UseCase sector="Auto" icon="🚗" title="Monitorizarea bateriei" impact="Elimină ondulația alternatorului înainte de ADC.">Un divizor și un condensator la pinul ADC transformă o linie zgomotoasă de 14 V într-o citire stabilă pentru modulul de control al caroseriei.</UseCase>
+<UseCase sector="Embedded" icon="🔌" title="Din PWM, tensiune analogică" impact="Un DAC ieftin dintr-un singur pin.">Un trece-jos RC după un pin PWM păstrează valoarea medie și elimină frecvența de comutare.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Fiecare problemă pornește de la frecvența de tăiere, apoi verifică câștigul la frecvențele care contează cu $|H| = 1/\sqrt{1 + (f/f_c)^2}$ sau cu perechea ei de trece-sus.
+
+<Problem title="Din PWM-ul unui Arduino, o tensiune constantă" level={1} given={["analogWrite(9, 128) pe un Uno: 490 Hz, între 0 și 5 V, factor de umplere circa 50 %", "$R = 10$ kΩ", "$C = 10$ µF"]} find={["$f_c$", "ondulația la ieșire", "timpul de stabilizare"]}>
+<Step title="Descompui semnalul dreptunghiular">
+
+Semnalul dreptunghiular este o componentă continuă de 2,5 V plus o sinusoidă de 490 Hz cu vârful $\tfrac{2}{\pi} \cdot 5 = 3{,}18$ V, plus armonici mai mici la 1470 Hz, 2450 Hz și mai sus. Filtrul trebuie să păstreze componenta continuă și să elimine restul.
+
+</Step>
+<Step title="Frecvența de tăiere">
+
+$f_c = 1 / (2\pi \cdot 10\,000 \cdot 10^{-5}) = 1{,}59$ Hz.
+
+</Step>
+<Step title="Câștigul la 490 Hz">
+
+Mult peste $f_c$, $|H| \approx f_c / f = 0{,}0032$, adică $-49{,}8$ dB. Sinusoida de 3,18 V scade la 10,3 mV la vârf, 21 mV vârf la vârf. Cu armonicile adăugate, osciloscopul arată un triunghi de circa 25 mV peste 2,5 V.
+
+</Step>
+<Step title="Timpul de stabilizare">
+
+Ieșirea are nevoie de $5\tau = 5 \cdot 10^4 \cdot 10^{-5} = 0{,}5$ s ca să se stabilizeze la 1 % după ce schimbi factorul de umplere.
+
+</Step>
+<Step title="Verifici sarcina">
+
+Ieșirea filtrată este o sursă de 10 kΩ. Un multimetru de 10 MΩ o citește corect. O sarcină de 1 kΩ ar coborî-o la $2{,}5 \cdot 1 / 11 = 0{,}23$ V, deci pune un repetor de tensiune după filtru dacă sarcina consumă curent.
+
+</Step>
+<Answer>$f_c = 1{,}59$ Hz, circa 25 mV de ondulație peste 2,5 V, stabilizare în 0,5 s. [Deschide un filtru PWM în atelier](/ro/playground?example=pwm-duty)</Answer>
+</Problem>
+
+<Columns>
+<Column>
+
+| C, cu R = 10 kΩ | $f_c$ | Ondulația, vârf la vârf | Timpul de stabilizare, $5\tau$ |
+|---|---|---|---|
+| 1 µF | 15,9 Hz | 255 mV | 50 ms |
+| 10 µF | 1,59 Hz | 25,5 mV | 0,5 s |
+| 100 µF | 0,16 Hz | 2,6 mV | 5 s |
+
+</Column>
+<Column>
+
+<Callout type="tip" title="Ondulație sau viteză, alegi una">
+
+Un condensator de zece ori mai mare dă o zecime din ondulație și de zece ori timpul de stabilizare. Un al doilea etaj RC sau o frecvență PWM mai mare scad ondulația fără să încetinească la fel de mult răspunsul. Același trece-jos, comandat de o sinusoidă, este în atelier: [deschide-l](/ro/playground?example=lowpass).
+
+</Callout>
+
+</Column>
+</Columns>
+
+<Problem title="Un condensator de cuplaj pentru o intrare audio" level={2} given={["rezistența de intrare 47 kΩ", "intrarea polarizată la 2,5 V", "semnal audio până la 20 Hz"]} find={["$C$", "pierderea la 20 Hz"]}>
+<Step title="Prima estimare">
+
+Pui $f_c$ la 20 Hz: $C = 1 / (2\pi \cdot 47\,000 \cdot 20) = 169$ nF. Următoarea valoare standard este 220 nF, care dă $f_c = 15{,}4$ Hz.
+
+</Step>
+<Step title="Verifici la 20 Hz">
+
+$f / f_c = 1{,}30$, deci $|H| = 1{,}30 / \sqrt{1 + 1{,}30^2} = 0{,}79$, adică $-2{,}0$ dB, cu un avans de fază de 38°. Basul pierde încă o cincime din tensiune.
+
+</Step>
+<Step title="Cobori frecvența de tăiere">
+
+Cu 470 nF, $f_c = 7{,}2$ Hz, iar la 20 Hz se pierd doar 0,53 dB. Cu 1 µF, $f_c = 3{,}4$ Hz și pierderea este 0,12 dB.
+
+</Step>
+<Step title="Alegi componenta și verifici">
+
+Folosește un condensator cu film de 63 V, mult peste cei 2,5 V de pe el. Un electrolitic are nevoie de borna + spre tensiunea continuă mai mare. Ca să verifici, aplică 20 Hz de la un generator și compară pe osciloscop amplitudinile de la intrare și de la ieșire.
+
+</Step>
+<Answer>470 nF sau 1 µF cu film, cu o pierdere de 0,53 dB sau 0,12 dB la 20 Hz</Answer>
+</Problem>
+
+<Problem title="Curățarea semnalului unui senzor înainte de ADC-ul unui Arduino" level={2} given={["semnalul senzorului sub 10 Hz", "1000 de eșantioane pe secundă", "1 V de zgomot de la motor la 5 kHz", "$R = 1{,}5$ kΩ, $C = 1$ µF"]} find={["$f_c$", "câștigul la 10 Hz, 500 Hz și 5 kHz"]}>
+<Step title="Frecvența de tăiere">
+
+$f_c = 1 / (2\pi \cdot 1500 \cdot 10^{-6}) = 106$ Hz.
+
+</Step>
+<Step title="Semnalul">
+
+La 10 Hz, $f/f_c = 0{,}094$ și $|H| = 0{,}996$, adică $-0{,}04$ dB. Semnalul trece aproape întreg, întârziat cu circa $\tau = 1{,}5$ ms.
+
+</Step>
+<Step title="Jumătate din frecvența de eșantionare">
+
+La 500 Hz, $|H| = 0{,}21$, doar $-13{,}7$ dB. Zgomotul aflat imediat peste 500 Hz ajunge la convertor redus doar la o cincime, deci un filtru de ordinul 1 este un filtru anti-aliasing slab.
+
+</Step>
+<Step title="Zgomotul motorului">
+
+La 5 kHz, $|H| = 0{,}021$, adică $-33{,}5$ dB. Zgomotul de 1 V scade la 21 mV, cam 4 trepte ale convertorului de 10 biți, a cărui treaptă este 5 V / 1024 = 4,88 mV.
+
+</Step>
+<Step title="Verifici rezistența sursei">
+
+Sursa de 1,5 kΩ respectă și limita de 10 kΩ pe care foaia de catalog AVR o dă pentru intrarea ADC.
+
+</Step>
+<Answer>$f_c = 106$ Hz. Câștiguri: 0,996 la 10 Hz, 0,21 la 500 Hz, 0,021 la 5 kHz</Answer>
+</Problem>
+
+<Columns>
+<Column>
+
+| Frecvența | Câștigul | Câștigul (dB) | Faza |
+|---|---|---|---|
+| 10 Hz, semnalul | 0,996 | $-0{,}04$ | $-5{,}4°$ |
+| 106 Hz, $f_c$ | 0,707 | $-3{,}0$ | $-45°$ |
+| 500 Hz, jumătate din frecvența de eșantionare | 0,21 | $-13{,}7$ | $-78°$ |
+| 5 kHz, zgomotul motorului | 0,021 | $-33{,}5$ | $-88{,}8°$ |
+
+</Column>
+<Column>
+
+<Callout type="info" title="Anti-aliasing">
+
+Zgomotul de peste jumătate din frecvența de eșantionare se întoarce în bandă ca un semnal lent fals, de aceea filtrul din fața unui <Term id="adc">ADC</Term> este un <Term id="anti-aliasing-filter">filtru anti-aliasing</Term>. Când 20 dB pe decadă nu ajung, folosește filtrele active mai abrupte din lecția următoare.
+
+</Callout>
+
+</Column>
+</Columns>
+
+<Problem title="Monitorizarea bateriei unei mașini cu un ESP32" level={3} given={["bateria între 12 și 15 V", "divizor de 100 kΩ și 22 kΩ", "ondulația alternatorului: presupunem 0,5 V vârf la vârf la 1 kHz", "ADC: 12 biți, cap de scală circa 3,1 V (presupunere)"]} find={["$C$ la pinul ADC", "ondulația din citire"]}>
+<Step title="Raportul divizorului">
+
+$k = 22 / (100 + 22) = 0{,}180$. 14,4 V dau 2,60 V, iar 15 V dau 2,70 V, ambele sub 3,1 V.
+
+</Step>
+<Step title="R-ul filtrului">
+
+Un condensator de la pinul ADC la masă vede rezistența Thévenin a divizorului: $100\ \text{kΩ} \parallel 22\ \text{kΩ} = 18{,}0$ kΩ.
+
+</Step>
+<Step title="Alegi C = 1 µF">
+
+$f_c = 1 / (2\pi \cdot 18\,000 \cdot 10^{-6}) = 8{,}8$ Hz. La 1 kHz, $|H| = 0{,}0088$, adică $-41$ dB.
+
+</Step>
+<Step title="Ondulația din citire">
+
+La pin, ondulația este $0{,}5 \cdot 0{,}180 = 90$ mV vârf la vârf fără condensator și $90 \cdot 0{,}0088 = 0{,}80$ mV cu el. O treaptă a ADC-ului este $3{,}1 / 4096 = 0{,}76$ mV, deci circa o treaptă.
+
+</Step>
+<Step title="Verifici viteza">
+
+$5\tau = 5 \cdot 18\ \text{ms} = 90$ ms, destul de repede pentru o baterie care se schimbă în secunde. Cu 100 nF ondulația ar fi 7,9 mV, circa 10 trepte.
+
+</Step>
+<Answer>1 µF: $f_c = 8{,}8$ Hz, circa 0,8 mV de ondulație (o treaptă de ADC), stabilizare în 90 ms</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Un osciloscop pe un trece-jos RC cu C = 10 nF arată la 3 kHz 2 V vârf la vârf la intrare și 1 V la ieșire. Află $f_c$, rezistorul și cu cât întârzie vârfurile ieșirii.
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$|H| = 0{,}5$, deci $1 + (f/f_c)^2 = 4$ și $f / f_c = \sqrt{3}$. Atunci $f_c = 3000 / 1{,}732 = 1732$ Hz și $R = 1 / (2\pi \cdot 1732 \cdot 10^{-8}) = 9{,}19$ kΩ, adică 9,1 kΩ din seria E24. Faza este $-\arctan\sqrt{3} = -60°$, o șesime din perioada de 333 µs, deci vârfurile ieșirii vin cu 56 µs mai târziu.
+
+</details>
+
+</Column>
+<Column>
+
+Un condensator de 1 µF cuplează un semnal la o intrare de 10 kΩ. Cât trece dintr-un brum de rețea de 50 Hz?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$f_c = 1 / (2\pi \cdot 10\,000 \cdot 10^{-6}) = 15{,}9$ Hz, deci $f / f_c = 3{,}14$ și $|H| = 3{,}14 / \sqrt{1 + 3{,}14^2} = 0{,}95$, adică $-0{,}42$ dB. Trece aproape tot brumul, în avans cu 17,7°. Un trece-sus atât de jos nu elimină brumul.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Scrii f_c = 1/(RC)">Aceasta este pulsația $\omega_c$, de 6,28 ori mai mare. În herți, $f_c = 1/(2\pi RC)$.</Mistake>
+<Mistake wrong="Folosești 10 log pentru un raport de tensiuni">Tensiunile cer $20\log_{10}$. Doar rapoartele de puteri cer $10\log_{10}$.</Mistake>
+<Mistake wrong="Uiți de sarcină">Un rezistor pus pe ieșirea unui trece-jos scade câștigul și urcă $f_c$. Pune un repetor sau ține sarcina de cel puțin 10 ori $R$.</Mistake>
+<Mistake wrong="Confunzi nF cu µF">100 nF înseamnă 0,1 µF. O greșeală de prefix mută $f_c$ de o mie de ori.</Mistake>
+<Mistake wrong="Aștepți o tăiere bruscă imediat peste f_c">La $2 f_c$ un filtru RC de ordinul 1 atenuează doar 7 dB. Pentru 20 dB îți trebuie o decadă sau un filtru de ordin mai mare.</Mistake>
+<Mistake wrong="Ignori rezistența sursei">R-ul filtrului este tot ce e în serie cu C, inclusiv rezistența Thévenin a unui divizor sau a unui senzor.</Mistake>
+</Mistakes>
+
+## Calculează în Python
+
+Celula calculează funcția de transfer cu numere complexe și desenează diagrama Bode a filtrelor trece-jos și trece-sus din exemplul numeric. `np.logspace` dă frecvențe distribuite uniform pe o axă logaritmică.
+
+<CodeCell title="bode.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+R = 1600.0     # ohmi
+C = 100e-9     # farazi
+fc = 1 / (2 * np.pi * R * C)
+print(f"fc = {fc:.1f} Hz")
+
+f = np.logspace(1, 5, 400)         # de la 10 Hz la 100 kHz
+w = 2 * np.pi * f
+H_lp = 1 / (1 + 1j * w * R * C)
+H_hp = 1j * w * R * C / (1 + 1j * w * R * C)
+
+for x in [0.1, 1, 10]:
+    h = 1 / (1 + 1j * x)
+    print(f"trece-jos la {x:>4} fc: {20 * np.log10(abs(h)):7.2f} dB, {np.degrees(np.angle(h)):6.1f} grade")
+
+fig, (ax1, ax2) = plt.subplots(2, 1, sharex=True)
+ax1.semilogx(f, 20 * np.log10(abs(H_lp)), label="trece-jos")
+ax1.semilogx(f, 20 * np.log10(abs(H_hp)), label="trece-sus")
+ax1.axhline(-3, color="gray", ls=":")
+ax1.axvline(fc, color="gray", ls="--")
+ax1.set_ylabel("câștig (dB)")
+ax1.legend()
+ax2.semilogx(f, np.degrees(np.angle(H_lp)))
+ax2.semilogx(f, np.degrees(np.angle(H_hp)))
+ax2.set_ylabel("fază (grade)")
+ax2.set_xlabel("frecvență (Hz)")
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="bode-cutoff" title="Frecvența de tăiere">
+
+Scrie `cutoff_frequency(r, c)` care întoarce frecvența de tăiere în herți a unui filtru RC cu un rezistor `r` în ohmi și un condensator `c` în farazi.
+
+<Starter>
+
+```python
+import math
+
+def cutoff_frequency(r, c):
+    # codul tău aici
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(cutoff_frequency(1600, 100e-9), 994.718, tol=1e-4), "1,6 kΩ și 100 nF dau circa 995 Hz")
+check(lambda: close(cutoff_frequency(10e3, 10e-9), 1591.549, tol=1e-4), "10 kΩ și 10 nF dau circa 1,59 kHz")
+check(lambda: close(cutoff_frequency(2000, 100e-9), cutoff_frequency(1000, 100e-9) / 2), "dublarea lui R înjumătățește frecvența de tăiere")
+check(lambda: close(cutoff_frequency(10e3, 1e-6), 15.915, tol=1e-4), "10 kΩ și 1 µF dau circa 16 Hz")
+```
+
+</Tests>
+
+<Hint>Frecvența de tăiere este 1 împărțit la 2π ori R ori C. Folosește `math.pi`.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def cutoff_frequency(r, c):
+    return 1 / (2 * math.pi * r * c)
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="bode-response" title="Câștigul și faza unui filtru RC">
+
+Scrie `rc_response(f, r, c, kind)` care întoarce perechea `(gain_db, phase_deg)` pentru un filtru RC la frecvența `f` în herți. `kind` este `"low"` pentru trece-jos și `"high"` pentru trece-sus. Construiește $H$ ca număr complex cu `1j`, apoi folosește `abs`, `np.log10`, `np.angle` și `np.degrees`.
+
+<Starter>
+
+```python
+import numpy as np
+
+def rc_response(f, r, c, kind="low"):
+    # codul tău aici
+    return 0.0, 0.0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+fc = 1 / (2 * np.pi * 1600 * 100e-9)
+check(lambda: close(rc_response(fc, 1600, 100e-9, "low"), (-3.0103, -45.0), tol=1e-3), "un trece-jos la fc dă -3 dB și -45 de grade")
+check(lambda: close(rc_response(10 * fc, 1600, 100e-9, "low")[0], -20.0432, tol=1e-3), "un trece-jos cu o decadă peste fc dă circa -20 dB")
+check(lambda: close(rc_response(fc, 1600, 100e-9, "high")[1], 45.0, tol=1e-3), "un trece-sus la fc este în avans cu 45 de grade")
+check(lambda: close(rc_response(fc / 10, 1600, 100e-9, "high"), (-20.0432, 84.2894), tol=1e-3), "un trece-sus cu o decadă sub fc dă -20 dB și +84 de grade")
+```
+
+</Tests>
+
+<Hint>`x = 2 * np.pi * f * r * c` este același lucru cu f / fc. Trece-josul este `1 / (1 + 1j * x)`.</Hint>
+
+<Hint>Trece-susul este `1j * x / (1 + 1j * x)`. Câștigul în dB este `20 * np.log10(abs(h))`.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def rc_response(f, r, c, kind="low"):
+    x = 2 * np.pi * f * r * c
+    if kind == "low":
+        h = 1 / (1 + 1j * x)
+    else:
+        h = 1j * x / (1 + 1j * x)
+    return 20 * np.log10(abs(h)), np.degrees(np.angle(h))
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="bode-hp-phase"
+  question="La frecvența de tăiere, ieșirea unui filtru RC trece-sus este:"
+  options={["În fază cu intrarea, la mărime completă", "0,707 din intrare și cu 45° în avans", "0,707 din intrare și cu 45° în urmă", "Jumătate din intrare și cu 90° în avans"]}
+  answer={1}
+  explanation="La fc câștigul oricărui filtru RC este 1/√2 = 0,707, adică -3 dB. Faza trece-susului este 90° - 45° = +45°, deci ieșirea este în avans. Trece-josul ar fi întârziat cu 45°."
+/>
+
+<KeyIdeas>
+
+- Impedanța unui condensator, $1/(j\omega C)$, scade când frecvența crește, deci un divizor RC lasă să treacă unele frecvențe și le blochează pe altele.
+- Frecvența de tăiere este $f_c = 1/(2\pi R C)$. Acolo câștigul este 0,707, adică $-3$ dB, iar faza este $-45°$ la trece-jos și $+45°$ la trece-sus.
+- În decibeli, $G = 20\log_{10}|H|$. În banda de blocare, peste $f_c$ la trece-jos și sub $f_c$ la trece-sus, câștigul unui filtru RC de ordinul 1 se schimbă cu 20 dB pe decadă.
+- O diagramă Bode arată câștigul în dB și faza în grade pe o axă logaritmică a frecvenței, pe care curbele RC sunt aproape linii drepte.
+- Un trece-sus urmat de un trece-jos formează un trece-bandă. Dă celui de-al doilea etaj o impedanță mai mare sau separă-l cu un repetor, ca să nu îl încarce pe primul.
+
+</KeyIdeas>

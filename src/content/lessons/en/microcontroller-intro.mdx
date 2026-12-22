@@ -1,0 +1,779 @@
+A washing machine, a TV remote and the engine of a car have one thing in common: a small computer on one chip that reads switches and sensors and drives motors, valves and lights. That chip is a <Term id="microcontroller">microcontroller</Term>. This lesson opens one, follows a single instruction from memory to a lit LED, and shows how a program gets onto the chip.
+
+Microcontrollers cost from about 0.10 € to a few euros, start in milliseconds and can run for years on a coin cell. You meet them on an Arduino Uno, an ESP32 board or a Raspberry Pi Pico, and inside almost every device with a button: remotes, thermostats, chargers, drones and the 50 or more control units of a modern car.
+
+<LessonMap recap={["Logic gates and flip-flops: a register is a row of flip-flops", "Binary and hexadecimal: 0x2C = 0010 1100", "Ohm's law: $I = V / R$", "Current, capacity and time: mAh divided by mA gives hours"]}>
+<Stage icon="🧠" title="What a microcontroller is">A whole computer on one chip</Stage>
+<Stage icon="🔬" title="Inside the chip">Fetch, decode, execute, and registers at addresses</Stage>
+<Stage icon="🧩" title="Families and boards">8 or 32 bit, AVR, ARM, ESP32, which board</Stage>
+<Stage icon="📝" title="From code to chip">Compile, upload, reset, watchdog</Stage>
+<Stage icon="🔋" title="Power and clock">Pin limits, decoupling, sleep and battery life</Stage>
+<Stage icon="🛠️" title="Worked problems">LEDs, a door sensor, memory, an ESP32 on a battery</Stage>
+<Stage icon="🐍" title="Python">A tiny CPU and a battery calculator</Stage>
+</LessonMap>
+
+<Photos lesson="microcontroller-intro" />
+
+## What a microcontroller is
+
+<Columns>
+<Column>
+
+A microcontroller (MCU) is a whole computer on one <Term id="integrated-circuit">integrated circuit</Term>. It has a processor, memory for the program and the data, a clock and pins that reach the outside world, all on the same piece of silicon.
+
+You add a supply, a capacitor or two and the things it controls. Nothing else is needed. Its job is to read inputs, decide, and drive outputs on time, again and again, for as long as it has power.
+
+</Column>
+<Column>
+
+<Analogy title="A one-person workshop" icon="🏭" limits="A worker can improvise. The chip does only what the program says, one instruction after another.">
+
+The worker is the CPU. A shelf of instruction cards is the Flash, a notepad for working numbers is the SRAM, and a logbook in a drawer is the EEPROM. A metronome sets the pace (the clock), and windows and levers to the outside are the pins.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Cards cols={3}>
+<Card title="CPU core" icon="⚙️">Runs the instructions of the program, one after another, at the pace of the clock.</Card>
+<Card title="Flash" icon="💾"><Term id="flash-memory">Flash</Term> holds the program. It stays when the power goes off.</Card>
+<Card title="SRAM" icon="📝"><Term id="sram">SRAM</Term> holds the variables and the stack. It is lost when the power goes off.</Card>
+<Card title="EEPROM" icon="🗄️"><Term id="eeprom">EEPROM</Term> keeps settings and calibration values through a power cut, byte by byte.</Card>
+<Card title="Clock" icon="⏱️">A <Term id="clock-signal">clock</Term> from a crystal or an internal oscillator sets the pace: 16 MHz on an Arduino Uno.</Card>
+<Card title="Pins and peripherals" icon="📌">Input and output pins, timers, an <Term id="adc">ADC</Term>, <Term id="pwm">PWM</Term> outputs and serial ports.</Card>
+</Cards>
+
+<Quiz
+  id="mcu-intro-memory"
+  question="An Arduino Uno loses its power for a moment and starts again. Which memory has lost its contents?"
+  options={["Flash", "SRAM", "EEPROM", "None of them"]}
+  answer={1}
+  explanation="SRAM is built from flip-flops and needs power to hold its bits, so the variables start again from their initial values. Flash keeps the program and EEPROM keeps the settings."
+/>
+
+<Columns>
+<Column>
+
+<Steps title="What a remote control does when you press a key">
+<Step title="Sleep">
+
+The chip has stopped its clock and takes about 1 µA. Two AAA cells hardly notice it.
+
+</Step>
+<Step title="Wake">
+
+The key closes a contact on an input pin. The pin change wakes the CPU within microseconds.
+
+</Step>
+<Step title="Read and decide">
+
+The program scans the key matrix and finds which key it was, for example "volume up".
+
+</Step>
+<Step title="Drive the output">
+
+It switches the infrared LED on and off at 38 kHz in the pattern of that key's code, for about 50 ms.
+
+</Step>
+<Step title="Sleep again">
+
+Nothing else to do, so it stops the clock and waits for the next key.
+
+</Step>
+</Steps>
+
+</Column>
+<Column>
+
+<Cards cols={2}>
+<Card title="Washing machine" icon="🧺">Reads the door lock, water level and drum speed; drives the motor, pump and valves.</Card>
+<Card title="Car" icon="🚗">Dozens of control units (ECUs), often more than 50, for the engine, brakes, airbags, windows and lights.</Card>
+<Card title="Remote control" icon="📺">Sleeps at about 1 µA and wakes when you press a key, so two AAA cells last years.</Card>
+<Card title="Thermostat" icon="🌡️">Reads a temperature sensor every few seconds and switches the boiler on or off.</Card>
+<Card title="Drone" icon="🚁">Reads the gyroscope and corrects the four motors thousands of times per second.</Card>
+<Card title="Smart plug" icon="🔌">An ESP-class chip with Wi-Fi switches a relay when your phone says so.</Card>
+</Cards>
+
+</Column>
+</Columns>
+
+A microcontroller is not the processor of a PC, and not a Raspberry Pi. A PC processor is only the CPU: it needs gigabytes of external RAM, a disk and an operating system. A single-board computer puts such a processor, RAM chips and a microSD card on one board and runs Linux.
+
+| | Microcontroller (ATmega328P) | Microprocessor (PC CPU) | Single-board computer (Raspberry Pi 4) |
+|---|---|---|---|
+| On the chip | CPU, Flash, SRAM, EEPROM, peripherals | CPU cores and cache, no RAM or program storage | a processor chip on a board with separate RAM chips |
+| Clock | 16 MHz | 3 to 5 GHz | 1.5 to 1.8 GHz, 4 cores |
+| Memory | 32 KB Flash, 2 KB SRAM | 8 to 64 GB of external RAM, an SSD | 1 to 8 GB of RAM, a microSD card |
+| Power | about 0.05 W, under 1 µW asleep | 15 to 150 W | about 3 to 6 W |
+| Starts in | a few milliseconds | tens of seconds | tens of seconds (Linux) |
+| Software | one program, no operating system | Windows, Linux, macOS | Linux |
+| Timing | exact to one clock cycle | varies with the load | varies with the load |
+| Price | about 2 € for the chip | 100 € and more | about 35 to 80 € |
+| Good for | control, sensors, motors, battery devices | desktops, servers | cameras, screens, networking |
+
+<InShort>Use a microcontroller when the job is to read inputs and drive outputs on time, cheaply and on little power. Use a computer when you need an operating system, a screen or gigabytes of memory.</InShort>
+
+## Inside the chip
+
+<Columns>
+<Column>
+
+The CPU core is the digital logic of the last lessons put together. Its <Term id="register">registers</Term> are rows of flip-flops. The <Term id="program-counter">program counter</Term> (PC) is a counter that holds the address of the next instruction. The ALU is a block of adders and gates that computes AND, OR, addition and subtraction.
+
+The <Term id="decoder">decoder</Term> is combinational logic that turns the bits of an instruction into control signals. A <Term id="finite-state-machine">state machine</Term> takes the core through the same loop for every instruction: the <Term id="fetch-decode-execute">fetch-decode-execute cycle</Term>.
+
+</Column>
+<Column>
+
+<Analogy title="A cook with a recipe" icon="🧑‍🍳" limits="A cook can stir and talk at once. A simple core works on one instruction at a time. The AVR overlaps only one thing: it fetches the next instruction while it executes the current one.">
+
+The program counter is the cook's finger on the recipe. The cook reads the line under the finger (fetch), works out what it asks for (decode) and does it (execute), then moves the finger down. A line such as "go back to step 3 until the dough is smooth" moves the finger up: that is a jump.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="One instruction, three phases">
+<Step title="Fetch">
+
+The CPU reads the instruction at the address in the PC from Flash and adds 1 to the PC. On the AVR core of the ATmega328P most instructions are one 16-bit word, and the PC counts in words.
+
+</Step>
+<Step title="Decode">
+
+The decoder looks at the opcode bits and sets the control lines: which registers to read, what the ALU should do, where the result goes.
+
+</Step>
+<Step title="Execute">
+
+The ALU computes and the result goes to a register, to SRAM or to a peripheral register over the data bus. A jump writes a new address into the PC instead.
+
+</Step>
+</Steps>
+
+<Formula title="How long a piece of code takes" kind="explain" def="One clock cycle lasts $1/f$. A piece of code takes as many cycles as all its instructions need, $N$ instructions of $c$ cycles each, so its time is $Nc/f$. A clock twice as fast halves the time." tex="T_{clk} = \frac{1}{f} \qquad\qquad t = \frac{N \cdot c}{f}" symbols={[["f", "clock frequency", "Hz"], ["T_{clk}", "one clock cycle", "s"], ["N", "number of instructions run", ""], ["c", "average clock cycles per instruction", ""], ["t", "time to run them", "s"]]}>
+
+The AVR core fetches the next instruction while it executes the current one, so most instructions take one cycle ($c = 1$). At 16 MHz one cycle is 62.5 ns, so 1000 one-cycle instructions take 62.5 µs. An RP2040 at 133 MHz runs them in 7.5 µs.
+
+</Formula>
+
+The animation follows one instruction, `sbi PORTB, 5`, from Flash to a lit LED, then shows a timer interrupt and an ADC reading.
+
+<McuInsideAnimDiagram />
+
+<Callout type="exercise" title="Three things to watch in the animation">
+
+1. At which step does the PC change, and by how much?
+2. What does the ALU compute to set bit 5 of PORTB, and why do the other seven bits stay as they were?
+3. Timer0 counts 16 MHz divided by 64, from 0 to 255. Check that it overflows every 1.024 ms.
+
+</Callout>
+
+### Peripherals are memory addresses
+
+The CPU does not have special wires to each pin. Every peripheral has a few registers that sit at fixed addresses in the data memory, next to the SRAM. Writing a byte to such an address changes what the hardware does, for example the level of a pin. This is called memory-mapped I/O.
+
+<Columns>
+<Column>
+
+| Address (ATmega328P) | What is there |
+|---|---|
+| 0x0000 to 0x001F | the 32 CPU registers R0 to R31 |
+| 0x0020 to 0x005F | 64 I/O registers, for example PINB at 0x23, DDRB at 0x24, PORTB at 0x25 |
+| 0x0060 to 0x00FF | 160 more I/O registers: ADC, UART, timers 1 and 2 |
+| 0x0100 to 0x08FF | 2048 bytes of SRAM: variables and the stack |
+
+</Column>
+<Column>
+
+<Formula title="Set, clear and toggle bit n" kind="explain" def="A mask with only bit $n$ at 1 changes that single bit of a register and leaves the others alone: OR with the mask sets it, AND with the inverted mask clears it, XOR with the mask inverts it. In C the mask is written as 1 shifted left by $n$ places." tex="R \lor 2^{n} \qquad R \land \lnot 2^{n} \qquad R \oplus 2^{n}" symbols={[["R", "the register value, 8 bits", ""], ["2^{n}", "the mask: a single 1 in bit $n$, written 1 << n in C", ""], ["\\lor, \\land, \\oplus", "OR sets, AND with the inverted mask clears, XOR flips", ""]]}>
+
+Example: PORTB = 0b00100000 and $n = 2$. OR with 0b00000100 gives 0b00100100. Bit 5 stays on.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Port B has three registers. A 1 in bit 5 of DDRB makes pin PB5 an output. A 1 in bit 5 of PORTB then drives that pin to the supply voltage, and a 0 drives it to 0 V. PINB reads what the pins see. On an Arduino Uno PB5 is the pin marked 13, with the on-board LED. In C you change one bit with a mask and leave the other seven alone:
+
+```cpp
+DDRB  |= (1 << 5);   // PB5 is an output: 0b00100000
+PORTB |= (1 << 5);   // OR with the mask: bit 5 becomes 1, LED on
+PORTB &= ~(1 << 5);  // AND with the inverted mask 0b11011111: bit 5 becomes 0, LED off
+PORTB ^= (1 << 5);   // XOR: bit 5 flips
+```
+
+The compiler turns the second line into one instruction, `sbi PORTB, 5`, which the animation follows.
+
+### Three common chips
+
+| | ATmega328P | RP2040 | ESP32 |
+|---|---|---|---|
+| Board | Arduino Uno, Arduino Nano | Raspberry Pi Pico | ESP32 DevKit |
+| Core | 8-bit AVR, 1 core | 32-bit ARM Cortex-M0+, 2 cores | 32-bit Xtensa LX6, 2 cores |
+| Clock | 16 MHz on the Uno (20 MHz at most) | 133 MHz | 240 MHz |
+| Flash | 32 KB on the chip | none on the chip, 2 MB beside it on the Pico | external, usually 4 MB in the module |
+| SRAM | 2 KB | 264 KB | 520 KB |
+| EEPROM | 1 KB | none, settings go to Flash | none, settings go to Flash |
+| Supply | 1.8 to 5.5 V | 3.3 V | 3.3 V |
+| ADC | 6 inputs, 10 bit | 4 inputs, 12 bit | up to 18 inputs, 12 bit |
+| Radio | none | none | Wi-Fi and Bluetooth |
+
+The RP2040 has 132 times more SRAM than the ATmega328P, and its clock is about 8 times faster. The ESP32 adds a radio, but while it uses Wi-Fi it takes 100 mA or more, ten times what the ATmega328P takes.
+
+<InShort>The CPU repeats fetch, decode and execute, and on the AVR most instructions take one cycle. Peripherals are registers at fixed addresses, so lighting an LED is writing one bit.</InShort>
+
+## Families and boards
+
+| Family | Width | Examples | Where you meet it |
+|---|---|---|---|
+| 8051 | 8 bit | Intel 8051 and its many copies | still inside many cheap chips: keyboards, USB devices, meters |
+| PIC | 8, 16, 32 bit | PIC16F84, PIC16F877A, PIC18 | appliances, industry, school labs |
+| AVR | 8 bit | ATmega328P, ATtiny85 | Arduino, hobby projects, appliances |
+| ARM Cortex-M | 32 bit | STM32, RP2040, nRF52 | most new designs, from watches to cars |
+| ESP32 | 32 bit | ESP32, ESP32-S3 | Wi-Fi and Bluetooth devices |
+| RISC-V | 32 bit | ESP32-C3, CH32V003 | an open instruction set; some chips cost about 0.10 € |
+
+An 8-bit core works on one byte per instruction, so adding two 32-bit numbers takes it about four additions. A 32-bit core does it in one. Today 32-bit chips cost about the same as 8-bit ones, and 8-bit chips survive where a few kilobytes of code and a 5 V supply are enough.
+
+<Columns>
+<Column>
+
+<Formula title="The largest number in n bits" kind="explain" def="The largest unsigned number in $n$ bits has all its bits at 1, which is one less than $2^n$. An 8-bit register goes up to 255, a 16-bit one up to 65 535." tex="N_{max} = 2^{n} - 1" symbols={[["n", "number of bits", ""], ["N_{max}", "largest unsigned value", ""]]}>
+
+8 bits hold 0 to 255, 16 bits 0 to 65 535, 32 bits 0 to 4 294 967 295. A 10-bit ADC result (0 to 1023) does not fit in one byte, so an 8-bit core moves it as two bytes.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Compare title="8-bit or 32-bit core" options={["8 bit (ATmega328P)", "32 bit (RP2040, STM32)"]} rows={[["Add two 32-bit numbers", "about 4 additions", "1 addition"], ["Typical clock", "8 to 20 MHz", "48 to 240 MHz"], ["Typical SRAM", "0.5 to 8 KB", "20 to 520 KB"], ["Supply", "often 5 V", "usually 3.3 V"]]} verdict="Pick 32 bits for new designs with maths, audio or a network. 8 bits still fit simple 5 V jobs." />
+
+</Column>
+</Columns>
+
+The same chip comes in different packages. The ATmega328P is sold as a DIP-28, 35 mm long with pins 2.54 mm apart that fit a breadboard, as a TQFP-32 of 7 × 7 mm with pins 0.8 mm apart, and as a QFN-32 of 5 × 5 mm with pads 0.5 mm apart under the body. The small ones need a printed board and a careful hand with the soldering iron.
+
+To learn and to build prototypes you buy a development board: the chip with its supply, crystal, USB connection and pins on headers.
+
+| Board | Chip | Logic level | Notes |
+|---|---|---|---|
+| Arduino Uno | ATmega328P, 16 MHz | 5 V | 14 digital pins, 6 analog inputs, the chip in a socket |
+| Arduino Nano | ATmega328P, 16 MHz | 5 V | the same chip on 18 × 45 mm, fits a breadboard |
+| ESP32 DevKit | ESP32, 240 MHz | 3.3 V | Wi-Fi, Bluetooth, about 5 to 10 € |
+| Raspberry Pi Pico | RP2040, 133 MHz | 3.3 V | 26 usable pins, 2 MB Flash, about 4 € |
+| STM32 "Blue Pill" | STM32F103C8, Cortex-M3, 72 MHz | 3.3 V | 64 KB Flash, 20 KB SRAM, very cheap |
+
+<Cards cols={3}>
+<Card title="Pins" icon="📌">Count the inputs and outputs you need, plus a few spare. Check which pins have the ADC, PWM, UART, SPI or I2C.</Card>
+<Card title="Memory" icon="💾">2 KB of SRAM fill quickly with text and arrays. The image buffer of a 128 × 64 monochrome display alone takes 1 KB.</Card>
+<Card title="Speed" icon="⏱️">16 MHz is plenty for buttons and sensors. Audio, motor control and fast signal processing want 32 bits and 100 MHz or more.</Card>
+<Card title="Power" icon="🔋">For a battery, compare the sleep current: from under 1 µA to a few mA between chips and boards.</Card>
+<Card title="Wireless" icon="📶">Wi-Fi or Bluetooth on the chip (ESP32, nRF52, Pico W) saves a module and a lot of work.</Card>
+<Card title="Price and tools" icon="🧰">The chip price matters at 10 000 units. For one project, good libraries and examples matter more.</Card>
+</Cards>
+
+<Timeline title="From the first microprocessor to the 4 € board">
+<Milestone year="1971" title="Intel 4004">The first microprocessor: a 4-bit CPU with about 2300 transistors. It still needed separate chips for program memory, RAM and I/O.</Milestone>
+<Milestone year="1974" title="TMS1000">Texas Instruments sells the first microcontroller family: a 4-bit CPU, ROM, RAM and I/O on one chip, used in calculators and toys.</Milestone>
+<Milestone year="1980" title="Intel 8051">After the 8048 of 1976, Intel's 8051 brings 4 KB of ROM, 128 bytes of RAM, two timers and a serial port. Its instruction set is still used.</Milestone>
+<Milestone year="1996" title="Atmel AVR">An 8-bit core designed for C, with Flash program memory that can be rewritten in the circuit. In 2005 the Arduino board, made in Ivrea, Italy, builds on it.</Milestone>
+<Milestone year="2004" title="ARM Cortex-M3">ARM presents a 32-bit core for microcontrollers. Chips such as the STM32 follow from 2007, and Cortex-M takes over most new designs.</Milestone>
+<Milestone year="2016" title="ESP32">After the ESP8266 of 2014, Espressif's ESP32 puts two 240 MHz cores, Wi-Fi and Bluetooth on one cheap chip.</Milestone>
+<Milestone year="2021" title="RP2040">Raspberry Pi's first own chip, two Cortex-M0+ cores and 264 KB of SRAM, arrives on the Pico board for 4 dollars.</Milestone>
+</Timeline>
+
+<InShort>Pick the chip by pins, memory, speed, sleep current and radio, then buy it on a development board to start. 32-bit ARM and RISC-V cores now cost about as much as 8-bit ones.</InShort>
+
+## From code to chip
+
+<Steps title="The path of a program">
+<Step title="Write">
+
+In the Arduino IDE you write C++ for an Uno, or MicroPython for a Pico or an ESP32. Other tools, such as PlatformIO or STM32CubeIDE, do the same for larger projects.
+
+</Step>
+<Step title="Compile">
+
+The compiler (avr-gcc for the Uno) turns the text into machine code: the 16-bit instructions that the decoder understands. Blink takes about 900 bytes of the 32 256 bytes free on an Uno.
+
+</Step>
+<Step title="Upload">
+
+The IDE resets the chip through the USB link. For about a second after a reset, a small <Term id="bootloader">bootloader</Term> of 512 bytes at the top of the Flash listens on the serial port. It receives the new program at 115 200 baud and writes it into Flash page by page.
+
+</Step>
+<Step title="Run">
+
+The bootloader jumps to address 0, the program starts, and it keeps running until the power goes off. On the next power-up it starts again from Flash.
+
+</Step>
+</Steps>
+
+An Arduino program has two functions. `setup()` runs once after reset. `loop()` then runs again and again, forever. The classic first program blinks the LED on pin 13:
+
+```cpp
+// Blink: the LED on pin 13 is on for 1 s, then off for 1 s
+void setup() {
+  pinMode(LED_BUILTIN, OUTPUT);     // pin 13 (PB5) becomes an output
+}
+
+void loop() {
+  digitalWrite(LED_BUILTIN, HIGH);  // pin to 5 V: the LED lights
+  delay(1000);                      // wait 1000 ms
+  digitalWrite(LED_BUILTIN, LOW);   // pin to 0 V: the LED goes off
+  delay(1000);                      // wait again: 2 s per blink
+}
+```
+
+| Line | What the chip does |
+|---|---|
+| `pinMode(LED_BUILTIN, OUTPUT)` | sets bit 5 of DDRB to 1 |
+| `digitalWrite(LED_BUILTIN, HIGH)` | sets bit 5 of PORTB to 1; the pin goes to 5 V |
+| `delay(1000)` | waits until `millis()` has grown by 1000; Timer0 counts the milliseconds with an interrupt every 1.024 ms |
+| `digitalWrite(LED_BUILTIN, LOW)` | clears bit 5 of PORTB; the pin goes to 0 V |
+| end of `loop()` | the hidden `main()` calls `loop()` again |
+
+<Columns>
+<Column>
+
+<Formula title="Upload time over a serial link" kind="explain" def="On a serial link each byte takes 10 bits on the line, because a start bit and a stop bit are added. The upload time therefore grows in proportion to the program size; the real time is a little longer because of the protocol and of writing the flash memory." tex="t_{up} \approx \frac{10 \cdot N_{bytes}}{\text{baud}}" symbols={[["N_{bytes}", "size of the program", "B"], ["\\text{baud}", "bits per second on the link", "bit/s"]]}>
+
+Each byte travels as 10 bits: a start bit, 8 data bits and a stop bit. Blink (900 bytes) needs at least 0.08 s at 115 200 baud, a full Uno (32 256 bytes) at least 2.8 s.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="The tick of a timer" kind="def" def="The overflow period of a timer is the time its counter needs to go through all its $2^n$ values and return to zero. A prescaler $p$ slows the timer's clock $p$ times and makes this period $p$ times longer." tex="T_{ovf} = \frac{p \cdot 2^{n}}{f}" symbols={[["p", "prescaler: the clock is divided by it", ""], ["n", "width of the counter", "bit"], ["T_{ovf}", "time between two overflows", "s"]]}>
+
+Timer0 on the Uno: $p = 64$, $n = 8$, $f = 16$ MHz give $64 \cdot 256 / 16\,000\,000 = 1.024$ ms. That is the tick behind `millis()` and `delay()`.
+
+</Formula>
+
+</Column>
+</Columns>
+
+`digitalWrite()` checks the pin number and takes a few microseconds. The register write `PORTB |= (1 << 5)` takes 2 clock cycles, 125 ns. On a Raspberry Pi Pico or an ESP32 you can write the same program in MicroPython. On the Pico, whose LED is on pin 25, that is `led = Pin(25, Pin.OUT)` and then `led.toggle()` in a loop. It is shorter, but an interpreter on the chip runs it, many times slower than compiled code.
+
+### Reset and the watchdog
+
+<Cards cols={3}>
+<Card title="Power-on reset" icon="🔌">At power-up a reset circuit holds the chip until the supply is stable. Then the PC is 0, the I/O registers hold their default values and every pin is an input.</Card>
+<Card title="Brown-out" icon="📉">The brown-out detector, set to 2.7 V on the Uno, resets the chip again whenever the supply drops below that level, so it never runs on a supply too low for its clock.</Card>
+<Card title="Watchdog" icon="🐕">The <Term id="watchdog-timer">watchdog timer</Term> runs from its own 128 kHz oscillator and resets the chip unless the program clears it in time with `wdt_reset()`. The timeout is 16 ms to 8 s on the ATmega328P.</Card>
+</Cards>
+
+Because every pin is an input after reset, a transistor or MOSFET driven from a pin needs a resistor that holds it off until the program sets the pin. A program can also hang: a sensor never answers and a loop waits forever. With `wdt_enable(WDTO_2S)` in `setup()` and `wdt_reset()` at the top of `loop()`, a program that hangs for 2 s starts again from reset.
+
+<InShort>The compiler makes machine code, the bootloader writes it into Flash, `setup()` runs once and `loop()` forever. Reset puts every pin back to input, and the watchdog restarts a program that hangs.</InShort>
+
+## Power and clock
+
+<Columns>
+<Column>
+
+**Supply voltage.** The ATmega328P runs from 1.8 to 5.5 V, at up to 4 MHz from 1.8 V, 10 MHz from 2.7 V and 20 MHz from 4.5 V. The RP2040 and the ESP32 run from 3.3 V, and their pins do not accept 5 V: a 5 V signal on them needs a divider or a level shifter.
+
+**Current per pin.** An ATmega328P pin allows 40 mA at most and 20 mA is recommended. All pins together may take at most 200 mA. An RP2040 pin gives 2 to 12 mA, set in software. A pin can light an LED, but a motor, a relay or an LED strip needs a transistor.
+
+</Column>
+<Column>
+
+**Decoupling.** When the CPU switches, it takes current in short spikes. A 100 nF ceramic <Term id="bypass-capacitor">bypass capacitor</Term> next to every supply pin delivers those spikes, so the supply on the chip stays clean. Without it, the chip can reset at random.
+
+**Clock source.** The internal RC oscillator of the ATmega328P runs at 8 MHz within about 10 %. A <Term id="uart">UART</Term> needs a clock within about 2 %, so the Uno uses an external 16 MHz resonator. A crystal is better still, within about 0.005 %.
+
+</Column>
+</Columns>
+
+A pin is not a power supply. To switch a load larger than about 20 mA, the pin drives the gate of a MOSFET, and the MOSFET carries the current. The workshop circuit below shows such a switch.
+
+<CircuitPlayground example="nmos" />
+
+<Callout type="exercise" title="Three experiments in the workshop">
+
+1. Close the switch. Compare the LED current with the current in the 1 kΩ gate resistor. Which of the two would a pin have to give?
+2. Open the switch. Which resistor pulls the gate to 0 V, and what would happen to the LED without it?
+3. Imagine the switch is a pin that is still an input right after reset. Why does the 100 kΩ resistor matter then?
+
+</Callout>
+
+### Sleep modes
+
+Most of the time a battery device has nothing to do. In power-down mode the ATmega328P stops its clock and takes about 0.1 µA at 3 V, or about 4 µA with the watchdog running to wake it. Awake at 16 MHz and 5 V it takes about 10 mA. The average current is set by the <Term id="duty-cycle">duty cycle</Term> $D$, the fraction of time the chip is awake.
+
+<Columns>
+<Column>
+
+<Formula title="Average current" kind="explain" def="A device that wakes up briefly and then sleeps draws on average the two currents weighted by the time spent in each state; $D$ is the fraction of time awake. When $D$ is small, the sleep current matters and cannot be ignored." tex="I_{avg} = D \, I_{active} + (1 - D) \, I_{sleep}" symbols={[["D", "fraction of time awake, awake time divided by period", ""], ["I_{active}", "current while awake", "mA"], ["I_{sleep}", "current while asleep", "mA"]]}>
+
+Write both currents in the same unit: 5 µA is 0.005 mA.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Battery life" kind="explain" def="A battery lasts its capacity, in mAh, divided by the average current, in mA. Twice the current means half the life. The result is an upper limit: self-discharge and cold weather shorten it." tex="t = \frac{C}{I_{avg}}" symbols={[["C", "battery capacity", "mAh"], ["I_{avg}", "average current", "mA"], ["t", "battery life", "h"]]}>
+
+Divide by 8760 for years. Real cells also lose a few percent a year on their own, so 10 years is a practical ceiling.
+
+</Formula>
+
+</Column>
+</Columns>
+
+A sensor wakes every 8 s, works at 4 mA for 5 ms and sleeps at 5 µA. The duty cycle is $D = 5\,\text{ms} / 8\,\text{s} = 0.000625$. The average is $0.000625 \cdot 4 + 0.999375 \cdot 0.005 = 0.0075$ mA, 7.5 µA. A CR2032 coin cell of 225 mAh lasts $225 / 0.0075 = 30\,000$ h, about 3.4 years. The same chip awake all the time lasts 56 hours. Waking less often than once a minute barely helps: with 5 µA of sleep current alone the cell lasts 5.1 years.
+
+<Callout type="warning" title="A board is not a chip">
+
+An Arduino Uno board still takes about 35 mA when its chip sleeps: the USB chip, the regulator and the power LED keep running. For a battery project use a bare chip or a board made for low power.
+
+</Callout>
+
+<InShort>Respect the supply (5 V or 3.3 V) and the pin limits, put 100 nF at each supply pin, and let the chip sleep. Battery life is the capacity divided by $D\,I_{active} + (1 - D)\,I_{sleep}$.</InShort>
+
+<UseCases title="Where microcontrollers work" intro="Most of the processors made each year are microcontrollers, not PC or phone processors.">
+<UseCase sector="Automotive" icon="🚗" title="Engine and brakes" impact="Dozens of ECUs per car.">The engine controller reads the crankshaft position and fires each injector to within microseconds. The ABS unit checks the four wheel speeds every few milliseconds.</UseCase>
+<UseCase sector="Home" icon="🧺" title="Appliances" impact="One chip replaces a mechanical timer.">A washing machine controller runs the programme as a state machine and measures the drum speed through a timer input.</UseCase>
+<UseCase sector="Consumer" icon="📺" title="Remote controls" impact="Years on two AAA cells.">The chip sleeps at about 1 µA, wakes on a key press, sends a 38 kHz infrared code and sleeps again.</UseCase>
+<UseCase sector="Aerospace" icon="🚁" title="Drones" impact="Thousands of corrections per second.">A Cortex-M flight controller reads the gyroscope and sets the speed of four motors through PWM in every cycle of its control loop.</UseCase>
+<UseCase sector="IoT" icon="🔌" title="Smart plugs" impact="Wi-Fi in a 2 € chip.">An ESP-class chip joins the home network, switches a relay and reports the power that a metering chip measures.</UseCase>
+<UseCase sector="Industry" icon="🏭" title="Sensors and meters" impact="One chip per sensor.">A gas meter or a pressure transmitter reads its sensor with the ADC, corrects it with calibration values from EEPROM and sends the result over a serial bus.</UseCase>
+</UseCases>
+
+## Worked problems
+
+The problems below use the limits and formulas of this lesson: pin and chip currents, memory sizes, and the average current with sleep. They go from easy to hard.
+
+<Problem title="Eight LEDs on one port" level={1} given={["8 red LEDs, $V_f = 2$ V", "PORTD of an Uno (D0 to D7), 5 V", "about 15 mA per LED", "limits: 20 mA per pin, 200 mA per chip"]} find={["the resistor $R$", "the total current"]}>
+<Step title="Resistor">
+
+$R = \dfrac{5 - 2}{0.015} = 200$ Ω. The next E12 value is 220 Ω, which gives $3 / 220 = 13.6$ mA.
+
+</Step>
+<Step title="Per pin">
+
+13.6 mA is under the 20 mA recommended per pin. The pin's high level sags a little under load, so the real current is a bit lower.
+
+</Step>
+<Step title="Whole chip">
+
+All 8 on: $8 \cdot 13.6 = 109$ mA, under the 200 mA limit of the chip. Another eight LEDs on the other ports would add 109 mA and pass the limit.
+
+</Step>
+<Step title="Drive them at once">
+
+`PORTD = 0b00001111;` lights the lower four LEDs at the same moment, with one write to the port. It compiles to two instructions, load and write, that take 125 ns. Eight `digitalWrite()` calls take tens of microseconds. D0 and D1 are also the serial port, so the LEDs flicker during an upload.
+
+</Step>
+<Step title="Check">
+
+$13.6\ \text{mA} \cdot 220\ \text{Ω} = 3.0$ V on the resistor, and $3.0 + 2 = 5$ V, the supply voltage. Kirchhoff's voltage law holds.
+
+</Step>
+<Answer>220 Ω per LED, 13.6 mA each and 109 mA for all eight, inside both limits.</Answer>
+</Problem>
+
+<Problem title="A door sensor on a coin cell" level={2} given={["bare ATmega328P, 8 MHz, 3 V", "CR2032, 225 mAh", "awake 5 ms at 4 mA, once per second", "asleep at 5 µA"]} find={["$I_{avg}$", "battery life $t$"]}>
+<Step title="Duty cycle">
+
+$D = 5\,\text{ms} / 1\,\text{s} = 0.005$.
+
+</Step>
+<Step title="Average current">
+
+$I_{avg} = 0.005 \cdot 4 + 0.995 \cdot 0.005 = 0.020 + 0.004975 = 0.024975$ mA, about 25 µA. The awake time gives 20 µA and the sleep 5 µA.
+
+</Step>
+<Step title="Life">
+
+$t = 225 / 0.024975 = 9009$ h, about 1 year.
+
+</Step>
+<Step title="Improve it">
+
+Wake every 8 s instead: $I_{avg} = 7.5$ µA and 3.4 years. Better still, let the door switch wake the chip with a pin-change interrupt and drop the regular wake-ups.
+
+</Step>
+<Step title="Check with the upper bound">
+
+Asleep all the time the cell would last $225 / 0.005 = 45\,000$ h, 5.1 years. Both answers stay below that, as they must.
+
+</Step>
+<Answer>About 9000 h, 1 year. Waking every 8 s gives 3.4 years.</Answer>
+</Problem>
+
+<Problem title="Does the data fit in the memory?" level={2} given={["Arduino Uno, ATmega328P", "one temperature per minute", "keep the last 500 readings", "2048 B SRAM, 1024 B EEPROM"]} find={["a data type that fits", "how long the EEPROM lasts"]}>
+<Step title="As float">
+
+500 readings of 4 bytes take 2000 bytes. The SRAM has 2048 bytes, and the Serial port alone takes more than 128 for its two buffers. With the stack, it does not fit: the program would crash at random.
+
+</Step>
+<Step title="As raw ADC values">
+
+The ADC gives 10 bits, which fit in a 2-byte integer: $500 \cdot 2 = 1000$ bytes. That leaves 1048 bytes for the Serial buffers, the stack and the other variables.
+
+</Step>
+<Step title="Keep them through a power cut">
+
+The 1 KB EEPROM holds $1024 / 2 = 512$ readings, 8.5 hours of data at one per minute.
+
+</Step>
+<Step title="Wear of the EEPROM">
+
+Each cell survives about 100 000 writes. Written in a ring, each cell gets one write per 8.5 hours, so 100 000 writes last about 97 years.
+
+</Step>
+<Answer>Store raw 2-byte ADC values: 1000 bytes in SRAM, or 512 readings in EEPROM that last about 97 years of writing.</Answer>
+</Problem>
+
+<Problem title="An ESP32 weather station on a battery" level={3} given={["Li-ion cell, 3000 mAh", "awake 3 s with Wi-Fi at about 120 mA (assumed)", "one report every 10 min", "deep sleep about 10 µA (assumed, chip and regulator)"]} find={["battery life", "a report interval for more than a year"]}>
+<Step title="Duty cycle">
+
+$D = 3\,\text{s} / 600\,\text{s} = 0.005$.
+
+</Step>
+<Step title="Average current">
+
+$I_{avg} = 0.005 \cdot 120 + 0.995 \cdot 0.010 = 0.600 + 0.010 = 0.610$ mA.
+
+</Step>
+<Step title="Life">
+
+$t = 3000 / 0.610 = 4918$ h, about 205 days.
+
+</Step>
+<Step title="What dominates">
+
+Wi-Fi gives 0.600 of the 0.610 mA, 98 %. Halving the sleep current changes almost nothing. Reporting every 30 min gives $D = 0.00167$, $I_{avg} = 0.210$ mA and $3000 / 0.210 = 14\,286$ h, about 595 days.
+
+</Step>
+<Step title="Check the board">
+
+A common AMS1117 regulator takes about 5 mA by itself. Then the cell lasts only $3000 / 5 = 600$ h, 25 days, whatever the chip does. Battery boards use a regulator with a few µA of quiescent current.
+
+</Step>
+<Answer>About 205 days at one report per 10 min, and about 595 days (1.6 years) at one per 30 min, if the board itself sleeps at 10 µA.</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+A TV remote runs on two AAA cells, about 1000 mAh. It sleeps at 1 µA and works at 5 mA for 50 ms per key press, 100 presses a day. How long do the cells last?
+
+<details>
+<summary>Show the answer</summary>
+
+Awake $100 \cdot 0.05 = 5$ s per day, so $D = 5 / 86\,400 = 0.0000579$. $I_{avg} = 0.0000579 \cdot 5 + 0.001 = 0.00129$ mA. $t = 1000 / 0.00129 = 775\,600$ h, about 88 years. The cells leak and dry out long before that, in 5 to 10 years, so the chip is not the limit.
+
+</details>
+
+</Column>
+<Column>
+
+A program writes `PORTB = 0x2C;` on an Uno. Which pins of port B are high, and which Arduino pins are they? (PB0 to PB5 are D8 to D13.)
+
+<details>
+<summary>Show the answer</summary>
+
+$\text{0x2C} = 0010\,1100$: bits 5, 3 and 2, so PB5, PB3 and PB2, which are D13, D11 and D10. All the other pins of port B are low, because `=` writes the whole byte, unlike `|=`.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Putting 5 V on a 3.3 V chip">The pins of the ESP32 and the RP2040 do not accept 5 V. Use a divider or a level shifter.</Mistake>
+<Mistake wrong="Driving a motor or relay straight from a pin">A pin gives 20 mA. Drive a transistor or a MOSFET, and add a flyback diode for a coil.</Mistake>
+<Mistake wrong="Leaving out the 100 nF capacitors">Without them, or with long breadboard wires to the supply, the chip can reset at random.</Mistake>
+<Mistake wrong="Forgetting pinMode()">The pin stays an input, and `digitalWrite(HIGH)` only turns on its 20 to 50 kΩ <Term id="pull-up-resistor">pull-up</Term>, so the LED glows faintly.</Mistake>
+<Mistake wrong="Filling the 2 KB of SRAM">Large arrays and text strings push the stack into the variables, and the program behaves strangely.</Mistake>
+<Mistake wrong="Leaving an input pin unconnected">It floats and reads random values. Use a pull-up or pull-down resistor.</Mistake>
+</Mistakes>
+
+## Compute it in Python
+
+The first cell is a tiny CPU with four registers, a program counter and seven instructions in its Flash. It adds 5 + 4 + 3 + 2 + 1 in a loop and writes the sum to PORTB, printing one line per instruction. Change the program in `flash` and watch the PC jump.
+
+<CodeCell title="tiny_cpu.py">
+
+```python
+flash = [
+    ("LDI", 0, 0),      # 0: R0 = 0   (the sum)
+    ("LDI", 1, 5),      # 1: R1 = 5   (the counter)
+    ("ADD", 0, 1),      # 2: R0 = R0 + R1
+    ("DEC", 1, None),   # 3: R1 = R1 - 1, Z = 1 when R1 reaches 0
+    ("BRNE", 2, None),  # 4: if Z is 0, jump back to address 2
+    ("OUT", 0, None),   # 5: PORTB = R0
+    ("HALT", None, None),
+]
+
+R = [0, 0, 0, 0]
+pc, z, portb, count = 0, False, 0, 0
+while True:
+    op, a, b = flash[pc]    # fetch the instruction the PC points to
+    pc += 1                 # the PC moves on to the next address
+    if op == "HALT":
+        break
+    count += 1
+    if op == "LDI":         # decode and execute
+        R[a] = b
+    elif op == "ADD":
+        R[a] = (R[a] + R[b]) & 0xFF
+    elif op == "DEC":
+        R[a] = (R[a] - 1) & 0xFF
+        z = R[a] == 0
+    elif op == "BRNE" and not z:
+        pc = a
+    elif op == "OUT":
+        portb = R[a]
+    print(f"{count:2d}  {op:4s}  PC={pc}  R0={R[0]:2d}  R1={R[1]}  Z={int(z)}")
+
+print(f"PORTB = {portb} = 0b{portb:08b} after {count} instructions,")
+print(f"{count * 62.5:.1f} ns at 16 MHz if each takes one cycle")
+```
+
+</CodeCell>
+
+The second cell plots the life of the CR2032 sensor of the power section against the time between wake-ups.
+
+<CodeCell title="battery_life.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+capacity, active_mA, awake_s, sleep_uA = 225.0, 4.0, 0.005, 5.0   # CR2032, 4 mA for 5 ms, 5 uA asleep
+
+def life_years(period_s):
+    d = awake_s / period_s
+    return capacity / (d * active_mA + (1 - d) * sleep_uA / 1000) / 8760
+
+print(f"wake every 1 s: {life_years(1):.2f} years, every 8 s: {life_years(8):.2f}, every 60 s: {life_years(60):.2f}")
+period = np.logspace(-1, 2, 200)   # 0.1 s to 100 s
+plt.loglog(period, life_years(period), label="duty cycle and sleep")
+plt.axhline(capacity / (sleep_uA / 1000) / 8760, ls="--", color="gray", label="sleep current only")
+plt.xlabel("time between wake-ups (s)")
+plt.ylabel("battery life (years)")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="mcu-intro-battery" title="Battery life with sleep">
+
+Write `battery_life(mAh, active_mA, sleep_uA, duty)` that returns the battery life in hours. The chip is awake for the fraction `duty` of the time (between 0 and 1) and takes `active_mA` milliamperes, and asleep it takes `sleep_uA` microamperes.
+
+<Starter>
+
+```python
+def battery_life(mAh, active_mA, sleep_uA, duty):
+    # this forgets that the chip sleeps: fix it
+    avg_mA = active_mA
+    return mAh / avg_mA
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(battery_life(1000, 10, 0, 1.0), 100), "always awake at 10 mA: 1000 mAh last 100 hours")
+check(lambda: close(battery_life(225, 4, 5, 0.005), 9009.0, tol=1e-3), "coin cell, awake 5 ms every second: about 9009 hours")
+check(lambda: close(battery_life(225, 4, 5, 0), 45000), "always asleep at 5 uA: 45 000 hours")
+check(lambda: close(battery_life(2000, 20, 10, 0.01), 9528.35, tol=1e-3), "2000 mAh, 1 % awake at 20 mA, 10 uA asleep")
+```
+
+</Tests>
+
+<Hint>Average the two currents with the duty cycle as the weight, and turn microamperes into milliamperes by dividing by 1000.</Hint>
+
+<Solution>
+
+```python
+def battery_life(mAh, active_mA, sleep_uA, duty):
+    avg_mA = duty * active_mA + (1 - duty) * sleep_uA / 1000
+    return mAh / avg_mA
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="mcu-intro-bits" title="Set, clear and toggle a bit">
+
+Write `bit_op(reg, bit, op)` for an 8-bit register value `reg`. It returns the new value after `op` is `"set"` (the bit becomes 1), `"clear"` (the bit becomes 0) or `"toggle"` (the bit flips). All other bits stay as they were, and the result stays between 0 and 255. This is what `PORTB |= 1 << 5`, `PORTB &= ~(1 << 5)` and `PORTB ^= 1 << 5` do.
+
+<Starter>
+
+```python
+def bit_op(reg, bit, op):
+    mask = 1 << bit
+    if op == "set":
+        return reg | mask
+    # add "clear" and "toggle"
+    return reg
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: bit_op(0x00, 5, "set") == 0x20, "setting bit 5 of 0 gives 0x20: the LED on PB5 turns on")
+check(lambda: bit_op(0xFF, 5, "clear") == 0xDF, "clearing bit 5 of 0xFF gives 0xDF")
+check(lambda: bit_op(0x20, 5, "toggle") == 0x00 and bit_op(0x00, 5, "toggle") == 0x20, "toggle flips bit 5 both ways")
+check(lambda: bit_op(0b00001001, 3, "clear") == 0b00000001, "only bit 3 changes")
+check(lambda: bit_op(0x80, 0, "set") == 0x81, "the other bits stay as they were")
+```
+
+</Tests>
+
+<Hint>Clear with AND and the inverted mask, `reg & ~mask & 0xFF`. Toggle with XOR, `reg ^ mask`.</Hint>
+
+<Solution>
+
+```python
+def bit_op(reg, bit, op):
+    mask = 1 << bit
+    if op == "set":
+        return (reg | mask) & 0xFF
+    if op == "clear":
+        return reg & ~mask & 0xFF
+    if op == "toggle":
+        return (reg ^ mask) & 0xFF
+    return reg
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="mcu-intro-portb"
+  question="PORTB holds 0b00100000. The program runs PORTB |= 1 << 2. What does PORTB hold now?"
+  options={["0b00000100", "0b00100100", "0b00100000", "0b00100010"]}
+  answer={1}
+  explanation="1 << 2 is the mask 0b00000100. OR with the mask sets bit 2 and leaves bit 5 as it was: 0b00100100."
+/>
+
+<KeyIdeas>
+
+- A microcontroller is a whole computer on one chip: CPU core, Flash for the program, SRAM for data, EEPROM, a clock, pins and peripherals.
+- The CPU repeats fetch, decode and execute. The program counter points to the next instruction, and at 16 MHz a one-cycle instruction takes 62.5 ns.
+- Peripherals are registers at fixed addresses. Masks with OR, AND and XOR set, clear or flip one bit, such as bit 5 of PORTB for the LED on pin 13.
+- A program is compiled to machine code and written to Flash by a bootloader. `setup()` runs once, `loop()` forever, and a watchdog resets a hung program.
+- Respect the supply, 20 mA per pin and 100 nF at each supply pin. Battery life is $C / I_{avg}$ with $I_{avg} = D\,I_{active} + (1 - D)\,I_{sleep}$.
+
+</KeyIdeas>

@@ -1,0 +1,651 @@
+A guitar string, a clock line on a circuit board and the hum of a transformer all repeat the same shape over and over. Joseph Fourier showed in 1807 that every such periodic signal is a sum of plain sines, at one base frequency and its whole multiples. Once you know those sines, you know how any linear circuit will treat the signal, because each sine goes through on its own.
+
+You meet these sines on every bench. A spectrum analyser draws them as lines. A PWM pin on an Arduino puts them on the supply rail. The fifth harmonic of a 20 MHz clock can reach an FM radio. This lesson builds square, sawtooth and triangle waves from sines and reads their spectra with the FFT.
+
+<LessonMap recap={["A sine: amplitude, frequency $f$ and period $T = 1/f$", "An LTI circuit turns a sine into a sine of the same frequency, scaled and shifted", "The mean of a signal over one period is its DC value", "Decibels: $20 \\log_{10}$ of a voltage ratio"]}>
+<Stage icon="🎼" title="Sums of sines">Which sines a periodic signal can hold</Stage>
+<Stage icon="🧩" title="Build a wave">How the partial sums approach the wave</Stage>
+<Stage icon="🧮" title="The coefficients">How large each harmonic is, and why</Stage>
+<Stage icon="〽️" title="The Gibbs overshoot">The 9 % that never goes away</Stage>
+<Stage icon="📊" title="The spectrum and the FFT">From lines to a computer spectrum</Stage>
+<Stage icon="🛠️" title="Worked problems">GPIO pin, RC filter, clock and FM, scope FFT</Stage>
+<Stage icon="🐍" title="Python">Partial sums and the FFT in code</Stage>
+</LessonMap>
+
+## Sums of sines
+
+<Columns>
+<Column>
+
+A signal that repeats every $T$ seconds has a <Term id="fundamental-frequency">fundamental frequency</Term> $f_0 = 1 / T$. A 1 ms period gives $f_0 = 1$ kHz.
+
+The <Term id="fourier-series">Fourier series</Term> writes the signal as a constant plus sines and cosines at $f_0$, $2 f_0$, $3 f_0$ and so on. The component at $n f_0$ is the $n$-th <Term id="harmonic">harmonic</Term>. The first harmonic is the fundamental itself.
+
+</Column>
+<Column>
+
+<Analogy title="A prism for signals" icon="🌈" limits="Sunlight holds every colour in a continuous band. A periodic signal holds only separate frequencies, the multiples of f₀.">
+
+A prism splits white light into its colours. The Fourier series splits a waveform into its sines. The colour is the frequency, and the brightness of each colour is the amplitude of that sine.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Why only the multiples of f₀, and why it helps">
+<Step title="Every part must repeat">The sum repeats every $T$ only if each sine in it repeats every $T$. A sine at $n f_0$ fits exactly $n$ cycles in $T$, so it does.</Step>
+<Step title="Other frequencies cannot fit">A sine at $1.5 f_0$ fits one and a half cycles in $T$. It would make the sum different in the next period, so it cannot be part of the signal.</Step>
+<Step title="A circuit treats each sine alone">An LTI circuit turns each sine into a sine of the same frequency, scaled and shifted. Send each harmonic through on its own and add the outputs.</Step>
+<Step title="The payoff">A filter that weakens 3 kHz weakens the third harmonic of a 1 kHz square wave, and nothing else.</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="The Fourier series" kind="def" def="The Fourier series writes a periodic signal as a constant (its average) plus a sum of sine waves at the fundamental frequency $f_0$ and at its whole multiples, called harmonics. The coefficients say how much of each harmonic the signal contains." tex="x(t) = a_0 + \sum_{n=1}^{\infty} \Big[ a_n \cos(2\pi n f_0 t) + b_n \sin(2\pi n f_0 t) \Big]" symbols={[["a_0", "mean value, the DC part", "V"], ["a_n, b_n", "cosine and sine amplitudes at $n f_0$", "V"], ["f_0", "fundamental frequency, $1/T$", "Hz"]]}>
+
+Holds for any periodic signal you can build in a lab. At a jump, the series converges to the midpoint of the jump.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Amplitude of one harmonic" kind="explain" def="The cosine part and the sine part of the same harmonic combine into a single sine wave with some phase. Its amplitude is $\sqrt{a_n^2 + b_n^2}$, and harmonic $n$ has $n$ times the fundamental frequency." tex="A_n = \sqrt{a_n^2 + b_n^2} \qquad f_n = n \cdot f_0" symbols={[["A_n", "amplitude of harmonic $n$", "V"], ["f_n", "its frequency", "Hz"]]}>
+
+Example: $a_3 = 0.3$ V and $b_3 = 0.4$ V give a 0.5 V sine at $3 f_0$. The lesson [Signals and LTI systems](/en/lessons/signals-lti) shows why a circuit keeps each $f_n$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<InShort>A signal with period T is a DC value plus sines at f₀ = 1/T and its whole multiples, and a linear circuit handles each of them separately.</InShort>
+
+## Build a wave
+
+<Columns>
+<Column>
+
+A partial sum keeps the harmonics up to some $n$ and drops the rest. With one harmonic, a square wave looks like a plain sine. Each odd harmonic you add makes the edges steeper and the tops flatter. The higher harmonics shape the corners; the low ones carry most of the power.
+
+</Column>
+<Column>
+
+<Analogy title="Sanding a block of wood" icon="🪵" limits="Sanding only removes material. A harmonic can push the curve up in one place and down in another.">
+
+The fundamental is the rough cut: right size, wrong shape. Each harmonic is a finer grade of sandpaper. The early grades change the shape a lot; the fine ones only sharpen the edges.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="The partial sum" kind="def" def="The partial sum is the approximation of a periodic signal made only from its first $N$ harmonics. The larger $N$, the closer it gets to the real signal, except for the small Gibbs overshoot next to jumps, which never disappears." tex="x_N(t) = a_0 + \sum_{n=1}^{N} A_n \sin(2\pi n f_0 t + \varphi_n)" symbols={[["N", "highest harmonic kept", ""], ["\\varphi_n", "phase of harmonic $n$", "rad"]]}>
+
+For the square wave, $N = 1$ gives a peak of 1.273 and $N = 49$ a peak of 1.179.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Power in the harmonics" kind="explain" def="The average power of a periodic signal is the power of its constant part plus the power of each harmonic, taken separately (Parseval's theorem). This shows at a glance which harmonics carry most of the power." tex="P = a_0^2 + \sum_{n=1}^{\infty} \frac{A_n^2}{2}" symbols={[["P", "mean power into 1 Ω", "W"], ["A_n^2 / 2", "power of one sine", "W"]]}>
+
+A ±1 square wave has $P = 1$. Its fundamental alone carries $(4/\pi)^2 / 2 = 0.811$, or 81 %; up to the 5th harmonic, 93 %.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Pick a wave and move the slider. Each step adds the next harmonic to the sum. The pink curve is the harmonic you just added. The bars below show the amplitude of every harmonic: the cyan ones are in the sum.
+
+<FourierLab />
+
+<Callout type="exercise" title="Experiments with the demo">
+
+1. Square wave: how many sines does the sum need before the flat tops look flat to your eye? Read the power captured at that point.
+2. Square wave: go from n = 9 to n = 39. Does the peak of the sum fall below 1.1? What happens to the width of the ripple?
+3. Triangle and sawtooth: compare the power captured by the fundamental alone (about 99 % and 61 %) with the square wave's 81 %. Which harmonics does the sawtooth have that the square wave does not?
+
+</Callout>
+
+<InShort>Low harmonics give the shape and most of the power; high harmonics give the sharp edges.</InShort>
+
+## The coefficients
+
+<Columns>
+<Column>
+
+Each coefficient is an average. Multiply the signal by the sine of harmonic $n$ and average over one period. Every other term of the series averages to zero against it, so only the $b_n$ term survives. That is why the formulas below are all averages.
+
+</Column>
+<Column>
+
+<Analogy title="A radio tuned to one station" icon="📻" limits="A radio tunes with a resonant circuit. Here the tuning is done by multiplying and averaging, exactly, over whole periods.">
+
+All stations reach the antenna at once. Turn the dial and only one comes through: the others fade out. Multiplying by $\sin(2\pi n f_0 t)$ and averaging is the dial for harmonic $n$.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="Finding the coefficients" kind="explain" def="The Fourier coefficients are averages over one period. $a_0$ is the average value of the signal; $a_n$ and $b_n$ are obtained by multiplying the signal by the cosine or sine of harmonic $n$ and averaging, which picks out just that harmonic." tex="a_0 = \frac{1}{T}\int_0^T x(t)\,dt \qquad a_n = \frac{2}{T}\int_0^T x(t)\cos(2\pi n f_0 t)\,dt \qquad b_n = \frac{2}{T}\int_0^T x(t)\sin(2\pi n f_0 t)\,dt" symbols={[["T", "one period", "s"], ["a_0", "the plain mean", "V"], ["\\tfrac{2}{T}", "twice the mean, because a sine squared averages to 1/2", "1/s"]]}>
+
+Any whole period works: from 0 to $T$, or from $-T/2$ to $T/2$, whichever makes the integral easier.
+
+</Formula>
+
+<Steps title="The square wave, step by step">
+<Step title="The wave">The square wave is $+1$ for the first half-period and $-1$ for the second. Its mean is zero, so $a_0 = 0$. It is an odd function, so all $a_n = 0$.</Step>
+<Step title="The integral">Split the integral for $b_n$ at $T/2$. The first half gives $\int_0^{T/2} \sin(2\pi n f_0 t)\,dt = \frac{T}{2\pi n}(1 - \cos \pi n)$. On the second half both the wave and this integral change sign, so it adds the same amount: $b_n = \frac{2}{T} \cdot \frac{T}{\pi n}(1 - \cos \pi n) = \frac{2}{\pi n}(1 - \cos \pi n)$.</Step>
+<Step title="Odd and even n">For even $n$, $\cos \pi n = 1$ and $b_n = 0$. For odd $n$, $\cos \pi n = -1$ and $b_n = \frac{4}{\pi n}$.</Step>
+<Step title="The result">$x(t) = \frac{4}{\pi}\left[\sin(\omega_0 t) + \frac{1}{3}\sin(3\omega_0 t) + \frac{1}{5}\sin(5\omega_0 t) + \dots\right]$ with $\omega_0 = 2\pi f_0$.</Step>
+</Steps>
+
+The same integrals give the other two waves. All three have a peak of 1:
+
+<Columns>
+<Column>
+
+| Wave | Harmonics | $b_n$ | $b_1$ | $b_2$ | $b_3$ | $b_5$ |
+|---|---|---|---|---|---|---|
+| Square | odd only | $\frac{4}{\pi n}$ | 1.273 | 0 | 0.424 | 0.255 |
+| Sawtooth | all | $(-1)^{n+1}\frac{2}{\pi n}$ | 0.637 | −0.318 | 0.212 | 0.127 |
+| Triangle | odd only | $\pm\frac{8}{\pi^2 n^2}$ | 0.811 | 0 | −0.090 | 0.032 |
+
+A 1 V square wave at 1 kHz holds a 1.273 V sine at 1 kHz, 0.424 V at 3 kHz and 0.255 V at 5 kHz. The fundamental is larger than the wave itself: the higher harmonics pull the sum back down to 1 V.
+
+</Column>
+<Column>
+
+<Callout type="tip" title="Symmetry saves work">
+
+An odd wave, $x(-t) = -x(t)$, has only sines. A wave with $x(t + T/2) = -x(t)$ has only odd harmonics. The square and the triangle have both properties, so all $a_n$ and all even $b_n$ are zero before you integrate.
+
+</Callout>
+
+<Compare title="Jumps or corners" options={["Square, sawtooth", "Triangle"]} rows={[["What is sharp", "a jump in the value", "a corner in the slope"], ["Coefficients fall as", "1/n", "1/n²"], ["Power in the fundamental", "81 % and 61 %", "99 %"]]} verdict="The sharper the wave, the slower its harmonics fall and the more of them it needs." />
+
+</Column>
+</Columns>
+
+<InShort>Sharp corners need many harmonics. Jumps make the coefficients fall as 1/n, corners without jumps as 1/n².</InShort>
+
+## The Gibbs overshoot
+
+<Columns>
+<Column>
+
+Look at the square wave in the demo just next to a jump. The sum shoots past 1, swings back, and ripples. Adding harmonics does not remove this. It only squeezes the ripple closer to the jump.
+
+This is the <Term id="gibbs-phenomenon">Gibbs phenomenon</Term>. The first peak tends to $1.179$ for a jump from $-1$ to $+1$. The overshoot is $0.179$, which is 9 % of the jump of 2.
+
+</Column>
+<Column>
+
+<Analogy title="A car that has to stop at a line" icon="🚗" limits="A driver can learn to brake earlier. A sum of smooth sines cannot make a vertical step without overshooting.">
+
+Ask a car to go from 0 to full speed in one instant and stop dead at the next line. It cannot: it always rolls a little past, then rocks back. Smooth sines face the same problem at a jump.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Why more harmonics do not remove the overshoot">
+<Step title="A sum of sines is smooth">Each sine has a finite slope, so any finite sum crosses the jump with a finite slope and has to catch up afterwards.</Step>
+<Step title="Adding harmonics speeds it up">With harmonics up to $N$, the sum crosses the jump faster: the first peak sits $T / (2(N + 1))$ after the jump.</Step>
+<Step title="The shape stays the same">Seen at that shrinking time scale, the ripple has the same shape for every large $N$. So the peak height stays at 1.179.</Step>
+<Step title="But the energy goes">The ripple gets narrower, so its energy tends to zero. The power captured climbs to 100 % while the peak stays put.</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Gibbs overshoot" kind="explain" def="Next to a jump in the signal, a Fourier series cut after $N$ harmonics overshoots by about 9 % of the jump height (the Gibbs phenomenon). Adding harmonics makes the overshoot narrower, but not lower." tex="\text{overshoot} \approx 0.09 \cdot \text{jump}" symbols={[["\\text{jump}", "height of the step in the wave", "V"]]}>
+
+A jump from $-1$ to $+1$ peaks at 1.179. A 0 to 5 V edge overshoots by about 0.45 V.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Where the first peak sits" kind="explain" def="The first Gibbs peak appears shortly after the jump, at $T/(2(N + 1))$. With more harmonics the peak moves closer to the jump, but its height stays the same." tex="t_{\text{peak}} = \frac{T}{2\,(N + 1)}" symbols={[["N", "highest odd harmonic kept", ""], ["T", "period", "s"]]}>
+
+For $N = 9$ the peak is $0.05\,T$ after the jump; for $N = 49$, $0.01\,T$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+| Highest harmonic | 1 | 3 | 9 | 49 | limit |
+|---|---|---|---|---|---|
+| Peak of the sum | 1.273 | 1.200 | 1.182 | 1.179 | 1.179 |
+
+</Column>
+<Column>
+
+<Callout type="warning" title="You see it on real edges">
+
+An ideal low-pass filter that passes the first harmonics unchanged and removes the rest does exactly this truncation. A square wave through it rings next to each edge, with the same 9 % overshoot. Real steep filters ring too.
+
+</Callout>
+
+</Column>
+</Columns>
+
+<Quiz
+  id="fourier-gibbs"
+  question="You add more and more harmonics to the partial sum of a square wave. The first peak next to each jump:"
+  options={["Shrinks to zero", "Stays at about 9 % of the jump and gets narrower", "Grows with every harmonic", "Moves to the middle of the half-period"]}
+  answer={1}
+  explanation="This is the Gibbs phenomenon. The peak tends to 1.179 for a jump from −1 to +1, an overshoot of 9 % of the jump. Only its width shrinks, so the error energy still goes to zero."
+/>
+
+<InShort>Next to a jump, a truncated series always overshoots by about 9 % of the jump. More harmonics only make the ripple narrower.</InShort>
+
+## The spectrum and the FFT
+
+<Columns>
+<Column>
+
+Draw each harmonic as a vertical line at its frequency $n f_0$, as tall as its amplitude $A_n$. That picture is the <Term id="amplitude-spectrum">amplitude spectrum</Term>. A periodic signal has a line spectrum: lines $f_0$ apart and nothing in between.
+
+Now let the period grow. The lines get closer, $f_0 = 1/T$ apart. When the signal never repeats, such as a single pulse, the lines merge into a continuous curve: the <Term id="fourier-transform">Fourier transform</Term>.
+
+</Column>
+<Column>
+
+<Analogy title="The bars of an equalizer display" icon="🎚️" limits="A display groups many frequencies into one bar. An FFT bin is narrow: one second of signal gives 1 Hz bins.">
+
+The bars on a hi-fi equalizer show how loud each band of the music is right now. An FFT does the same thing with thousands of very thin bars, each $f_s / N$ wide.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="From a formula to a computer spectrum">
+<Step title="Sample">A computer works on samples, not formulas. Take $N$ samples at a rate $f_s$, which covers $N / f_s$ seconds.</Step>
+<Step title="Transform">The discrete Fourier transform gives the spectrum at the frequencies $k f_s / N$, for $k = 0$ to $N/2$.</Step>
+<Step title="Compute it fast">The <Term id="fft">FFT</Term> needs about $N \log_2 N$ operations instead of $N^2$. For 8000 samples that is about 104 000 instead of 64 million, roughly 600 times fewer.</Step>
+<Step title="Scale">To turn a value $X_k$ into the amplitude of a sine, multiply its magnitude by $2/N$.</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="The Fourier transform" kind="def" def="The Fourier transform extends the Fourier series to signals that do not repeat, such as a single pulse. Its spectrum is a continuous function of frequency instead of separate lines at the harmonics." tex="X(f) = \int_{-\infty}^{\infty} x(t)\, e^{-j 2\pi f t}\, dt" symbols={[["X(f)", "spectrum, a continuous function of $f$", "V/Hz"], ["j", "the imaginary unit", ""]]}>
+
+A pulse of width $\tau$ has $|X(f)| = \tau \left|\frac{\sin(\pi f \tau)}{\pi f \tau}\right|$, with its first zero at $f = 1/\tau$. A 1 µs pulse has most of its energy below 1 MHz.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Reading an FFT" kind="explain" def="An FFT of $N$ samples gives one value for each of $N$ equally spaced frequencies, called bins, $f_s/N$ apart. For a sine wave that falls exactly on bin $k$, its amplitude is the magnitude there times $2/N$; bin 0, the average, is divided by $N$ only." tex="f_k = k \cdot \frac{f_s}{N} \qquad A_k = \frac{2\,|X_k|}{N}" symbols={[["f_s", "sampling rate", "Hz"], ["N", "number of samples", ""], ["A_k", "amplitude of the sine in bin $k$", "V"]]}>
+
+`np.fft.rfft(x)` returns $N/2 + 1$ values and `np.fft.rfftfreq(N, 1/fs)` their frequencies. One second of signal gives 1 Hz bins.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Callout type="info" title="Leakage">
+
+If the record does not hold a whole number of periods of a sine, its line spreads into the neighbouring bins. Record whole periods, or multiply by a window such as `np.hanning(N)` first.
+
+</Callout>
+
+</Column>
+<Column>
+
+<Compare title="Three ways to see a spectrum" options={["Fourier series", "Fourier transform", "FFT"]} rows={[["Signal", "periodic", "any, once", "N samples"], ["Spectrum", "lines at n·f₀", "continuous curve", "bins fs/N apart"], ["Where", "on paper", "on paper", "in code, in a scope"]]} />
+
+</Column>
+</Columns>
+
+<InShort>A periodic signal has lines f₀ apart; a single pulse has a continuous spectrum. The FFT computes it from N samples, with bins fs/N apart and amplitude 2|X|/N.</InShort>
+
+<UseCases title="Where you meet this" intro="Whenever a signal is not a pure sine, its harmonics decide what a circuit or a listener does with it.">
+<UseCase sector="Audio" icon="🎻" title="The sound of an instrument" impact="Same note, different harmonics.">A violin and a flute playing A at 440 Hz have the same fundamental. Their harmonics at 880, 1320 and 1760 Hz have different amplitudes, and your ear hears that as a different timbre.</UseCase>
+<UseCase sector="Energy" icon="🏭" title="Mains harmonics" impact="Rectifiers draw current at 150 Hz and 250 Hz.">A rectifier with a smoothing capacitor draws current in short pulses. On a 50 Hz grid those pulses hold strong 3rd and 5th harmonics that heat transformers. Standards such as IEC 61000-3-2 limit each harmonic current.</UseCase>
+<UseCase sector="Electronics" icon="🖥️" title="Clock signals and EMC" impact="A 100 MHz clock also radiates at 300 and 500 MHz.">A digital clock is a square wave with fast edges, so it has many strong odd harmonics. Designers slow the edges or filter them so the board passes its radio emission tests.</UseCase>
+<UseCase sector="Industry" icon="⚙️" title="Vibration analysis" impact="A worn bearing shows up as a new line.">An accelerometer on a motor feeds an FFT. A line at a bearing's defect frequency warns of a failure weeks before it happens.</UseCase>
+</UseCases>
+
+## Worked problems
+
+The problems below take the coefficients of this lesson to a bench: a microcontroller pin, an oscilloscope, a clock line and an RC filter. Each one starts from the ±1 square wave table and scales it.
+
+<Problem title="The harmonics of a 5 V GPIO square wave" level={1} given={["Arduino pin, 0 to 5 V", "1 kHz, 50 % duty cycle"]} find={["$a_0$", "the first four harmonics", "what a meter reads"]}>
+<Step title="Split it">
+
+The wave is 2.5 V of DC plus a square wave of ±2.5 V. So $a_0 = 2.5$ V.
+
+</Step>
+<Step title="Scale the table">
+
+The ±1 square wave has $b_n = 4/(\pi n)$. Multiply by 2.5 V: $b_n = 10/(\pi n)$ V.
+
+</Step>
+<Step title="Numbers">
+
+3.18 V at 1 kHz, 1.06 V at 3 kHz, 0.64 V at 5 kHz, 0.45 V at 7 kHz. Nothing at 2, 4 or 6 kHz.
+
+</Step>
+<Step title="Check with a meter">
+
+A true-rms meter on AC reads 2.5 V, the rms of the ±2.5 V part. The fundamental alone has $3.18 / \sqrt{2} = 2.25$ V rms, 90 % of that. In power, $0.9^2 = 81$ %, as found in the lesson.
+
+</Step>
+<Answer>$a_0 = 2.5$ V; 3.18, 1.06, 0.64 and 0.45 V at 1, 3, 5 and 7 kHz. A DC meter reads 2.5 V, a true-rms AC meter 2.5 V.</Answer>
+</Problem>
+
+<Problem title="Checking a square wave on a scope FFT" level={2} given={["±1 V square wave at 1 kHz", "scope FFT in dBV", "dBV = $20 \\log_{10}(V_{rms} / 1\\ \\text{V})$"]} find={["the level of the 1st, 3rd and 5th harmonic in dBV"]}>
+<Step title="Peak values">
+
+From the table: 1.273 V, 0.424 V and 0.255 V.
+
+</Step>
+<Step title="rms values">
+
+Divide by $\sqrt{2}$: 0.900 V, 0.300 V and 0.180 V.
+
+</Step>
+<Step title="dBV">
+
+$20 \log_{10} 0.900 = -0.9$ dBV, $20 \log_{10} 0.300 = -10.5$ dBV, $20 \log_{10} 0.180 = -14.9$ dBV.
+
+</Step>
+<Step title="Check">
+
+The gaps to the fundamental are $20 \log_{10} 3 = 9.5$ dB and $20 \log_{10} 5 = 14.0$ dB, whatever the amplitude. A line at 2 kHz would mean the duty cycle is not exactly 50 %.
+
+</Step>
+<Answer>−0.9 dBV at 1 kHz, −10.5 dBV at 3 kHz and −14.9 dBV at 5 kHz</Answer>
+</Problem>
+
+<Problem title="Why a 20 MHz clock disturbs FM radio" level={2} given={["clock 0 to 5 V, 20 MHz, 50 %", "FM band 87.5 to 108 MHz", "rise time $t_r = 5$ ns"]} find={["the harmonic in the FM band", "its amplitude"]}>
+<Step title="Odd harmonics">
+
+20, 60, 100, 140 MHz. The 5th, at 100 MHz, sits in the FM band.
+
+</Step>
+<Step title="Its amplitude">
+
+$b_5 = 2.5 \cdot 4/(5\pi) = 0.64$ V, against 3.18 V for the fundamental: $20\log_{10}(1/5) = -14$ dB.
+
+</Step>
+<Step title="Real edges">
+
+Edges with a 5 ns rise time round off the spectrum above about $1/(\pi t_r) = 64$ MHz. Above that, the lines fall as $1/n^2$ instead of $1/n$. At 100 MHz the extra factor is $\sin(\pi f t_r)/(\pi f t_r) = 0.64$, so the real 5th harmonic is about 0.4 V.
+
+</Step>
+<Step title="Check and fix">
+
+Even a few tenths of a volt at 100 MHz on a few centimetres of track can fail an emission test. A 33 Ω series resistor at the driver slows the edges and lowers the high harmonics.
+
+</Step>
+<Answer>The 5th harmonic, 100 MHz, at up to 0.64 V (14 dB below the fundamental)</Answer>
+</Problem>
+
+<Problem title="Turning the square wave into a sine with an RC filter" level={3} given={["the 0 to 5 V, 1 kHz pin", "$R = 1.5$ kΩ", "$C = 100$ nF"]} find={["each harmonic at the output", "the distortion before and after"]}>
+<Step title="Corner">
+
+$f_c = 1/(2\pi R C) = 1/(2\pi \cdot 1500 \cdot 100\,\text{nF}) = 1061$ Hz.
+
+</Step>
+<Step title="Gain at each harmonic">
+
+$|H(f)| = 1 / \sqrt{1 + (f/f_c)^2}$: 0.728 at 1 kHz, 0.333 at 3 kHz, 0.208 at 5 kHz.
+
+</Step>
+<Step title="Output">
+
+$3.18 \cdot 0.728 = 2.32$ V at 1 kHz, $1.06 \cdot 0.333 = 0.35$ V at 3 kHz, $0.64 \cdot 0.208 = 0.13$ V at 5 kHz. The DC of 2.5 V passes unchanged.
+
+</Step>
+<Step title="Distortion">
+
+The total harmonic distortion (THD), the rms sum of the harmonics above the fundamental divided by the fundamental, drops from 48 % for the square wave to 17 % after the filter. The scope shows a rounded wave, still clearly not a sine.
+
+</Step>
+<Step title="Check the pin">
+
+The pin supplies at most $5 / 1500 = 3.3$ mA, well under the 20 mA the ATmega328P allows. Load the output only with a high impedance, such as a TL071 follower.
+
+</Step>
+<Answer>2.32 V at 1 kHz, 0.35 V at 3 kHz, 0.13 V at 5 kHz; distortion from 48 % to 17 %. [Open it in the workshop](/en/playground?example=lowpass)</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+The Arduino pin now runs PWM at 25 % duty cycle, 0 to 5 V, 1 kHz. A pulse wave of height $V$ and duty cycle $D$ has $a_0 = D V$ and harmonics $A_n = \frac{2V}{\pi n} \lvert \sin(\pi n D) \rvert$. Find the DC and the first four harmonics.
+
+<details>
+<summary>Show the answer</summary>
+
+$a_0 = 0.25 \cdot 5 = 1.25$ V, which is what a multimeter on DC reads. $A_1 = \frac{10}{\pi} \sin 45^\circ = 2.25$ V, $A_2 = \frac{10}{2\pi} \sin 90^\circ = 1.59$ V, $A_3 = \frac{10}{3\pi} \sin 135^\circ = 0.75$ V, and $A_4 = 0$ because $\sin 180^\circ = 0$. Unlike the 50 % wave, this one has even harmonics.
+
+</details>
+
+</Column>
+<Column>
+
+A triangle wave of 1 V peak at 500 Hz. How large is its 3rd harmonic, and how many dB below the fundamental?
+
+<details>
+<summary>Show the answer</summary>
+
+$|b_3| = 8/(9\pi^2) = 0.090$ V at 1.5 kHz. The fundamental is $8/\pi^2 = 0.811$ V, so the ratio is $1/9$, or $-19.1$ dB.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Using 5 V as the amplitude of a 0 to 5 V square wave">It is 2.5 V of DC plus ±2.5 V, so the fundamental is 3.18 V, not 6.37 V.</Mistake>
+<Mistake wrong="Comparing peak values with a scope FFT in dBV">dBV uses rms values. Peak and rms differ by $\sqrt{2}$, which is 3 dB.</Mistake>
+<Mistake wrong="Looking for even harmonics in a 50 % square wave">There are none. They appear when the duty cycle moves away from 50 % or when the rising and falling edges differ.</Mistake>
+<Mistake wrong="Reading leakage as extra frequencies">A record that does not hold whole periods spreads each line. Record whole periods or use a Hann window.</Mistake>
+<Mistake wrong="Expecting more harmonics to remove the overshoot">The Gibbs peak stays at about 9 % of the jump. Only its width shrinks.</Mistake>
+<Mistake wrong="Forgetting the 2/N scaling of the FFT">The raw magnitude $|X_k|$ grows with $N$. Multiply by $2/N$ to get the amplitude of the sine.</Mistake>
+</Mistakes>
+
+## Compute it in Python
+
+The first cell adds the odd harmonics of a square wave and prints the peak next to the jump. Try other values of `n_max`.
+
+<CodeCell title="partial_sums.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+t = np.linspace(0, 2, 4001)          # two periods, T = 1
+square = np.where((t % 1) < 0.5, 1.0, -1.0)
+
+def partial_square(t, n_max):
+    s = np.zeros_like(t)
+    for n in range(1, n_max + 1, 2):
+        s += 4 / (np.pi * n) * np.sin(2 * np.pi * n * t)
+    return s
+
+fig, ax = plt.subplots()
+ax.plot(t, square, "k--", lw=1, label="square")
+for n_max in (1, 3, 9, 49):
+    s = partial_square(t, n_max)
+    print(f"n up to {n_max:2d}: peak = {s.max():.3f}")
+    ax.plot(t, s, lw=1.2, label=f"n up to {n_max}")
+ax.set_xlabel("time (periods)")
+ax.legend()
+plt.show()
+```
+
+</CodeCell>
+
+The second cell samples a 50 Hz square wave at 8 kHz for one second and reads its spectrum with the FFT. The amplitudes match $4/(\pi n)$ to within about 0.001.
+
+<CodeCell title="fft_square.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+fs = 8000                      # samples per second
+f0 = 50                        # Hz
+N = fs                         # one second, so the bins are 1 Hz apart
+t = np.arange(N) / fs
+x = np.where((t * f0) % 1 < 0.5, 1.0, -1.0)
+
+X = np.fft.rfft(x)
+f = np.fft.rfftfreq(N, 1 / fs)
+amp = 2 * np.abs(X) / N
+
+for n in (1, 2, 3, 5, 7):
+    k = n * f0                 # bin of harmonic n
+    print(f"{f[k]:5.0f} Hz: FFT {amp[k]:.3f}   formula {(4 / (np.pi * n) if n % 2 else 0):.3f}")
+
+fig, ax = plt.subplots()
+ax.vlines(f[:1001], 0, amp[:1001])
+ax.set_xlabel("frequency (Hz)")
+ax.set_ylabel("amplitude")
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="fourier-square-coeff" title="Coefficients of a square wave">
+
+Write `square_coeff(n)` that returns the sine coefficient $b_n$ of a square wave that switches between $+1$ and $-1$: $\frac{4}{\pi n}$ for odd $n$ and 0 for even $n$.
+
+<Starter>
+
+```python
+import numpy as np
+
+def square_coeff(n):
+    # this forgets that the even harmonics are missing
+    return 4 / (np.pi * n)
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(square_coeff(1), 4 / np.pi), "the fundamental is 4/pi = 1.273")
+check(lambda: close(square_coeff(3), 0.42441318), "the third harmonic is 0.424")
+check(lambda: close(square_coeff(2), 0), "a square wave has no second harmonic")
+check(lambda: close(square_coeff(10), 0), "no even harmonics at all")
+check(lambda: close(square_coeff(1) / square_coeff(5), 5), "the fifth harmonic is five times smaller than the first")
+```
+
+</Tests>
+
+<Hint>`n % 2` is 1 for odd n and 0 for even n.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def square_coeff(n):
+    if n % 2 == 0:
+        return 0.0
+    return 4 / (np.pi * n)
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="fourier-peak-freq" title="Find the strongest frequency">
+
+Write `peak_frequency(x, fs)` that returns the frequency in hertz of the strongest component of the samples `x`, taken at `fs` samples per second. Use `np.fft.rfft` and ignore the DC bin (k = 0). The bins are `fs / len(x)` hertz apart.
+
+<Starter>
+
+```python
+import numpy as np
+
+def peak_frequency(x, fs):
+    X = np.abs(np.fft.rfft(x))
+    k = np.argmax(X)
+    # k is a bin number, not a frequency, and it may be the DC bin
+    return k
+```
+
+</Starter>
+
+<Tests>
+
+```python
+t = np.arange(500) / 1000
+check(lambda: close(peak_frequency(np.sin(2 * np.pi * 50 * t), 1000), 50), "a 50 Hz sine peaks at 50 Hz")
+check(lambda: close(peak_frequency(0.3 * np.sin(2 * np.pi * 120 * t) + np.sin(2 * np.pi * 200 * t), 1000), 200), "the larger of two sines wins")
+check(lambda: close(peak_frequency(5 + 0.5 * np.sin(2 * np.pi * 30 * t), 1000), 30), "a DC offset does not count")
+check(lambda: close(peak_frequency(np.sin(2 * np.pi * 440 * np.arange(800) / 8000), 8000), 440), "440 Hz at 8 kHz")
+```
+
+</Tests>
+
+<Hint>Set `X[0] = 0` before `np.argmax`, so the DC bin can never win.</Hint>
+
+<Hint>The frequency of bin k is `k * fs / len(x)`.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def peak_frequency(x, fs):
+    X = np.abs(np.fft.rfft(x))
+    X[0] = 0
+    k = np.argmax(X)
+    return k * fs / len(x)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="fourier-square-lines"
+  question="A 1 kHz square wave goes into a spectrum analyser. Which lines does the screen show?"
+  options={["Only a line at 1 kHz", "Lines at 1, 2, 3, 4 kHz and so on", "Lines at 1, 3, 5, 7 kHz and so on, falling as 1/n", "Lines at 2, 4, 6 kHz and so on"]}
+  answer={2}
+  explanation="The square wave has only odd harmonics, with amplitudes 4/(πn). For a 1 V wave: 1.27 V at 1 kHz, 0.42 V at 3 kHz, 0.25 V at 5 kHz."
+/>
+
+<KeyIdeas>
+
+- A signal with period $T$ is a sum of sines at $f_0 = 1/T$ and its whole multiples, the harmonics. A linear circuit treats each harmonic on its own.
+- Each coefficient is the average of the signal times one harmonic, because the other harmonics average to zero against it.
+- A ±1 square wave has only odd harmonics, $b_n = 4/(\pi n)$. A sawtooth has all of them, $2/(\pi n)$. A triangle falls as $1/n^2$.
+- Next to a jump, a truncated series overshoots by about 9 % of the jump, however many terms it has.
+- The amplitude spectrum plots each harmonic's amplitude against its frequency. `np.fft.rfft` computes it from $N$ samples, with bins $f_s / N$ apart and amplitude $2|X_k|/N$.
+
+</KeyIdeas>

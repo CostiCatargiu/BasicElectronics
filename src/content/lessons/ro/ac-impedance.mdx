@@ -1,0 +1,646 @@
+Priza de rețea, un semnal audio și o purtătoare radio sunt toate sinusoide. Un rezistor tratează orice sinusoidă la fel. O bobină și un condensator nu: ele reacționează la cât de repede se schimbă tensiunea sau curentul, deci efectul lor depinde de frecvență. Lecția descrie o sinusoidă prin câteva numere, o transformă într-o săgeată care se rotește și dă fiecărei componente un singur număr complex, impedanța, care dă atât mărimea curentului, cât și defazajul lui.
+
+Ai nevoie de impedanță pentru filtrul separator al unei boxe, pentru filtrul RC de după un pin PWM de Arduino, pentru condensatoarele care corectează factorul de putere al unui motor și pentru adaptarea la 50 Ω a unei antene. Metoda este mereu aceeași: afli fiecare reactanță, aduni impedanțele ca numere complexe, împarți.
+
+<LessonMap recap={["Legea lui Ohm: $I = V / R$", "Legea bobinei $v = L\\,di/dt$ și legea condensatorului $i = C\\,dv/dt$", "Sinus și cosinus, unghiuri în grade și în radiani", "Numere complexe: $a + jb$, modulul $\\sqrt{a^2 + b^2}$"]}>
+<Stage icon="〰️" title="Cum descrii o sinusoidă">Amplitudine, frecvență, fază, valoare efectivă</Stage>
+<Stage icon="🧭" title="Fazori">Sinusoida ca săgeată care se rotește</Stage>
+<Stage icon="🔣" title="Impedanța lui R, L, C">Un număr complex pentru fiecare componentă</Stage>
+<Stage icon="📐" title="RC și RL serie">Aduni ca săgeți, nu ca numere</Stage>
+<Stage icon="🛠️" title="Probleme reale">Bobină de șoc, difuzor, PWM, motor</Stage>
+<Stage icon="🐍" title="Python">Numere complexe incluse</Stage>
+</LessonMap>
+
+<Photos lesson="ac-impedance" />
+
+## Cum descrii o sinusoidă
+
+<Columns>
+<Column>
+
+<Formula title="Tensiunea sinusoidală" kind="def" def="O tensiune sinusoidală este caracterizată de amplitudinea $V_p$ (valoarea maximă), frecvența $f$ (numărul de perioade într-o secundă) și faza inițială $\varphi$ (valoarea fazei la $t = 0$). Pulsația, $\omega = 2\pi f$, exprimă aceeași rapiditate a variației în radiani pe secundă." tex="v(t) = V_p \sin(\omega t + \varphi) \qquad \omega = 2\pi f = \frac{2\pi}{T}" symbols={[["V_p","amplitudinea (valoarea maximă)","V"],["f","frecvența, numărul de perioade pe secundă","Hz"],["T","perioada","s"],["\\omega","pulsația","rad/s"],["\\varphi","faza inițială, faza la $t = 0$","rad"]]}>
+
+Rețeaua din Europa: 50 Hz, deci $T$ = 20 ms și $\omega = 2\pi \cdot 50 = 314$ rad/s.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Analogy title="Ventilul unei roți de bicicletă" icon="🚲" limits="O roată reală poate accelera sau încetini. Într-un circuit de curent alternativ în regim permanent, toate sinusoidele se rotesc mereu exact în același ritm.">
+
+Privește din lateral ventilul unei roți care se învârte. Înălțimea lui urcă și coboară după o sinusoidă. Raza este amplitudinea, rotațiile pe secundă sunt frecvența, iar locul de unde pornește ventilul este faza. Două ventile pe două roți care se învârt la fel păstrează mereu aceeași distanță între ele.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+$\omega$ este <Term id="angular-frequency">pulsația</Term>: un ciclu are $2\pi$ radiani. $\varphi$ este <Term id="phase-angle">faza</Term>. Două unde de aceeași frecvență pot fi decalate în timp: un defazaj $\varphi$ este o deplasare în timp $\Delta t = \varphi / \omega$. Un defazaj de 90°, un sfert de ciclu, înseamnă 5 ms la 50 Hz. Unda care își atinge vârful mai devreme este defazată înainte, iar cea care îl atinge mai târziu este defazată în urmă.
+
+<Steps title="De unde vine valoarea efectivă">
+<Step title="Vârful exagerează">
+
+O sinusoidă stă cea mai mare parte a timpului sub vârf, deci vârful exagerează cât de mult poate încălzi un rezistor.
+
+</Step>
+<Step title="Ridici la pătrat și faci media">
+
+Puterea pe un rezistor este $v^2 / R$. Ridici unda la pătrat și faci media pe o perioadă: media lui $\sin^2$ este exact o jumătate, deci media lui $v^2$ este $V_p^2 / 2$.
+
+</Step>
+<Step title="Extragi radicalul">
+
+Tensiunea continuă care încălzește la fel este $\sqrt{V_p^2 / 2} = V_p / \sqrt{2}$. Aceasta este <Term id="rms-value">valoarea efectivă</Term> (RMS), rădăcina mediei pătratelor.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Valoarea efectivă a unei mărimi sinusoidale" kind="def" def="Valoarea efectivă a unui curent alternativ este intensitatea curentului continuu care, trecând prin același rezistor, dezvoltă în același timp aceeași cantitate de căldură. Pentru mărimile sinusoidale, valoarea efectivă este valoarea maximă împărțită la $\sqrt{2}$, adică aproximativ 0,707 din aceasta. Tensiunea rețelei, 230 V, și indicațiile voltmetrelor de curent alternativ sunt valori efective." tex="V_{\text{ef}} = \frac{V_p}{\sqrt{2}} \approx 0{,}707\,V_p" symbols={[["V_{\\text{ef}}","valoarea efectivă","V"],["V_p","valoarea maximă (amplitudinea)","V"]]}>
+
+Aparatele de măsură și plăcuțele indicatoare dau valori efective, dacă nu se precizează altfel. Tensiunea de 230 V efectivi are amplitudinea $230 \cdot \sqrt{2} \approx 325$ V.
+
+</Formula>
+
+</Column>
+<Column>
+
+| Forma de undă, vârf $V_p$ | Valoarea efectivă |
+|---|---|
+| Sinusoidă | $V_p / \sqrt{2} = 0{,}707\,V_p$ |
+| Dreptunghiulară, de la $-V_p$ la $+V_p$ | $V_p$ |
+| Triunghiulară | $V_p / \sqrt{3} = 0{,}577\,V_p$ |
+
+Factorul $\sqrt{2}$ este valabil doar pentru sinusoidă. Un radiator de 1 kW la 230 V efectiv absoarbe $1000 / 230 = 4{,}35$ A efectiv, iar rezistența lui este $230^2 / 1000 = 52{,}9$ Ω.
+
+</Column>
+</Columns>
+
+<Quiz
+  id="ac-rms-mains"
+  question="O priză de rețea dă 230 V efectiv. Tensiunea ei de vârf este aproximativ:"
+  options={["163 V", "230 V", "325 V", "460 V"]}
+  answer={2}
+  explanation="La o sinusoidă, vârful este valoarea efectivă înmulțită cu √2: 230 · 1,414 = 325 V. 163 V este 230 / √2, calculul invers."
+/>
+
+<InShort>O sinusoidă este determinată de amplitudine, frecvență și fază. Valoarea ei efectivă, $V_p / \sqrt{2}$, este valoarea continuă care încălzește un rezistor la fel de mult.</InShort>
+
+## Fazori: sinusoida ca săgeată care se rotește
+
+<Columns>
+<Column>
+
+Imaginează-ți o săgeată de lungime $V_p$ care se rotește în sens trigonometric în jurul originii, o dată pe perioadă. Unghiul ei la momentul $t$ este $\omega t + \varphi$. Înălțimea ei, adică proiecția pe verticală, este $V_p \sin(\omega t + \varphi)$: exact unda. Această săgeată este <Term id="phasor">fazorul</Term> undei.
+
+Într-un circuit liniar alimentat de o singură sursă sinusoidală, după ce s-au stins regimurile tranzitorii de la pornire, toate tensiunile și toți curenții sunt sinusoide de aceeași frecvență. Toate săgețile se rotesc împreună, deci imaginea este descrisă complet de lungimile lor și de unghiurile dintre ele. O înghețăm la $t = 0$ și scriem fiecare săgeată ca număr complex.
+
+</Column>
+<Column>
+
+<Analogy title="Alergători pe o pistă circulară" icon="🏃" limits="Alergătorii obosesc și își schimbă ritmul. Săgețile unui circuit în regim permanent nu își schimbă niciodată lungimea sau viteza.">
+
+Alergătorii care ocolesc o pistă cu aceeași viteză păstrează mereu aceleași distanțe între ei. O singură fotografie, făcută în orice moment, îți spune tot despre cursă: cine este în față și cu cât. O diagramă fazorială este această fotografie a sinusoidelor din circuit.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="Fazorul" kind="def" def="Fazorul este numărul complex asociat unei mărimi sinusoidale: modulul lui este amplitudinea, iar argumentul este faza inițială. Pentru mărimi sinusoidale de aceeași frecvență, derivarea devine înmulțire cu $j\omega$, astfel încât ecuațiile diferențiale ale circuitului devin ecuații algebrice." tex="\underline{V} = V_p\,e^{j\varphi} = V_p(\cos\varphi + j\sin\varphi)" symbols={[["\\underline{V}","fazorul tensiunii, număr complex","V"],["V_p","amplitudinea","V"],["j","unitatea imaginară, $j^2 = -1$",""],["\\varphi","faza inițială","rad"]]}>
+
+În electrotehnică unitatea imaginară se notează cu $j$, deoarece $i$ desemnează curentul. În planul complex, partea reală este proiecția fazorului pe axa orizontală, iar partea imaginară pe axa verticală. Înmulțirea cu $j$ rotește fazorul cu 90° în sens trigonometric.
+
+</Formula>
+
+<Steps title="De ce fazorii simplifică curentul alternativ">
+<Step title="A aduna sinusoide înseamnă a aduna săgeți">
+
+Două sinusoide de aceeași frecvență se adună într-o singură sinusoidă. Fazorii lor se adună vârf la coadă. De exemplu $3 \sin\omega t + 4 \cos\omega t$ are fazorii $3$ și $4j$, care dau $3 + 4j$: lungime 5, unghi 53,1°. Deci suma este $5 \sin(\omega t + 53{,}1^\circ)$.
+
+</Step>
+<Step title="O derivată este un sfert de rotație">
+
+Derivata lui $\sin\omega t$ este $\omega \cos\omega t$: aceeași undă, de $\omega$ ori mai mare și cu 90° înainte. Pe fazor aceasta este o înmulțire cu $j\omega$, pentru că înmulțirea cu $j$ rotește o săgeată cu 90°.
+
+</Step>
+<Step title="Calculul diferențial devine algebră">
+
+Legea bobinei $v = L \, di/dt$ devine $\underline{V} = j\omega L \, \underline{I}$. Legea condensatorului $i = C \, dv/dt$ devine $\underline{I} = j\omega C \, \underline{V}$. Amândouă arată ca legea lui Ohm cu o rezistență complexă.
+
+</Step>
+</Steps>
+
+<InShort>Un fazor este sinusoida înghețată ca număr complex. Sinusoidele de aceeași frecvență se adună ca săgeți, iar o derivată devine o înmulțire cu $j\omega$.</InShort>
+
+## Impedanța lui R, L și C
+
+<Term id="impedance">Impedanța</Term> unei componente este raportul dintre fazorul tensiunii și fazorul curentului, $\underline{Z} = \underline{V} / \underline{I}$, în ohmi. Modulul $|Z|$ este raportul amplitudinilor. Unghiul ei arată cu cât este defazată tensiunea înaintea curentului.
+
+<Columns>
+<Column>
+
+<Formula title="Impedanța (legea lui Ohm în curent alternativ)" kind="def" def="Impedanța este raportul dintre fazorul tensiunii și fazorul curentului unui element de circuit în regim sinusoidal și măsoară opoziția acestuia față de curentul alternativ. Ea se exprimă în ohmi. Partea reală este rezistența, asociată puterii active disipate, iar partea imaginară este reactanța, asociată energiei acumulate în câmpul electric sau magnetic. Modulul impedanței este raportul dintre amplitudinile tensiunii și curentului." tex="\underline{Z} = \frac{\underline{V}}{\underline{I}} = R + jX \qquad |Z| = \frac{V_p}{I_p}" symbols={[["\\underline{Z}","impedanța complexă","Ω"],["\\underline{V}, \\underline{I}","fazorii tensiunii și curentului","V, A"],["R","rezistența, partea reală","Ω"],["X","reactanța, partea imaginară","Ω"],["V_p, I_p","amplitudinile tensiunii și curentului","V, A"]]}>
+
+Partea reală corespunde energiei transformate în căldură. Partea imaginară corespunde energiei înmagazinate și apoi cedate înapoi sursei.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Analogy title="Un cărucior greu și un arc moale" icon="🛒" limits="Piesele mecanice au frecare și limite. Bobinele și condensatoarele ideale nu pierd deloc energie.">
+
+Împinge un cărucior greu înainte și înapoi: încet e ușor, repede e aproape imposibil. Aceasta este bobina. Împinge un arc moale înainte și înapoi: repede e ușor, dar o împingere lentă întâlnește toată forța arcului. Acesta este condensatorul.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Cards cols={3}>
+<Card title="Rezistor" icon="〰️">
+
+$$
+\underline{Z}_R = R
+$$
+
+Reală și aceeași la orice frecvență. Tensiunea și curentul sunt în fază.
+
+</Card>
+<Card title="Bobină" icon="🌀">
+
+$$
+\underline{Z}_L = j\omega L
+$$
+
+Tensiunea este defazată cu 90° înaintea curentului: curentul rămâne în urmă. $|Z|$ crește cu frecvența.
+
+</Card>
+<Card title="Condensator" icon="🔋">
+
+$$
+\underline{Z}_C = \frac{1}{j\omega C} = -\frac{j}{\omega C}
+$$
+
+Curentul este defazat cu 90° înaintea tensiunii. $|Z|$ scade când frecvența crește.
+
+</Card>
+</Cards>
+
+Mărimea părții imaginare a unei impedanțe este <Term id="reactance">reactanța</Term> $X$: $X_L = \omega L$ pentru o bobină, $X_C = 1 / (\omega C)$ pentru un condensator. O reactanță limitează curentul ca o rezistență, dar nu transformă energia în căldură: o stochează un sfert de perioadă și o dă înapoi în următorul.
+
+<Columns>
+<Column>
+
+| Componenta | La 50 Hz | La 1 kHz |
+|---|---|---|
+| Bobină de 100 mH | $X_L = 31{,}4$ Ω | $X_L = 628$ Ω |
+| Condensator de 1 µF | $X_C = 3183$ Ω | $X_C = 159$ Ω |
+
+O frecvență de douăzeci de ori mai mare face bobina de douăzeci de ori mai „rigidă” și condensatorul de douăzeci de ori mai conductor.
+
+</Column>
+<Column>
+
+<Compare title="R, L și C dintr-o privire" options={["Rezistor", "Bobină", "Condensator"]} rows={[["Impedanța", "R", "jωL", "1/(jωC)"], ["În curent continuu", "R", "un fir", "un gol"], ["La frecvență mare", "R", "un gol", "un fir"], ["Curentul față de tensiune", "în fază", "în urmă cu 90°", "înainte cu 90°"], ["Se încălzește", "da", "nu (ideală)", "nu (ideal)"]]} verdict="Bobina și condensatorul sunt imagini în oglindă: una blochează frecvențele înalte, celălalt pe cele joase." />
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Reactanța inductivă" kind="def" def="Reactanța inductivă este partea imaginară a impedanței unei bobine ideale și se măsoară în ohmi. Ea crește proporțional cu frecvența: în curent continuu bobina se comportă ca un scurtcircuit, iar la frecvențe înalte limitează curentul. Curentul prin bobină este defazat cu 90° în urma tensiunii." tex="X_L = \omega L = 2 \pi f L" symbols={[["X_L","reactanța inductivă","Ω"],["\\omega","pulsația","rad/s"],["f","frecvența","Hz"],["L","inductanța","H"]]}>
+
+10 mH la 1 kHz: $X_L = 2\pi \cdot 1000 \cdot 0{,}01 \approx 63$ Ω.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Reactanța capacitivă" kind="def" def="Reactanța capacitivă este modulul impedanței unui condensator ideal și se măsoară în ohmi. Ea este invers proporțională cu frecvența și cu capacitatea: în curent continuu condensatorul se comportă ca o întrerupere, iar la frecvențe înalte lasă curentul să treacă tot mai ușor. Curentul prin condensator este defazat cu 90° înaintea tensiunii." tex="X_C = \frac{1}{\omega C} = \frac{1}{2 \pi f C}" symbols={[["X_C","reactanța capacitivă","Ω"],["\\omega","pulsația","rad/s"],["f","frecvența","Hz"],["C","capacitatea","F"]]}>
+
+100 nF la 1 kHz: $X_C = 1 / (2\pi \cdot 1000 \cdot 10^{-7}) \approx 1{,}6$ kΩ.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<InShort>În curent continuu bobina este un fir, iar condensatorul un gol. Când frecvența crește, bobina blochează mai mult, iar condensatorul lasă să treacă mai mult.</InShort>
+
+## Circuitele RC și RL serie
+
+<Columns>
+<Column>
+
+Într-un circuit serie prin toate componentele trece același curent, iar impedanțele se adună ca rezistențele, ca numere complexe. Rezistența și reactanța stau la 90° una față de cealaltă, deci modulul vine din teorema lui Pitagora, nu dintr-o simplă sumă.
+
+</Column>
+<Column>
+
+<Analogy title="Traversezi un pătrat" icon="🧭" limits="Distanțele sunt mereu pozitive. O reactanță are semn: o bobină și un condensator în serie se compensează parțial.">
+
+Mergi 3 m spre est și apoi 4 m spre nord. Ești la 5 m de punctul de plecare, nu la 7. O rezistență și o reactanță în serie se adună la fel.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Circuitul RL serie" kind="explain" def="La conectarea în serie, impedanțele se adună ca numere complexe. Rezistența și reactanța bobinei sunt în cuadratură (defazate cu 90°), de aceea modulul impedanței se calculează cu teorema lui Pitagora. Curentul este defazat în urma tensiunii cu un unghi cuprins între 0° și 90°, care crește odată cu frecvența." tex="\underline{Z} = R + j\omega L \qquad |Z| = \sqrt{R^2 + (\omega L)^2} \qquad \varphi = \arctan\frac{\omega L}{R}" symbols={[["\\underline{Z}, |Z|","impedanța complexă și modulul ei","Ω"],["R","rezistența","Ω"],["L","inductanța","H"],["\\omega","pulsația","rad/s"],["\\varphi","defazajul tensiunii față de curent (curentul rămâne în urmă cu $\\varphi$)","°"]]}>
+
+Amplitudinea curentului este $I_p = V_p / |Z|$. La frecvență mare domină bobina, iar $\varphi$ tinde spre 90°.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Circuitul RC serie" kind="explain" def="Impedanța unui circuit RC serie scade spre valoarea $R$ când frecvența crește, deoarece reactanța condensatorului scade. Curentul este defazat înaintea tensiunii cu un unghi cuprins între 0° și 90°; la frecvența $f = 1/(2\pi RC)$ reactanța este egală cu $R$, iar defazajul este de 45°." tex="\underline{Z} = R - \frac{j}{\omega C} \qquad |Z| = \sqrt{R^2 + \left(\tfrac{1}{\omega C}\right)^2} \qquad \varphi = -\arctan\frac{1}{\omega C R}" symbols={[["\\underline{Z}, |Z|","impedanța complexă și modulul ei","Ω"],["R","rezistența","Ω"],["C","capacitatea","F"],["\\omega","pulsația","rad/s"],["\\varphi","defazajul tensiunii față de curent, negativ: curentul este defazat înaintea tensiunii","°"]]}>
+
+La $f = 1/(2\pi R C)$ reactanța este egală cu $R$, unghiul este −45°, iar $|Z| = \sqrt{2}\,R$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Impedanța circuitului RLC serie" kind="explain" def="Într-un circuit RLC serie, reactanțele bobinei și condensatorului intervin cu semne opuse în partea imaginară a impedanței, deci se compensează parțial, iar la rezistență se adaugă, în cuadratură, numai diferența lor $X_L - X_C$. Peste frecvența de rezonanță circuitul are caracter inductiv ($X_L \gt X_C$), iar sub ea caracter capacitiv." tex="\underline{Z} = R + j\left(X_L - X_C\right) \qquad |Z| = \sqrt{R^2 + \left(X_L - X_C\right)^2}" symbols={[["\\underline{Z}","impedanța complexă","Ω"],["|Z|","modulul impedanței","Ω"],["R","rezistența","Ω"],["X_L, X_C","reactanțele bobinei ($\\omega L$) și condensatorului ($1/\\omega C$), ambele pozitive","Ω"]]}>
+
+Exemplu: $R = 100$ Ω, $X_L = 300$ Ω, $X_C = 200$ Ω dau $|Z| = \sqrt{100^2 + 100^2} \approx 141$ Ω, cu caracter inductiv.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Frecvența de rezonanță" kind="def" def="Frecvența de rezonanță a unui circuit LC este frecvența la care reactanța inductivă este egală cu reactanța capacitivă; formula este cunoscută ca relația lui Thomson. La rezonanță, impedanța circuitului RLC serie este minimă și egală cu $R$, iar curentul este în fază cu tensiunea. Rezonanța se folosește la acordul unui radioreceptor pe frecvența unui post." tex="f_0 = \frac{1}{2 \pi \sqrt{L C}}" symbols={[["f_0", "frecvența de rezonanță", "Hz"], ["L", "inductanța", "H"], ["C", "capacitatea", "F"]]}>
+
+Exemplu: $L = 10$ mH și $C = 100$ nF dau $f_0 = 1 / (2\pi\sqrt{10^{-2} \cdot 10^{-7}}) \approx 5{,}03$ kHz.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Steps title="Un exemplu rezolvat: 1 kΩ și 1 µF la 100 Hz, 10 V vârf">
+<Step title="Reactanța">
+
+$\omega = 2\pi \cdot 100 = 628$ rad/s și $X_C = 1 / (628 \cdot 10^{-6}) = 1592$ Ω.
+
+</Step>
+<Step title="Impedanța și unghiul">
+
+$|Z| = \sqrt{1000^2 + 1592^2} = 1880$ Ω și $\varphi = -\arctan(1592 / 1000) = -57{,}9^\circ$.
+
+</Step>
+<Step title="Curentul">
+
+$I_p = 10 / 1880 = 5{,}32$ mA, deci $I_{\text{ef}} = 3{,}76$ mA. Curentul este defazat înaintea sursei cu 57,9°, adică 1,61 ms.
+
+</Step>
+<Step title="Tensiunile pe componente">
+
+Tensiunile efective: $V_R = 3{,}76$ mA · 1 kΩ $= 3{,}76$ V și $V_C = 3{,}76$ mA · 1592 Ω $= 5{,}99$ V.
+
+</Step>
+<Step title="Verificare: se adună ca săgeți">
+
+Cele două tensiuni însumate dau 9,75 V, mai mult decât cei 7,07 V efectivi ai sursei. Nu e nicio greșeală: își ating vârful în momente diferite, deci se adună ca săgeți la 90°, iar $\sqrt{3{,}76^2 + 5{,}99^2} = 7{,}07$ V.
+
+</Step>
+</Steps>
+
+Demonstrația pornește de la acest exemplu. Desenează fazorii sursei, ai curentului și ai celor două tensiuni pe componente, plus undele pe care le produc.
+
+<PhasorLab />
+
+<Callout type="exercise" title="Trei experimente cu demonstrația">
+
+1. În modul RC, mută frecvența până când unghiul este −45°. Verifică faptul că aceasta este $f = 1 / (2\pi R C)$, circa 159 Hz pentru 1 kΩ și 1 µF, și că acolo $|Z| = \sqrt{2} \cdot R = 1414$ Ω.
+2. Treci la RL cu 1 kΩ și 1 H. La 100 Hz curentul este defazat în urmă cu 32°. Ce se întâmplă cu defazajul și cu curentul la 1 kHz?
+3. Urmărește săgețile pentru $V_R$ și pentru partea reactivă. Orice ai schimba, ce unghi rămâne între ele?
+
+</Callout>
+
+Atelierul are același circuit RC, cu o sursă de 5 V vârf la 2 Hz, 1 kΩ și 220 µF. La 2 Hz $X_C = 362$ Ω, deci pe condensator ajung $5 \cdot 362 / 1063 = 1{,}7$ V vârf, iar tensiunea lui este defazată în urma sursei cu circa 70°.
+
+<CircuitPlayground example="lowpass" />
+
+<InShort>În serie, impedanțele se adună ca numere complexe. Tensiunile pe componente se adună ca săgeți, deci valorile lor efective însumate depășesc tensiunea sursei.</InShort>
+
+<UseCases title="Unde o întâlnești" intro="Orice circuit de curent alternativ, de la rețeaua electrică la un radio, se proiectează cu impedanțe.">
+<UseCase sector="Energie" icon="🏭" title="Factorul de putere" impact="Motoarele absorb un curent defazat în urmă.">Un motor asincron se poartă ca un rezistor în serie cu o bobină, deci curentul lui rămâne în urma tensiunii. Fabricile adaugă condensatoare, al căror curent este defazat înainte, ca să aducă curentul înapoi în fază și să reducă pierderile din cabluri.</UseCase>
+<UseCase sector="Consum" icon="🔊" title="Filtrul separator al boxelor" impact="Fiecare difuzor primește frecvențele lui.">Un condensator în serie cu difuzorul de înalte blochează basul, pentru că reactanța lui este mare la frecvențe joase. O bobină în serie cu difuzorul de bas blochează înaltele.</UseCase>
+<UseCase sector="Telecom" icon="📡" title="Adaptarea antenei" impact="Cea mai mare parte a puterii ajunge în antenă.">Un emițător, cablul și antena lui sunt proiectate pentru 50 Ω. Bobine și condensatoare anulează reactanța antenei la frecvența de lucru, așa că se reflectă înapoi puțină putere.</UseCase>
+<UseCase sector="Consum" icon="💡" title="Alimentare prin condensator" impact="Un condensator în locul unui rezistor fierbinte.">Becurile LED ieftine și prizele inteligente își limitează curentul din rețea cu un condensator X2. Reactanța lui de câțiva kiloohmi preia tensiunea fără s-o transforme în căldură.</UseCase>
+<UseCase sector="Sisteme încorporate" icon="🎛️" title="Din PWM în analogic" impact="Un filtru RC transformă factorul de umplere în tensiune.">Un microcontroler obține un nivel analogic dintr-un pin PWM și un filtru RC trece-jos. Condensatorul duce la masă frecvența de comutare și păstrează media.</UseCase>
+<UseCase sector="Măsurări" icon="🔬" title="Punți LCR" impact="Impedanța la o frecvență aleasă.">O punte LCR aplică pe componentă o sinusoidă mică, măsoară fazorul curentului și calculează $R$, $L$ sau $C$ din $\underline{Z} = \underline{V} / \underline{I}$.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Fiecare problemă folosește componente reale la frecvențe reale. Metoda este mereu aceeași: afli fiecare reactanță, aduni impedanțele ca numere complexe, apoi împarți. Sunt ordonate de la ușor la greu.
+
+<Problem title="O bobină de șoc la 12 V alternativ" level={1} given={["transformator: 12 V efectiv, 50 Hz", "bobină de șoc: 50 mH", "înfășurarea: 10 Ω"]} find={["$I$", "căldura din bobină"]}>
+<Step title="Reactanța">
+
+$X_L = 2\pi \cdot 50 \cdot 0{,}05 = 15{,}7$ Ω.
+
+</Step>
+<Step title="Impedanța și unghiul">
+
+$|Z| = \sqrt{10^2 + 15{,}7^2} = 18{,}6$ Ω și $\varphi = \arctan(15{,}7 / 10) = 57{,}5^\circ$. Curentul este defazat în urma tensiunii cu 57,5°, adică 3,2 ms la 50 Hz.
+
+</Step>
+<Step title="Curentul">
+
+$I = 12 / 18{,}6 = 0{,}644$ A efectiv. La 12 V continuu, aceeași bobină ar lua $12 / 10 = 1{,}2$ A, aproape dublu.
+
+</Step>
+<Step title="Căldura și verificarea">
+
+Doar rezistența încălzește: $P = 0{,}644^2 \cdot 10 = 4{,}15$ W. Produsul $V \cdot I = 7{,}73$ VA este mai mare, iar $4{,}15 / 7{,}73 = 0{,}537 = \cos 57{,}5^\circ$, factorul de putere. În interior, rezistența preia 6,44 V și reactanța 10,1 V, care se adună ca săgeți la 12 V.
+
+</Step>
+<Answer>0,644 A efectiv, defazat în urmă cu 57,5°, și 4,15 W căldură. Un multimetru în serie, pe curent alternativ, arată circa 0,64 A.</Answer>
+</Problem>
+
+<Problem title="Un condensator în fața difuzorului de înalte" level={2} given={["difuzor de înalte: 8 Ω", "tăiere la 3 kHz", "amplificator: 100 W pe 8 Ω"]} find={["$C$", "tensiunea nominală"]}>
+<Step title="Frecvența de tăiere">
+
+La frecvența de tăiere $X_C = R$, unghiul este 45°, iar difuzorul primește $1 / \sqrt{2}$ din tensiune. Deci $C = 1 / (2\pi \cdot 3000 \cdot 8) = 6{,}63$ µF.
+
+</Step>
+<Step title="Valoarea standard">
+
+Cea mai apropiată valoare standard este 6,8 µF, care dă $f_c = 1 / (2\pi \cdot 8 \cdot 6{,}8\,\mu\text{F}) = 2{,}93$ kHz.
+
+</Step>
+<Step title="Verifici trei frecvențe">
+
+Difuzorul primește $R / |Z|$ din tensiune. La 1 kHz: $X_C = 23{,}4$ Ω, $|Z| = 24{,}7$ Ω, 32 % din tensiune și 10 % din putere. La 2,93 kHz: 71 % și 50 %. La 10 kHz: $|Z| = 8{,}3$ Ω, 96 % și 92 %.
+
+</Step>
+<Step title="Tensiunea nominală">
+
+100 W pe 8 Ω înseamnă $\sqrt{100 \cdot 8} = 28{,}3$ V efectiv, deci 40 V vârf. La frecvențe joase aproape toată tensiunea stă pe condensator. Alege un condensator cu peliculă de polipropilenă de 100 V, nu un electrolitic polarizat.
+
+</Step>
+<Answer>Condensator cu peliculă de 6,8 µF și 100 V, cu tăierea la 2,93 kHz</Answer>
+</Problem>
+
+<Problem title="Netezești ieșirea PWM a unui Arduino" level={2} given={["pinul 9 al unui Arduino Uno: 0 la 5 V, 490 Hz", "factor de umplere 50 %", "$R = 10$ kΩ, $C = 10$ µF"]} find={["tensiunea continuă", "ondulația", "timpul de stabilizare"]}>
+<Step title="Componenta continuă trece">
+
+La 0 Hz condensatorul este un gol, deci media, 2,5 V, ajunge neschimbată la ieșire.
+
+</Step>
+<Step title="Cea mai mare componentă alternativă">
+
+Un semnal dreptunghiular este o sumă de sinusoide. Cea mai mare este la 490 Hz și are amplitudinea $\frac{4}{\pi} \cdot 2{,}5 = 3{,}18$ V.
+
+</Step>
+<Step title="Divizorul la 490 Hz">
+
+Ieșirea este $\underline{Z}_C / (R + \underline{Z}_C)$ din intrare, cu modulul $1 / \sqrt{1 + (\omega R C)^2}$, unde $\omega R C = 2\pi \cdot 490 \cdot 0{,}1 = 308$. Rezultă 0,00325, deci componenta de 490 Hz lasă $3{,}18 \cdot 0{,}00325 = 10{,}3$ mV vârf, circa 21 mV vârf la vârf. Armonicile superioare mai adaugă puțin: ondulația reală este un triunghi de $5 \cdot T / (4\tau) \approx 25$ mV vârf la vârf, cu $T = 2{,}04$ ms.
+
+</Step>
+<Step title="Prețul și verificarea">
+
+$\tau = R C = 0{,}1$ s, deci un nou factor de umplere are nevoie de $5\tau = 0{,}5$ s ca să se stabilizeze. Un multimetru pe continuu arată 2,50 V, iar un osciloscop cu cuplaj în alternativ arată ondulația de 25 mV. O sarcină de 10 kΩ ar înjumătăți ieșirea, deci pune după filtru un repetor cu LM358 sau TL071.
+
+</Step>
+<Answer>2,50 V cu o ondulație de circa 25 mV vârf la vârf, stabilizată după 0,5 s. [Deschide-l în atelier](/ro/playground?example=lowpass)</Answer>
+</Problem>
+
+<Problem title="Factorul de putere al unui motor de atelier" level={3} given={["230 V efectiv, 50 Hz", "motor: 2 A efectiv", "factor de putere 0,6, inductiv"]} find={["$C$ în paralel pentru un factor de putere apropiat de 1", "noul curent de linie"]}>
+<Step title="Descompui curentul">
+
+$\varphi = \arccos 0{,}6 = 53{,}1^\circ$. Fazorul curentului are o parte reală $2 \cdot 0{,}6 = 1{,}2$ A, în fază, și o parte reactivă $2 \cdot 0{,}8 = 1{,}6$ A, în urmă cu 90°. Motorul consumă $230 \cdot 1{,}2 = 276$ W.
+
+</Step>
+<Step title="Anulezi partea reactivă">
+
+Un condensator în paralel absoarbe un curent defazat înainte cu 90°. Ca să anuleze 1,6 A îi trebuie $X_C = 230 / 1{,}6 = 144$ Ω, deci $C = 1 / (2\pi \cdot 50 \cdot 144) = 22{,}1$ µF.
+
+</Step>
+<Step title="O componentă standard">
+
+Un condensator de motor de 22 µF și 450 V alternativ absoarbe $230 \cdot 2\pi \cdot 50 \cdot 22\,\mu\text{F} = 1{,}59$ A. Curentul de linie devine $\sqrt{1{,}2^2 + (1{,}6 - 1{,}59)^2} = 1{,}20$ A.
+
+</Step>
+<Step title="Verificare">
+
+Motorul primește tot 230 V și consumă tot 276 W, deci lucrul lui nu se schimbă. Cablul duce acum 1,2 A în loc de 2 A, iar pierderile lui, proporționale cu $I^2$, scad la 36 %.
+
+</Step>
+<Answer>22 µF în paralel coboară curentul de linie de la 2 A la 1,2 A, cu un factor de putere aproape 1</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Un condensator X2 de 100 nF este montat pe rețeaua de 230 V, 50 Hz, într-un filtru de rețea. Află reactanța lui, curentul efectiv și tensiunea de vârf pe care trebuie s-o suporte.
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$X_C = 1 / (2\pi \cdot 50 \cdot 100\,\text{nF}) = 31{,}8$ kΩ, deci $I = 230 / 31\,831 = 7{,}23$ mA efectiv. Tensiunea de vârf este $230 \cdot \sqrt{2} = 325$ V, pentru care este construit un condensator X2 de 275 V alternativ. Curentul este reactiv: un condensator ideal nu transformă nimic din el în căldură.
+
+</details>
+
+</Column>
+<Column>
+
+La ce frecvență are o bobină de 10 mH reactanța de 100 Ω? Cât este reactanța ei la 50 Hz?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$f = X_L / (2\pi L) = 100 / (2\pi \cdot 0{,}01) = 1{,}59$ kHz. La 50 Hz, $X_L = 2\pi \cdot 50 \cdot 0{,}01 = 3{,}14$ Ω, aproape un fir.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Aduni R și X ca numere obișnuite">$1000 + 1592 = 2592$ Ω este greșit. Ele stau la 90°: $\sqrt{1000^2 + 1592^2} = 1880$ Ω.</Mistake>
+<Mistake wrong="Amesteci valoarea de vârf cu cea efectivă">Multimetrul arată valoarea efectivă, osciloscopul vârful sau vârf la vârf. Notează pe care o folosești.</Mistake>
+<Mistake wrong="Folosești f în loc de ω">$X_L = \omega L$, cu $\omega = 2\pi f$. Dacă uiți $2\pi$, reactanța iese greșită de 6,28 ori.</Mistake>
+<Mistake wrong="Lași calculatorul în grade">$\sin(\omega t)$ cere radiani. Transformă rezultatul lui arctg în grade abia la final.</Mistake>
+<Mistake wrong="Împarți un semnal dreptunghiular la √2">Factorul $\sqrt{2}$ este valabil doar pentru sinusoidă. Un semnal dreptunghiular cu vârful $V_p$ are valoarea efectivă $V_p$.</Mistake>
+<Mistake wrong="Crezi că o reactanță se încălzește">Doar partea reală transformă energia în căldură. Un condensator care duce 7 mA din rețea rămâne rece.</Mistake>
+</Mistakes>
+
+## Numere complexe în Python
+
+Python are numere complexe incluse: `1j` este $j$, `abs(z)` este modulul, iar `np.angle(z)` unghiul în radiani. Celula reia exemplul rezolvat și desenează $v(t)$ și $i(t)$. Schimbă `f` și urmărește cum se mută unghiul.
+
+<CodeCell title="impedance.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+R, C, f, Vp = 1000.0, 1e-6, 100.0, 10.0
+w = 2 * np.pi * f
+
+Z = R + 1 / (1j * w * C)
+print(f"Z = {Z:.1f} ohmi")
+print(f"|Z| = {abs(Z):.0f} ohmi, unghi = {np.degrees(np.angle(Z)):.1f} grade")
+
+I = Vp / Z                      # fazorul curentului (vârf)
+VR = I * R
+VC = I / (1j * w * C)
+print(f"I efectiv = {abs(I) / np.sqrt(2) * 1000:.2f} mA, defazat înainte cu {np.degrees(np.angle(I)):.1f} grade")
+print(f"VR efectiv = {abs(VR) / np.sqrt(2):.2f} V, VC efectiv = {abs(VC) / np.sqrt(2):.2f} V")
+print(f"|VR + VC| efectiv = {abs(VR + VC) / np.sqrt(2):.2f} V (sursa)")
+
+t = np.linspace(0, 2 / f, 400)
+v = Vp * np.sin(w * t)
+i = abs(I) * np.sin(w * t + np.angle(I))
+
+fig, ax = plt.subplots()
+ax.plot(t * 1000, v, label="v(t) (V)")
+ax.plot(t * 1000, i * 1000, label="i(t) (mA)")
+ax.axhline(0, color="gray", lw=0.5)
+ax.set_xlabel("timp (ms)")
+ax.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="ac-part-impedance" title="Impedanța unei componente">
+
+Scrie `impedance(kind, value, f)`, care returnează impedanța complexă în ohmi a unei componente la frecvența `f` în hertz. `kind` este `"R"` pentru un rezistor de `value` ohmi, `"L"` pentru o bobină de `value` henry sau `"C"` pentru un condensator de `value` farazi.
+
+<Starter>
+
+```python
+import numpy as np
+
+def impedance(kind, value, f):
+    w = 2 * np.pi * f
+    if kind == "R":
+        return value
+    # adaugă bobina "L" și condensatorul "C"
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: abs(impedance("R", 470, 50) - 470) < 1e-9, "un rezistor are 470 ohmi la orice frecvență")
+check(lambda: abs(impedance("L", 0.1, 50) - 31.4159265j) < 1e-6, "100 mH la 50 Hz înseamnă +31,4j ohmi")
+check(lambda: abs(impedance("C", 1e-6, 1000) - (-159.1549431j)) < 1e-6, "1 µF la 1 kHz înseamnă -159j ohmi")
+check(lambda: abs(abs(impedance("C", 1e-6, 2000)) - 79.5774715) < 1e-6, "frecvența dublă înjumătățește reactanța condensatorului")
+```
+
+</Tests>
+
+<Hint>În Python, j se scrie 1j. O bobină este 1j * w * value.</Hint>
+
+<Hint>Un condensator este 1 / (1j * w * value).</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def impedance(kind, value, f):
+    w = 2 * np.pi * f
+    if kind == "R":
+        return complex(value)
+    if kind == "L":
+        return 1j * w * value
+    return 1 / (1j * w * value)
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="ac-series-rc" title="Impedanța RC serie">
+
+Scrie `series_rc(r, c, f)`, care returnează perechea `(modul, unghi)`: modulul impedanței lui `r` ohmi în serie cu `c` farazi la `f` hertz, în ohmi, și unghiul ei în grade.
+
+<Starter>
+
+```python
+import numpy as np
+
+def series_rc(r, c, f):
+    w = 2 * np.pi * f
+    x_c = 1 / (w * c)
+    # nu poți aduna r și x_c ca numere obișnuite: folosește o impedanță complexă
+    return r + x_c, 0.0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(series_rc(1000, 1e-6, 100)[0], 1879.635, tol=0.01), "1 kΩ și 1 µF la 100 Hz: |Z| = 1880 ohmi")
+check(lambda: close(series_rc(1000, 1e-6, 100)[1], -57.858, tol=0.01), "unghiul este -57,9 grade")
+check(lambda: close(series_rc(1000, 1e-6, 1 / (2 * np.pi * 1e-3))[1], -45, tol=1e-6), "la f = 1 / (2 pi R C) unghiul este -45 de grade")
+check(lambda: close(series_rc(1000, 1e-6, 1e6)[0], 1000, tol=0.01), "la 1 MHz condensatorul este aproape un fir")
+```
+
+</Tests>
+
+<Hint>Construiește z = r + 1 / (1j * w * c), apoi folosește abs(z) și np.angle(z).</Hint>
+
+<Hint>np.degrees transformă radianii în grade.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def series_rc(r, c, f):
+    w = 2 * np.pi * f
+    z = r + 1 / (1j * w * c)
+    return abs(z), np.degrees(np.angle(z))
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="ac-cap-frequency"
+  question="Un condensator are reactanța de 1 kΩ la 1 kHz. Cât este reactanța lui la 2 kHz?"
+  options={["500 Ω", "1 kΩ", "2 kΩ", "4 kΩ"]}
+  answer={0}
+  explanation="X_C = 1 / (ωC) scade proporțional cu frecvența, deci la frecvență dublă reactanța se înjumătățește: 500 Ω. O bobină ar face invers."
+/>
+
+<KeyIdeas>
+
+- O sinusoidă este determinată de amplitudinea $V_p$, frecvența $f$ (sau pulsația $\omega = 2\pi f$, perioada $T = 1/f$) și faza $\varphi$. Un defazaj este o deplasare în timp $\varphi / \omega$.
+- Valoarea efectivă a unei sinusoide este $V_p / \sqrt{2}$. Este valoarea continuă care încălzește la fel și este ce arată aparatele de măsură.
+- Un fazor este sinusoida ca săgeată care se rotește, scrisă ca număr complex. Sinusoidele de aceeași frecvență se adună ca săgeți, iar $d/dt$ devine o înmulțire cu $j\omega$.
+- Impedanțele: $R$, $j\omega L$ și $1/(j\omega C)$. Într-o bobină curentul este defazat în urmă cu 90°, într-un condensator înainte cu 90°.
+- În serie, impedanțele se adună ca numere complexe. Tensiunile pe componente se adună ca săgeți, deci valorile lor efective însumate depășesc tensiunea sursei.
+
+</KeyIdeas>

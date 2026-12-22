@@ -1,0 +1,646 @@
+Un rezistor lasă curentul să treacă în ambele sensuri. O diodă nu: este o supapă cu sens unic pentru curent. Această singură proprietate transformă tensiunea alternativă a rețelei în tensiunea continuă constantă de care are nevoie orice încărcător de telefon și orice calculator. Lecția arată ce se întâmplă în interiorul unei diode, îți dă un model simplu de calcul, apoi construiește cu ea redresoare monoalternanță și în punte.
+
+Întâlnești diode în orice alimentator de la rețea, unde o punte din patru diode și un condensator mare dau tensiunea continuă brută. Un modul auto are o diodă în serie cu alimentarea, ca o baterie legată invers să nu strice nimic, un aparat USB folosește două diode ca să meargă fie de la USB, fie de la baterii, iar un radio AM recuperează sunetul cu o singură diodă.
+
+<LessonMap recap={["Legea lui Ohm: $I = V / R$", "O tensiune sinusoidală de $V_{ef}$ are vârfuri de $V_{ef} \\cdot \\sqrt{2}$", "Un condensator: $Q = C \\cdot V$, deci pierderea sarcinii $Q$ îl coboară cu $Q / C$", "Perioadă și frecvență: $T = 1 / f$, 20 ms la 50 Hz"]}>
+<Stage icon="🔬" title="În interiorul unei diode">P, N și regiunea de sarcină spațială</Stage>
+<Stage icon="🧱" title="În interiorul unei diode reale">De ce 1N4007 blochează 1000 V</Stage>
+<Stage icon="📐" title="Modelul de 0,7 V">O singură regulă pentru majoritatea circuitelor</Stage>
+<Stage icon="〰️" title="Redresorul monoalternanță">O diodă, un condensator și ondulația lui</Stage>
+<Stage icon="🔁" title="Redresorul în punte">Patru diode, reîncărcări de două ori mai dese</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">Cameră auto, USB, surse de 12 V</Stage>
+<Stage icon="🐍" title="Python">Curentul prin diodă și ondulația</Stage>
+</LessonMap>
+
+<Photos lesson="diode-rectifier" />
+
+## În interiorul unei diode
+
+<Columns>
+<Column>
+
+Un <Term id="semiconductor">semiconductor</Term>, cum este siliciul, conduce mai bine decât un izolator și mai slab decât un metal. Dopat cu puțini atomi străini, are fie electroni liberi în plus (tip n), fie electroni lipsă numiți goluri (tip p).
+
+Dacă pui laolaltă o regiune p și una n, ai o <Term id="pn-junction">joncțiune PN</Term>, inima unei <Term id="diode">diode</Term>. Partea p este anodul, iar partea n este catodul. În simbol, triunghiul arată de la anod spre catod, în sensul în care curentul are voie să curgă.
+
+</Column>
+<Column>
+
+<Analogy title="O supapă de sens într-o țeavă de apă" icon="🚰" limits="Supapa se deschide la o presiune fixă. Dioda nu are un prag brusc: curentul ei crește exponențial, devine util pe la 0,7 V la siliciu, iar înapoi scapă un curent foarte mic.">
+
+O supapă de sens are o clapetă ținută închisă de un arc slab. Împingi apa înainte destul de tare și clapeta se deschide larg. Împingi înapoi și apa doar strânge clapeta mai tare. „Arcul” diodei este câmpul electric al regiunii de sarcină spațială.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Cum blochează și cum conduce joncțiunea">
+<Step title="Purtătorii se întâlnesc la graniță">
+
+Electronii din partea n trec în partea p și umplu golurile de acolo. Amândoi dispar ca purtători liberi.
+
+</Step>
+<Step title="O zonă fără purtători">
+
+Lângă graniță rămâne o <Term id="depletion-region">regiune de sarcină spațială</Term> subțire: ioni pozitivi ficși în partea n, ioni negativi ficși în partea p și aproape niciun purtător liber.
+
+</Step>
+<Step title="O barieră încorporată">
+
+Sarcinile fixe creează un câmp electric care împinge înapoi alți electroni. În siliciu această barieră are circa 0,7 V.
+
+</Step>
+<Step title="Împingi cu o tensiune din exterior">
+
+<Term id="forward-bias">Polarizarea directă</Term> (anodul pozitiv) se opune barierei și îngustează regiunea: peste circa 0,7 V purtătorii trec în număr mare. <Term id="reverse-bias">Polarizarea inversă</Term> se adună la barieră și lărgește regiunea: trece doar un curent de scurgere foarte mic.
+
+</Step>
+</Steps>
+
+Acum schimbă tensiunea pe joncțiune în demonstrația de mai jos. Mută cursorul spre dreapta pentru polarizare directă și spre stânga pentru polarizare inversă.
+
+<PnJunctionLab />
+
+<Callout type="exercise" title="Trei experimente cu joncțiunea">
+
+1. Cu cursorul la 0, cât de lată este regiunea de sarcină spațială? De ce nu o umplu purtătorii?
+2. Mută-l la −1 V. Ce se întâmplă cu regiunea și de ce nu trece aproape deloc curent?
+3. Urcă-l de la 0. La ce tensiune apare un curent?
+
+</Callout>
+
+<InShort>O joncțiune PN are o barieră de circa 0,7 V. Polarizarea directă o învinge și trece curent; polarizarea inversă o ridică și nu trece aproape nimic.</InShort>
+
+## În interiorul unei diode reale
+
+Dioda 1N4007, prezentă în aproape orice alimentator de la rețea, este un cilindru din epoxid negru lung de circa 5 mm și gros de 2,7 mm, cu terminale de cupru cositorit groase de 0,8 mm. În interior, fiecare terminal se termină cu un capăt lățit, iar între cele două capete este lipită o pastilă de siliciu de circa 1 mm. Inelul de pe epoxid marchează terminalul catodului.
+
+Pastila nu este o simplă pereche P și N. Un strat P subțire, puternic dopat, stă pe un strat N gros, dopat foarte slab: circa un atom de fosfor la 300 de milioane de atomi de siliciu. Acest dopaj slab îi permite cipului mic să blocheze 1000 V.
+
+<DiodeInsideAnimDiagram />
+
+<Columns>
+<Column>
+
+<Formula title="Lățimea regiunii de sarcină spațială" kind="explain" def="La joncțiunea PN se formează o regiune golită de purtători mobili de sarcină, numită regiune de sarcină spațială; ea blochează curentul la polarizare inversă. Pentru o joncțiune P⁺N, cu regiunea N mult mai slab dopată, lățimea crește cu rădăcina pătrată a tensiunii totale pe joncțiune (potențialul de barieră plus tensiunea inversă) și scade când concentrația de donori crește." tex="W = \sqrt{\frac{2 \varepsilon V}{q N_D}}" symbols={[["W","lățimea regiunii de sarcină spațială","m"],["\\varepsilon","permitivitatea siliciului, $1{,}04 \\times 10^{-10}$","F/m"],["V","tensiunea totală pe joncțiune, practic tensiunea inversă când aceasta este mare","V"],["q","sarcina elementară, $1{,}6 \\times 10^{-19}$","C"],["N_D","concentrația de donori (atomi de fosfor) în regiunea slab dopată","m⁻³"]]}>
+
+Cu $N_D = 1{,}5 \times 10^{20}$ m⁻³: 29 µm la 100 V și 93 µm la 1000 V. De zece ori tensiunea dă de $\sqrt{10} = 3{,}2$ ori lățimea.
+
+</Formula>
+
+</Column>
+<Column>
+
+Întinsă pe aproape 0,1 mm, tensiunea de 1000 V dă un câmp destul de mic încât joncțiunea să nu se străpungă.
+
+Stratul gros și slab dopat are un preț. Adaugă rezistență, așa că 1N4007 are o cădere de circa 1 V la 1 A, nu 0,7 V. Mai stochează și sarcină cât timp dioda conduce, iar această sarcină trebuie scoasă înainte ca dioda să poată bloca din nou. De aceea este făcută pentru 50 Hz, nu pentru zeci de kiloherți.
+
+</Column>
+</Columns>
+
+<Cards cols={3}>
+<Card title="1N4148, semnal mic" icon="🔹">Tub de sticlă lung de 4 mm, cu o pastilă foarte mică și straturi subțiri. Blochează doar 100 V, dar se închide în 4 ns.</Card>
+<Card title="1N4007, de redresare" icon="🔌">Corp din epoxid, pastilă de 1 mm cu un strat N gros și slab dopat. Blochează 1000 V și duce 1 A, dar este lentă.</Card>
+<Card title="1N5819, Schottky" icon="⚡">Fără strat P: un contact metalic stă direct pe siliciul N. Are o cădere de doar 0,3 până la 0,6 V și comută repede, dar blochează doar 40 V.</Card>
+</Cards>
+
+<Timeline title="De la detectoarele cu cristal la redresoarele de siliciu">
+<Milestone year="1874" title="Ferdinand Braun">Descoperă că un vârf metalic apăsat pe un cristal de sulfură metalică conduce mai bine într-un sens decât în celălalt: primul contact redresor.</Milestone>
+<Milestone year="1904" title="John Ambrose Fleming">Brevetează dioda cu vid, un filament încălzit și o placă într-un balon de sticlă, pentru detectarea semnalelor radio.</Milestone>
+<Milestone year="1906" title="Greenleaf Whittier Pickard">Brevetează detectorul cu cristal de siliciu: un fir subțire, „mustața de pisică”, atinge o bucată de siliciu.</Milestone>
+<Milestone year="1940" title="Russell Ohl, Bell Labs">Descoperă o joncțiune între două regiuni dopate diferit într-o bară de siliciu și le numește p și n.</Milestone>
+<Milestone year="1949" title="William Shockley">Publică teoria joncțiunii PN, inclusiv ecuația exponențială a diodei folosită și azi.</Milestone>
+</Timeline>
+
+<InShort>Un strat N gros și slab dopat permite unei pastile de 1 mm să blocheze 1000 V, cu prețul unei căderi de circa 1 V la 1 A și al unei comutări lente.</InShort>
+
+## Modelul de 0,7 V
+
+<Columns>
+<Column>
+
+O diodă reală urmează o curbă exponențială. La temperatura camerei, fiecare 60 mV în plus pe o joncțiune ideală de siliciu înmulțește curentul cu circa zece. De aceea tensiunea abia se mișcă în timp ce curentul se schimbă mult: de la 1 mA la 100 mA, căderea crește doar de la circa 0,65 V la 0,77 V.
+
+Așa că pentru majoritatea circuitelor o regulă simplă este suficientă. O diodă de siliciu blochează sub circa 0,7 V. După ce conduce, ține circa 0,7 V la bornele ei, iar restul tensiunii sursei este pe celelalte componente.
+
+</Column>
+<Column>
+
+<Analogy title="O treaptă la intrare" icon="🪜" limits="Treapta reală nu este bruscă: la 0,5 V trec deja câțiva microamperi, iar căderea crește cu curentul, circa 1 V la 1 A pentru 1N4007.">
+
+Dioda este o treaptă de 0,7 V la intrare. Sub treaptă nu intră nimeni. Peste ea intră toată lumea, iar treapta îl costă pe fiecare vizitator aceiași 0,7 V, fie că intră doi oameni, fie două sute.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Ecuația diodei (Shockley)" kind="explain" def="Ecuația lui Shockley descrie caracteristica curent-tensiune a joncțiunii PN ideale. La polarizare inversă curentul tinde spre valoarea foarte mică $-I_S$, curentul de saturație; la polarizare directă crește exponențial, de zece ori la fiecare aproximativ 60 mV (pentru $n = 1$, la temperatura camerei). De aceea o diodă de siliciu începe să conducă vizibil în jurul valorii de 0,6–0,7 V." tex="I = I_S \left(e^{V / (n V_T)} - 1\right)" symbols={[["I","intensitatea curentului prin diodă","A"],["V","tensiunea pe diodă","V"],["I_S","curentul de saturație, circa $10^{-14}$","A"],["V_T","tensiunea termică, 25,9 la 27 °C","mV"],["n","factorul de idealitate, 1 până la 2",""]]}>
+
+Cu $n = 1$: 60 mV în plus dau un curent de zece ori mai mare. La 0,7 V rezultă circa 5,5 mA.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Dioda și rezistorul în serie" kind="explain" def="În modelul cu cădere de tensiune constantă, o diodă de siliciu în conducție directă se înlocuiește cu o sursă de tensiune de aproximativ 0,7 V, oricare ar fi curentul. Restul tensiunii sursei cade pe rezistor și determină intensitatea curentului. Sub acest prag dioda se consideră blocată." tex="I = \frac{V - V_F}{R} \quad \text{dacă } V \gt V_F, \text{ altfel } I \approx 0" symbols={[["I","intensitatea curentului prin circuit","A"],["V","tensiunea sursei","V"],["V_F","căderea de tensiune directă: 0,7 la siliciu, 0,3 până la 0,4 la diodele Schottky","V"],["R","rezistența serie","Ω"]]}>
+
+5 V și 330 Ω: $I = (5 - 0{,}7) / 330 = 13$ mA. Inversată, dioda blochează, iar curentul este aproape zero.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Steps title="Cum folosești modelul în trei pași">
+<Step title="Presupui starea">Consideri că dioda conduce dacă anodul ei ar fi cu mai mult de 0,7 V mai pozitiv decât catodul.</Step>
+<Step title="O înlocuiești">O diodă care conduce devine o cădere de 0,7 V; una blocată devine un circuit întrerupt.</Step>
+<Step title="Rezolvi și verifici">Calculezi curentul. Dacă iese negativ, presupunerea a fost greșită: dioda blochează.</Step>
+</Steps>
+
+<Quiz
+  id="reverse-current"
+  question="O diodă de siliciu este în polarizare inversă, cu o sursă de 5 V și un rezistor. Curentul este:"
+  options={["Circa 13 mA", "Exact 0 și nicio sarcină nu se mișcă", "Aproape zero, o mică scurgere", "Mai mare decât în polarizare directă"]}
+  answer={2}
+  explanation="În sens invers regiunea de sarcină spațială crește și blochează purtătorii. Rămâne un mic curent de scurgere, dar pentru majoritatea circuitelor se consideră zero."
+/>
+
+<InShort>Pentru calcule de mână, o diodă de siliciu care conduce este o cădere fixă de 0,7 V, iar una blocată este un circuit întrerupt: $I = (V - 0{,}7) / R$.</InShort>
+
+## Redresorul monoalternanță
+
+Leagă în serie o sursă alternativă, o diodă și un rezistor de sarcină. Cât timp tensiunea sursei este peste căderea pe diodă, prin sarcină trece curent. Altfel dioda blochează, iar sarcina vede zero. Ieșirea este un șir de impulsuri pozitive. Este curent continuu, pentru că nu își schimbă niciodată sensul, dar este departe de a fi constant. Acest circuit este cel mai simplu <Term id="rectifier">redresor</Term>.
+
+<Columns>
+<Column>
+
+Adaugă un <Term id="capacitor">condensator</Term> de filtrare la bornele sarcinii. Se încarcă lângă fiecare vârf, prin diodă, și alimentează sarcina între vârfuri. Mica variație care rămâne este <Term id="ripple">ondulația</Term>. Un condensator mai mare sau o sarcină mai ușoară (R mai mare) se descarcă mai încet, deci ondulația este mai mică.
+
+</Column>
+<Column>
+
+<Analogy title="Un castel de apă umplut de o pompă care se oprește" icon="🗼" limits="Un castel de apă se umple încet. Condensatorul se reîncarcă într-un impuls scurt și puternic lângă fiecare vârf, ceea ce solicită dioda și transformatorul.">
+
+O pompă merge doar jumătate din timp, dar orașul consumă apă tot timpul. Castelul se umple la fiecare cursă a pompei și ține presiunea între curse. Un castel mai mare sau un oraș mai mic înseamnă că nivelul scade mai puțin până la următoarea cursă.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<RectifierLab />
+
+<Callout type="exercise" title="Trei experimente cu redresorul">
+
+1. Conectează condensatorul. Când se mișcă punctele din ramura diodei? Ce alimentează sarcina în restul timpului?
+2. Dublează condensatorul. Cât se schimbă ondulația?
+3. Fă sarcina mai grea (R mai mic). Ce se întâmplă cu ondulația și cu timpul cât conduce dioda?
+
+</Callout>
+
+<Steps title="De unde vine formula ondulației">
+<Step title="Condensatorul se încarcă la vârf">
+
+Lângă fiecare vârf dioda conduce, iar condensatorul ajunge la $V_P - V_F$, vârful sursei minus o cădere pe diodă.
+
+</Step>
+<Step title="Apoi alimentează singur sarcina">
+
+Dioda blochează aproape o perioadă întreagă, $T = 1/f$. Curentul de sarcină $I$ scoate din condensator sarcina electrică $Q = I \cdot T = I / f$.
+
+</Step>
+<Step title="Scăderea tensiunii">
+
+Pierderea lui $Q$ coboară tensiunea cu $Q / C$, deci $\Delta V = I / (f\,C)$.
+
+</Step>
+<Step title="Verifici unitățile">
+
+A / (Hz · F) = A · s / F = C / F = V. Cu 100 mA, 50 Hz și 2200 µF: $0{,}1 / (50 \cdot 0{,}0022) = 0{,}91$ V.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Tensiunea maximă la ieșirea redresorului" kind="explain" def="Într-un redresor monoalternanță, condensatorul de filtrare se încarcă până la valoarea maximă a tensiunii alternative, egală la o sinusoidă cu valoarea efectivă înmulțită cu $\sqrt{2}$, din care se scade căderea de tensiune pe dioda în conducție. Pentru 12 V efectivi se obțin aproximativ 16,3 V." tex="V_{varf} = V_{ef} \sqrt{2} - V_F" symbols={[["V_{varf}","tensiunea maximă la ieșire","V"],["V_{ef}","valoarea efectivă a tensiunii alternative de la transformator","V"],["V_F","căderea de tensiune pe dioda în conducție","V"]]}>
+
+12 V efectivi: $12 \cdot \sqrt{2} - 0{,}7 = 16{,}27$ V.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Ondulația tensiunii redresate" kind="explain" def="Între două vârfuri succesive dioda este blocată, iar sarcina este alimentată numai de condensator, a cărui tensiune scade. Această variație este ondulația tensiunii redresate: ea crește cu curentul de sarcină și scade când capacitatea sau frecvența reîncărcărilor cresc. Relația aproximativă este valabilă când ondulația este mică față de tensiunea de ieșire." tex="\Delta V \approx \frac{I}{f \, C}" symbols={[["\\Delta V","ondulația, vârf la vârf","V"],["I","curentul de sarcină","A"],["f","numărul de reîncărcări pe secundă: 50 la monoalternanță, la rețeaua de 50 Hz","Hz"],["C","capacitatea condensatorului de filtrare","F"]]}>
+
+Pentru 100 mA, 50 Hz și 2200 µF, formula dă $0{,}1 / (50 \cdot 0{,}0022) = 0{,}91$ V. O simulare dă 0,86 V, deoarece dioda începe să reîncarce condensatorul puțin înainte de vârf; formula este deci puțin acoperitoare.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Callout type="warning" title="Tensiunea inversă pe diodă">
+
+Cu condensatorul încărcat, la vârful negativ dioda vede vârful sursei plus tensiunea condensatorului: $16{,}97 + 16{,}27 = 33$ V pentru 12 V efectivi, circa dublul vârfului. Alege o diodă cu tensiunea inversă nominală mult peste această valoare; cei 1000 V ai unei 1N4007 ajung din plin.
+
+</Callout>
+
+<InShort>Condensatorul se încarcă la $V_{ef}\sqrt{2} - V_F$ și pierde $\Delta V \approx I / (f\,C)$ între reîncărcări.</InShort>
+
+## Redresorul în punte
+
+<Columns>
+<Column>
+
+O punte din patru diode folosește și alternanțele negative. Pe alternanța pozitivă conduce o pereche de diode; pe cea negativă, cealaltă pereche, iar curentul prin sarcină își păstrează sensul. Condensatorul se reîncarcă de două ori pe perioadă, la fiecare 10 ms la 50 Hz.
+
+Prețul este că acum curentul trece mereu prin două diode, deci vârful este cu $2 V_F$ mai mic. În schimb fiecare diodă blochează doar circa un vârf al sursei.
+
+</Column>
+<Column>
+
+<Compare title="Monoalternanță sau punte, 12 V efectivi, 100 mA" options={["Monoalternanță", "Punte"]} rows={[["Diode", "1", "4"], ["Vârful la ieșire", "16,27 V", "15,57 V"], ["Ondulația cu 2200 µF", "0,91 V la 50 Hz", "0,45 V la 100 Hz"], ["Condensatorul pentru 1 V ondulație", "2000 µF, folosești 2200 µF", "1000 µF"], ["Tensiunea inversă pe diodă", "circa 33 V", "circa 17 V"]]} best={[0, 0, 1, 1, 1]} verdict="Puntea înjumătățește condensatorul pentru aceeași ondulație și pierde cu 0,7 V mai mult. Aproape orice alimentator de la rețea o folosește." />
+
+</Column>
+</Columns>
+
+<Steps title="Urmărești curentul prin punte">
+<Step title="Alternanța pozitivă">
+
+Prima bornă a transformatorului este pozitivă. Curentul pleacă din ea printr-o diodă spre linia +, trece prin sarcină de la + la − și se întoarce prin dioda opusă la a doua bornă.
+
+</Step>
+<Step title="Alternanța negativă">
+
+Acum a doua bornă este pozitivă. Conduce cealaltă pereche de diode, iar curentul trece din nou prin sarcină de la + la −.
+
+</Step>
+<Step title="Două căderi pe drum">
+
+În ambele alternanțe două diode sunt în serie cu sarcina: $V_{varf} = V_{ef}\sqrt{2} - 2V_F$.
+
+</Step>
+<Step title="Frecvență dublă">
+
+Condensatorul se reîncarcă de 100 de ori pe secundă, deci $f$ din formula ondulației devine $2 f_{retea}$.
+
+</Step>
+</Steps>
+
+<Formula title="Redresorul în punte" kind="explain" def="Redresorul în punte redresează ambele alternanțe, deci condensatorul se reîncarcă de două ori într-o perioadă a rețelei, iar ondulația se înjumătățește. Curentul trece întotdeauna prin două diode în serie, de aceea tensiunea maximă la ieșire scade cu două căderi de tensiune pe diodă." tex="V_{varf} = V_{ef}\sqrt{2} - 2 V_F \qquad \Delta V \approx \frac{I}{2 f_{retea} C}" symbols={[["V_{varf}","tensiunea maximă la ieșire","V"],["V_{ef}","valoarea efectivă a tensiunii alternative","V"],["2 V_F","două căderi de tensiune pe diode, circa 1,4 la siliciu","V"],["\\Delta V","ondulația, vârf la vârf","V"],["I","curentul de sarcină","A"],["f_{retea}","frecvența rețelei, 50 în Europa","Hz"],["C","capacitatea condensatorului de filtrare","F"]]}>
+
+12 V efectivi, 100 mA, 2200 µF: $16{,}97 - 1{,}4 = 15{,}57$ V de vârf și $0{,}1 / (100 \cdot 0{,}0022) = 0{,}45$ V ondulație.
+
+</Formula>
+
+<CircuitPlayground example="bridge" />
+
+<Callout type="exercise" title="Trei experimente cu puntea">
+
+1. Urmărește curentul prin cele patru diode. Ce pereche conduce pe fiecare alternanță?
+2. Scoate condensatorul. Cât de des ajunge acum ieșirea la vârf?
+3. Înjumătățește condensatorul. Este ondulația acum cam aceeași cu a redresorului monoalternanță cu condensatorul întreg?
+
+</Callout>
+
+<UseCases title="Unde o întâlnești" intro="Oriunde curentul trebuie oprit să curgă în sensul greșit.">
+<UseCase sector="Consum" icon="🔋" title="Încărcătoare de telefon" impact="Transformă tensiunea alternativă din rețea în tensiune continuă.">O punte de diode și un condensator transformă cei 230 V ai rețelei în circa 325 V continui. Apoi un convertor în comutație produce cei 5 V constanți de la mufa USB.</UseCase>
+<UseCase sector="Auto" icon="🚗" title="Protecție la polaritate inversă" impact="O baterie conectată greșit nu strică electronica.">O diodă în serie cu alimentarea blochează curentul dacă bateria este legată invers.</UseCase>
+<UseCase sector="Telecom" icon="📻" title="Detector pentru radio AM" impact="O diodă recuperează sunetul din unda radio.">O diodă păstrează doar jumătatea pozitivă a purtătoarei modulate. Apoi un filtru înlătură purtătoarea și lasă sunetul.</UseCase>
+<UseCase sector="Auto" icon="⚡" title="Alternatoarele auto" impact="Șase diode transformă trifazatul în 14 V continuu.">Alternatorul produce tensiune alternativă trifazată, iar o punte de șase diode de putere pe un radiator încarcă bateria cu ea.</UseCase>
+<UseCase sector="Consum" icon="🔌" title="Alimentare din baterii sau USB" impact="Două diode aleg sursa mai mare.">Jucăriile, lanternele și înregistratoarele de date merg de la USB când sunt conectate și de la baterii în rest, fără niciun comutator.</UseCase>
+<UseCase sector="Industrie" icon="🛡️" title="Diode de descărcare și de limitare" impact="O diodă pe fiecare bobină.">Aproape orice driver de releu, motor sau electromagnet are o diodă care preia curentul bobinei la deconectare.</UseCase>
+</UseCases>
+
+<InShort>Puntea folosește ambele alternanțe: două căderi pe diode pe drum, frecvență de reîncărcare dublă, jumătate din ondulație cu același condensator.</InShort>
+
+## Probleme rezolvate
+
+Fiecare problemă folosește diode reale și valori din foile lor de catalog. Metoda este aceeași: decizi ce diode conduc, aplici modelul de 0,7 V sau căderea din foaia de catalog, apoi verifici valorile nominale și spui ce ai măsura.
+
+| Dioda | Tensiune inversă | Curent mediu | Cădere directă | Folosește-o pentru |
+|---|---|---|---|---|
+| 1N4148 | 100 V | 150 mA | până la 1 V la 10 mA | Semnale, descărcarea releelor mici, comutare rapidă |
+| 1N4007 | 1000 V | 1 A | până la 1,1 V la 1 A | Redresoare de rețea la 50 Hz, protecție la polaritate |
+| 1N5819 (Schottky) | 40 V | 1 A | până la 0,6 V la 1 A | Surse de tensiune mică, pierderi mici, comutare rapidă |
+
+<Problem title="Protecție la polaritate inversă pentru o cameră auto" level={1} given={["cameră auto: 0,5 A din priza de 12 V", "14,4 V cu motorul pornit", "1N4007 în serie cu firul +", "căderea din foaia de catalog: circa 0,85 V la 0,5 A"]} find={["tensiunea la cameră", "căldura în diodă", "o diodă mai bună"]}>
+<Step title="Tensiunea inversă">
+
+Legată invers, dioda blochează toți cei 12 V, sau 14,4 V cu motorul pornit. 1N4007 suportă 1000 V.
+
+</Step>
+<Step title="Tensiunea pierdută">
+
+Modelul de 0,7 V dă $12 - 0{,}7 = 11{,}3$ V. Curba din foaia de catalog dă 0,85 V la 0,5 A, deci socotești 11,15 V la 12 V și 13,55 V la 14,4 V.
+
+</Step>
+<Step title="Căldura în diodă">
+
+$P = 0{,}85 \cdot 0{,}5 = 0{,}43$ W. 1N4007 suportă 1 A, dar se încălzește la atingere.
+
+</Step>
+<Step title="O diodă Schottky în loc">
+
+O diodă 1N5819 are o cădere de circa 0,4 V la 0,5 A, deci pierde $0{,}4 \cdot 0{,}5 = 0{,}2$ W. Cei 40 V ai ei ajung pentru 14,4 V, dar o mașină are vârfuri scurte mult peste 40 V, așa că proiectele auto adaugă o diodă TVS.
+
+</Step>
+<Step title="Verificare pe masa de lucru">
+
+Funcția de test diode a multimetrului arată circa 0,5 până la 0,6 V într-un sens și „OL” în celălalt. Banda de pe corp marchează catodul.
+
+</Step>
+<Answer>11,15 V la cameră la 12 V și 0,43 W în 1N4007. O diodă 1N5819 înjumătățește pierderea, la 0,2 W.</Answer>
+</Problem>
+
+<Problem title="Alimentare de la USB sau de la baterii" level={2} given={["USB: 5 V", "trei baterii AA: 4,5 V", "două diode: anozii la surse, catozii legați împreună la aparat"]} find={["tensiunea de la fiecare sursă", "ce diodă conduce cu ambele conectate", "câștigul cu diode Schottky"]}>
+<Step title="Fiecare sursă singură">
+
+Cu diode de siliciu, USB dă $5 - 0{,}7 = 4{,}3$ V, iar bateriile dau $4{,}5 - 0{,}7 = 3{,}8$ V.
+
+</Step>
+<Step title="Ambele conectate">
+
+Ieșirea este 4,3 V. Dioda bateriilor are 4,3 V pe catod și 4,5 V pe anod: doar 0,2 V de polarizare directă, sub 0,7 V, deci blochează, iar bateriile nu dau curent.
+
+</Step>
+<Step title="Bateriile nu se încarcă">
+
+Nici de la USB spre baterii nu trece curent, pentru că dioda lor este orientată invers. Asta contează: bateriile alcaline nu au voie să fie încărcate.
+
+</Step>
+<Step title="Cu diode Schottky">
+
+Diodele 1N5819 pierd circa 0,3 V la sarcină mică: 4,7 V de la USB și 4,2 V de la baterii. Dioda bateriilor are atunci $4{,}5 - 4{,}7 = -0{,}2$ V și rămâne blocată.
+
+</Step>
+<Step title="Verificare pe masa de lucru">
+
+Cu USB conectat, un multimetru în serie cu bateriile arată aproape zero. Scoți cablul USB și arată tot curentul sarcinii.
+
+</Step>
+<Answer>4,3 V de la USB și 3,8 V de la baterii cu diode de siliciu; 4,7 V și 4,2 V cu Schottky. Cu ambele conectate, doar USB alimentează aparatul.</Answer>
+</Problem>
+
+<Problem title="Un transformator de 12 V cu redresor monoalternanță" level={2} given={["transformator: 230 V la 12 V efectivi, 50 Hz", "o diodă 1N4007", "sarcina: 100 mA", "ondulația: cel mult 1 V"]} find={["vârful la ieșire", "condensatorul", "tensiunile nominale", "citirea în curent continuu"]}>
+<Step title="Tensiunea de vârf">
+
+12 V efectivi înseamnă $12 \cdot \sqrt{2} = 16{,}97$ V de vârf. După diodă, condensatorul se încarcă la $16{,}97 - 0{,}7 = 16{,}27$ V.
+
+</Step>
+<Step title="Condensatorul">
+
+$C = I / (f \, \Delta V) = 0{,}1 / (50 \cdot 1) = 2000$ µF. Următoarea valoare standard este 2200 µF, care dă o ondulație de 0,91 V.
+
+</Step>
+<Step title="Tensiunile nominale">
+
+În gol transformatorul dă cu 10 până la 20 % mai mult, circa 19 V de vârf, deci alegi un condensator de 25 V. Dioda vede în sens invers $16{,}97 + 16{,}27 = 33$ V, mult sub 1000 V.
+
+</Step>
+<Step title="Verificare pe masa de lucru">
+
+Un multimetru pe curent continuu arată media, circa $16{,}27 - 0{,}91 / 2 = 15{,}8$ V. Un osciloscop arată un dinte de fierăstrău de 0,9 V vârf la vârf, care se repetă la fiecare 20 ms.
+
+</Step>
+<Answer>16,27 V de vârf, 2200 µF la 25 V, 0,91 V ondulație și circa 15,8 V pe multimetru. [Deschide-l în atelier](/ro/playground?example=half-wave)</Answer>
+</Problem>
+
+<Problem title="Aceeași sursă cu o punte și curentul prin diode" level={3} given={["12 V efectivi, 50 Hz", "punte din patru 1N4007", "2200 µF, sarcină de 100 mA", "căderea din foaia de catalog: 0,85 V"]} find={["vârful și ondulația", "cât timp conduc diodele", "curentul în timpul conducției", "puterea în punte"]}>
+<Step title="Vârful și ondulația">
+
+Modelul de 0,7 V dă $V_{varf} = 16{,}97 - 1{,}4 = 15{,}57$ V. Cu căderea din foaia de catalog, 0,85 V pe diodă, rezultă circa 15,3 V; pașii de mai jos păstrează valoarea din model. Condensatorul se reîncarcă la fiecare 10 ms: $\Delta V = 0{,}1 / (100 \cdot 0{,}0022) = 0{,}45$ V.
+
+</Step>
+<Step title="Când încep diodele să conducă">
+
+Conduc doar cât timp sursa este peste condensator, de la $15{,}57 - 0{,}45 = 15{,}12$ V până la vârf. Adică $\cos\theta = 1 - 0{,}45 / 15{,}57$, deci $\theta = 13{,}8°$ înainte de vârf.
+
+</Step>
+<Step title="Timpul de conducție">
+
+$13{,}8° / 360° \cdot 20\ \text{ms} = 0{,}77$ ms din fiecare 10 ms.
+
+</Step>
+<Step title="Curentul în timpul conducției">
+
+Sarcina electrică consumată în 10 ms, $0{,}1 \cdot 0{,}010 = 1$ mC, trebuie să intre în condensator în 0,77 ms: în medie $1 / 0{,}77 = 1{,}3$ A, cu vârfuri de circa două ori mai mari. 1N4007 suportă un șoc unic de 30 A, iar vârfurile de câțiva amperi sunt normale într-un redresor cu condensator, deci e în regulă, dar transformatorul trebuie dimensionat pentru acest curent în impulsuri.
+
+</Step>
+<Step title="Puterea în punte">
+
+Fiecare diodă duce în medie 50 mA: $4 \cdot 0{,}85 \cdot 0{,}05 = 0{,}17$ W în punte, față de $15{,}57 \cdot 0{,}1 = 1{,}6$ W livrați.
+
+</Step>
+<Answer>15,57 V de vârf, 0,45 V ondulație. Diodele conduc doar 0,77 ms pe alternanță, cu circa 1,3 A în medie. [Deschide puntea în atelier](/ro/playground?example=bridge)</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Un transformator de 6 V efectivi și o singură diodă alimentează o sarcină de 50 mA. Ondulația trebuie să rămână sub 0,5 V. Află vârful la ieșire, condensatorul și tensiunea lui nominală.
+
+<details>
+<summary>Arată răspunsul</summary>
+
+Vârful este $6 \cdot \sqrt{2} = 8{,}49$ V, deci condensatorul se încarcă la $8{,}49 - 0{,}7 = 7{,}79$ V. $C = 0{,}05 / (50 \cdot 0{,}5) = 2000$ µF, deci folosești 2200 µF, care dă o ondulație de 0,45 V. În gol transformatorul dă până la circa 10 V de vârf, deci un condensator de 16 V ajunge.
+
+</details>
+
+</Column>
+<Column>
+
+Un pin de microcontroler de 3,3 V comandă în serie o diodă 1N4148 și un rezistor de 470 Ω. Ce curent trece și ce se întâmplă dacă întorci dioda?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$I = (3{,}3 - 0{,}7) / 470 = 5{,}5$ mA. Întoarsă, dioda blochează, iar curentul este aproape zero, câțiva nanoamperi de scurgere.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Folosești valoarea efectivă drept vârf">12 V efectivi ajung la 17 V, iar condensatorul se încarcă la vârf minus căderea pe diodă.</Mistake>
+<Mistake wrong="Uiți căderea pe diodă sau una dintre cele două dintr-o punte">O punte are două diode pe drum: scazi circa 1,4 V, nu 0,7 V.</Mistake>
+<Mistake wrong="Alegi condensatorul după tensiunea în sarcină">În gol transformatorul dă cu 10 până la 20 % mai mult. Alege următoarea tensiune nominală.</Mistake>
+<Mistake wrong="Montezi invers o diodă sau un electrolitic">Banda marchează catodul, iar dunga de pe condensator marchează terminalul −. Un electrolitic inversat se încălzește și poate exploda.</Mistake>
+<Mistake wrong="Folosești o diodă lentă 1N4007 la zeci de kiloherți">Este făcută pentru 50 Hz. Sursele în comutație cer diode rapide sau Schottky.</Mistake>
+<Mistake wrong="Uiți tensiunea inversă a diodei monoalternanță">Cu condensatorul încărcat, vede circa dublul vârfului, 33 V la 12 V efectivi.</Mistake>
+</Mistakes>
+
+## Calculează în Python
+
+Celula calculează curentul prin diodă pentru câteva tensiuni de alimentare și trasează ieșirea unui redresor monoalternanță fără condensator.
+
+<CodeCell title="dioda.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+VF = 0.7     # căderea pe diodă, volți
+R = 330.0    # ohmi
+
+for V in (0.5, 1.0, 5.0, -5.0):
+    I = (V - VF) / R if V > VF else 0.0
+    print(f"V = {V:5.1f} V -> I = {I * 1000:5.1f} mA")
+
+t = np.linspace(0, 0.04, 400)                  # două perioade la 50 Hz
+vs = 10 * np.sin(2 * np.pi * 50 * t)
+vo = np.maximum(vs - VF, 0)                    # ieșirea monoalternanță
+
+plt.plot(t * 1000, vs, label="sursa")
+plt.plot(t * 1000, vo, label="ieșirea")
+plt.xlabel("timp (ms)")
+plt.ylabel("volți")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+A doua celulă verifică exemplul cu transformatorul de 12 V: un redresor monoalternanță cu 2200 µF și o sarcină de 100 mA. La fiecare pas, condensatorul fie pierde $I \, dt / C$ pe sarcină, fie este ridicat de sursă prin diodă, după care dintre cele două dă tensiunea mai mare.
+
+<CodeCell title="ondulatie.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+VP, VF, F = 12 * np.sqrt(2), 0.7, 50     # vârf (V), căderea pe diodă (V), rețea (Hz)
+C, I_LOAD = 2200e-6, 0.1                  # condensator (F), curentul sarcinii (A)
+dt = 1e-5
+t = np.arange(0, 0.1, dt)                 # cinci perioade
+vs = VP * np.sin(2 * np.pi * F * t)
+vc = np.zeros_like(t)
+for n in range(1, len(t)):
+    vc[n] = max(vc[n - 1] - I_LOAD / C * dt, vs[n] - VF, 0.0)
+
+last = t > 0.06
+print(f"vârf {vc[last].max():.2f} V, ondulație {vc[last].max() - vc[last].min():.2f} V")
+print(f"formula I / (f C): {I_LOAD / (F * C):.2f} V")
+
+plt.plot(t * 1000, vs, label="sursa")
+plt.plot(t * 1000, vc, label="condensatorul")
+plt.xlabel("timp (ms)")
+plt.ylabel("volți")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+Simularea dă 16,27 V și o ondulație de 0,86 V, puțin sub cei 0,91 V ai formulei. Pentru o punte, înlocuiește `vs` cu `np.abs(vs)` și `VF` cu 1.4: ondulația scade la circa 0,42 V.
+
+<Exercise id="diode-current" title="Diodă și rezistor">
+
+Scrie `diode_current(v, r, vf=0.7)`, care returnează curentul în amperi dintr-un circuit serie format dintr-o sursă de `v` volți, o diodă de siliciu pe care cad `vf` volți când conduce și un rezistor `r`. Când dioda nu conduce, returnează `0.0`.
+
+<Starter>
+
+```python
+def diode_current(v, r, vf=0.7):
+    # scrie codul tău aici
+    return 0.0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(diode_current(5, 330), 4.3 / 330), "5 V pe o diodă și 330 ohmi dau (5 - 0,7) / 330")
+check(lambda: diode_current(0.5, 330) == 0, "sub 0,7 V dioda blochează")
+check(lambda: diode_current(-5, 330) == 0, "o tensiune inversă nu dă curent")
+check(lambda: close(diode_current(3.3, 100, vf=0.3), 0.03), "o diodă cu cădere de 0,3 V: (3,3 - 0,3) / 100 = 30 mA")
+```
+
+</Tests>
+
+<Hint>Verifică mai întâi dacă v este mai mare decât vf.</Hint>
+
+<Solution>
+
+```python
+def diode_current(v, r, vf=0.7):
+    if v <= vf:
+        return 0.0
+    return (v - vf) / r
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="half-wave" title="Ieșirea monoalternanță">
+
+Scrie `half_wave(vs, vf=0.7)`, care primește un tablou numpy `vs` de tensiuni ale sursei și returnează tensiunea de ieșire a unui redresor monoalternanță fără condensator: sursa minus căderea pe diodă acolo unde este suficient de pozitivă și 0 în rest.
+
+<Starter>
+
+```python
+import numpy as np
+
+def half_wave(vs, vf=0.7):
+    # scrie codul tău aici
+    return vs
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(half_wave(np.array([-5.0, 0.0, 0.5, 5.0])), [0.0, 0.0, 0.0, 4.3]), "tensiunile negative și mici dau 0, iar 5 V dau 4,3 V")
+check(lambda: close(half_wave(np.array([10.0]), vf=0.3), [9.7]), "o cădere mai mică pe diodă")
+check(lambda: half_wave(np.array([-1.0, -2.0])).max() == 0, "o intrare numai negativă dă numai zerouri")
+```
+
+</Tests>
+
+<Hint>np.maximum(a, b) ia valoarea mai mare la fiecare poziție.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def half_wave(vs, vf=0.7):
+    return np.maximum(vs - vf, 0)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="ripple-bigger-c"
+  question="Dublezi condensatorul de filtrare al unui redresor și păstrezi sarcina. Ondulația:"
+  options={["Se dublează", "Rămâne aceeași", "Devine aproximativ jumătate", "Devine zero"]}
+  answer={2}
+  explanation="Un condensator mai mare se descarcă mai încet pe sarcină, deci tensiunea scade mai puțin între vârfuri. Ondulația este aproximativ invers proporțională cu C."
+/>
+
+<KeyIdeas>
+
+- O joncțiune PN are o regiune de sarcină spațială care blochează curentul. Polarizarea directă o micșorează, cea inversă o lărgește.
+- O diodă de siliciu conduce peste circa 0,7 V în polarizare directă și ține circa 0,7 V la borne: în serie cu un rezistor, $I = (V - 0{,}7) / R$, altfel aproximativ zero.
+- Un redresor monoalternanță cu condensator se încarcă la $V_{ef}\sqrt{2} - V_F$ și are o ondulație de circa $I / (f\,C)$.
+- Un redresor în punte pierde două căderi pe diode, dar se reîncarcă de două ori pe perioadă, deci are nevoie de jumătate din condensator pentru aceeași ondulație.
+- Alege diodele și condensatoarele pentru cazul cel mai rău: tensiune inversă până la dublul vârfului și condensator dimensionat pentru tensiunea în gol.
+
+</KeyIdeas>

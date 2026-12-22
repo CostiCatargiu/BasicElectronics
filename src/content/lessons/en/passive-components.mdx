@@ -1,0 +1,1053 @@
+Every circuit is built from components: parts with two or more terminals, each with one job. A resistor limits a current, a capacitor stores charge, a coil keeps a current going. This lesson sorts components into passive and active ones, then looks closely at the three passive parts found in almost every circuit: what each one does, how to read and choose it, and what is inside it.
+
+You meet these parts on every board you open: the resistor in series with each indicator LED, the 100 nF capacitor next to each chip, the coil in a phone charger, the transformer of a mains supply and the fuses in a car.
+
+<LessonMap recap={["Ohm's law: $V = I \\cdot R$", "Power: $P = V \\cdot I$, in watts", "Prefixes: k = 10³, M = 10⁶, m = 10⁻³, µ = 10⁻⁶, n = 10⁻⁹, p = 10⁻¹²", "The capacitor law $i = C\\,dv/dt$, from the RC lesson"]}>
+<Stage icon="🧩" title="Passive and active">Which parts can amplify, and which cannot</Stage>
+<Stage icon="🟫" title="The resistor">Ohms, watts and what is inside</Stage>
+<Stage icon="🌈" title="Reading the colour code">Bands, E series and SMD codes</Stage>
+<Stage icon="🫙" title="The capacitor">Stores charge, blocks steady current</Stage>
+<Stage icon="🌀" title="The coil">Stores energy in a field, resists changes of current</Stage>
+<Stage icon="🔌" title="Transformers and fuses">Change an AC voltage, protect the wires</Stage>
+<Stage icon="🛠️" title="Worked problems">Arduino, USB charger, ESP32, mains</Stage>
+<Stage icon="🐍" title="Python">Energy and the colour code</Stage>
+</LessonMap>
+
+<Photos lesson="passive-components" />
+
+## Passive and active components
+
+<Columns>
+<Column>
+
+A <Term id="passive-component">passive component</Term> cannot add energy to a circuit or amplify a signal. It only resists the current, stores energy, or gives stored energy back. The resistor, the capacitor and the coil are passive, and so are the transformer and the fuse.
+
+An <Term id="active-component">active component</Term> can control a large current with a small signal, using energy from a supply. The bipolar transistor is the classic example: a base current of a fraction of a milliamp can switch a current a hundred times larger.
+
+The <Term id="diode">diode</Term> is a borderline case. It cannot amplify, so by the definition above it is passive. It is made of a <Term id="semiconductor">semiconductor</Term>, like the transistor, and most books list it with the active semiconductor devices. This course follows the books and treats it in the next lesson.
+
+</Column>
+<Column>
+
+<Analogy title="Pipes, tanks and a valve" icon="🚰" limits="A hand on a valve moves slowly. A transistor switches in a few nanoseconds, and a voltage or a current moves it, not a hand.">
+
+A narrow pipe resists the flow, a tank stores water and a heavy water wheel keeps turning for a while. None of them can make the flow stronger: they are the passive parts. A valve is different. A small push on the handle controls a large flow, and the energy of that flow comes from the water pressure, the supply.
+
+</Analogy>
+
+<Steps title="Sorting a part: three questions">
+<Step title="Where does the energy come from?">
+
+A passive part only uses the energy of the signal that reaches it. An active part draws extra energy from a supply.
+
+</Step>
+<Step title="Can a small signal control a larger flow?">
+
+If yes, the part can amplify, and it is active. A resistor, a capacitor or a coil never gives out more energy than it has taken in.
+
+</Step>
+<Step title="What is it made of?">
+
+Semiconductor parts are usually listed as active. The diode is a semiconductor that cannot amplify, so it sits on the border.
+
+</Step>
+</Steps>
+
+</Column>
+</Columns>
+
+<Compare
+  title="Passive or active?"
+  options={["Passive", "Active"]}
+  rows={[["What it does with energy", "Resists it, stores it or gives it back", "Controls a flow of energy that comes from a supply"], ["Can it amplify a signal", "No", "Yes"], ["Examples", "Resistor, capacitor, coil, transformer, fuse", "Transistor, operational amplifier, most integrated circuits"], ["Usual material", "Carbon or metal film, metal foil, copper wire", "Semiconductors, mostly silicon"]]}
+  verdict="The diode sits between the two: it cannot amplify, but it is a semiconductor device and is usually listed with the active ones."
+/>
+
+In circuit theory a battery or another source also counts as active, because it delivers energy to the circuit.
+
+Try the three passive parts below before reading on. Each tab is a small live circuit. The yellow dots are the charges, and faster dots mean a larger current.
+
+<ComponentExplorer group="passive" />
+
+<Callout type="exercise" title="Experiments">
+
+1. Resistor tab: move R from 100 Ω to 10 kΩ. By what factor do the current and the power change?
+2. Capacitor tab: click the switch. Why does the current fade even though the battery stays connected? What changes with a larger C?
+3. Inductor tab: close the switch with L at 10 H, then with a small L. Why does the lamp take time to light?
+
+</Callout>
+
+<InShort>Passive parts resist, store or give back energy. Active parts let a small signal steer energy that comes from a supply.</InShort>
+
+## The resistor
+
+<Columns>
+<Column>
+
+A resistor sets how much current flows for a given voltage. Its <Term id="resistance">resistance</Term> is measured in ohms (Ω), and real parts go from below 1 Ω to many megaohms. All the energy it takes turns into heat.
+
+Every resistor has a power rating: the power it can turn into heat without damage. A common small through-hole resistor is rated 0.25 W. Larger ones are rated 0.5 W, 1 W, 5 W and more.
+
+</Column>
+<Column>
+
+<Analogy title="A narrow section of pipe" icon="🪈" limits="Water friction warms the pipe very little. In a resistor every joule taken from the circuit becomes heat.">
+
+A narrow section in a water pipe lets less water through at the same pressure. The pressure lost across it is the voltage on the resistor, and the work done against friction is the heat it gives off.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Choosing a resistor for a job">
+<Step title="The value">
+
+From Ohm's law, $R = V / I$: the voltage it must take and the current you want.
+
+</Step>
+<Step title="The power it will take">
+
+$P = I^2 R = V^2 / R$. A 100 Ω resistor across 9 V takes $81 / 100 = 0.81$ W.
+
+</Step>
+<Step title="The power rating">
+
+Choose a rating at least twice the power you expect. For 0.81 W that is a 2 W part, or a larger resistance.
+
+</Step>
+<Step title="The tolerance">
+
+A ±5 % part can be 5 % off either way. If the circuit cannot accept that, use ±1 %.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Ohm's law and power" kind="explain" def="Ohm's law gives the voltage across a resistor from the current through it. Combined with $P = VI$, it gives the power the resistor turns into heat. Choose a resistor rated for at least twice that power." tex="V = I \cdot R \qquad P = I^2 R = \frac{V^2}{R}" symbols={[["V", "voltage across the resistor", "V"], ["I", "current through it", "A"], ["R", "resistance", "Ω"], ["P", "power turned into heat", "W"]]}>
+
+Above its rating a resistor overheats, drifts in value and can burn.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="The potentiometer as a divider" kind="explain" def="The wiper of a potentiometer splits its track into two resistors, $R_a$ above and $R_b$ below, so the potentiometer is an adjustable voltage divider. If no current is taken from the wiper, a linear potentiometer gives a voltage proportional to the wiper position." tex="V_2 = V_1 \cdot \frac{R_b}{R_a + R_b}" symbols={[["V_1, V_2", "voltage across the whole track and at the wiper", "V"], ["R_a", "track from the top end to the wiper", "Ω"], ["R_b", "track from the wiper to ground", "Ω"]]}>
+
+With the wiper in the middle of a linear 10 kΩ track on 5 V, the output is 2.5 V. An audio volume knob usually has a logarithmic track, which is not proportional.
+
+</Formula>
+
+</Column>
+</Columns>
+
+A <Term id="potentiometer">potentiometer</Term> is a resistor with a third terminal, the wiper, that slides along the resistive track. Between the wiper and either end you get a part of the total resistance. Used with all three terminals it is an adjustable <Term id="voltage-divider">voltage divider</Term>: the volume knob of an older radio is one.
+
+<Quiz
+  id="resistor-power"
+  question="A 100 Ω resistor is connected across a 9 V battery. Is a common 0.25 W resistor enough?"
+  options={["Yes, it takes only 0.09 W", "No, it takes about 0.81 W", "Yes, a resistor does not heat up", "No, it takes 9 W"]}
+  answer={1}
+  explanation="P = V² / R = 81 / 100 = 0.81 W, more than three times the 0.25 W rating. With the rule of twice the expected power, choose a 2 W resistor or a larger resistance."
+/>
+
+### What is inside a resistor
+
+A 0.25 W through-hole resistor is a rod of aluminium oxide ceramic, about 6 mm long and 2.3 mm across, coated with a thin resistive film. A carbon film resistor uses a layer of carbon. A metal film resistor uses nickel-chromium only 10 to 100 nm thick. Two metal caps are pressed on the ends of the rod, the tinned copper leads are welded to the caps, and a few coats of lacquer carry the colour bands.
+
+An SMD chip resistor is flat. A paste of ruthenium oxide and glass is printed on a small alumina block and fired, then covered with glass and a protective coat. The ends carry terminations of silver, nickel and tin that solder to the board. A size 0603 chip is 1.6 × 0.8 mm.
+
+<ResistorInsideAnimDiagram />
+
+<Columns>
+<Column>
+
+<Formula title="Resistance of a film strip" kind="explain" def="The resistance of a resistive film follows the same law as a wire, with the cross-section equal to the width times the film thickness. A long, narrow path gives a large resistance; manufacturers cut a spiral into the film with a laser to lengthen the path and trim the value." tex="R = \frac{\rho L}{A} = \frac{\rho L}{w \, t}" symbols={[["\\rho", "resistivity of the material", "Ω·m"], ["L", "length of the current path", "m"], ["w", "width of the path", "m"], ["t", "film thickness", "m"]]}>
+
+Nickel-chromium has $\rho = 1.1\ \mu\Omega\cdot\text{m}$. Take a film $t = 50$ nm thick.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Steps title="From a tube to 990 Ω">
+<Step title="Before cutting">
+
+The current flows along a tube 5 mm long and 7.2 mm in circumference: $R = \dfrac{1.1 \cdot 10^{-6} \cdot 5 \cdot 10^{-3}}{7.2 \cdot 10^{-3} \cdot 50 \cdot 10^{-9}} \approx 15\ \Omega$.
+
+</Step>
+<Step title="Cut a spiral groove">
+
+A groove of 5 turns leaves a strip 0.8 mm wide and $5 \cdot 7.2 = 36$ mm long.
+
+</Step>
+<Step title="After cutting">
+
+$R = \dfrac{1.1 \cdot 10^{-6} \cdot 36 \cdot 10^{-3}}{0.8 \cdot 10^{-3} \cdot 50 \cdot 10^{-9}} \approx 990\ \Omega$.
+
+</Step>
+</Steps>
+
+</Column>
+</Columns>
+
+The machine measures R while it cuts and stops at the target, so the same rods and film give every value of a range. A more resistive material or a thinner film moves the whole range up, and a thicker film moves it down. The heat is made in the film and leaves through the rod, the caps and the leads: a longer body has more surface, which is why 0.5 W and 1 W resistors are larger.
+
+<Cards cols={4}>
+<Card title="Carbon film" icon="🟫">Cheapest axial type, usually ±5 %. Its resistance falls a little as it warms up. General use.</Card>
+<Card title="Metal film" icon="🟦">Nickel-chromium film, usually ±1 % and low noise. Measurement and audio circuits.</Card>
+<Card title="Wirewound" icon="🌀">Resistance wire wound on a ceramic core. Low values and several watts or more: loads, current sensing.</Card>
+<Card title="SMD thick film" icon="▪️">Printed and laser-trimmed chip, ±1 % or ±5 %, about ±200 ppm/K. Most resistors made today are this type.</Card>
+</Cards>
+
+<Timeline title="From Ohm's wires to laser-trimmed chips">
+<Milestone year="1827" title="Georg Ohm">Publishes *Die galvanische Kette*: the current in a wire is proportional to the voltage, and a longer wire gives a smaller current.</Milestone>
+<Milestone year="1920s" title="Siemens & Halske">Develop the carbon film resistor. Several German firms make it from the 1930s.</Milestone>
+<Milestone year="1930" title="Colour code in radios">The first radios with resistors marked in the colour code of the Radio Manufacturers Association are built. Most resistors of that time are solid carbon composition rods.</Milestone>
+<Milestone year="1952" title="IEC 62">The colour code becomes an international standard.</Milestone>
+<Milestone year="1960" title="Felix Zandman and Sidney Stein">Present a metal foil resistor of very high stability, still the most precise kind.</Milestone>
+<Milestone year="1970s" title="Thick film chips">Printed thick film resistors become common. Laser trimming, from the late 1960s, brings their tolerance down to 1 %.</Milestone>
+<Milestone year="1990" title="The quantum ohm">The international standard of resistance is based on the quantum Hall effect, discovered by Klaus von Klitzing.</Milestone>
+</Timeline>
+
+<InShort>A resistor sets the current, $I = V / R$, and turns $P = I^2 R$ into heat. Pick its value with Ohm's law and its rating at twice the expected power.</InShort>
+
+## Reading the colour code
+
+A through-hole resistor carries 3 to 6 bands. Two or three bands give the significant digits, the next band is the multiplier, then comes the tolerance, and a 6-band part adds the temperature coefficient (tempco): how many millionths of its value the resistance changes per kelvin, in ppm/K. One table, defined by the standard IEC 60062, covers every position. Brown, black, red, gold reads 1, 0 and two zeros: 1000 Ω, or 1 kΩ, ±5 %. Yellow, violet, brown reads 47 and one zero: 470 Ω.
+
+<Columns>
+<Column>
+
+<Formula title="Value from the bands" kind="explain" def="With four colour bands, the first two give the two digits of the value and the third gives the power of ten to multiply by, that is, the number of zeros after the digits. A gold third band means dividing by 10, a silver one by 100." tex="R = (10\,d_1 + d_2) \cdot 10^{m}" symbols={[["d_1, d_2", "the digits of the first two bands", ""], ["m", "the multiplier: the number of zeros", ""]]}>
+
+With 5 or 6 bands, $R = (100\,d_1 + 10\,d_2 + d_3) \cdot 10^m$. Gold is $m = -1$, silver $m = -2$.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Tolerance range" kind="def" def="The tolerance is the largest difference, in percent, that the manufacturer allows between the real value of a resistor and the value marked on it. A good resistor lies between $R(1 - t)$ and $R(1 + t)$: a 1 kΩ ±5 % part measures between 950 and 1050 Ω." tex="R_{\min} = R\,(1 - t) \qquad R_{\max} = R\,(1 + t)" symbols={[["t", "tolerance as a fraction: ±5 % is 0.05", ""]]}>
+
+1 kΩ ±5 % lies between 950 Ω and 1.05 kΩ.
+
+</Formula>
+
+</Column>
+</Columns>
+
+| Band | Colour | Digit | Multiplier | Tolerance | Tempco (ppm/K) |
+|---|---|---|---|---|---|
+| <span style={{ display: "inline-block", width: "1.8em", height: "0.9em", borderRadius: "3px", border: "1px solid rgba(128, 128, 128, 0.6)", verticalAlign: "middle", background: "#1c1c1c" }} /> | Black | 0 | ×1 | – | 250 |
+| <span style={{ display: "inline-block", width: "1.8em", height: "0.9em", borderRadius: "3px", border: "1px solid rgba(128, 128, 128, 0.6)", verticalAlign: "middle", background: "#7a4520" }} /> | Brown | 1 | ×10 | ±1 % | 100 |
+| <span style={{ display: "inline-block", width: "1.8em", height: "0.9em", borderRadius: "3px", border: "1px solid rgba(128, 128, 128, 0.6)", verticalAlign: "middle", background: "#d42a2a" }} /> | Red | 2 | ×100 | ±2 % | 50 |
+| <span style={{ display: "inline-block", width: "1.8em", height: "0.9em", borderRadius: "3px", border: "1px solid rgba(128, 128, 128, 0.6)", verticalAlign: "middle", background: "#f27a12" }} /> | Orange | 3 | ×1 k | – | 15 |
+| <span style={{ display: "inline-block", width: "1.8em", height: "0.9em", borderRadius: "3px", border: "1px solid rgba(128, 128, 128, 0.6)", verticalAlign: "middle", background: "#f5d31c" }} /> | Yellow | 4 | ×10 k | – | 25 |
+| <span style={{ display: "inline-block", width: "1.8em", height: "0.9em", borderRadius: "3px", border: "1px solid rgba(128, 128, 128, 0.6)", verticalAlign: "middle", background: "#2f9e44" }} /> | Green | 5 | ×100 k | ±0.5 % | 20 |
+| <span style={{ display: "inline-block", width: "1.8em", height: "0.9em", borderRadius: "3px", border: "1px solid rgba(128, 128, 128, 0.6)", verticalAlign: "middle", background: "#1f5fc4" }} /> | Blue | 6 | ×1 M | ±0.25 % | 10 |
+| <span style={{ display: "inline-block", width: "1.8em", height: "0.9em", borderRadius: "3px", border: "1px solid rgba(128, 128, 128, 0.6)", verticalAlign: "middle", background: "#8340b8" }} /> | Violet | 7 | ×10 M | ±0.1 % | 5 |
+| <span style={{ display: "inline-block", width: "1.8em", height: "0.9em", borderRadius: "3px", border: "1px solid rgba(128, 128, 128, 0.6)", verticalAlign: "middle", background: "#8c8c8c" }} /> | Grey | 8 | ×100 M | ±0.05 % | 1 |
+| <span style={{ display: "inline-block", width: "1.8em", height: "0.9em", borderRadius: "3px", border: "1px solid rgba(128, 128, 128, 0.6)", verticalAlign: "middle", background: "#f4f4f4" }} /> | White | 9 | ×1 G | – | – |
+| <span style={{ display: "inline-block", width: "1.8em", height: "0.9em", borderRadius: "3px", border: "1px solid rgba(128, 128, 128, 0.6)", verticalAlign: "middle", background: "linear-gradient(90deg, #a8801c, #f1d36a, #a8801c)" }} /> | Gold | – | ×0.1 | ±5 % | – |
+| <span style={{ display: "inline-block", width: "1.8em", height: "0.9em", borderRadius: "3px", border: "1px solid rgba(128, 128, 128, 0.6)", verticalAlign: "middle", background: "linear-gradient(90deg, #8d949c, #eef1f4, #8d949c)" }} /> | Silver | – | ×0.01 | ±10 % | – |
+| | No band | – | – | ±20 % | – |
+
+Grey is ±0.05 % on most charts; the 2016 edition of IEC 60062 gives it as ±0.01 %. Gold and silver never stand for a digit, so a band of either colour is never the first band.
+
+<Columns>
+<Column>
+
+<Steps title="Reading a resistor">
+<Step title="Find the start">
+
+Turn the resistor so the tolerance band is on the right. It is gold or silver on most 4-band parts, and it stands apart from the others by a wider gap. The first band sits closer to its end of the body.
+
+</Step>
+<Step title="Count the bands">
+
+3 or 4 bands: two digits. 5 bands: three digits. 6 bands: three digits, and the tempco band at the end. A single black band marks a 0 Ω link.
+
+</Step>
+<Step title="Digits, then zeros">
+
+Write the digits, then add as many zeros as the multiplier says. Gold divides by 10 and silver by 100.
+
+</Step>
+<Step title="Tolerance and check">
+
+The real value lies within value × (1 ± tolerance). The result should be a standard value from the E series below. If it is not, read from the other end.
+
+</Step>
+</Steps>
+
+</Column>
+<Column>
+
+| Bands | What they mean | Typical part |
+|---|---|---|
+| 1 | One black band: 0 Ω | Wire link on a board |
+| 3 | Digit, digit, multiplier; ±20 % | Old carbon composition |
+| 4 | Digit, digit, multiplier, tolerance | Carbon film, ±5 % |
+| 5 | Three digits, multiplier, tolerance | Metal film, ±1 % |
+| 6 | As 5 bands, plus tempco | Precision metal film |
+
+<Callout type="tip" title="A memory aid">
+
+The digits 2 to 7 follow the rainbow: red, orange, yellow, green, blue, violet. Black (0) has no light, white (9) has all of it. For the whole order: **B**ad **B**ears **R**aid **O**ur **Y**ummy **G**rub **B**ut **V**eto **G**rey **W**affles.
+
+</Callout>
+
+</Column>
+</Columns>
+
+Carbon film resistors usually have a beige body and 4 bands. Metal film resistors usually have a light blue body and 5 bands, and their brown tolerance band looks like a digit: the wider gap is then the only clue to the reading direction. Try both kinds in the lab, then let it quiz you.
+
+<ResistorColorLab />
+
+<Callout type="exercise" title="Three experiments with the lab">
+
+1. Colours to value: set a 5-band part to 4.7 kΩ ±1 %. Which five colours do you need?
+2. Value to colours: type 5k. Is it a standard value? Which neighbours does the lab offer?
+3. Quiz me: read five resistors in a row without a mistake, at least one of them with 5 bands.
+
+</Callout>
+
+### Worked readings
+
+Each resistor below is read band by band: the label under each band gives its role, and the lines under the drawing work out the value, the tolerance and the range. The six cover 3, 4, 5 and 6 bands and a silver multiplier.
+
+<ResistorReadings examples={[["brown", "black", "red", "gold"], ["yellow", "violet", "orange", "gold"], ["red", "red", "brown"], ["green", "blue", "black", "red", "brown"], ["blue", "grey", "silver", "gold"], ["red", "red", "black", "brown", "brown", "red"]]} />
+
+The same readings and four more, as a table:
+
+| Colours | Reading | Value | Range |
+|---|---|---|---|
+| Brown, black, red, gold | 1, 0, ×100 | 1 kΩ ±5 % | 950 Ω to 1.05 kΩ |
+| Yellow, violet, orange, gold | 4, 7, ×1 k | 47 kΩ ±5 % | 44.65 to 49.35 kΩ |
+| Red, red, brown | 2, 2, ×10, no tolerance band | 220 Ω ±20 % | 176 to 264 Ω |
+| Brown, black, black, brown, brown | 1, 0, 0, ×10 | 1 kΩ ±1 % | 990 Ω to 1.01 kΩ |
+| Orange, orange, black, black, brown | 3, 3, 0, ×1 | 330 Ω ±1 % | 326.7 to 333.3 Ω |
+| Green, blue, black, red, brown | 5, 6, 0, ×100 | 56 kΩ ±1 % | 55.44 to 56.56 kΩ |
+| Brown, black, gold, gold | 1, 0, ×0.1 | 1 Ω ±5 % | 0.95 to 1.05 Ω |
+| Blue, grey, silver, gold | 6, 8, ×0.01 | 0.68 Ω ±5 % | 0.646 to 0.714 Ω |
+| Red, red, black, brown, brown, red | 2, 2, 0, ×10, 50 ppm/K | 2.2 kΩ ±1 % | 2.178 to 2.222 kΩ; drifts 0.11 Ω per °C |
+| One black band | A wire link | 0 Ω | Below about 50 mΩ |
+
+Red, red, orange (22 and three zeros) and red, red, black, red (220 and two zeros) are the same 22 kΩ. The multiplier counts zeros after the digits, so it changes when a third digit appears.
+
+<Columns>
+<Column>
+
+**Read it yourself**
+
+1. Yellow, violet, yellow, silver.
+2. Red, violet, black, orange, brown.
+3. A blue metal film resistor reads, from left to right: brown, brown, black, white, orange.
+
+</Column>
+<Column>
+
+<details>
+<summary>Answer</summary>
+
+1. 47 and four zeros: 470 kΩ ±10 %, so 423 to 517 kΩ.
+2. 270 and three zeros: 270 kΩ ±1 %, so 267.3 to 272.7 kΩ.
+3. Read this way it would be 110 GΩ with an orange tolerance band, which no metal film part has. The brown band on the left is the tolerance band. From the right: orange, white, black, brown, brown is 390 and one zero, 3.9 kΩ ±1 %, so 3861 to 3939 Ω.
+
+</details>
+
+</Column>
+</Columns>
+
+### Why only some values exist
+
+Resistors come in the preferred values of the E series (IEC 60063). The values of a series repeat in every decade: 4.7 Ω, 47 Ω, 470 Ω, 4.7 kΩ and so on.
+
+| Series | Usual tolerance | Values in one decade |
+|---|---|---|
+| E12 | ±10 % | 10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68, 82 |
+| E24 | ±5 % | 10, 11, 12, 13, 15, 16, 18, 20, 22, 24, 27, 30, 33, 36, 39, 43, 47, 51, 56, 62, 68, 75, 82, 91 |
+| E96 | ±1 % | 96 values with three digits: 100, 102, 105, 107, 110 ... 953, 976 |
+
+<Columns>
+<Column>
+
+<Formula title="The step of an E series" kind="explain" def="Resistors are made only in standard values, the E-series. Each value is the previous one multiplied by the same factor $10^{1/N}$, so the $N$ values of a decade are evenly spaced on a logarithmic scale. The step matches the tolerance: E12 for ±10 %, E24 for ±5 %, E96 for ±1 %." tex="\frac{R_{k+1}}{R_k} = 10^{1/N}" symbols={[["N", "values per decade: 12, 24 or 96", ""]]}>
+
+E12 steps by $10^{1/12} = 1.21$, about 21 %. E24 steps by $10^{1/24} = 1.10$, about 10 %.
+
+</Formula>
+
+The steps match the tolerance. A 10 Ω ±10 % part can be up to 11 Ω, and a 12 Ω ±10 % part can be as low as 10.8 Ω, so the ranges of neighbours touch or overlap. Every resistor that leaves the factory falls inside the range of some standard value, and a value in between would add nothing.
+
+</Column>
+<Column>
+
+To pick a standard value, compare ratios, not differences. For 5 kΩ, E12 offers 4.7 kΩ (6 % low) and 5.6 kΩ (12 % high), so 4.7 kΩ is nearer. E24 has 5.1 kΩ, 2 % high.
+
+Where a limit matters, round to the safe side: an LED resistor that works out at 290 Ω becomes 330 Ω, so the current stays below the limit. For an exact value, combine two parts: 4.7 kΩ and 300 Ω in series give 5.0 kΩ.
+
+</Column>
+</Columns>
+
+### Codes on SMD resistors
+
+<Columns>
+<Column>
+
+| Marking | System | How to read it | Value |
+|---|---|---|---|
+| 103 | 3 digits, ±5 % | 10 and 3 zeros | 10 kΩ |
+| 472 | 3 digits | 47 and 2 zeros | 4.7 kΩ |
+| 220 | 3 digits | 22 and no zeros | 22 Ω |
+| 4R7 | R marks the decimal point | 4.7 | 4.7 Ω |
+| R10 | R marks the decimal point | 0.10 | 0.1 Ω |
+| 1002 | 4 digits, ±1 % | 100 and 2 zeros | 10 kΩ |
+| 4991 | 4 digits | 499 and 1 zero | 4.99 kΩ |
+| 01C | EIA-96, ±1 % | Code 01 is 100, C is ×100 | 10 kΩ |
+| 68X | EIA-96 | Code 68 is 499, X is ×0.1 | 49.9 Ω |
+| 0 or 000 | Jumper | | 0 Ω |
+
+</Column>
+<Column>
+
+Chip resistors are too small for bands, so they carry a printed code. Size 0402 and smaller usually carry no marking at all.
+
+EIA-96 is used on small ±1 % chips such as 0603. The two digits are the position, 01 to 96, of the value in the E96 list. The letter is the multiplier: Y or R ×0.01, X or S ×0.1, A ×1, B or H ×10, C ×100, D ×1000, E ×10 000, F ×100 000.
+
+**Check with a multimeter.** When the bands are burnt, faded or hard to tell apart, measure. Switch the power off and lift one leg out of the board, because other parts in parallel make the reading too low. Touch the probes together first: the 0.1 to 0.5 Ω of the leads matters for values under 10 Ω. Do not hold both leads with your fingers. Your body, some hundreds of kilohms hand to hand, sits in parallel and pulls a 1 MΩ reading down. A 1 kΩ ±5 % resistor that reads 987 Ω is fine.
+
+</Column>
+</Columns>
+
+<InShort>Digits, then zeros, then tolerance: brown, black, red, gold is 1 kΩ ±5 %. A correct reading lands on an E series value.</InShort>
+
+## The capacitor
+
+<Columns>
+<Column>
+
+A <Term id="capacitor">capacitor</Term> is two conducting plates separated by an insulator. Charge piles up on the plates and the energy sits in the electric field between them. Its <Term id="capacitance">capacitance</Term> C, in farads, is the charge it holds per volt.
+
+Once a capacitor is charged from a steady DC source, no more current flows: it blocks DC. An alternating voltage keeps charging and discharging it, so an alternating current keeps flowing: it passes AC. The higher the frequency, the more easily it passes.
+
+</Column>
+<Column>
+
+<Analogy title="A rubber sheet across a pipe" icon="🎈" limits="A real sheet tears if you push too hard. A capacitor has a rated voltage and breaks down above it.">
+
+Stretch a rubber sheet across a water pipe. A steady push moves some water until the sheet is stretched, then the flow stops: that is DC. Push back and forth and water keeps moving back and forth through the pipe, although none crosses the sheet: that is AC.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Why it blocks DC and passes AC">
+<Step title="DC: it charges, then stops">
+
+Connected to a DC source, the capacitor charges until its voltage equals the source voltage.
+
+</Step>
+<Step title="A constant voltage means no current">
+
+From $i = C\,dv/dt$: once $v$ stops changing, $dv/dt = 0$ and the current is zero.
+
+</Step>
+<Step title="AC: the voltage never settles">
+
+An AC source keeps changing the voltage, so $dv/dt$ is never zero for long and a current keeps flowing in and out.
+
+</Step>
+<Step title="Faster change, larger current">
+
+At a higher frequency the voltage changes faster, so the same amplitude drives a larger current. The opposition falls as $1/f$.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="The capacitor" kind="explain" def="The three relations of a capacitor: the stored charge is proportional to the voltage, a current flows only while the voltage changes, and the stored energy grows with the square of the voltage. The energy sits in the electric field between the plates." tex="Q = C \cdot v \qquad i = C \, \frac{dv}{dt} \qquad E = \tfrac{1}{2} C V^2" symbols={[["Q", "stored charge", "C"], ["C", "capacitance", "F"], ["i", "current through it", "A"], ["E", "stored energy", "J"]]}>
+
+1000 µF at 9 V holds $\tfrac{1}{2} \cdot 0.001 \cdot 81 = 40.5$ mJ.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Capacitive reactance" kind="def" def="Capacitive reactance is the opposition of a capacitor to an alternating current, in ohms. It falls as the frequency or the capacitance rises: a capacitor blocks DC and lets high frequencies through. The capacitor current leads its voltage by 90°." tex="X_C = \frac{1}{2 \pi f C}" symbols={[["X_C", "opposition to an AC current", "Ω"], ["f", "frequency", "Hz"]]}>
+
+A 100 nF capacitor has 31.8 kΩ at 50 Hz and only 0.16 Ω at 10 MHz.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Capacitors in parallel" kind="explain" def="Capacitors in parallel have the same voltage, so their charges add and the total capacitance is the sum of theirs. In effect, their plate areas add up." tex="C_{\text{eq}} = C_1 + C_2 + \dots + C_n" symbols={[["C_{\\text{eq}}", "equivalent capacitance", "F"], ["C_1 \\dots C_n", "the capacitors", "F"]]}>
+
+Two 100 nF in parallel make 200 nF. This is how a board puts 10 µF and 100 nF next to a chip.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Capacitors in series" kind="explain" def="Capacitors in series all hold the same charge and share the total voltage, so the reciprocals of their capacitances add. The result is smaller than the smallest capacitor, the opposite of resistors. The smaller capacitor takes the larger share of the voltage." tex="\frac{1}{C_{\text{eq}}} = \frac{1}{C_1} + \frac{1}{C_2} + \dots + \frac{1}{C_n}" symbols={[["C_{\\text{eq}}", "equivalent capacitance", "F"], ["C_1 \\dots C_n", "the capacitors", "F"]]}>
+
+Two equal capacitors in series give half of one, and each takes half of the voltage.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Cards cols={3}>
+<Card title="Ceramic MLCC" icon="🧱">From a few pF to about 100 µF in a chip, most of them below a few µF. No polarity. One sits next to the supply pins of almost every chip. In the common X5R and X7R types, the capacitance drops with DC voltage and changes with temperature.</Card>
+<Card title="Aluminium electrolytic" icon="🥫">From about 1 µF to tens of mF, in an aluminium can. Polarised: a stripe marks the negative lead. The liquid electrolyte dries out slowly, so it ages. Power supply smoothing.</Card>
+<Card title="Film" icon="🎞️">A plastic film with a metal coating, wound up. Stable, precise, self-healing after a small breakdown. Filters, audio, mains.</Card>
+</Cards>
+
+<Callout type="warning" title="Polarity of electrolytics">
+
+Connected the wrong way round, an electrolytic capacitor heats up and can vent or burst. Check the stripe before you apply power.
+
+</Callout>
+
+### What is inside a capacitor
+
+Every capacitor is two conductors with a thin insulator between them, the dielectric. The types differ in how they fit a large area and a small gap into a small part. A multilayer ceramic capacitor (MLCC) stacks hundreds of nickel electrodes in a barium titanate ceramic, and each ceramic layer in today's parts is 0.5 to a few µm thick. The electrodes connect in turn to the left and the right end, so all the layers work in parallel.
+
+An aluminium electrolytic rolls up two aluminium foils with paper between them, soaked in a liquid electrolyte, and seals the roll in an aluminium can with a rubber plug. The dielectric is a film of aluminium oxide grown on the anode foil, about 1.4 nm thick for every volt it must withstand. Scored lines on the top of the can form the vent.
+
+<CapacitorInsideAnimDiagram />
+
+<Columns>
+<Column>
+
+<Formula title="Two plates" kind="explain" def="The capacitance of two flat plates grows with their area and with the permittivity of the insulator between them, and falls as the plates move apart. That is why large capacitors use very large areas and very thin insulators, rolled or stacked in many layers." tex="C = \frac{\varepsilon_0 \varepsilon_r A}{d}" symbols={[["\\varepsilon_0", "permittivity of vacuum, $8.85 \\cdot 10^{-12}$", "F/m"], ["\\varepsilon_r", "relative permittivity: 1 for air, about 2000 for barium titanate", ""], ["A", "overlapping area of the plates", "m²"], ["d", "gap between them", "m"]]}>
+
+Two plates of 1 cm² with 0.1 mm of air give only 8.9 pF.
+
+</Formula>
+
+</Column>
+<Column>
+
+An MLCC of size 1206 has electrodes that overlap over about 2.6 × 1.2 mm, with 2 µm of ceramic between them. With 400 layers:
+
+$$
+C = 400 \cdot \frac{8.85 \cdot 10^{-12} \cdot 2000 \cdot 3.1 \cdot 10^{-6}}{2 \cdot 10^{-6}} \approx 11\ \mu\text{F}
+$$
+
+Large area, small gap, high $\varepsilon_r$, many layers: each factor multiplies the capacitance.
+
+</Column>
+</Columns>
+
+The electrolytic wins on area and gap. Etching makes the anode foil rough, with up to 200 times the surface of a smooth foil, and the liquid electrolyte fills every pore, so it acts as the second plate. The oxide is very thin, about 14 nm in a 10 V part. A thinner oxide also breaks down at a lower voltage: that is why a higher voltage rating means a larger can for the same capacitance. The oxide is grown with the anode positive. Reversed, it stops insulating, a current flows, the electrolyte heats and makes gas, and the vent opens.
+
+<Timeline title="From the Leyden jar to the MLCC">
+<Milestone year="1745" title="The Leyden jar">Ewald von Kleist stores charge in a glass bottle, and Pieter van Musschenbroek does the same in Leiden in 1746. Later jars carry metal foil inside and outside the glass.</Milestone>
+<Milestone year="1837" title="Michael Faraday">Shows that the insulator between two conductors changes the charge they hold. The farad is named after him.</Milestone>
+<Milestone year="1896" title="Charles Pollak">Files a patent for a capacitor with aluminium electrodes and an oxide layer in an electrolyte: the first electrolytic capacitor.</Milestone>
+<Milestone year="1909" title="William Dubilier">Invents the mica capacitor.</Milestone>
+<Milestone year="1926" title="Ceramic capacitors">The first ceramic capacitors are made in Germany, in small numbers.</Milestone>
+<Milestone year="1993" title="Nickel electrodes">TDK replaces the palladium electrodes of MLCCs with cheaper nickel, which makes mass production possible.</Milestone>
+<Milestone year="2010" title="Half-micron layers">The thinnest MLCC ceramic layers reach about 0.5 µm, down from 4 µm in 1995.</Milestone>
+</Timeline>
+
+<InShort>A capacitor stores energy in an electric field, $E = \tfrac{1}{2} C V^2$. Charged, it blocks DC; it passes AC more easily as the frequency rises.</InShort>
+
+## The coil
+
+<Columns>
+<Column>
+
+An <Term id="inductor">inductor</Term>, or coil, is a wire wound in turns, often around an iron or ferrite core. A current through it builds a magnetic field, and the field stores energy.
+
+A coil opposes any change of its current. When you close the switch, the current does not jump: it rises gradually, as the lamp in the explorer shows. When you try to stop the current suddenly, the coil produces a large voltage to keep it going.
+
+Its <Term id="inductance">inductance</Term> L is measured in henries (H). With 1 V across a 1 H coil, the current grows by 1 A every second. Real coils go from nanohenries in radio circuits to several henries in large iron-core chokes.
+
+</Column>
+<Column>
+
+<Analogy title="A heavy water wheel" icon="🎡" limits="A wheel slows down by friction. An ideal coil keeps its current until something in the circuit takes the energy.">
+
+A heavy wheel in a water channel takes time to speed up when the water starts, and keeps turning when you try to stop the water. Stop it with a gate and the water slams against the gate. The coil does the same with current: it resists starting it and resists stopping it.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Why the current of a coil cannot jump">
+<Step title="Closing the switch">
+
+From $v = L\,di/dt$: a finite voltage gives a finite $di/dt$, so the current starts at zero and at first rises at $V/L$ amperes per second.
+
+</Step>
+<Step title="Steady DC">
+
+Once the current is steady, $di/dt = 0$ and $v = 0$. For DC the coil is just a piece of wire.
+
+</Step>
+<Step title="Opening the switch">
+
+The switch tries to drop the current to zero in microseconds. A huge $di/dt$ means a huge voltage: 10 H carrying 80 mA, cut in 1 ms, gives 800 V.
+
+</Step>
+<Step title="Giving the current a path">
+
+A spark jumps across the switch, unless a <Term id="flyback-diode">flyback diode</Term> across the coil lets the current circle and fade.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="The coil" kind="explain" def="The two relations of a coil: the voltage across it is proportional to how fast its current changes, and the energy it stores grows with the square of the current. The energy sits in the magnetic field of the coil." tex="v = L \, \frac{di}{dt} \qquad E = \tfrac{1}{2} L I^2" symbols={[["v", "voltage across the coil", "V"], ["L", "inductance", "H"], ["\\dfrac{di}{dt}", "how fast the current changes", "A/s"], ["E", "energy in the magnetic field", "J"]]}>
+
+A fast change of current, a large $di/dt$, gives a large voltage.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="A long coil" kind="explain" def="The inductance of a long coil grows with the square of the number of turns, with its cross-section and with the permeability of its core, and falls as the coil gets longer. Doubling the turns gives four times the inductance; an iron or ferrite core multiplies it by $\mu_r$." tex="L = \frac{\mu_0 \mu_r N^2 A}{l}" symbols={[["\\mu_0", "$4\\pi \\cdot 10^{-7}$", "H/m"], ["\\mu_r", "relative permeability of the core", ""], ["N", "number of turns", ""], ["A", "cross-section", "m²"], ["l", "length of the coil", "m"]]}>
+
+$N$ appears squared: each turn adds to the field, and the field passes through every turn.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Formula title="Inductors in series" kind="explain" def="Coils in series carry the same current, so their voltages add and their inductances add, like resistors in series. This holds when the coils do not share magnetic flux; coupled coils add or subtract a mutual term depending on the winding direction." tex="L_{\text{eq}} = L_1 + L_2 + \dots + L_n" symbols={[["L_{\\text{eq}}", "equivalent inductance", "H"], ["L_1 \\dots L_n", "the coils", "H"]]}>
+
+Holds when the coils share no magnetic flux, for example when they are far apart or at right angles.
+
+</Formula>
+
+### What is inside a coil
+
+A coil is copper wire with a thin coat of insulating enamel, wound in turns on a plastic former or directly on a core. The enamel lets the turns touch without shorting, so the current must go round every turn. Without a core it is an air coil: a few turns for radio circuits, from nanohenries to microhenries.
+
+Most coils have a core. Ferrite is a ceramic of iron oxide mixed with manganese and zinc, or nickel and zinc: it guides a magnetic field very well but hardly conducts electricity, so it works up to high frequencies. Coils for 50 Hz use a core of thin steel sheets, insulated from each other. A toroid winds the wire on a closed ring, so the field stays inside the ring.
+
+<InductorInsideAnimDiagram />
+
+Take 100 turns on a 10 mm former, 30 mm long, with air inside ($\mu_r = 1$, $A = 7.85 \cdot 10^{-5}$ m²):
+
+$$
+L = \frac{4\pi \cdot 10^{-7} \cdot 100^2 \cdot 7.85 \cdot 10^{-5}}{0.03} \approx 33\ \mu\text{H}
+$$
+
+A real coil this short has somewhat less, because the field spreads out at its ends. At 1 A it stores $\tfrac{1}{2} L I^2 \approx 16\ \mu$J. The same winding on a closed ferrite ring with $\mu_r = 2000$ and the same cross-section and path length gives 2000 times more, 66 mH. A core has a limit: above a certain field it saturates, $\mu_r$ falls, and the inductance drops sharply. Datasheets give it as a saturation current.
+
+<Cards cols={4}>
+<Card title="Air core" icon="🌀">No core losses and no saturation, but low inductance. Radio and high-frequency circuits.</Card>
+<Card title="Ferrite core" icon="⚫">Rod, drum or closed shapes, from µH to mH. Switching power supplies and filters.</Card>
+<Card title="Laminated iron" icon="🧲">Thin steel sheets, up to henries. Chokes and transformers at 50 Hz.</Card>
+<Card title="Toroid" icon="⭕">Closed ring, very little stray field. Power supplies and audio equipment where nearby parts must not pick up the field.</Card>
+</Cards>
+
+<Compare title="Capacitor or coil?" options={["Capacitor", "Coil"]} rows={[["Stores energy in", "An electric field, ½ C V²", "A magnetic field, ½ L I²"], ["What cannot jump", "Its voltage", "Its current"], ["Steady DC", "Open circuit, no current", "A plain wire"], ["Opposition to AC", "Falls with frequency, 1 / (2π f C)", "Rises with frequency, 2π f L"]]} verdict="The two are mirror images: swap voltage and current and you swap the parts." />
+
+<Timeline title="From Ørsted's compass to ferrite cores">
+<Milestone year="1820" title="Hans Christian Ørsted">Sees a current deflect a compass needle: an electric current makes a magnetic field.</Milestone>
+<Milestone year="1824" title="William Sturgeon">Builds the first electromagnet, a coil on an iron core. His 200 g magnet lifts about 4 kg.</Milestone>
+<Milestone year="1831" title="Michael Faraday">Winds two coils on an iron ring. Switching the current in one induces a current in the other: electromagnetic induction, and the first toroidal core.</Milestone>
+<Milestone year="1832" title="Joseph Henry">Finds induction independently of Faraday and describes self-induction. The henry is named after him.</Milestone>
+<Milestone year="1851" title="Heinrich Ruhmkorff">Builds the induction coil he calls an "inductorium", the origin of the word inductor.</Milestone>
+<Milestone year="1930" title="Yogoro Kato and Takeshi Takei">Make the first ferrites at the Tokyo Institute of Technology. TDK is founded in 1935 to produce them.</Milestone>
+</Timeline>
+
+<InShort>The voltage of a capacitor cannot jump, and the current of a coil cannot jump.</InShort>
+
+## Transformers and fuses
+
+<Columns>
+<Column>
+
+A <Term id="transformer">transformer</Term> is two coils on a shared core. An alternating current in the first coil, the primary, makes a changing magnetic field, and that field induces a voltage in the second coil, the secondary. The ratio of the numbers of turns sets the ratio of the voltages.
+
+A transformer works only with AC, because a steady current makes a field that does not change. The power grid uses transformers to raise the voltage to hundreds of kilovolts for long lines, so the current and the losses in the wires stay small. Near your home another transformer brings it down to 230 V.
+
+</Column>
+<Column>
+
+<Analogy title="Bicycle gears" icon="🚲" limits="Gears work with steady rotation. A transformer needs a changing field, so it does nothing with DC.">
+
+A gear trades speed for force and keeps the power the same. A transformer trades voltage for current the same way: step the voltage down 19 times and the secondary can give about 19 times the current of the primary.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="How a transformer changes the voltage">
+<Step title="AC in the primary">
+
+The alternating current makes a magnetic flux in the core that changes all the time.
+
+</Step>
+<Step title="The same flux through every turn">
+
+The core carries that flux through both coils, so each turn, on either side, gets the same induced voltage.
+
+</Step>
+<Step title="Voltage follows the turns">
+
+The secondary voltage is that voltage per turn times $N_2$, so $V_2 / V_1 = N_2 / N_1$.
+
+</Step>
+<Step title="Power stays the same">
+
+An ideal transformer loses no power: $V_1 I_1 = V_2 I_2$. Step the voltage down and the current steps up.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Turns ratio" kind="explain" def="In an ideal transformer each turn of either winding has the same voltage, so the voltages of the two windings are in the ratio of their turns. More turns on the secondary raise the voltage, fewer turns lower it. A transformer works only with alternating current." tex="\frac{V_2}{V_1} = \frac{N_2}{N_1}" symbols={[["V_1, V_2", "primary and secondary voltage (RMS)", "V"], ["N_1, N_2", "turns on each coil", ""]]}>
+
+230 V to 12 V needs a ratio of $230 / 12 = 19.2$.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Currents" kind="explain" def="An ideal transformer loses no power, so the power in the secondary equals the power in the primary. When it raises the voltage, the current falls in the same ratio, and the other way round. Real transformers lose 1 to 10 % as heat." tex="V_1 I_1 = V_2 I_2 \qquad I_1 = I_2 \, \frac{N_2}{N_1}" symbols={[["I_1, I_2", "primary and secondary current", "A"]]}>
+
+12 V at 1 A on the secondary takes $12 / 230 = 52$ mA from the mains.
+
+</Formula>
+
+</Column>
+</Columns>
+
+A <Term id="fuse">fuse</Term> is a passive protective part: a thin wire or strip that melts when the current stays above its rating, and opens the circuit before the cables overheat. A blown fuse is replaced with one of the same rating, never a larger one. A fast fuse (F) opens within milliseconds; a slow-blow fuse (T) rides through the short surge when a transformer or a motor switches on.
+
+<WorkshopLink example="fuse" />
+
+<Callout type="exercise" title="Two experiments in the workshop">
+
+1. With the lamp alone, read the current through the fuse. How far is it from the 0.5 A rating?
+2. Close the switch across the lamp. What does the fuse see now, and what happens to it?
+
+</Callout>
+
+<InShort>A transformer sets $V_2 / V_1 = N_2 / N_1$ and works only on AC. A fuse opens the circuit when the current stays too high.</InShort>
+
+<UseCases title="Where you meet this" intro="Passive parts do the quiet work in every device: they set currents, store energy and protect.">
+<UseCase sector="Consumer" icon="💡" title="LED indicators" impact="One resistor sets the current of each LED.">Every small indicator light on a charger or a router has a resistor in series. Without it the LED would take too much current and burn out.</UseCase>
+<UseCase sector="Computing" icon="🖥️" title="Decoupling capacitors" impact="Local energy for sudden current demands.">A chip draws its current in short bursts. Ceramic capacitors next to its supply pins deliver those bursts, so the supply voltage stays steady.</UseCase>
+<UseCase sector="Consumer" icon="📸" title="Camera flash" impact="Energy collected slowly, released at once.">A small battery charges a capacitor over a second or two. The flash tube then takes all that energy in a very short, bright pulse.</UseCase>
+<UseCase sector="Telecom" icon="📱" title="Wireless charging" impact="Two coupled coils carry the power.">A coil in the charging pad and a coil in the phone form a transformer with an air gap. The alternating field of the first coil induces a current in the second.</UseCase>
+<UseCase sector="Automotive" icon="🚗" title="Fuse box" impact="Each circuit has its own fuse.">The lights, the radio and the wipers each sit behind a fuse. A short circuit blows one fuse and the rest of the car keeps working.</UseCase>
+</UseCases>
+
+## Worked problems
+
+Each problem picks a real part for a real job. The value is only half the answer: check the power, the voltage rating and the tolerance too. They go from easy to hard.
+
+<Problem title="A dummy load for a 5 V USB charger" level={1} given={["charger: 5 V, 1 A", "one resistor from the E12 series"]} find={["$R$", "its power rating"]}>
+<Step title="The value">
+
+$R = 5 / 1 = 5$ Ω. The E12 neighbours are 4.7 Ω, which draws 1.06 A, a little over the rating, and 5.6 Ω, which draws 0.89 A. Take 5.6 Ω.
+
+</Step>
+<Step title="The power">
+
+$P = 5^2 / 5.6 = 4.46$ W. With the rule of twice the expected power, choose a 10 W cement resistor. A 0.25 W resistor would run at 18 times its rating.
+
+</Step>
+<Step title="Measure at the resistor">
+
+Measure the voltage on the resistor, not at the charger. If it reads 4.85 V, the current is $4.85 / 5.6 = 0.87$ A, and the missing 0.15 V is lost in the cable.
+
+</Step>
+<Step title="Check the heat">
+
+Even within its rating, a 10 W resistor at 4.5 W gets hot enough to burn a finger. Mount it in free air.
+
+</Step>
+<Answer>5.6 Ω, 10 W, drawing about 0.89 A</Answer>
+</Problem>
+
+<Problem title="Measuring a 12 V car battery with an Arduino" level={2} given={["Arduino Uno input: 0 to 5 V, 10 bits", "battery: 12.6 V at rest, up to 14.4 V charging", "resistors from E12"]} find={["the divider $R_1$, $R_2$", "the current and the error"]}>
+<Step title="The ratio">
+
+Allow 15 V at the input, so the ratio must be at most $5 / 15 = 1/3$.
+
+</Step>
+<Step title="Standard values">
+
+Take 22 kΩ on top and 10 kΩ at the bottom: $k = 10 / 32 = 0.3125$. At 14.4 V the pin sees 4.5 V, and 5 V is reached only at 16 V.
+
+</Step>
+<Step title="Current and power">
+
+At 14.4 V the divider takes $14.4 / 32\,\text{k}\Omega = 0.45$ mA. The 22 kΩ resistor dissipates $(0.45\,\text{mA})^2 \cdot 22\,\text{k}\Omega = 4.5$ mW, far below 0.25 W. The battery loses about 10 mAh per day to the divider.
+
+</Step>
+<Step title="Tolerance">
+
+With ±5 % parts the ratio can be anywhere from 0.291 to 0.334, ±7 %. At 12.6 V that is 0.88 V of error. With ±1 % parts it falls to ±1.4 %. Or calibrate once against a multimeter.
+
+</Step>
+<Step title="Check with the converter">
+
+12.6 V gives the reading $12.6 \cdot 0.3125 / 5 \cdot 1023 = 806$, and each step is 15.6 mV of battery voltage. The pin sees $22\,\text{k}\Omega \parallel 10\,\text{k}\Omega = 6.9$ kΩ, below the 10 kΩ the ATmega328P datasheet recommends.
+
+</Step>
+<Answer>22 kΩ over 10 kΩ, 0.45 mA at most. Use ±1 % parts or calibrate. [Open it in the workshop](/en/playground?example=divider)</Answer>
+</Problem>
+
+<Problem title="A hold-up capacitor for an ESP32 board" level={2} given={["USB 5 V rail", "AMS1117-3.3 needs at least 4.4 V", "WiFi peaks: $I = 250$ mA", "$C = 1000$ µF"]} find={["hold-up time", "$C$ for 10 ms"]}>
+<Step title="Time from the capacitor law">
+
+$i = C \, dv/dt$, so $\Delta t = C \, \Delta V / I = 1000\,\mu\text{F} \cdot 0.6\,\text{V} / 0.25\,\text{A} = 2.4$ ms. The rail falls by 0.25 V every millisecond.
+
+</Step>
+<Step title="For 10 ms">
+
+$C = 0.25 \cdot 0.01 / 0.6 = 4167$ µF, so the next standard value, 4700 µF, which gives 11.3 ms.
+
+</Step>
+<Step title="Usable energy">
+
+At 5 V the 1000 µF holds 12.5 mJ, but only $\tfrac{1}{2} C (5^2 - 4.4^2) = 2.82$ mJ is above 4.4 V. That is 23 % of it.
+
+</Step>
+<Step title="Ratings">
+
+On a 5 V rail use a 10 V electrolytic, with the stripe to ground. Add a 100 nF ceramic next to the chip: at 10 MHz its reactance is only $1 / (2\pi \cdot 10\,\text{MHz} \cdot 100\,\text{nF}) = 0.16$ Ω, and it handles the fast pulses the electrolytic cannot.
+
+</Step>
+<Step title="Check on an oscilloscope">
+
+Put the probe on the 5 V rail, trigger on a falling edge, and unplug the USB cable while the board draws 250 mA. The slope should be close to 0.25 V per millisecond.
+
+</Step>
+<Answer>2.4 ms with 1000 µF. For 10 ms use 4700 µF, rated 10 V.</Answer>
+</Problem>
+
+<Problem title="A transformer for a 12 V supply" level={3} given={["230 V mains", "12 V AC at 1 A, 12 VA", "$N_1 = 1150$ turns"]} find={["$N_2$", "peak voltage", "primary current", "the fuse"]}>
+<Step title="Turns">
+
+Ratio $230 / 12 = 19.2$. The secondary has $1150 \cdot 12 / 230 = 60$ turns.
+
+</Step>
+<Step title="Peak voltage">
+
+The multimeter reads 12 V RMS. The oscilloscope shows $12 \cdot \sqrt{2} = 17$ V peak, 34 V peak to peak. The rectifier and its capacitor see the 17 V.
+
+</Step>
+<Step title="Primary current">
+
+An ideal transformer passes the power through, so $12 \cdot 1 / 230 = 52$ mA.
+
+</Step>
+<Step title="Fuse">
+
+A 100 mA slow-blow (T) fuse on the primary, about twice the working current. A fast fuse may blow on the current surge at switch-on.
+
+</Step>
+<Step title="Check without a load">
+
+Without a load the secondary often reads 13 to 14 V, because the 12 V rating is given at full load.
+
+</Step>
+<Answer>60 turns, 17 V peak, 52 mA from the mains, a T100mA fuse on the primary</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+A resistor has the bands orange, orange, brown, gold. It sits in series with a red LED on a 5 V rail, and has 3 V across it. Read its value and tolerance range, then find the current and the power. Is a 0.25 W part enough?
+
+<details>
+<summary>Show the answer</summary>
+
+Orange, orange, brown is 33 and one zero: 330 Ω. Gold is ±5 %, so 313.5 to 346.5 Ω. The current is $3 / 330 = 9.1$ mA, between 8.7 and 9.6 mA over the tolerance. The power is $0.0091^2 \cdot 330 = 27$ mW, about a ninth of 0.25 W, so the part is fine.
+
+</details>
+
+</Column>
+<Column>
+
+A 100 nF ceramic capacitor sits between the 3.3 V pin of an ESP32 and ground. What is its reactance at 50 Hz, at 1 kHz and at 10 MHz? What does that tell you about its job?
+
+<details>
+<summary>Show the answer</summary>
+
+$X_C = 1 / (2\pi f C)$ gives 31.8 kΩ at 50 Hz, 1.59 kΩ at 1 kHz and 0.16 Ω at 10 MHz. For the slow supply voltage it is almost an open circuit. For the fast current pulses of the chip it is almost a short to ground, so it supplies them locally.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Choosing a resistor by its ohms only">Compute the power too, and pick a rating at least twice as large.</Mistake>
+<Mistake wrong="Reading the colour code from the wrong end">Put the tolerance band, set apart by a wider gap, on the right. The result must be an E series value.</Mistake>
+<Mistake wrong="An electrolytic rated just at the rail voltage, or fitted backwards">Use a rating well above the rail, such as 10 V on 5 V, and put the stripe to the minus side.</Mistake>
+<Mistake wrong="Measuring a resistance in circuit or with the power on">Switch off and lift one leg. Parts in parallel pull the reading down.</Mistake>
+<Mistake wrong="Connecting a transformer to DC">With DC the field does not change, nothing is induced, and only the wire resistance limits the primary current.</Mistake>
+<Mistake wrong="Replacing a blown fuse with a larger one">Use the same rating and type, and find the fault that blew it first.</Mistake>
+</Mistakes>
+
+## Compute it in Python
+
+Run this cell to compare the energy stored in a few real parts, and to see the voltage a coil produces when its current is cut quickly. Then change the values.
+
+<CodeCell title="energy.py">
+
+```python
+# Energy stored in a few real parts, E = 1/2 C V^2 and E = 1/2 L I^2
+parts = [
+    ("capacitor 1000 uF at 9 V", 0.5 * 1000e-6 * 9**2),
+    ("capacitor 10 uF at 400 V", 0.5 * 10e-6 * 400**2),
+    ("coil 10 H at 80 mA", 0.5 * 10 * 0.08**2),
+    ("coil 100 uH at 2 A", 0.5 * 100e-6 * 2**2),
+]
+for name, e in parts:
+    print(f"{name:26s} {e * 1000:8.2f} mJ")
+
+# Voltage across a coil when its current falls to zero in a time dt: v = L * di / dt
+L = 10.0   # henries
+I = 0.08   # amperes before the switch opens
+for dt in (0.1, 1e-3, 1e-6):
+    print(f"current to zero in {dt:g} s -> {L * I / dt:,.0f} V")
+```
+
+</CodeCell>
+
+The faster the current stops, the higher the voltage. In practice a spark jumps across the opening switch long before the last number is reached. The circuit builder lesson shows how a diode prevents this.
+
+<Exercise id="color-code" title="Read the colour code">
+
+Write `color_code(bands)` that takes a list of three colour names, in lowercase English (`"black"` to `"white"`, with `"grey"` for 8), and returns the resistance in ohms. The first two bands are digits and the third is the multiplier, a power of ten. For example `color_code(["brown", "black", "red"])` returns `1000`.
+
+<Starter>
+
+```python
+def color_code(bands):
+    colors = ["black", "brown", "red", "orange", "yellow",
+              "green", "blue", "violet", "grey", "white"]
+    # your code here
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: color_code(["brown", "black", "red"]) == 1000, "brown, black, red is 1000 ohms")
+check(lambda: color_code(["yellow", "violet", "brown"]) == 470, "yellow, violet, brown is 470 ohms")
+check(lambda: color_code(["brown", "black", "black"]) == 10, "a black multiplier means no zeros: 10 ohms")
+check(lambda: color_code(["red", "red", "orange"]) == 22000, "red, red, orange is 22 kilohms")
+check(lambda: color_code(["blue", "grey", "black"]) == 68, "blue, grey, black is 68 ohms")
+```
+
+</Tests>
+
+<Hint>`colors.index(name)` gives the digit of a colour.</Hint>
+
+<Hint>The value is `(10 * first + second) * 10 ** multiplier`.</Hint>
+
+<Solution>
+
+```python
+def color_code(bands):
+    colors = ["black", "brown", "red", "orange", "yellow",
+              "green", "blue", "violet", "grey", "white"]
+    d1, d2, m = (colors.index(b) for b in bands)
+    return (10 * d1 + d2) * 10 ** m
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="cap-energy" title="Energy in a capacitor">
+
+Write `cap_energy(c, v)` that returns the energy in joules stored in a capacitor of `c` farads charged to `v` volts.
+
+<Starter>
+
+```python
+import numpy as np
+
+def cap_energy(c, v):
+    # your code here
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(cap_energy(1e-6, 10), 5e-5), "1 µF at 10 V stores 50 µJ")
+check(lambda: close(cap_energy(1000e-6, 9), 0.0405), "1000 µF at 9 V stores 40.5 mJ")
+check(lambda: close(cap_energy(1e-3, 0), 0), "an empty capacitor stores nothing")
+check(lambda: close(cap_energy(2e-6, 20), 4 * cap_energy(2e-6, 10)), "twice the voltage stores four times the energy")
+```
+
+</Tests>
+
+<Hint>E is one half of C times V squared. In Python, `v ** 2` is v squared.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def cap_energy(c, v):
+    return 0.5 * c * v ** 2
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="coil-current"
+  question="A coil and a lamp are in series with a battery. Right after you close the switch, the current:"
+  options={["Jumps at once to its final value", "Starts at zero and rises gradually", "Starts at its largest value and then falls", "Stays at zero, because the coil blocks DC"]}
+  answer={1}
+  explanation="A coil opposes any change of its current, so the current cannot jump. It starts at zero and rises to its final value. A coil does not block DC: once the current is steady, it is just a piece of wire."
+/>
+
+<KeyIdeas>
+
+- A passive component only resists, stores or gives back energy. An active component controls a larger current with a small signal, using energy from a supply. The diode is a borderline case.
+- A resistor sets the current, $V = I \cdot R$, and turns $P = I^2 R$ into heat. Keep it below half its power rating.
+- The colour code gives digits, a multiplier and a tolerance: brown, black, red, gold is 1 kΩ ±5 %. Values come from the E series.
+- A capacitor stores energy in an electric field, $E = \tfrac{1}{2} C V^2$. It blocks DC and passes AC, $X_C = 1/(2\pi f C)$. Electrolytics have a polarity.
+- A coil stores energy in a magnetic field, $E = \tfrac{1}{2} L I^2$, and opposes changes of current, $v = L \, di/dt$. Two coupled coils make a transformer, $V_2/V_1 = N_2/N_1$.
+
+</KeyIdeas>

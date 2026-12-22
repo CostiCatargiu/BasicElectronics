@@ -1,0 +1,1053 @@
+Orice circuit este construit din componente: piese cu două sau mai multe borne, fiecare cu rolul ei. Un rezistor limitează curentul, un condensator stochează sarcină, o bobină menține un curent. Lecția împarte componentele în pasive și active, apoi se uită de aproape la cele trei componente pasive din aproape orice circuit: ce face fiecare, cum o citești și o alegi și ce are înăuntru.
+
+Le întâlnești pe orice placă pe care o deschizi: rezistorul în serie cu fiecare LED indicator, condensatorul de 100 nF lângă fiecare cip, bobina dintr-un încărcător de telefon, transformatorul unei surse de rețea și siguranțele dintr-o mașină.
+
+<LessonMap recap={["Legea lui Ohm: $V = I \\cdot R$", "Puterea: $P = V \\cdot I$, în wați", "Prefixe: k = 10³, M = 10⁶, m = 10⁻³, µ = 10⁻⁶, n = 10⁻⁹, p = 10⁻¹²", "Legea condensatorului $i = C\\,dv/dt$, din lecția despre circuitul RC"]}>
+<Stage icon="🧩" title="Pasive și active">Care piese pot amplifica și care nu</Stage>
+<Stage icon="🟫" title="Rezistorul">Ohmi, wați și ce are înăuntru</Stage>
+<Stage icon="🌈" title="Codul culorilor">Inele, serii E și coduri SMD</Stage>
+<Stage icon="🫙" title="Condensatorul">Stochează sarcină, oprește curentul continuu</Stage>
+<Stage icon="🌀" title="Bobina">Energie în câmp, se opune schimbării curentului</Stage>
+<Stage icon="🔌" title="Transformator și siguranță">Schimbă o tensiune alternativă, protejează firele</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">Arduino, încărcător USB, ESP32, rețea</Stage>
+<Stage icon="🐍" title="Python">Energie și codul culorilor</Stage>
+</LessonMap>
+
+<Photos lesson="passive-components" />
+
+## Componente pasive și active
+
+<Columns>
+<Column>
+
+O <Term id="passive-component">componentă pasivă</Term> nu poate adăuga energie într-un circuit și nu poate amplifica un semnal. Ea doar se opune curentului, stochează energie sau cedează energia stocată. Rezistorul, condensatorul și bobina sunt pasive, la fel transformatorul și siguranța fuzibilă.
+
+O <Term id="active-component">componentă activă</Term> poate comanda un curent mare cu un semnal mic, folosind energia unei surse de alimentare. Exemplul clasic este tranzistorul bipolar: un curent de bază de o fracțiune de miliamper poate comuta un curent de o sută de ori mai mare.
+
+<Term id="diode">Dioda</Term> este un caz la limită. Nu poate amplifica, deci după definiția de mai sus ar fi pasivă. Este însă făcută dintr-un <Term id="semiconductor">semiconductor</Term>, ca tranzistorul, iar majoritatea manualelor o pun alături de dispozitivele semiconductoare active. Cursul urmează manualele și o tratează în lecția următoare.
+
+</Column>
+<Column>
+
+<Analogy title="Țevi, rezervoare și un robinet" icon="🚰" limits="O mână pe un robinet se mișcă încet. Un tranzistor comută în câteva nanosecunde și îl comandă o tensiune sau un curent, nu o mână.">
+
+O țeavă îngustă frânează curgerea, un rezervor stochează apă, iar o roată de apă grea se mai învârte o vreme. Niciuna nu poate face curgerea mai puternică: ele sunt componentele pasive. Un robinet este altceva. O mică apăsare pe mâner comandă un debit mare, iar energia acelui debit vine din presiunea apei, adică din sursă.
+
+</Analogy>
+
+<Steps title="Cum clasifici o piesă: trei întrebări">
+<Step title="De unde vine energia?">
+
+O piesă pasivă folosește doar energia semnalului care ajunge la ea. O piesă activă ia energie în plus de la o sursă de alimentare.
+
+</Step>
+<Step title="Poate un semnal mic să comande un flux mai mare?">
+
+Dacă da, piesa poate amplifica și este activă. Un rezistor, un condensator sau o bobină nu dau niciodată mai multă energie decât au primit.
+
+</Step>
+<Step title="Din ce este făcută?">
+
+Piesele semiconductoare sunt trecute de obicei la cele active. Dioda este un semiconductor care nu poate amplifica, deci stă la limită.
+
+</Step>
+</Steps>
+
+</Column>
+</Columns>
+
+<Compare
+  title="Pasivă sau activă?"
+  options={["Pasivă", "Activă"]}
+  rows={[["Ce face cu energia", "Se opune curentului, o stochează sau o cedează", "Comandă un flux de energie care vine de la o sursă"], ["Poate amplifica un semnal", "Nu", "Da"], ["Exemple", "Rezistor, condensator, bobină, transformator, siguranță fuzibilă", "Tranzistor, amplificator operațional, majoritatea circuitelor integrate"], ["Material uzual", "Peliculă de carbon sau metal, folie metalică, sârmă de cupru", "Semiconductoare, mai ales siliciu"]]}
+  verdict="Dioda stă între cele două: nu poate amplifica, dar este un dispozitiv semiconductor și de obicei este trecută la cele active."
+/>
+
+În teoria circuitelor, o baterie sau orice altă sursă este și ea un element activ, pentru că furnizează energie circuitului.
+
+Încearcă cele trei componente pasive mai jos înainte să citești mai departe. Fiecare filă este un mic circuit interactiv. Punctele galbene sunt sarcinile, iar punctele mai rapide înseamnă un curent mai mare.
+
+<ComponentExplorer group="passive" />
+
+<Callout type="exercise" title="Experimente">
+
+1. Fila rezistorului: mută R de la 100 Ω la 10 kΩ. De câte ori se schimbă curentul și puterea?
+2. Fila condensatorului: apasă pe întrerupător. De ce scade curentul, deși bateria rămâne legată? Ce se schimbă cu un C mai mare?
+3. Fila bobinei: închide întrerupătorul cu L la 10 H, apoi cu un L mic. De ce are nevoie becul de timp ca să se aprindă?
+
+</Callout>
+
+<InShort>Componentele pasive se opun curentului, stochează sau cedează energie. Cele active lasă un semnal mic să dirijeze energia care vine de la o sursă.</InShort>
+
+## Rezistorul
+
+<Columns>
+<Column>
+
+Un rezistor stabilește cât curent trece la o tensiune dată. <Term id="resistance">Rezistența</Term> lui se măsoară în ohmi (Ω), iar componentele reale merg de sub 1 Ω până la mulți megaohmi. Toată energia pe care o primește se transformă în căldură.
+
+Fiecare rezistor are o putere nominală: puterea pe care o poate transforma în căldură fără să se strice. Un rezistor obișnuit, mic, cu terminale, are 0,25 W. Cele mai mari au 0,5 W, 1 W, 5 W și mai mult.
+
+</Column>
+<Column>
+
+<Analogy title="O porțiune îngustă de țeavă" icon="🪈" limits="Frecarea apei încălzește foarte puțin țeava. Într-un rezistor, fiecare joule luat din circuit devine căldură.">
+
+O porțiune îngustă dintr-o țeavă lasă să treacă mai puțină apă la aceeași presiune. Presiunea pierdută pe ea este tensiunea pe rezistor, iar lucrul făcut împotriva frecării este căldura pe care o degajă.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Cum alegi un rezistor pentru o sarcină">
+<Step title="Valoarea">
+
+Din legea lui Ohm, $R = V / I$: tensiunea pe care trebuie s-o preia și curentul pe care îl vrei.
+
+</Step>
+<Step title="Puterea pe care o va disipa">
+
+$P = I^2 R = V^2 / R$. Un rezistor de 100 Ω la 9 V disipă $81 / 100 = 0{,}81$ W.
+
+</Step>
+<Step title="Puterea nominală">
+
+Alege o putere nominală de cel puțin două ori mai mare decât cea așteptată. Pentru 0,81 W, asta înseamnă un rezistor de 2 W sau o rezistență mai mare.
+
+</Step>
+<Step title="Toleranța">
+
+Un rezistor de ±5 % poate fi cu 5 % mai mare sau mai mic. Dacă circuitul nu suportă asta, folosește ±1 %.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Legea lui Ohm și puterea disipată" kind="explain" def="Legea lui Ohm dă tensiunea la bornele unui rezistor în funcție de curentul care îl străbate, iar împreună cu $P = VI$ dă puterea disipată de rezistor sub formă de căldură. În practică se alege un rezistor cu puterea nominală de cel puțin două ori mai mare decât puterea calculată." tex="V = I \cdot R \qquad P = I^2 R = \frac{V^2}{R}" symbols={[["V", "tensiunea pe rezistor", "V"], ["I", "curentul prin el", "A"], ["R", "rezistența", "Ω"], ["P", "puterea transformată în căldură", "W"]]}>
+
+Peste puterea nominală, un rezistor se supraîncălzește, își schimbă valoarea și se poate arde.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Potențiometrul ca divizor de tensiune" kind="explain" def="Cursorul potențiometrului împarte pista rezistivă în două porțiuni, $R_a$ și $R_b$, astfel încât potențiometrul funcționează ca un divizor de tensiune reglabil. Dacă de la cursor nu se absoarbe curent, la un potențiometru cu variație liniară tensiunea cursorului este proporțională cu poziția acestuia." tex="V_2 = V_1 \cdot \frac{R_b}{R_a + R_b}" symbols={[["V_1, V_2", "tensiunea pe toată pista și tensiunea la cursor", "V"], ["R_a", "pista de la capătul de sus la cursor", "Ω"], ["R_b", "pista de la cursor la masă", "Ω"]]}>
+
+Cu cursorul la mijlocul unei piste liniare de 10 kΩ, la 5 V, ieșirea are 2,5 V. Un buton de volum audio are de obicei o pistă logaritmică, care nu este proporțională.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Un <Term id="potentiometer">potențiometru</Term> este un rezistor cu o a treia bornă, cursorul, care alunecă pe pista rezistivă. Între cursor și oricare capăt obții o parte din rezistența totală. Folosit cu toate cele trei borne, este un <Term id="voltage-divider">divizor de tensiune</Term> reglabil: butonul de volum al unui radio mai vechi este unul.
+
+<Quiz
+  id="resistor-power"
+  question="Un rezistor de 100 Ω este legat la bornele unei baterii de 9 V. Ajunge un rezistor obișnuit de 0,25 W?"
+  options={["Da, disipă doar 0,09 W", "Nu, disipă circa 0,81 W", "Da, un rezistor nu se încălzește", "Nu, disipă 9 W"]}
+  answer={1}
+  explanation="P = V² / R = 81 / 100 = 0,81 W, de peste trei ori mai mult decât puterea nominală de 0,25 W. Cu regula puterii duble, alege un rezistor de 2 W sau o rezistență mai mare."
+/>
+
+### Ce are înăuntru un rezistor
+
+Un rezistor cu terminale de 0,25 W este o tijă de ceramică din oxid de aluminiu, lungă de circa 6 mm și cu diametrul de 2,3 mm, acoperită cu o peliculă rezistivă subțire. Un rezistor cu peliculă de carbon folosește un strat de carbon. Un rezistor cu peliculă metalică folosește nichel-crom gros de doar 10 până la 100 nm. Pe capetele tijei sunt presate două căpăcele metalice, terminalele de cupru cositorit sunt sudate pe căpăcele, iar câteva straturi de lac poartă inelele colorate.
+
+Un rezistor SMD este plat. O pastă de oxid de ruteniu și sticlă se imprimă pe un mic bloc de alumină și se arde în cuptor, apoi se acoperă cu sticlă și cu un strat de protecție. Capetele au terminații de argint, nichel și staniu, care se lipesc pe placă. Un cip de mărimea 0603 are 1,6 × 0,8 mm.
+
+<ResistorInsideAnimDiagram />
+
+<Columns>
+<Column>
+
+<Formula title="Rezistența unei pelicule rezistive" kind="explain" def="Rezistența unei pelicule rezistive se calculează la fel ca a unui conductor, aria secțiunii fiind produsul dintre lățimea traseului și grosimea peliculei. Un traseu lung și îngust are rezistență mare; producătorii ajustează valoarea tăind cu laserul un traseu în spirală, care mărește lungimea parcursă de curent." tex="R = \frac{\rho L}{A} = \frac{\rho L}{w \, t}" symbols={[["R","rezistența peliculei","Ω"],["\\rho","rezistivitatea materialului","Ω·m"],["L","lungimea traseului parcurs de curent","m"],["A","aria secțiunii traseului","m²"],["w","lățimea traseului","m"],["t","grosimea peliculei","m"]]}>
+
+Exemplu: o peliculă de nichel-crom ($\rho = 1{,}1\ \mu\Omega\cdot\text{m}$) groasă de $t = 50$ nm, cu un traseu lung de 10 mm și lat de 0,1 mm, are $R = 1{,}1 \cdot 10^{-6} \cdot 10^{-2} / (10^{-4} \cdot 5 \cdot 10^{-8}) = 2{,}2$ kΩ.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Steps title="De la un tub la 990 Ω">
+<Step title="Înainte de tăiere">
+
+Curentul trece printr-un tub lung de 5 mm, cu circumferința de 7,2 mm: $R = \dfrac{1{,}1 \cdot 10^{-6} \cdot 5 \cdot 10^{-3}}{7{,}2 \cdot 10^{-3} \cdot 50 \cdot 10^{-9}} \approx 15\ \Omega$.
+
+</Step>
+<Step title="Tai o canelură în spirală">
+
+O canelură cu 5 spire lasă o bandă lată de 0,8 mm și lungă de $5 \cdot 7{,}2 = 36$ mm.
+
+</Step>
+<Step title="După tăiere">
+
+$R = \dfrac{1{,}1 \cdot 10^{-6} \cdot 36 \cdot 10^{-3}}{0{,}8 \cdot 10^{-3} \cdot 50 \cdot 10^{-9}} \approx 990\ \Omega$.
+
+</Step>
+</Steps>
+
+</Column>
+</Columns>
+
+Mașina măsoară R în timp ce taie și se oprește la valoarea dorită, așa că aceleași tije și aceeași peliculă dau toate valorile unei game. Un material mai rezistiv sau o peliculă mai subțire mută toată gama în sus, iar o peliculă mai groasă o mută în jos. Căldura se produce în peliculă și pleacă prin tijă, căpăcele și terminale: un corp mai lung are mai multă suprafață, de aceea rezistoarele de 0,5 W și 1 W sunt mai mari.
+
+<Cards cols={4}>
+<Card title="Cu peliculă de carbon" icon="🟫">Cel mai ieftin tip cu terminale, de obicei ±5 %. Rezistența lui scade puțin când se încălzește. Uz general.</Card>
+<Card title="Cu peliculă metalică" icon="🟦">Peliculă de nichel-crom, de obicei ±1 % și zgomot mic. Circuite de măsură și audio.</Card>
+<Card title="Bobinat" icon="🌀">Sârmă rezistivă înfășurată pe un miez ceramic. Valori mici și câțiva wați sau mai mult: sarcini, măsurarea curentului.</Card>
+<Card title="SMD cu peliculă groasă" icon="▪️">Cip imprimat și ajustat cu laserul, ±1 % sau ±5 %, circa ±200 ppm/K. Majoritatea rezistoarelor fabricate azi sunt de acest tip.</Card>
+</Cards>
+
+<Timeline title="De la firele lui Ohm la cipurile ajustate cu laserul">
+<Milestone year="1827" title="Georg Ohm">Publică *Die galvanische Kette*: curentul printr-un fir este proporțional cu tensiunea, iar un fir mai lung dă un curent mai mic.</Milestone>
+<Milestone year="anii 1920" title="Siemens & Halske">Dezvoltă rezistorul cu peliculă de carbon. Mai multe firme germane îl produc din anii 1930.</Milestone>
+<Milestone year="1930" title="Codul culorilor în radiouri">Se construiesc primele radiouri cu rezistoare marcate în codul culorilor al Radio Manufacturers Association. Majoritatea rezistoarelor de atunci sunt bastonașe pline din compoziție de carbon.</Milestone>
+<Milestone year="1952" title="IEC 62">Codul culorilor devine standard internațional.</Milestone>
+<Milestone year="1960" title="Felix Zandman și Sidney Stein">Prezintă un rezistor cu folie metalică foarte stabil, și azi tipul cel mai precis.</Milestone>
+<Milestone year="anii 1970" title="Cipuri cu peliculă groasă">Rezistoarele imprimate cu peliculă groasă se răspândesc. Ajustarea cu laserul, de la sfârșitul anilor 1960, le aduce toleranța la 1 %.</Milestone>
+<Milestone year="1990" title="Ohmul cuantic">Etalonul internațional de rezistență se bazează pe efectul Hall cuantic, descoperit de Klaus von Klitzing.</Milestone>
+</Timeline>
+
+<InShort>Un rezistor stabilește curentul, $I = V / R$, și transformă $P = I^2 R$ în căldură. Alegi valoarea cu legea lui Ohm și puterea nominală la dublul puterii așteptate.</InShort>
+
+## Citirea codului culorilor
+
+Un rezistor cu terminale poartă între 3 și 6 inele. Două sau trei inele dau cifrele semnificative, următorul este multiplicatorul, apoi vine toleranța, iar un rezistor cu 6 inele adaugă coeficientul de temperatură: cu câte milionimi din valoare se schimbă rezistența la fiecare kelvin, în ppm/K. Un singur tabel, definit de standardul IEC 60062, acoperă toate pozițiile. Maro, negru, roșu, auriu se citește 1, 0 și două zerouri: 1000 Ω, adică 1 kΩ, ±5 %. Galben, violet, maro se citește 47 și un zero: 470 Ω. În cod folosim numele englezești ale culorilor (black, brown, red, orange, yellow, green, blue, violet, grey, white).
+
+<Columns>
+<Column>
+
+<Formula title="Citirea valorii din codul culorilor" kind="explain" def="În codul cu patru inele, primele două inele dau cifrele semnificative, iar al treilea este multiplicatorul, o putere a lui zece; pentru exponent pozitiv, el arată câte zerouri urmează după cele două cifre. Inelul auriu în poziția a treia înseamnă înmulțire cu 0,1, iar cel argintiu cu 0,01. Al patrulea inel indică toleranța." tex="R = (10\,c_1 + c_2) \cdot 10^{m}" symbols={[["R","rezistența nominală","Ω"],["c_1, c_2","cifrele primelor două inele",""],["m","exponentul multiplicatorului (pentru $m \\ge 0$, numărul de zerouri)",""]]}>
+
+Exemplu: maro, negru, roșu înseamnă $(10 \cdot 1 + 0) \cdot 10^2 = 1$ kΩ. Cu 5 sau 6 inele există trei cifre semnificative: $R = (100\,c_1 + 10\,c_2 + c_3) \cdot 10^m$, iar multiplicatorul este al patrulea inel. Auriul înseamnă $m = -1$, argintiul $m = -2$.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Toleranța rezistoarelor" kind="def" def="Toleranța este abaterea maximă admisă a valorii reale a rezistenței față de valoarea nominală marcată pe rezistor, exprimată în procente din valoarea nominală. Valoarea reală a unui rezistor se află între $R(1 - t)$ și $R(1 + t)$." tex="R_{\min} = R\,(1 - t) \qquad R_{\max} = R\,(1 + t)" symbols={[["R","valoarea nominală","Ω"],["R_{\\min}, R_{\\max}","limitele valorii reale","Ω"],["t","toleranța ca fracție: ±5 % înseamnă 0,05",""]]}>
+
+Un rezistor de 1 kΩ cu toleranța de ±5 % are între $1000 \cdot 0{,}95 = 950$ Ω și $1000 \cdot 1{,}05 = 1050$ Ω.
+
+</Formula>
+
+</Column>
+</Columns>
+
+| Inel | Culoare | Cifră | Multiplicator | Toleranță | Coef. de temp. (ppm/K) |
+|---|---|---|---|---|---|
+| <span style={{ display: "inline-block", width: "1.8em", height: "0.9em", borderRadius: "3px", border: "1px solid rgba(128, 128, 128, 0.6)", verticalAlign: "middle", background: "#1c1c1c" }} /> | Negru | 0 | ×1 | – | 250 |
+| <span style={{ display: "inline-block", width: "1.8em", height: "0.9em", borderRadius: "3px", border: "1px solid rgba(128, 128, 128, 0.6)", verticalAlign: "middle", background: "#7a4520" }} /> | Maro | 1 | ×10 | ±1 % | 100 |
+| <span style={{ display: "inline-block", width: "1.8em", height: "0.9em", borderRadius: "3px", border: "1px solid rgba(128, 128, 128, 0.6)", verticalAlign: "middle", background: "#d42a2a" }} /> | Roșu | 2 | ×100 | ±2 % | 50 |
+| <span style={{ display: "inline-block", width: "1.8em", height: "0.9em", borderRadius: "3px", border: "1px solid rgba(128, 128, 128, 0.6)", verticalAlign: "middle", background: "#f27a12" }} /> | Portocaliu | 3 | ×1 k | – | 15 |
+| <span style={{ display: "inline-block", width: "1.8em", height: "0.9em", borderRadius: "3px", border: "1px solid rgba(128, 128, 128, 0.6)", verticalAlign: "middle", background: "#f5d31c" }} /> | Galben | 4 | ×10 k | – | 25 |
+| <span style={{ display: "inline-block", width: "1.8em", height: "0.9em", borderRadius: "3px", border: "1px solid rgba(128, 128, 128, 0.6)", verticalAlign: "middle", background: "#2f9e44" }} /> | Verde | 5 | ×100 k | ±0,5 % | 20 |
+| <span style={{ display: "inline-block", width: "1.8em", height: "0.9em", borderRadius: "3px", border: "1px solid rgba(128, 128, 128, 0.6)", verticalAlign: "middle", background: "#1f5fc4" }} /> | Albastru | 6 | ×1 M | ±0,25 % | 10 |
+| <span style={{ display: "inline-block", width: "1.8em", height: "0.9em", borderRadius: "3px", border: "1px solid rgba(128, 128, 128, 0.6)", verticalAlign: "middle", background: "#8340b8" }} /> | Violet | 7 | ×10 M | ±0,1 % | 5 |
+| <span style={{ display: "inline-block", width: "1.8em", height: "0.9em", borderRadius: "3px", border: "1px solid rgba(128, 128, 128, 0.6)", verticalAlign: "middle", background: "#8c8c8c" }} /> | Gri | 8 | ×100 M | ±0,05 % | 1 |
+| <span style={{ display: "inline-block", width: "1.8em", height: "0.9em", borderRadius: "3px", border: "1px solid rgba(128, 128, 128, 0.6)", verticalAlign: "middle", background: "#f4f4f4" }} /> | Alb | 9 | ×1 G | – | – |
+| <span style={{ display: "inline-block", width: "1.8em", height: "0.9em", borderRadius: "3px", border: "1px solid rgba(128, 128, 128, 0.6)", verticalAlign: "middle", background: "linear-gradient(90deg, #a8801c, #f1d36a, #a8801c)" }} /> | Auriu | – | ×0,1 | ±5 % | – |
+| <span style={{ display: "inline-block", width: "1.8em", height: "0.9em", borderRadius: "3px", border: "1px solid rgba(128, 128, 128, 0.6)", verticalAlign: "middle", background: "linear-gradient(90deg, #8d949c, #eef1f4, #8d949c)" }} /> | Argintiu | – | ×0,01 | ±10 % | – |
+| | Fără inel | – | – | ±20 % | – |
+
+Pe majoritatea tabelelor gri înseamnă ±0,05 %; ediția din 2016 a IEC 60062 îi dă ±0,01 %. Auriul și argintiul nu înseamnă niciodată o cifră, deci un inel auriu sau argintiu nu este niciodată primul.
+
+<Columns>
+<Column>
+
+<Steps title="Cum citești un rezistor">
+<Step title="Găsește începutul">
+
+Întoarce rezistorul astfel încât inelul de toleranță să fie în dreapta. La majoritatea rezistoarelor cu 4 inele el este auriu sau argintiu și stă separat de celelalte, după un spațiu mai mare. Primul inel este mai aproape de capătul lui de corp.
+
+</Step>
+<Step title="Numără inelele">
+
+3 sau 4 inele: două cifre. 5 inele: trei cifre. 6 inele: trei cifre, plus inelul coeficientului de temperatură la capăt. Un singur inel negru marchează o punte de 0 Ω.
+
+</Step>
+<Step title="Cifre, apoi zerouri">
+
+Scrie cifrele, apoi adaugă atâtea zerouri câte spune multiplicatorul. Auriul împarte la 10, argintiul la 100.
+
+</Step>
+<Step title="Toleranță și verificare">
+
+Valoarea reală se află în intervalul valoare × (1 ± toleranță). Rezultatul trebuie să fie o valoare din seriile E de mai jos. Dacă nu este, citește de la celălalt capăt.
+
+</Step>
+</Steps>
+
+</Column>
+<Column>
+
+| Inele | Ce înseamnă | Componentă tipică |
+|---|---|---|
+| 1 | Un inel negru: 0 Ω | Punte de sârmă pe placă |
+| 3 | Cifră, cifră, multiplicator; ±20 % | Compoziție de carbon, modele vechi |
+| 4 | Cifră, cifră, multiplicator, toleranță | Peliculă de carbon, ±5 % |
+| 5 | Trei cifre, multiplicator, toleranță | Peliculă metalică, ±1 % |
+| 6 | Ca la 5 inele, plus coeficientul de temperatură | Peliculă metalică de precizie |
+
+<Callout type="tip" title="Ca să ții minte">
+
+Cifrele de la 2 la 7 urmează curcubeul: roșu, portocaliu, galben, verde, albastru, violet. Negrul (0) nu are lumină, albul (9) le are pe toate. Pentru toată ordinea: **N**icu **M**ănâncă **R**oșii **P**roaspete, **G**ustă **V**arză, **A**poi **V**inete, **G**utui, **A**fine.
+
+</Callout>
+
+</Column>
+</Columns>
+
+Rezistoarele cu peliculă de carbon au de obicei corpul bej și 4 inele. Cele cu peliculă metalică au de obicei corpul albastru deschis și 5 inele, iar inelul lor maro de toleranță seamănă cu o cifră: atunci spațiul mai mare este singurul indiciu pentru sensul de citire. Încearcă ambele tipuri în laborator, apoi lasă-l să te testeze.
+
+<ResistorColorLab />
+
+<Callout type="exercise" title="Trei experimente cu laboratorul">
+
+1. Din culori în valoare: fă un rezistor cu 5 inele de 4,7 kΩ ±1 %. Ce cinci culori îți trebuie?
+2. Din valoare în culori: scrie 5k. Este o valoare standard? Ce vecini îți propune laboratorul?
+3. Testul: citește cinci rezistoare la rând fără greșeală, cel puțin unul cu 5 inele.
+
+</Callout>
+
+### Citiri rezolvate
+
+Fiecare rezistor de mai jos este citit inel cu inel: eticheta de sub fiecare inel arată rolul lui, iar rândurile de sub desen calculează valoarea, toleranța și intervalul. Cele șase acoperă rezistoare cu 3, 4, 5 și 6 inele și un multiplicator argintiu.
+
+<ResistorReadings examples={[["brown", "black", "red", "gold"], ["yellow", "violet", "orange", "gold"], ["red", "red", "brown"], ["green", "blue", "black", "red", "brown"], ["blue", "grey", "silver", "gold"], ["red", "red", "black", "brown", "brown", "red"]]} />
+
+Aceleași citiri și încă patru, într-un tabel:
+
+| Culori | Citire | Valoare | Interval |
+|---|---|---|---|
+| Maro, negru, roșu, auriu | 1, 0, ×100 | 1 kΩ ±5 % | 950 Ω până la 1,05 kΩ |
+| Galben, violet, portocaliu, auriu | 4, 7, ×1 k | 47 kΩ ±5 % | 44,65 până la 49,35 kΩ |
+| Roșu, roșu, maro | 2, 2, ×10, fără inel de toleranță | 220 Ω ±20 % | 176 până la 264 Ω |
+| Maro, negru, negru, maro, maro | 1, 0, 0, ×10 | 1 kΩ ±1 % | 990 Ω până la 1,01 kΩ |
+| Portocaliu, portocaliu, negru, negru, maro | 3, 3, 0, ×1 | 330 Ω ±1 % | 326,7 până la 333,3 Ω |
+| Verde, albastru, negru, roșu, maro | 5, 6, 0, ×100 | 56 kΩ ±1 % | 55,44 până la 56,56 kΩ |
+| Maro, negru, auriu, auriu | 1, 0, ×0,1 | 1 Ω ±5 % | 0,95 până la 1,05 Ω |
+| Albastru, gri, argintiu, auriu | 6, 8, ×0,01 | 0,68 Ω ±5 % | 0,646 până la 0,714 Ω |
+| Roșu, roșu, negru, maro, maro, roșu | 2, 2, 0, ×10, 50 ppm/K | 2,2 kΩ ±1 % | 2,178 până la 2,222 kΩ; variază cu 0,11 Ω pe °C |
+| Un singur inel negru | O punte de sârmă | 0 Ω | Sub circa 50 mΩ |
+
+Roșu, roșu, portocaliu (22 și trei zerouri) și roșu, roșu, negru, roșu (220 și două zerouri) sunt același 22 kΩ. Multiplicatorul numără zerourile de după cifre, deci se schimbă când apare a treia cifră.
+
+<Columns>
+<Column>
+
+**Citește singur**
+
+1. Galben, violet, galben, argintiu.
+2. Roșu, violet, negru, portocaliu, maro.
+3. Un rezistor albastru cu peliculă metalică arată, de la stânga la dreapta: maro, maro, negru, alb, portocaliu.
+
+</Column>
+<Column>
+
+<details>
+<summary>Răspuns</summary>
+
+1. 47 și patru zerouri: 470 kΩ ±10 %, deci 423 până la 517 kΩ.
+2. 270 și trei zerouri: 270 kΩ ±1 %, deci 267,3 până la 272,7 kΩ.
+3. Citit așa ar fi 110 GΩ cu un inel de toleranță portocaliu, pe care nu îl are niciun rezistor cu peliculă metalică. Inelul maro din stânga este cel de toleranță. Din dreapta: portocaliu, alb, negru, maro, maro înseamnă 390 și un zero, 3,9 kΩ ±1 %, deci 3861 până la 3939 Ω.
+
+</details>
+
+</Column>
+</Columns>
+
+### De ce există doar anumite valori
+
+Rezistoarele se fabrică în valorile preferate ale seriilor E (IEC 60063). Valorile unei serii se repetă în fiecare decadă: 4,7 Ω, 47 Ω, 470 Ω, 4,7 kΩ și așa mai departe.
+
+| Serie | Toleranță uzuală | Valorile dintr-o decadă |
+|---|---|---|
+| E12 | ±10 % | 10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68, 82 |
+| E24 | ±5 % | 10, 11, 12, 13, 15, 16, 18, 20, 22, 24, 27, 30, 33, 36, 39, 43, 47, 51, 56, 62, 68, 75, 82, 91 |
+| E96 | ±1 % | 96 de valori cu trei cifre: 100, 102, 105, 107, 110 ... 953, 976 |
+
+<Columns>
+<Column>
+
+<Formula title="Rația seriilor de valori normalizate E" kind="explain" def="Rezistoarele se fabrică în valori normalizate, grupate în seriile E (standardul IEC 60063). Valorile unei serii formează o progresie geometrică cu rația $10^{1/N}$, deci cele $N$ valori dintr-o decadă sunt egal distanțate pe scară logaritmică. Numărul de valori corespunde toleranței: E12 pentru ±10 %, E24 pentru ±5 %, E96 pentru ±1 %." tex="\frac{R_{k+1}}{R_k} = 10^{1/N}" symbols={[["R_k, R_{k+1}","două valori consecutive din serie","Ω"],["N","numărul de valori pe decadă: 12, 24 sau 96",""]]}>
+
+În seria E12 raportul este $10^{1/12} \approx 1{,}21$, adică un pas de circa 21 %. În seria E24 este $10^{1/24} \approx 1{,}10$, adică circa 10 %. Valorile tipărite sunt rotunjite la două cifre (E12, E24) sau trei (E96).
+
+</Formula>
+
+Pașii se potrivesc cu toleranța. Un rezistor de 10 Ω ±10 % poate avea până la 11 Ω, iar unul de 12 Ω ±10 % poate coborî la 10,8 Ω, deci intervalele vecinilor se ating sau se suprapun. Orice rezistor care iese din fabrică intră în intervalul unei valori standard, iar o valoare intermediară nu ar aduce nimic.
+
+</Column>
+<Column>
+
+Ca să alegi o valoare standard, compară rapoarte, nu diferențe. Pentru 5 kΩ, E12 oferă 4,7 kΩ (cu 6 % mai puțin) și 5,6 kΩ (cu 12 % mai mult), deci 4,7 kΩ este mai aproape. E24 are 5,1 kΩ, cu 2 % mai mult.
+
+Acolo unde contează o limită, rotunjește spre partea sigură: un rezistor pentru LED calculat la 290 Ω devine 330 Ω, ca să rămână curentul sub limită. Pentru o valoare exactă, combină două componente: 4,7 kΩ și 300 Ω în serie dau 5,0 kΩ.
+
+</Column>
+</Columns>
+
+### Codurile rezistoarelor SMD
+
+<Columns>
+<Column>
+
+| Marcaj | Sistem | Cum se citește | Valoare |
+|---|---|---|---|
+| 103 | 3 cifre, ±5 % | 10 și 3 zerouri | 10 kΩ |
+| 472 | 3 cifre | 47 și 2 zerouri | 4,7 kΩ |
+| 220 | 3 cifre | 22 și niciun zero | 22 Ω |
+| 4R7 | R marchează virgula | 4,7 | 4,7 Ω |
+| R10 | R marchează virgula | 0,10 | 0,1 Ω |
+| 1002 | 4 cifre, ±1 % | 100 și 2 zerouri | 10 kΩ |
+| 4991 | 4 cifre | 499 și 1 zero | 4,99 kΩ |
+| 01C | EIA-96, ±1 % | Codul 01 este 100, C este ×100 | 10 kΩ |
+| 68X | EIA-96 | Codul 68 este 499, X este ×0,1 | 49,9 Ω |
+| 0 sau 000 | Punte | | 0 Ω |
+
+</Column>
+<Column>
+
+Rezistoarele cip sunt prea mici pentru inele, așa că poartă un cod tipărit. Cele de mărimea 0402 și mai mici de obicei nu au niciun marcaj.
+
+EIA-96 se folosește pe cipurile mici de ±1 %, de exemplu 0603. Cele două cifre sunt poziția valorii, de la 01 la 96, în lista E96. Litera este multiplicatorul: Y sau R ×0,01, X sau S ×0,1, A ×1, B sau H ×10, C ×100, D ×1000, E ×10 000, F ×100 000.
+
+**Verificarea cu multimetrul.** Când inelele sunt arse, decolorate sau greu de deosebit, măsoară. Oprește alimentarea și scoate un terminal din placă, pentru că alte componente în paralel fac citirea prea mică. Atinge întâi vârfurile între ele: cei 0,1 până la 0,5 Ω ai cablurilor contează pentru valori sub 10 Ω. Nu ține ambele terminale cu degetele. Corpul tău, câteva sute de kiloohmi de la o mână la alta, ajunge în paralel și trage în jos citirea unui rezistor de 1 MΩ. Un rezistor de 1 kΩ ±5 % care arată 987 Ω este în regulă.
+
+</Column>
+</Columns>
+
+<InShort>Cifre, apoi zerouri, apoi toleranța: maro, negru, roșu, auriu înseamnă 1 kΩ ±5 %. O citire corectă dă o valoare din seriile E.</InShort>
+
+## Condensatorul
+
+<Columns>
+<Column>
+
+Un <Term id="capacitor">condensator</Term> este format din două armături conductoare separate de un izolator. Sarcina se adună pe armături, iar energia stă în câmpul electric dintre ele. <Term id="capacitance">Capacitatea</Term> lui, C, în farazi, este sarcina pe care o ține pentru fiecare volt.
+
+După ce s-a încărcat de la o sursă de tensiune continuă, prin condensator nu mai trece curent: el blochează curentul continuu. O tensiune alternativă îl încarcă și îl descarcă mereu, deci un curent alternativ continuă să treacă: el lasă să treacă curentul alternativ. Cu cât frecvența este mai mare, cu atât trece mai ușor.
+
+</Column>
+<Column>
+
+<Analogy title="O membrană de cauciuc într-o țeavă" icon="🎈" limits="O membrană adevărată se rupe dacă împingi prea tare. Un condensator are o tensiune nominală și se străpunge peste ea.">
+
+Întinde o membrană de cauciuc de-a curmezișul unei țevi cu apă. O împingere constantă mută puțină apă până se întinde membrana, apoi curgerea se oprește: asta este curentul continuu. Împinge înainte și înapoi și apa se mișcă mereu înainte și înapoi prin țeavă, deși niciun strop nu trece prin membrană: asta este curentul alternativ.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De ce blochează curentul continuu și lasă curentul alternativ">
+<Step title="Continuu: se încarcă, apoi se oprește">
+
+Legat la o sursă de tensiune continuă, condensatorul se încarcă până când tensiunea lui este egală cu a sursei.
+
+</Step>
+<Step title="Tensiune constantă înseamnă curent zero">
+
+Din $i = C\,dv/dt$: când $v$ nu se mai schimbă, $dv/dt = 0$ și curentul este zero.
+
+</Step>
+<Step title="Alternativ: tensiunea nu se așază niciodată">
+
+O sursă alternativă schimbă mereu tensiunea, deci $dv/dt$ nu rămâne zero și un curent intră și iese continuu.
+
+</Step>
+<Step title="Schimbare mai rapidă, curent mai mare">
+
+La o frecvență mai mare tensiunea se schimbă mai repede, deci aceeași amplitudine dă un curent mai mare. Opoziția scade ca $1/f$.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Relațiile condensatorului" kind="explain" def="Relațiile de bază ale condensatorului: sarcina acumulată este proporțională cu tensiunea, curentul este proporțional cu viteza de variație a tensiunii, iar energia înmagazinată în câmpul electric dintre armături este proporțională cu pătratul tensiunii." tex="Q = C \cdot v \qquad i = C \, \frac{dv}{dt} \qquad W = \tfrac{1}{2} C v^2" symbols={[["Q","sarcina acumulată","C"],["C","capacitatea","F"],["v","tensiunea pe condensator","V"],["i","curentul prin condensator","A"],["W","energia înmagazinată","J"]]}>
+
+Un condensator de 1000 µF încărcat la 9 V înmagazinează $\tfrac{1}{2} \cdot 0{,}001 \cdot 81 = 40{,}5$ mJ.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Reactanța capacitivă" kind="def" def="Reactanța capacitivă este modulul impedanței unui condensator ideal și se măsoară în ohmi. Ea este invers proporțională cu frecvența și cu capacitatea: în curent continuu condensatorul se comportă ca o întrerupere, iar la frecvențe înalte lasă curentul să treacă tot mai ușor. Curentul prin condensator este defazat cu 90° înaintea tensiunii." tex="X_C = \frac{1}{2 \pi f C}" symbols={[["X_C","reactanța capacitivă","Ω"],["f","frecvența","Hz"],["C","capacitatea","F"]]}>
+
+Un condensator de 100 nF are 31,8 kΩ la 50 Hz și doar 0,16 Ω la 10 MHz.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Gruparea condensatoarelor în paralel" kind="explain" def="Condensatoarele legate în paralel au aceeași tensiune la borne, deci sarcinile lor se adună, iar capacitatea echivalentă este suma capacităților. Pentru condensatoare plane cu același dielectric și aceeași distanță între armături, gruparea este echivalentă cu un condensator cu aria armăturilor egală cu suma ariilor." tex="C_{\text{eq}} = C_1 + C_2 + \dots + C_n" symbols={[["C_{\\text{eq}}", "capacitatea echivalentă", "F"], ["C_1 \\dots C_n", "condensatoarele", "F"]]}>
+
+Două condensatoare de 100 nF în paralel dau 200 nF. Lângă un circuit integrat se montează adesea în paralel 10 µF și 100 nF: cel mare acoperă frecvențele joase, iar cel mic, cu inductanță parazită mai mică, frecvențele înalte.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Gruparea condensatoarelor în serie" kind="explain" def="Condensatoarele legate în serie au aceeași sarcină pe armături, iar tensiunile lor se adună, deci inversul capacității echivalente este suma inverselor capacităților. Capacitatea echivalentă este mai mică decât cea mai mică capacitate din grupare, iar condensatorul cu capacitatea cea mai mică preia tensiunea cea mai mare." tex="\frac{1}{C_{\text{eq}}} = \frac{1}{C_1} + \frac{1}{C_2} + \dots + \frac{1}{C_n}" symbols={[["C_{\\text{eq}}", "capacitatea echivalentă", "F"], ["C_1 \\dots C_n", "condensatoarele", "F"]]}>
+
+Două condensatoare egale în serie dau jumătate din capacitatea unuia, iar fiecare preia jumătate din tensiune.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Cards cols={3}>
+<Card title="Ceramic MLCC" icon="🧱">De la câțiva pF la circa 100 µF într-un cip, majoritatea sub câțiva µF. Fără polaritate. Unul stă lângă pinii de alimentare ai aproape oricărui cip. La tipurile uzuale X5R și X7R, capacitatea scade cu tensiunea continuă și variază cu temperatura.</Card>
+<Card title="Electrolitic cu aluminiu" icon="🥫">De la circa 1 µF la zeci de mF, într-o carcasă de aluminiu. Cu polaritate: o dungă marchează terminalul negativ. Electrolitul lichid se usucă încet, deci îmbătrânește. Filtrarea surselor.</Card>
+<Card title="Cu peliculă" icon="🎞️">O folie de plastic metalizată, rulată. Stabil, precis, se autorepară după o mică străpungere. Filtre, audio, rețea.</Card>
+</Cards>
+
+<Callout type="warning" title="Polaritatea electroliticelor">
+
+Montat invers, un condensator electrolitic se încălzește și se poate umfla sau sparge. Verifică dunga înainte să alimentezi circuitul.
+
+</Callout>
+
+### Ce are înăuntru un condensator
+
+Orice condensator are două conductoare cu un izolator subțire între ele, dielectricul. Tipurile diferă prin felul în care obțin o suprafață mare și o distanță mică într-o piesă mică. Un condensator ceramic multistrat (MLCC) stivuiește sute de electrozi de nichel într-o ceramică de titanat de bariu, iar fiecare strat ceramic are în piesele de azi între 0,5 și câțiva µm. Electrozii se leagă pe rând la capătul din stânga și la cel din dreapta, deci toate straturile lucrează în paralel.
+
+Un electrolitic cu aluminiu rulează două folii de aluminiu cu hârtie între ele, îmbibată cu un electrolit lichid, și închide rola într-o carcasă de aluminiu cu un dop de cauciuc. Dielectricul este un strat de oxid de aluminiu crescut pe folia anodică, gros de circa 1,4 nm pentru fiecare volt pe care trebuie să îl suporte. Liniile crestate pe capacul carcasei formează supapa.
+
+<CapacitorInsideAnimDiagram />
+
+<Columns>
+<Column>
+
+<Formula title="Capacitatea condensatorului plan" kind="explain" def="Capacitatea condensatorului plan, neglijând efectele de margine, este direct proporțională cu aria comună a armăturilor și cu permitivitatea dielectricului și invers proporțională cu distanța dintre armături. Condensatoarele de capacitate mare folosesc arii foarte mari și dielectrici foarte subțiri, cu permitivitate relativă mare, dispuși în multe straturi sau rulați." tex="C = \frac{\varepsilon_0 \varepsilon_r A}{d}" symbols={[["C","capacitatea","F"],["\\varepsilon_0","permitivitatea vidului, $8{,}85 \\cdot 10^{-12}$","F/m"],["\\varepsilon_r","permitivitatea relativă: 1 pentru aer, circa 2000 pentru titanatul de bariu",""],["A","aria comună a armăturilor","m²"],["d","distanța dintre armături","m"]]}>
+
+Două armături de 1 cm² cu 0,1 mm de aer între ele dau doar $8{,}85 \cdot 10^{-12} \cdot 10^{-4} / 10^{-4} \approx 8{,}9$ pF.
+
+</Formula>
+
+</Column>
+<Column>
+
+Un MLCC de mărimea 1206 are electrozi care se suprapun pe circa 2,6 × 1,2 mm, cu 2 µm de ceramică între ei. Cu 400 de straturi:
+
+$$
+C = 400 \cdot \frac{8{,}85 \cdot 10^{-12} \cdot 2000 \cdot 3{,}1 \cdot 10^{-6}}{2 \cdot 10^{-6}} \approx 11\ \mu\text{F}
+$$
+
+Arie mare, distanță mică, $\varepsilon_r$ mare, multe straturi: fiecare factor înmulțește capacitatea.
+
+</Column>
+</Columns>
+
+Electroliticul câștigă și la suprafață, și la distanță. Corodarea face folia anodică rugoasă, cu o suprafață de până la 200 de ori mai mare decât a unei folii netede, iar electrolitul lichid umple fiecare por, deci lucrează ca a doua armătură. Oxidul este foarte subțire, circa 14 nm la o piesă de 10 V. Un oxid mai subțire se străpunge și la o tensiune mai mică: de aceea o tensiune nominală mai mare cere o carcasă mai mare pentru aceeași capacitate. Oxidul se formează cu anodul la plus. Montat invers, nu mai izolează, trece curent, electrolitul se încălzește și produce gaz, iar supapa se deschide.
+
+<Timeline title="De la butelia de Leyda la MLCC">
+<Milestone year="1745" title="Butelia de Leyda">Ewald von Kleist stochează sarcină într-o sticlă, iar Pieter van Musschenbroek face același lucru la Leiden în 1746. Buteliile de mai târziu au folie metalică în interiorul și în exteriorul sticlei.</Milestone>
+<Milestone year="1837" title="Michael Faraday">Arată că izolatorul dintre două conductoare schimbă sarcina pe care o țin. Faradul îi poartă numele.</Milestone>
+<Milestone year="1896" title="Charles Pollak">Depune un brevet pentru un condensator cu electrozi de aluminiu și un strat de oxid într-un electrolit: primul condensator electrolitic.</Milestone>
+<Milestone year="1909" title="William Dubilier">Inventează condensatorul cu mică.</Milestone>
+<Milestone year="1926" title="Condensatoare ceramice">Primele condensatoare ceramice se fabrică în Germania, în cantități mici.</Milestone>
+<Milestone year="1993" title="Electrozi de nichel">TDK înlocuiește electrozii de paladiu ai MLCC-urilor cu nichel, mai ieftin, ceea ce face posibilă producția de masă.</Milestone>
+<Milestone year="2010" title="Straturi de jumătate de micron">Cele mai subțiri straturi ceramice ale MLCC-urilor ajung la circa 0,5 µm, de la 4 µm în 1995.</Milestone>
+</Timeline>
+
+<InShort>Un condensator stochează energie într-un câmp electric, $E = \tfrac{1}{2} C V^2$. Încărcat, blochează curentul continuu; lasă curentul alternativ să treacă tot mai ușor pe măsură ce crește frecvența.</InShort>
+
+## Bobina
+
+<Columns>
+<Column>
+
+O <Term id="inductor">bobină</Term> este un conductor înfășurat în spire, de multe ori pe un miez de fier sau de ferită. Curentul prin ea creează un câmp magnetic, iar câmpul stochează energie.
+
+O bobină se opune oricărei schimbări a curentului ei. Când închizi întrerupătorul, curentul nu sare: crește treptat, cum arată becul din explorator. Când încerci să oprești brusc curentul, bobina produce o tensiune mare ca să îl țină în mișcare.
+
+<Term id="inductance">Inductanța</Term> ei, L, se măsoară în henry (H). Cu 1 V la bornele unei bobine de 1 H, curentul crește cu 1 A în fiecare secundă. Bobinele reale merg de la nanohenry, în circuitele radio, la câțiva henry, în bobinele mari cu miez de fier.
+
+</Column>
+<Column>
+
+<Analogy title="O roată de apă grea" icon="🎡" limits="O roată încetinește prin frecare. O bobină ideală își păstrează curentul până când ceva din circuit îi ia energia.">
+
+O roată grea într-un canal cu apă are nevoie de timp ca să prindă viteză când pornește apa și se mai învârte când vrei să oprești apa. Oprește apa cu o stavilă și apa izbește stavila. Bobina face la fel cu curentul: se opune și pornirii, și opririi lui.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De ce curentul unei bobine nu poate sări">
+<Step title="Închizi întrerupătorul">
+
+Din $v = L\,di/dt$: o tensiune finită dă un $di/dt$ finit, deci curentul pornește de la zero și la început crește cu $V/L$ amperi pe secundă.
+
+</Step>
+<Step title="Curent continuu stabil">
+
+Când curentul s-a stabilizat, $di/dt = 0$ și $v = 0$. În curent continuu bobina este doar o bucată de conductor.
+
+</Step>
+<Step title="Deschizi întrerupătorul">
+
+Întrerupătorul încearcă să aducă curentul la zero în microsecunde. Un $di/dt$ uriaș înseamnă o tensiune uriașă: 10 H cu 80 mA, întrerupți în 1 ms, dau 800 V.
+
+</Step>
+<Step title="Dai curentului un drum">
+
+O scânteie sare între contacte, dacă nu există o <Term id="flyback-diode">diodă de descărcare</Term> pe bobină, care lasă curentul să circule și să se stingă.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Relațiile bobinei" kind="explain" def="Relațiile de bază ale bobinei: tensiunea la borne este proporțională cu viteza de variație a curentului, iar energia înmagazinată în câmpul magnetic este proporțională cu pătratul intensității curentului." tex="v = L \, \frac{di}{dt} \qquad W = \tfrac{1}{2} L i^2" symbols={[["v","tensiunea pe bobină","V"],["L","inductanța","H"],["i","curentul prin bobină","A"],["\\dfrac{di}{dt}","viteza de variație a curentului","A/s"],["W","energia înmagazinată în câmpul magnetic","J"]]}>
+
+O variație rapidă a curentului, adică un $di/dt$ mare, produce o tensiune mare la bornele bobinei.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Inductanța solenoidului lung" kind="explain" def="Inductanța unui solenoid lung (cu lungimea mult mai mare decât diametrul) este proporțională cu pătratul numărului de spire, cu aria secțiunii și cu permeabilitatea miezului și invers proporțională cu lungimea lui. Numărul de spire apare la pătrat pentru că fiecare spiră contribuie la câmpul magnetic și, în același timp, este străbătută de fluxul acestuia." tex="L = \frac{\mu_0 \mu_r N^2 A}{l}" symbols={[["L","inductanța","H"],["\\mu_0","permeabilitatea vidului, $4\\pi \\cdot 10^{-7}$","H/m"],["\\mu_r","permeabilitatea relativă a miezului",""],["N","numărul de spire",""],["A","aria secțiunii bobinei","m²"],["l","lungimea bobinei","m"]]}>
+
+Exemplu: 100 de spire pe o bobină fără miez lungă de 5 cm, cu secțiunea de 0,2 cm², au $L = 4\pi \cdot 10^{-7} \cdot 10^4 \cdot 2 \cdot 10^{-5} / 0{,}05 \approx 5$ µH.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Formula title="Gruparea bobinelor în serie" kind="explain" def="Bobinele legate în serie sunt străbătute de același curent, iar tensiunile lor se adună, deci inductanța echivalentă este suma inductanțelor. Relația este valabilă dacă bobinele nu sunt cuplate magnetic; în caz contrar intervine și inductanța mutuală, adunată sau scăzută după sensul înfășurărilor." tex="L_{\text{eq}} = L_1 + L_2 + \dots + L_n" symbols={[["L_{\\text{eq}}", "inductanța echivalentă", "H"], ["L_1 \\dots L_n", "bobinele", "H"]]}>
+
+Este valabilă când bobinele nu au flux magnetic comun, de exemplu când sunt depărtate sau așezate în unghi drept.
+
+</Formula>
+
+### Ce are înăuntru o bobină
+
+O bobină este sârmă de cupru cu un strat subțire de email izolator, înfășurată în spire pe o carcasă de plastic sau direct pe un miez. Emailul lasă spirele să se atingă fără scurtcircuit, deci curentul trebuie să parcurgă fiecare spiră. Fără miez este o bobină cu aer: câteva spire pentru circuite radio, de la nanohenry la microhenry.
+
+Majoritatea bobinelor au miez. Ferita este o ceramică din oxid de fier amestecat cu mangan și zinc sau cu nichel și zinc: ghidează foarte bine un câmp magnetic, dar aproape nu conduce electric, deci funcționează până la frecvențe mari. Bobinele pentru 50 Hz folosesc un miez din tole subțiri de oțel, izolate între ele. O bobină toroidală este înfășurată pe un inel închis, așa că și câmpul rămâne în inel.
+
+<InductorInsideAnimDiagram />
+
+Să luăm 100 de spire pe o carcasă de 10 mm, lungă de 30 mm, cu aer înăuntru ($\mu_r = 1$, $A = 7{,}85 \cdot 10^{-5}$ m²):
+
+$$
+L = \frac{4\pi \cdot 10^{-7} \cdot 100^2 \cdot 7{,}85 \cdot 10^{-5}}{0{,}03} \approx 33\ \mu\text{H}
+$$
+
+O bobină reală atât de scurtă are ceva mai puțin, pentru că la capete câmpul se împrăștie. La 1 A stochează $\tfrac{1}{2} L I^2 \approx 16\ \mu$J. Aceeași înfășurare pe un inel închis de ferită cu $\mu_r = 2000$, cu aceeași secțiune și aceeași lungime a drumului, dă de 2000 de ori mai mult, 66 mH. Un miez are o limită: peste un anumit câmp se saturează, $\mu_r$ scade și inductanța cade brusc. Foile de catalog o dau sub forma unui curent de saturație.
+
+<Cards cols={4}>
+<Card title="Cu aer" icon="🌀">Fără pierderi în miez și fără saturație, dar cu inductanță mică. Circuite radio și de înaltă frecvență.</Card>
+<Card title="Cu miez de ferită" icon="⚫">Bară, tambur sau forme închise, de la µH la mH. Surse în comutație și filtre.</Card>
+<Card title="Cu tole de oțel" icon="🧲">Tole subțiri de oțel, până la henry. Bobine de filtrare și transformatoare la 50 Hz.</Card>
+<Card title="Toroidală" icon="⭕">Inel închis, foarte puțin câmp de dispersie. Surse și aparatură audio, unde piesele din jur nu trebuie să capteze câmpul.</Card>
+</Cards>
+
+<Compare title="Condensator sau bobină?" options={["Condensator", "Bobină"]} rows={[["Stochează energie în", "Câmp electric, ½ C V²", "Câmp magnetic, ½ L I²"], ["Ce nu poate sări", "Tensiunea", "Curentul"], ["În curent continuu stabil", "Circuit întrerupt, curent zero", "Un simplu conductor"], ["Opoziția în curent alternativ", "Scade cu frecvența, 1 / (2π f C)", "Crește cu frecvența, 2π f L"]]} verdict="Cele două sunt imagini în oglindă: schimbi tensiunea cu curentul și schimbi piesele între ele." />
+
+<Timeline title="De la busola lui Ørsted la miezurile de ferită">
+<Milestone year="1820" title="Hans Christian Ørsted">Vede cum un curent deviază acul unei busole: un curent electric creează un câmp magnetic.</Milestone>
+<Milestone year="1824" title="William Sturgeon">Construiește primul electromagnet, o bobină pe un miez de fier. Magnetul lui de 200 g ridică circa 4 kg.</Milestone>
+<Milestone year="1831" title="Michael Faraday">Înfășoară două bobine pe un inel de fier. Comutarea curentului într-una induce un curent în cealaltă: inducția electromagnetică și primul miez toroidal.</Milestone>
+<Milestone year="1832" title="Joseph Henry">Descoperă inducția independent de Faraday și descrie autoinducția. Unitatea henry îi poartă numele.</Milestone>
+<Milestone year="1851" title="Heinrich Ruhmkorff">Construiește bobina de inducție pe care o numește „inductorium”, de unde vine cuvântul inductor.</Milestone>
+<Milestone year="1930" title="Yogoro Kato și Takeshi Takei">Obțin primele ferite la Institutul de Tehnologie din Tokyo. TDK se înființează în 1935 ca să le producă.</Milestone>
+</Timeline>
+
+<InShort>Tensiunea unui condensator nu poate sări, iar curentul unei bobine nu poate sări.</InShort>
+
+## Transformatorul și siguranța fuzibilă
+
+<Columns>
+<Column>
+
+Un <Term id="transformer">transformator</Term> este format din două bobine pe un miez comun. Un curent alternativ în prima bobină, primarul, creează un câmp magnetic variabil, iar acest câmp induce o tensiune în a doua bobină, secundarul. Raportul numerelor de spire dă raportul tensiunilor.
+
+Un transformator funcționează doar în curent alternativ, pentru că un curent constant creează un câmp care nu se schimbă. Rețeaua electrică folosește transformatoare ca să ridice tensiunea la sute de kilovolți pe liniile lungi, astfel încât curentul și pierderile în conductoare să rămână mici. Lângă locuința ta, alt transformator o coboară la 230 V.
+
+</Column>
+<Column>
+
+<Analogy title="Schimbătorul de viteze al bicicletei" icon="🚲" limits="Roțile dințate merg și la rotație constantă. Un transformator are nevoie de un câmp variabil, deci în curent continuu nu face nimic.">
+
+O roată dințată schimbă viteza pe forță și păstrează puterea. Un transformator schimbă la fel tensiunea pe curent: coboară tensiunea de 19 ori și secundarul poate da un curent de circa 19 ori mai mare decât primarul.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Cum schimbă un transformator tensiunea">
+<Step title="Curent alternativ în primar">
+
+Curentul alternativ creează în miez un flux magnetic care se schimbă tot timpul.
+
+</Step>
+<Step title="Același flux prin fiecare spiră">
+
+Miezul duce fluxul prin ambele bobine, deci fiecare spiră, de pe oricare parte, primește aceeași tensiune indusă.
+
+</Step>
+<Step title="Tensiunea urmează spirele">
+
+Tensiunea din secundar este tensiunea pe spiră înmulțită cu $N_2$, deci $V_2 / V_1 = N_2 / N_1$.
+
+</Step>
+<Step title="Puterea rămâne aceeași">
+
+Un transformator ideal nu pierde putere: $V_1 I_1 = V_2 I_2$. Dacă cobori tensiunea, curentul crește.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Raportul de transformare" kind="explain" def="La transformatorul ideal, ambele înfășurări sunt străbătute de același flux magnetic variabil, deci tensiunea indusă pe spiră este aceeași, iar tensiunile înfășurărilor sunt proporționale cu numerele de spire. Transformatorul funcționează numai în curent alternativ, deoarece un curent continuu nu produce un flux variabil." tex="\frac{V_2}{V_1} = \frac{N_2}{N_1}" symbols={[["V_1, V_2","tensiunile efective din primar și din secundar","V"],["N_1, N_2","numerele de spire ale primarului și secundarului",""]]}>
+
+Pentru a coborî tensiunea de la 230 V la 12 V, raportul spirelor trebuie să fie $N_1 / N_2 = 230 / 12 \approx 19{,}2$.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Curenții transformatorului ideal" kind="explain" def="Transformatorul ideal nu are pierderi, deci puterea din secundar este egală cu puterea din primar, iar curenții sunt în raportul invers al tensiunilor: dacă transformatorul ridică tensiunea, curentul scade în același raport. Transformatoarele reale au randamente cuprinse între aproximativ 90 % și 99 %." tex="V_1 I_1 = V_2 I_2 \qquad I_1 = I_2 \, \frac{N_2}{N_1}" symbols={[["I_1, I_2", "curentul din primar și din secundar", "A"]]}>
+
+Un secundar de 12 V care debitează 1 A absoarbe din rețeaua de 230 V un curent de $12 / 230 \approx 52$ mA (fără curentul de magnetizare).
+
+</Formula>
+
+</Column>
+</Columns>
+
+O <Term id="fuse">siguranță fuzibilă</Term> este o componentă pasivă de protecție: un fir sau o lamelă subțire care se topește când curentul rămâne peste valoarea nominală și deschide circuitul înainte să se supraîncălzească cablurile. O siguranță arsă se înlocuiește cu una de aceeași valoare, niciodată cu una mai mare. O siguranță rapidă (F) se deschide în câteva milisecunde; una lentă (T) suportă vârful scurt de curent de la pornirea unui transformator sau a unui motor.
+
+<WorkshopLink example="fuse" />
+
+<Callout type="exercise" title="Două experimente în atelier">
+
+1. Doar cu becul, citește curentul prin siguranță. Cât de departe este de valoarea nominală de 0,5 A?
+2. Închide întrerupătorul de lângă bec. Ce vede acum siguranța și ce se întâmplă cu ea?
+
+</Callout>
+
+<InShort>Un transformator dă $V_2 / V_1 = N_2 / N_1$ și funcționează doar în curent alternativ. O siguranță deschide circuitul când curentul rămâne prea mare.</InShort>
+
+<UseCases title="Unde le întâlnești" intro="Componentele pasive fac munca discretă din orice aparat: stabilesc curenți, stochează energie și protejează.">
+<UseCase sector="Consum" icon="💡" title="LED-uri indicatoare" impact="Un rezistor stabilește curentul fiecărui LED.">Fiecare beculeț indicator de pe un încărcător sau un router are un rezistor în serie. Fără el, LED-ul ar lua prea mult curent și s-ar arde.</UseCase>
+<UseCase sector="Calculatoare" icon="🖥️" title="Condensatoare de decuplare" impact="Energie locală pentru cererile bruște de curent.">Un cip își ia curentul în impulsuri scurte. Condensatoarele ceramice de lângă pinii de alimentare dau aceste impulsuri, așa că tensiunea de alimentare rămâne stabilă.</UseCase>
+<UseCase sector="Consum" icon="📸" title="Blițul aparatului foto" impact="Energie strânsă încet, eliberată dintr-odată.">O baterie mică încarcă un condensator timp de o secundă sau două. Tubul blițului ia apoi toată energia într-un impuls foarte scurt și puternic.</UseCase>
+<UseCase sector="Telecom" icon="📱" title="Încărcare fără fir" impact="Două bobine cuplate transportă puterea.">O bobină din suportul de încărcare și una din telefon formează un transformator cu întrefier de aer. Câmpul alternativ al primei bobine induce un curent în a doua.</UseCase>
+<UseCase sector="Auto" icon="🚗" title="Cutia de siguranțe" impact="Fiecare circuit are siguranța lui.">Farurile, radioul și ștergătoarele stau fiecare în spatele unei siguranțe. Un scurtcircuit arde o singură siguranță, iar restul mașinii funcționează în continuare.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Fiecare problemă alege o componentă reală pentru o sarcină reală. Valoarea este doar jumătate din răspuns: verifică și puterea, tensiunea nominală și toleranța. Problemele merg de la ușor la greu.
+
+<Problem title="O sarcină de test pentru un încărcător USB de 5 V" level={1} given={["încărcător: 5 V, 1 A", "un singur rezistor din seria E12"]} find={["$R$", "puterea lui nominală"]}>
+<Step title="Valoarea">
+
+$R = 5 / 1 = 5$ Ω. Vecinii din seria E12 sunt 4,7 Ω, care ia 1,06 A, puțin peste valoarea nominală, și 5,6 Ω, care ia 0,89 A. Alegi 5,6 Ω.
+
+</Step>
+<Step title="Puterea">
+
+$P = 5^2 / 5{,}6 = 4{,}46$ W. Cu regula puterii duble, alegi un rezistor ceramic de 10 W. Un rezistor de 0,25 W ar lucra la de 18 ori puterea lui nominală.
+
+</Step>
+<Step title="Măsori pe rezistor">
+
+Măsori tensiunea chiar pe rezistor, nu la încărcător. Dacă arată 4,85 V, curentul este $4{,}85 / 5{,}6 = 0{,}87$ A, iar cei 0,15 V lipsă se pierd în cablu.
+
+</Step>
+<Step title="Verifici căldura">
+
+Chiar sub puterea nominală, un rezistor de 10 W care disipă 4,5 W se încinge destul ca să te ardă. Montează-l în aer liber.
+
+</Step>
+<Answer>5,6 Ω, 10 W, cu un curent de circa 0,89 A</Answer>
+</Problem>
+
+<Problem title="Măsori bateria de 12 V a mașinii cu un Arduino" level={2} given={["intrarea Arduino Uno: 0 la 5 V, 10 biți", "bateria: 12,6 V în repaus, până la 14,4 V la încărcare", "rezistoare din E12"]} find={["divizorul $R_1$, $R_2$", "curentul și eroarea"]}>
+<Step title="Raportul">
+
+Lași o rezervă până la 15 V la intrare, deci raportul trebuie să fie cel mult $5 / 15 = 1/3$.
+
+</Step>
+<Step title="Valori standard">
+
+Pui 22 kΩ sus și 10 kΩ jos: $k = 10 / 32 = 0{,}3125$. La 14,4 V pinul vede 4,5 V, iar 5 V se ating abia la 16 V.
+
+</Step>
+<Step title="Curentul și puterea">
+
+La 14,4 V divizorul ia $14{,}4 / 32\,\text{k}\Omega = 0{,}45$ mA. Rezistorul de 22 kΩ disipă $(0{,}45\,\text{mA})^2 \cdot 22\,\text{k}\Omega = 4{,}5$ mW, mult sub 0,25 W. Bateria pierde prin divizor circa 10 mAh pe zi.
+
+</Step>
+<Step title="Toleranța">
+
+Cu rezistoare de ±5 %, raportul poate fi oriunde între 0,291 și 0,334, adică ±7 %. La 12,6 V asta înseamnă o eroare de 0,88 V. Cu rezistoare de ±1 % eroarea scade la ±1,4 %. Sau calibrezi o dată, după un multimetru.
+
+</Step>
+<Step title="Verifici cu convertorul">
+
+12,6 V dau citirea $12{,}6 \cdot 0{,}3125 / 5 \cdot 1023 = 806$, iar fiecare treaptă înseamnă 15,6 mV din tensiunea bateriei. Pinul vede $22\,\text{k}\Omega \parallel 10\,\text{k}\Omega = 6{,}9$ kΩ, sub cei 10 kΩ recomandați în foaia de catalog a lui ATmega328P.
+
+</Step>
+<Answer>22 kΩ peste 10 kΩ, cel mult 0,45 mA. Folosește rezistoare de ±1 % sau calibrează. [Deschide-l în atelier](/ro/playground?example=divider)</Answer>
+</Problem>
+
+<Problem title="Un condensator de rezervă pentru o placă ESP32" level={2} given={["linia USB de 5 V", "AMS1117-3.3 are nevoie de cel puțin 4,4 V", "vârfuri WiFi: $I = 250$ mA", "$C = 1000$ µF"]} find={["timpul de menținere", "$C$ pentru 10 ms"]}>
+<Step title="Timpul din legea condensatorului">
+
+$i = C \, dv/dt$, deci $\Delta t = C \, \Delta V / I = 1000\,\mu\text{F} \cdot 0{,}6\,\text{V} / 0{,}25\,\text{A} = 2{,}4$ ms. Tensiunea scade cu 0,25 V în fiecare milisecundă.
+
+</Step>
+<Step title="Pentru 10 ms">
+
+$C = 0{,}25 \cdot 0{,}01 / 0{,}6 = 4167$ µF, deci următoarea valoare standard, 4700 µF, care dă 11,3 ms.
+
+</Step>
+<Step title="Energia utilizabilă">
+
+La 5 V condensatorul de 1000 µF ține 12,5 mJ, dar doar $\tfrac{1}{2} C (5^2 - 4{,}4^2) = 2{,}82$ mJ sunt peste 4,4 V. Adică 23 % din ea.
+
+</Step>
+<Step title="Valorile nominale">
+
+Pe o linie de 5 V folosește un electrolitic de 10 V, cu dunga spre masă. Adaugă un ceramic de 100 nF lângă cip: la 10 MHz reactanța lui este doar $1 / (2\pi \cdot 10\,\text{MHz} \cdot 100\,\text{nF}) = 0{,}16$ Ω și preia impulsurile rapide pe care electroliticul nu le poate prelua.
+
+</Step>
+<Step title="Verifici cu osciloscopul">
+
+Pui sonda pe linia de 5 V, declanșezi pe front descrescător și scoți cablul USB cât timp placa ia 250 mA. Panta ar trebui să fie aproape de 0,25 V pe milisecundă.
+
+</Step>
+<Answer>2,4 ms cu 1000 µF. Pentru 10 ms folosește 4700 µF, de 10 V.</Answer>
+</Problem>
+
+<Problem title="Un transformator pentru o sursă de 12 V" level={3} given={["rețea de 230 V", "12 V alternativ la 1 A, 12 VA", "$N_1 = 1150$ spire"]} find={["$N_2$", "tensiunea de vârf", "curentul din primar", "siguranța"]}>
+<Step title="Spirele">
+
+Raportul este $230 / 12 = 19{,}2$. Secundarul are $1150 \cdot 12 / 230 = 60$ de spire.
+
+</Step>
+<Step title="Tensiunea de vârf">
+
+Multimetrul arată 12 V efectiv. Osciloscopul arată $12 \cdot \sqrt{2} = 17$ V vârf, adică 34 V vârf la vârf. Redresorul și condensatorul lui văd cei 17 V.
+
+</Step>
+<Step title="Curentul din primar">
+
+Un transformator ideal transmite puterea mai departe, deci $12 \cdot 1 / 230 = 52$ mA.
+
+</Step>
+<Step title="Siguranța">
+
+Una lentă (T) de 100 mA în primar, cam de două ori curentul de lucru. O siguranță rapidă se poate arde la vârful de curent de la pornire.
+
+</Step>
+<Step title="Verifici fără sarcină">
+
+Fără sarcină, secundarul arată adesea 13 până la 14 V, pentru că valoarea de 12 V este dată la sarcină maximă.
+
+</Step>
+<Answer>60 de spire, 17 V vârf, 52 mA din rețea, o siguranță T100mA în primar</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Un rezistor are inelele portocaliu, portocaliu, maro, auriu. Este în serie cu un LED roșu, pe o linie de 5 V, și are 3 V la borne. Citește valoarea și domeniul de toleranță, apoi află curentul și puterea. Ajunge o componentă de 0,25 W?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+Portocaliu, portocaliu, maro înseamnă 33 și un zero: 330 Ω. Auriul înseamnă ±5 %, deci între 313,5 și 346,5 Ω. Curentul este $3 / 330 = 9{,}1$ mA, între 8,7 și 9,6 mA în toleranță. Puterea este $0{,}0091^2 \cdot 330 = 27$ mW, cam o nouime din 0,25 W, deci componenta este potrivită.
+
+</details>
+
+</Column>
+<Column>
+
+Un condensator ceramic de 100 nF stă între pinul de 3,3 V al unui ESP32 și masă. Cât este reactanța lui la 50 Hz, la 1 kHz și la 10 MHz? Ce îți spune asta despre rolul lui?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$X_C = 1 / (2\pi f C)$ dă 31,8 kΩ la 50 Hz, 1,59 kΩ la 1 kHz și 0,16 Ω la 10 MHz. Pentru tensiunea de alimentare, care variază lent, este aproape un circuit întrerupt. Pentru impulsurile rapide de curent ale cipului este aproape un scurtcircuit la masă, deci le furnizează local.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Alegi un rezistor doar după ohmi">Calculează și puterea și alege o putere nominală de cel puțin două ori mai mare.</Mistake>
+<Mistake wrong="Citești codul culorilor de la capătul greșit">Pune în dreapta inelul de toleranță, separat printr-un spațiu mai mare. Rezultatul trebuie să fie o valoare din seriile E.</Mistake>
+<Mistake wrong="Un electrolitic cu tensiunea nominală egală cu a liniei sau montat invers">Folosește o tensiune nominală mult peste a liniei, de exemplu 10 V pe 5 V, și pune dunga spre minus.</Mistake>
+<Mistake wrong="Măsori o rezistență în circuit sau cu alimentarea pornită">Oprește alimentarea și scoate un terminal. Componentele în paralel trag citirea în jos.</Mistake>
+<Mistake wrong="Legi un transformator la curent continuu">În curent continuu câmpul nu se schimbă, nu se induce nimic, iar curentul din primar îl limitează doar rezistența sârmei.</Mistake>
+<Mistake wrong="Înlocuiești o siguranță arsă cu una mai mare">Pune una de aceeași valoare și același tip și caută întâi defectul care a ars-o.</Mistake>
+</Mistakes>
+
+## Calculează în Python
+
+Rulează celula ca să compari energia stocată în câteva componente reale și ca să vezi ce tensiune produce o bobină când curentul ei este întrerupt repede. Apoi schimbă valorile.
+
+<CodeCell title="energie.py">
+
+```python
+# Energia stocată în câteva componente reale, E = 1/2 C V^2 și E = 1/2 L I^2
+piese = [
+    ("condensator 1000 uF la 9 V", 0.5 * 1000e-6 * 9**2),
+    ("condensator 10 uF la 400 V", 0.5 * 10e-6 * 400**2),
+    ("bobină 10 H la 80 mA", 0.5 * 10 * 0.08**2),
+    ("bobină 100 uH la 2 A", 0.5 * 100e-6 * 2**2),
+]
+for nume, e in piese:
+    print(f"{nume:28s} {e * 1000:8.2f} mJ")
+
+# Tensiunea pe o bobină când curentul ei scade la zero într-un timp dt: v = L * di / dt
+L = 10.0   # henry
+I = 0.08   # amperi înainte să se deschidă întrerupătorul
+for dt in (0.1, 1e-3, 1e-6):
+    print(f"curentul ajunge la zero în {dt:g} s -> {L * I / dt:,.0f} V")
+```
+
+</CodeCell>
+
+Cu cât curentul se oprește mai repede, cu atât tensiunea este mai mare. În practică, o scânteie sare între contactele întrerupătorului cu mult înainte să se ajungă la ultimul număr. Lecția despre editorul de circuite arată cum previne o diodă acest lucru.
+
+<Exercise id="color-code" title="Citește codul culorilor">
+
+Scrie `color_code(bands)`, care primește o listă cu trei nume de culori, în engleză și cu litere mici (de la `"black"` la `"white"`, cu `"grey"` pentru 8), și returnează rezistența în ohmi. Primele două inele sunt cifre, iar al treilea este multiplicatorul, o putere a lui zece. De exemplu, `color_code(["brown", "black", "red"])` returnează `1000`.
+
+<Starter>
+
+```python
+def color_code(bands):
+    colors = ["black", "brown", "red", "orange", "yellow",
+              "green", "blue", "violet", "grey", "white"]
+    # scrie codul tău aici
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: color_code(["brown", "black", "red"]) == 1000, "maro, negru, roșu înseamnă 1000 ohmi")
+check(lambda: color_code(["yellow", "violet", "brown"]) == 470, "galben, violet, maro înseamnă 470 ohmi")
+check(lambda: color_code(["brown", "black", "black"]) == 10, "multiplicatorul negru înseamnă niciun zero: 10 ohmi")
+check(lambda: color_code(["red", "red", "orange"]) == 22000, "roșu, roșu, portocaliu înseamnă 22 kiloohmi")
+check(lambda: color_code(["blue", "grey", "black"]) == 68, "albastru, gri, negru înseamnă 68 ohmi")
+```
+
+</Tests>
+
+<Hint>`colors.index(name)` dă cifra unei culori.</Hint>
+
+<Hint>Valoarea este `(10 * prima + a_doua) * 10 ** multiplicator`.</Hint>
+
+<Solution>
+
+```python
+def color_code(bands):
+    colors = ["black", "brown", "red", "orange", "yellow",
+              "green", "blue", "violet", "grey", "white"]
+    d1, d2, m = (colors.index(b) for b in bands)
+    return (10 * d1 + d2) * 10 ** m
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="cap-energy" title="Energia unui condensator">
+
+Scrie `cap_energy(c, v)`, care returnează energia în jouli stocată într-un condensator de `c` farazi încărcat la `v` volți.
+
+<Starter>
+
+```python
+import numpy as np
+
+def cap_energy(c, v):
+    # scrie codul tău aici
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(cap_energy(1e-6, 10), 5e-5), "1 µF la 10 V stochează 50 µJ")
+check(lambda: close(cap_energy(1000e-6, 9), 0.0405), "1000 µF la 9 V stochează 40,5 mJ")
+check(lambda: close(cap_energy(1e-3, 0), 0), "un condensator descărcat nu stochează nimic")
+check(lambda: close(cap_energy(2e-6, 20), 4 * cap_energy(2e-6, 10)), "o tensiune dublă stochează de patru ori mai multă energie")
+```
+
+</Tests>
+
+<Hint>E este jumătate din C înmulțit cu V la pătrat. În Python, `v ** 2` este v la pătrat.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def cap_energy(c, v):
+    return 0.5 * c * v ** 2
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="coil-current"
+  question="O bobină și un bec sunt în serie cu o baterie. Imediat după ce închizi întrerupătorul, curentul:"
+  options={["Sare imediat la valoarea finală", "Pornește de la zero și crește treptat", "Pornește de la valoarea maximă și apoi scade", "Rămâne zero, pentru că bobina blochează curentul continuu"]}
+  answer={1}
+  explanation="O bobină se opune oricărei schimbări a curentului, deci curentul nu poate sări. Pornește de la zero și crește până la valoarea finală. Bobina nu blochează curentul continuu: când curentul s-a stabilizat, ea este doar o bucată de conductor."
+/>
+
+<KeyIdeas>
+
+- O componentă pasivă doar se opune curentului, stochează sau cedează energie. O componentă activă comandă un curent mai mare cu un semnal mic, folosind energia unei surse. Dioda este un caz la limită.
+- Un rezistor stabilește curentul, $V = I \cdot R$, și transformă $P = I^2 R$ în căldură. Ține-l sub jumătate din puterea nominală.
+- Codul culorilor dă cifre, un multiplicator și o toleranță: maro, negru, roșu, auriu înseamnă 1 kΩ ±5 %. Valorile vin din seriile E.
+- Un condensator stochează energie într-un câmp electric, $E = \tfrac{1}{2} C V^2$. Blochează curentul continuu și lasă curentul alternativ, $X_C = 1/(2\pi f C)$. Electroliticele au polaritate.
+- O bobină stochează energie într-un câmp magnetic, $E = \tfrac{1}{2} L I^2$, și se opune schimbărilor curentului, $v = L \, di/dt$. Două bobine cuplate formează un transformator, $V_2/V_1 = N_2/N_1$.
+
+</KeyIdeas>

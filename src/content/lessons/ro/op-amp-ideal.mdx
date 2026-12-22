@@ -1,0 +1,733 @@
+Amplificatorul operațional (AO) este un circuit integrat care înmulțește diferența dintre cele două intrări ale sale cu un număr uriaș. Singur, aproape că nu poate fi folosit ca amplificator, pentru că cea mai mică diferență duce ieșirea la una dintre tensiunile de alimentare. Dacă aduci o parte din ieșire înapoi pe intrarea inversoare, același cip devine un amplificator a cărui amplificare o stabilesc două rezistoare. Lecția explică de ce și îți dă două reguli care rezolvă în câteva rânduri aproape orice circuit cu AO.
+
+AO se găsesc în termostatul care pornește un ventilator, în etajul tampon dintre un senzor și ADC-ul unui Arduino, în orice preamplificator de microfon și în majoritatea mixerelor audio. Un LM358 care costă cam un leu face toate aceste lucruri, dacă îi cunoști regulile și limitele.
+
+<LessonMap recap={["Divizorul de tensiune: $V_{out} = V \\cdot R_2 / (R_1 + R_2)$", "Echivalentul Thevenin: o sursă în serie cu un rezistor", "Prima lege a lui Kirchhoff: curenții care intră într-un nod au suma zero", "Tranzistorul ca amplificator: o intrare mică comandă o ieșire mare"]}>
+<Stage icon="🔺" title="Ce este un AO">Două intrări, o ieșire, o amplificare uriașă</Stage>
+<Stage icon="🔬" title="În interiorul AO">Trei etaje și un condensator</Stage>
+<Stage icon="⚡" title="Comparatorul">Fără reacție: ieșirea sare la o limită</Stage>
+<Stage icon="🔁" title="Reacția negativă">De ce amplificarea devine 1/β</Stage>
+<Stage icon="🟰" title="Cele două reguli de aur">Scurtcircuit virtual și curent de intrare nul</Stage>
+<Stage icon="🧲" title="Repetorul de tensiune">Amplificare 1 și la ce folosește</Stage>
+<Stage icon="🧱" title="Limitele reale">Alimentare, bandă, viteză de variație</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">Ventilator, Arduino, audio</Stage>
+<Stage icon="🐍" title="Python">Bucla închisă și viteza de variație</Stage>
+</LessonMap>
+
+<Photos lesson="op-amp-ideal" />
+
+## Ce este un amplificator operațional
+
+<Columns>
+<Column>
+
+Un <Term id="op-amp">amplificator operațional</Term> are două intrări și o ieșire. Intrarea neinversoare este marcată cu $+$ și are tensiunea $v_+$. Intrarea inversoare este marcată cu $-$ și are tensiunea $v_-$. Alți doi pini primesc alimentarea, adesea $+12$ V și $-12$ V, iar ieșirea se poate mișca doar între aceste două tensiuni, limitele de alimentare.
+
+Ieșirea urmărește diferența dintre intrări, înmulțită cu <Term id="open-loop-gain">amplificarea în buclă deschisă</Term> $A$. La un AO obișnuit, $A$ este între 100 000 și 1 000 000.
+
+</Column>
+<Column>
+
+<Analogy title="O balanță foarte sensibilă" icon="⚖️" limits="O balanță reală se oprește la o înclinare. Ieșirea AO are doar un domeniu îngust în care nu stă lipită de una dintre limite.">
+
+Pune câteva fire de nisip în plus pe un taler al unei balanțe de o mie de ori prea sensibile și ea se înclină de tot în acea parte. Ieșirea AO face la fel: o diferență de un milivolt între intrări este deja mult mai mult decât îi trebuie ca să ajungă la o limită.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="Ecuația amplificatorului operațional" kind="explain" def="Amplificatorul operațional amplifică diferența dintre tensiunea intrării neinversoare (+) și cea a intrării inversoare (−) cu amplificarea în buclă deschisă $A$, de ordinul sutelor de mii. Tensiunea de ieșire nu poate depăși tensiunile de alimentare: când produsul calculat le depășește, ieșirea se saturează." tex="v_{out} = A \,(v_+ - v_-)" symbols={[["v_+", "tensiunea intrării neinversoare", "V"], ["v_-", "tensiunea intrării inversoare", "V"], ["A", "amplificarea în buclă deschisă, între 100 000 și 1 000 000", ""], ["v_{out}", "tensiunea de ieșire, între limite", "V"]]}>
+
+Este valabilă doar cât timp rezultatul rămâne între limitele de alimentare. Dincolo de ele, ieșirea se oprește la limită.
+
+</Formula>
+
+<Steps title="Cât de mică poate fi diferența">
+<Step title="50 de microvolți">
+
+Cu $A = 100\,000$, o diferență de $50$ µV dă $v_{out} = 100\,000 \cdot 50 \cdot 10^{-6} = 5$ V.
+
+</Step>
+<Step title="Un milivolt">
+
+O diferență de $1$ mV ar cere $100$ V.
+
+</Step>
+<Step title="Limita o oprește">
+
+Ieșirea nu poate trece de limitele de alimentare, așa că se oprește la circa $+12$ V. Orice diferență de peste circa 120 µV o ține acolo.
+
+</Step>
+</Steps>
+
+<InShort>Un AO înmulțește $v_+ - v_-$ cu o amplificare de circa 100 000, iar ieșirea lui rămâne între limitele de alimentare.</InShort>
+
+## În interiorul amplificatorului operațional
+
+Un LM741 sau un LM358 vine de obicei în capsulă DIP cu 8 pini: un corp negru din epoxid de circa 10 mm pe 6,4 mm, cu pini la 2,54 mm unul de altul. Înăuntru, un cadru de cupru ține un cip de siliciu pe un suport central, iar fire de aur groase de circa 25 µm leagă pad-urile cipului de pini. Cipul unui 741 conține circa 20 de tranzistoare bipolare, o duzină de rezistoare și un condensator de 30 pF, toate făcute în primii câțiva micrometri ai siliciului. Un LM358 pune două AO pe același cip, iar ele împart pinii de alimentare 8 și 4.
+
+Condensatorul ocupă mai mult loc decât orice tranzistor. Din $C = \varepsilon S / d$, un condensator făcut pe un strat de oxid gros de 100 nm are nevoie de o arie $S = C d / \varepsilon = 30\text{ pF} \cdot 100\text{ nm} / (3{,}9\,\varepsilon_0) = 0{,}087$ mm², un pătrat cu latura de circa 0,3 mm. De aceea condensatoarele de pe cip rămân la picofarazi.
+
+<OpAmpInsideAnimDiagram />
+
+Fiecare dintre cele trei etaje are un singur rol, iar împreună explică valorile de mai sus.
+
+<Cards cols={3}>
+<Card title="Perechea de intrare" icon="⚖️">Transformă o diferență de tensiune într-o diferență de curent. Amplificarea ei este o transconductanță $g_m$: circa 0,19 mA pe volt la un 741, unde fiecare tranzistor de intrare este parcurs de circa 10 µA. O diferență de 50 µV mută doar circa 0,01 µA dintr-o parte în cealaltă.</Card>
+<Card title="Etajul de tensiune" icon="📈">Transformă acest curent în volți. Sarcina lui este o sursă de curent, adică o rezistență foarte mare, așa că un curent minuscul dă o variație mare. Cea mai mare parte din amplificarea $A$ vine de aici.</Card>
+<Card title="Etajul de ieșire" icon="💪">Are amplificarea în tensiune 1. Rolul lui este să dea curent: un tranzistor împinge curent în sarcină, celălalt îl trage înapoi, iar ieșirea se oprește la 1 până la 2 V de limitele de alimentare.</Card>
+</Cards>
+
+<Columns>
+<Column>
+
+<Formula title="Originea produsului amplificare-bandă" kind="explain" def="Produsul amplificare-bandă este frecvența la care amplificarea în buclă deschisă scade la valoarea 1. El este proporțional cu transconductanța etajului de intrare și invers proporțional cu capacitatea condensatorului intern de compensare $C_c$." tex="f_T = \frac{g_m}{2\pi C_c}" symbols={[["f_T", "frecvența la care amplificarea scade la 1", "Hz"], ["g_m", "transconductanța perechii de intrare", "A/V"], ["C_c", "condensatorul de compensare", "F"]]}>
+
+Etajul de intrare își debitează curentul în $C_c$, deci amplificarea scade când frecvența crește. La un 741: $0{,}19\text{ mA/V} / (2\pi \cdot 30\text{ pF}) = 1{,}0$ MHz, adică produsul amplificare-bandă al acestuia.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Viteza maximă de variație (slew rate)" kind="def" def="Viteza maximă de variație a tensiunii de ieșire (slew rate) se exprimă în volți pe microsecundă. Ea este atinsă când întregul curent de polarizare al etajului de intrare încarcă condensatorul de compensare, deci nu poate depăși raportul $I_{bias}/C_c$." tex="SR = \frac{I_{bias}}{C_c}" symbols={[["SR","viteza maximă de variație a tensiunii de ieșire","V/s"],["I_{bias}","curentul total de polarizare al perechii de intrare (curentul sursei din emitoare)","A"],["C_c","capacitatea condensatorului de compensare","F"]]}>
+
+La o diferență mare la intrare, toți cei 19 µA intră în $C_c$: $19\ \mu\text{A} / 30\text{ pF} = 0{,}63$ V/µs. Foaia de catalog dă 0,5 V/µs.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Regula 2, de mai departe în lecție, consideră curentul de intrare nul. La un 741, acest curent este curentul de bază al perechii de intrare: 10 µA împărțit la un factor de amplificare în curent de 200 dă 50 nA, aproape de valoarea tipică de 80 nA a unui 741.
+
+<Timeline title="De la tuburi electronice la CMOS rail-to-rail">
+<Milestone year="1941" title="Un amplificator cu tuburi la Bell Labs">Karl Swartzel Jr. depune un brevet pentru un amplificator sumator cu trei tuburi electronice, amplificare de 90 dB și alimentare de ±350 V. Bell Labs îl folosește în dispozitivul de ochire M9 din al Doilea Război Mondial.</Milestone>
+<Milestone year="1947" title="Numele">John Ragazzini și colegii lui de la Universitatea Columbia îl numesc amplificator operațional, pentru că în calculatoarele analogice face operații: adunări, scalări, integrări.</Milestone>
+<Milestone year="1953" title="Primul AO de vânzare">George A. Philbrick Researches vinde K2-W, un modul care se introduce într-un soclu, construit cu două triode duble 12AX7. Inginerii pot cumpăra de acum AO ca un singur bloc.</Milestone>
+<Milestone year="1963" title="Primul AO pe un singur cip">Bob Widlar, la Fairchild, proiectează μA702, primul AO monolitic. Alimentările lui incomode îl țin departe de folosirea pe scară largă.</Milestone>
+<Milestone year="1968" title="μA741">Dave Fullagar, la Fairchild, pune condensatorul de compensare de 30 pF pe cip, așa că AO este stabil fără componente externe. Variante ale lui 741 se fabrică și azi.</Milestone>
+<Milestone year="1972" title="Alimentare simplă">LM324 conține patru AO ale căror intrări și ieșiri ajung până la limita negativă, așa că funcționează de la o singură sursă, de exemplu 5 V.</Milestone>
+<Milestone year="Azi" title="CMOS rail-to-rail">AO CMOS precum MCP6002 funcționează de la 1,8 V, iau picoamperi la intrări și ajung la circa 25 mV de ambele limite.</Milestone>
+</Timeline>
+
+<InShort>O pereche de intrare, un etaj de tensiune cu amplificare mare și o ieșire în contratimp dau valoarea uriașă a lui $A$. Un singur condensator de 30 pF stabilește atât banda, cât și viteza de variație.</InShort>
+
+## Fără reacție: comparatorul
+
+<Columns>
+<Column>
+
+Dacă nicio legătură nu aduce ieșirea înapoi la o intrare, AO lucrează în buclă deschisă. Domeniul liniar este minuscul. Cu $A = 100\,000$ și alimentare de $\pm 12$ V, ieșirea se desprinde de limite doar cât timp diferența dintre intrări rămâne sub $12 / 100\,000 = 120$ µV. Pentru orice diferență mai mare, ieșirea stă la o limită.
+
+Acesta este un <Term id="voltage-comparator">comparator</Term>: răspunde la întrebarea „care intrare este mai sus?” ducând ieșirea la o limită sau la cealaltă.
+
+</Column>
+<Column>
+
+<Analogy title="Un întrerupător, nu un variator" icon="💡" limits="Un întrerupător de perete are un arc care îl face să sară. Un AO simplu nu are arc, deci lângă prag poate pâlpâi: vezi nota de mai jos.">
+
+Un variator dă orice luminozitate intermediară. Un întrerupător dă doar aprins sau stins. Fără reacție, AO este un întrerupător: ieșirea lui este la o limită sau la cealaltă, iar intrările hotărăsc la care.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="Funcționarea în buclă deschisă (comparatorul)" kind="explain" def="Fără reacție, amplificarea este atât de mare încât ieșirea se află practic întotdeauna la una dintre limitele de saturație, iar amplificatorul operațional funcționează ca un comparator. Ieșirea este la limita pozitivă când tensiunea intrării neinversoare este mai mare și la limita negativă în caz contrar." tex="v_{out} = \begin{cases} +V_s & \text{dacă } v_+ \gt v_- \\ -V_s & \text{dacă } v_+ \lt v_- \end{cases}" symbols={[["v_{out}","tensiunea de ieșire","V"],["v_+","tensiunea intrării neinversoare","V"],["v_-","tensiunea intrării inversoare","V"],["V_s","limita de saturație a ieșirii","V"]]}>
+
+Între cele două cazuri ieșirea este liniară, dar doar cât timp diferența de la intrare rămâne în $\pm V_s / A$: $\pm 120$ µV pentru $\pm 12$ V și $A = 100\,000$.
+
+</Formula>
+
+<Steps title="Pornirea unui ventilator cu un comparator">
+<Step title="Referința">
+
+Pune pe intrarea inversoare o tensiune de referință dată de un <Term id="voltage-divider">divizor de tensiune</Term>.
+
+</Step>
+<Step title="Senzorul">
+
+Pune pe intrarea neinversoare un senzor de temperatură. Tensiunea lui crește cu temperatura.
+
+</Step>
+<Step title="Saltul">
+
+Când tensiunea senzorului trece de referință, ieșirea sare de la $-12$ V la $+12$ V și poate porni un ventilator printr-un tranzistor.
+
+</Step>
+</Steps>
+
+<Callout type="warning" title="Zgomotul lângă prag">
+
+Tensiunea unui senzor are adesea câțiva milivolți de zgomot, mult peste domeniul liniar de 120 µV. Cât timp ea trece de referință, zgomotul face ieșirea să sară de multe ori între limite. Circuitele reale de comparator adaugă puțină reacție pozitivă. Ea creează un histerezis: pragul la creștere este mai mare decât pragul la scădere, așa că ieșirea comută o singură dată.
+
+</Callout>
+
+<InShort>Fără reacție, un AO compară: ieșirea merge la limita din partea intrării mai mari.</InShort>
+
+<Quiz
+  id="oai-saturate"
+  question="Un AO are amplificarea în buclă deschisă 200 000, iar ieșirea lui poate ajunge la ±10 V. Fără reacție, ce diferență între intrări duce deja ieșirea la o limită?"
+  options={["50 µV", "5 mV", "0,5 V", "10 V"]}
+  answer={0}
+  explanation="Ieșirea ajunge la 10 V când A · (v+ − v−) = 10 V, deci diferența este 10 / 200 000 = 50 µV. Orice diferență mai mare lasă ieșirea la limită."
+/>
+
+## Reacția negativă
+
+<Columns>
+<Column>
+
+Ca să folosești AO ca amplificator, adu o fracțiune $\beta$ din ieșire înapoi pe intrarea inversoare. Aceasta este <Term id="negative-feedback">reacția negativă</Term>. Dacă ieșirea urcă prea mult, intrarea inversoare urcă odată cu ea, diferența $v_+ - v_-$ scade, iar ieșirea coboară la loc. Dacă ieșirea coboară prea mult, se întâmplă invers. Ieșirea se oprește la singura valoare la care bucla este în echilibru.
+
+</Column>
+<Column>
+
+<Analogy title="Condusul unei mașini" icon="🚗" limits="Un șofer reacționează într-o fracțiune de secundă. Un AO reacționează în microsecunde, iar viteza lui are și ea o limită, cum arată ultima secțiune.">
+
+Nu ții volanul la un unghi fix. Te uiți la drum, vezi cât de departe este mașina de mijlocul benzii și rotești volanul ca să micșorezi abaterea. Cu motor puternic sau slab, mașina rămâne pe bandă. Reacția, nu motorul, hotărăște încotro merge mașina.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Deducerea amplificării în buclă închisă">
+<Step title="Adu înapoi o parte din ieșire">
+
+Un divizor din două rezistoare pune $v_- = \beta \, v_{out}$ pe intrarea inversoare, cu $0 \lt \beta \le 1$. Semnalul de intrare merge pe intrarea neinversoare: $v_+ = v_{in}$.
+
+</Step>
+<Step title="Scrie ecuația AO">
+
+$v_{out} = A \,(v_{in} - \beta \, v_{out})$
+
+</Step>
+<Step title="Rezolvă pentru ieșire">
+
+$v_{out}\,(1 + A\beta) = A\, v_{in}$, deci $G = \dfrac{v_{out}}{v_{in}} = \dfrac{A}{1 + A\beta}$
+
+</Step>
+<Step title="Fă A foarte mare">
+
+Când $A\beta \gg 1$, termenul 1 de la numitor nu mai contează și $G \approx 1/\beta$. Amplificarea depinde doar de divizor, nu de AO.
+
+</Step>
+</Steps>
+
+<Formula title="Amplificarea în buclă închisă" kind="explain" def="Cu reacție negativă, fracțiunea $\beta$ din tensiunea de ieșire este readusă la intrarea inversoare, iar amplificarea în buclă închisă devine $A/(1 + A\beta)$. Când amplificarea pe buclă $A\beta$ este mult mai mare decât 1, aceasta tinde spre $1/\beta$ și depinde numai de rețeaua de reacție, nu de amplificatorul operațional." tex="G = \frac{A}{1 + A\beta} \approx \frac{1}{\beta} \quad \text{când } A\beta \gg 1" symbols={[["G","amplificarea în buclă închisă",""],["A","amplificarea în buclă deschisă",""],["\\beta","factorul de reacție, fracțiunea din ieșire readusă la intrare",""],["A\\beta","amplificarea pe buclă",""]]}>
+
+Eroarea relativă este circa $1/(A\beta)$. Cu $\beta = 0{,}1$ și $A = 100\,000$ amplificarea este 9,9990 în loc de 10, o eroare de 0,01 %.
+
+</Formula>
+
+<Term id="closed-loop-gain">Amplificarea în buclă închisă</Term> $G$ este ce obții după ce închizi bucla. Ia $\beta = 0{,}1$, deci amplificarea ideală este $1/\beta = 10$, și urmărește ce se întâmplă când AO devine tot mai slab:
+
+<Columns>
+<Column>
+
+| Amplificarea în buclă deschisă A | Amplificarea pe buclă Aβ | Amplificarea în buclă închisă G | Abaterea față de 10 |
+|---|---|---|---|
+| 1 000 | 100 | 9,901 | 0,99 % |
+| 10 000 | 1 000 | 9,990 | 0,10 % |
+| 100 000 | 10 000 | 9,9990 | 0,01 % |
+| 1 000 000 | 100 000 | 9,99990 | 0,001 % |
+
+În tabel $A$ se schimbă de 1000 de ori, iar $G$ se schimbă cu mai puțin de 1 %.
+
+</Column>
+<Column>
+
+<Compare title="Buclă deschisă și buclă închisă" options={["Fără reacție", "Cu reacție negativă"]} rows={[["Amplificarea", "A, circa 100 000", "1/β, de exemplu 10"], ["Stabilită de", "tranzistoarele de pe cip", "două rezistoare"], ["Dispersia între exemplare", "de 2 ori sau mai mult", "toleranța rezistoarelor, 1 %"], ["Folosire", "comparator", "amplificator"]]} best={[0, 1, 1, -1]} verdict="Reacția renunță la cea mai mare parte din amplificare și păstrează partea pe care te poți baza." />
+
+</Column>
+</Columns>
+
+<InShort>Reacția negativă renunță la cea mai mare parte din amplificarea uriașă și nesigură A, în schimbul unei amplificări mai mici 1/β, stabilite de rezistoare pe care le cumperi cu toleranță de 1 %.</InShort>
+
+## Cele două reguli de aur
+
+<Columns>
+<Column>
+
+Valoarea mare a lui $A$ dă două reguli simple pentru orice AO cu reacție negativă a cărui ieșire nu este la o limită. Ele înlocuiesc ecuația AO în aproape orice calcul.
+
+</Column>
+<Column>
+
+<Analogy title="Un termostat foarte precis" icon="🌡️" limits="Un termostat lasă camera să varieze cu un grad. AO își ține intrările egale cu o abatere de microvolți.">
+
+Un termostat comută încălzirea până când temperatura camerei este egală cu valoarea prescrisă. Cu reacție, AO își mișcă ieșirea până când $v_-$ este egal cu $v_+$. Nu trebuie să știi cum e făcută centrala, doar valoarea prescrisă.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Cards cols={2}>
+<Card title="Regula 1: nicio tensiune între intrări" icon="🟰">
+
+Ieșirea ia valoarea care face $v_- = v_+$. Diferența este $v_{out} / A$: pentru $5$ V la ieșire și $A = 100\,000$ ea este $50$ µV, destul de mică pentru a o considera zero. Acesta este <Term id="virtual-short">scurtcircuitul virtual</Term>: intrările au aceeași tensiune, dar niciun fir nu le leagă.
+
+</Card>
+<Card title="Regula 2: niciun curent în intrări" icon="🚫">
+
+Intrările absorb un curent aproape nul: nanoamperi la un AO cu tranzistoare bipolare la intrare, picoamperi la intrările JFET sau CMOS. În calcul, consideră curenții de intrare zero. Curentul care ajunge într-un nod de intrare printr-un rezistor pleacă prin celelalte rezistoare legate la acel nod, nu intră în AO.
+
+</Card>
+</Cards>
+
+<Steps title="Cum rezolvi orice circuit cu AO">
+<Step title="Verifică reacția">
+
+Ieșirea trebuie să fie legată înapoi la intrarea −, iar ieșirea trebuie să fie între limite. Altfel regulile nu se aplică.
+
+</Step>
+<Step title="Regula 1">
+
+Scrie $v_- = v_+$. Adesea $v_+$ este intrarea sau masa.
+
+</Step>
+<Step title="Regula 2 și Kirchhoff">
+
+În nodul intrării −, curenții prin rezistoare au suma zero, pentru că niciunul nu intră în AO.
+
+</Step>
+<Step title="Rezolvă și verifică">
+
+Află $v_{out}$, apoi verifică dacă este între limite. Lecția următoare face exact asta pentru amplificatoarele inversor și neinversor.
+
+</Step>
+</Steps>
+
+<Callout type="warning" title="Când nu mai merg regulile">
+
+Regula 1 este valabilă doar cu reacție negativă și cu ieșirea între limitele de alimentare. La comparator nu există reacție, deci intrările pot diferi cu volți. Regula 2 rămâne valabilă mereu în modelul ideal.
+
+</Callout>
+
+<InShort>Cu reacție negativă: intrările au aceeași tensiune și în ele nu intră curent.</InShort>
+
+## Repetorul de tensiune
+
+<Columns>
+<Column>
+
+Leagă ieșirea direct la intrarea inversoare și adu semnalul pe intrarea neinversoare. Toată ieșirea se întoarce, deci $\beta = 1$. Regula 1 spune același lucru dintr-un singur pas: $v_{out} = v_- = v_+ = v_{in}$.
+
+Acest <Term id="voltage-follower">repetor de tensiune</Term> are amplificarea 1, deci la ce folosește? Răspunsul este regula 2. Nu ia niciun curent de la sursă, iar ieșirea lui poate da zeci de miliamperi. Este un etaj tampon între o sursă slabă și o sarcină grea.
+
+</Column>
+<Column>
+
+<Formula title="Repetorul de tensiune" kind="explain" def="Repetorul de tensiune este un amplificator operațional cu ieșirea legată direct la intrarea inversoare, deci cu $\beta = 1$ și amplificarea practic egală cu 1. Impedanța de intrare foarte mare și impedanța de ieșire foarte mică îl fac potrivit ca etaj separator între o sursă cu rezistență internă mare și o sarcină de rezistență mică." tex="G = \frac{A}{1 + A} = \frac{100\,000}{100\,001} = 0{,}99999" symbols={[["G","amplificarea în buclă închisă",""],["A","amplificarea în buclă deschisă, aici 100 000",""],["\\beta","factorul de reacție, aici 1: întreaga tensiune de ieșire este readusă la intrare",""]]}>
+
+Intrarea absoarbe curenți de ordinul nanoamperilor, iar ieșirea poate debita zeci de miliamperi.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Analogy title="Servodirecția" icon="🛞" limits="Pompa adaugă forță. Repetorul adaugă curent, niciodată tensiune.">
+
+Mâinile tale stabilesc unghiul roților și nu simt aproape nicio forță. Pompa face munca grea și copiază exact ce cer mâinile. Repetorul copiază tensiunea și dă singur curentul.
+
+</Analogy>
+
+</Column>
+<Column>
+
+Ia un senzor cu echivalentul Thevenin de $1$ V în serie cu $100$ kΩ și leagă-l la o sarcină de $1$ kΩ. Divizorul dă sarcinii doar $1 \cdot 1 / 101 = 9{,}9$ mV. Pune un repetor între ele: senzorul vede un circuit deschis și își păstrează $1$ V, iar AO aplică $1$ V pe sarcină, adică $1$ mA.
+
+</Column>
+</Columns>
+
+Laboratorul de mai jos pornește în modul neinversor. Apasă „Repetor de tensiune” ca să faci $R_f = 0$, apoi mărește din nou $R_f$ și urmărește cum crește amplificarea după $1 + R_f / R_g$.
+
+<OpAmpLab mode="non-inverting" />
+
+<Callout type="exercise" title="Experimente">
+
+1. În modul repetor, schimbă amplitudinea intrării. Diferă vreodată ieșirea de intrare?
+2. Pune $R_f = 47$ kΩ și $R_g = 10$ kΩ. Cât este $\beta$ și se potrivește amplificarea cu $1/\beta$?
+3. Mărește amplificarea până când ieșirea este limitată. Care este cea mai mare amplitudine de intrare pe care o poți folosi la o alimentare de $\pm 12$ V cu amplificarea 10?
+
+</Callout>
+
+<InShort>Repetorul copiază o tensiune fără să o încarce: amplificare 1, curent de intrare aproape zero, curent de ieșire de până la zeci de miliamperi.</InShort>
+
+## Limitele reale
+
+Regulile de aur descriu un AO ideal. Unul real le respectă îndeaproape doar în interiorul a trei limite.
+
+<Cards cols={3}>
+<Card title="Limitele de alimentare" icon="🧱">
+
+Ieșirea nu poate trece de alimentare. Un 741 alimentat la $\pm 15$ V ajunge la circa $\pm 13$ V. Un AO rail-to-rail ajunge la câteva zeci de milivolți de fiecare limită. Când ieșirea atinge o limită, regula 1 nu mai funcționează, iar forma de undă este tăiată.
+
+</Card>
+<Card title="Produsul amplificare-bandă" icon="📉">
+
+$A$ este uriaș doar la frecvențe joase. Peste o frecvență de frângere de câțiva herți (circa 5 Hz la un 741), scade pe măsură ce frecvența crește, astfel încât $A \cdot f$ rămâne aproximativ constant: <Term id="gain-bandwidth">produsul amplificare-bandă</Term>.
+
+</Card>
+<Card title="Viteza de variație" icon="⏱️">
+
+Tensiunea de ieșire se poate schimba doar până la o anumită viteză: <Term id="slew-rate">viteza de variație</Term> (slew rate), în volți pe microsecundă. O sinusoidă mare și rapidă devine triunghi.
+
+</Card>
+</Cards>
+
+<Columns>
+<Column>
+
+<Formula title="Banda de frecvență la o amplificare dată" kind="explain" def="Pentru un amplificator operațional cu compensare internă, produsul dintre amplificarea în buclă închisă și banda de frecvență este constant. Un etaj cu amplificarea 10 are, prin urmare, o bandă de zece ori mai mică decât repetorul de tensiune." tex="f_{max} \approx \frac{GBW}{G}" symbols={[["f_{max}","frecvența de tăiere a etajului (banda)","Hz"],["GBW","produsul amplificare-bandă","Hz"],["G","amplificarea în buclă închisă",""]]}>
+
+Cu 1 MHz, o amplificare în buclă închisă de 10 funcționează până la circa $1\text{ MHz} / 10 = 100$ kHz.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Banda de putere" kind="explain" def="Panta maximă a unei sinusoide cu amplitudinea $V_p$ și frecvența $f$ este $2\pi f V_p$. Ieșirea rămâne nedistorsionată numai dacă această pantă nu depășește viteza maximă de variație a amplificatorului; de aici rezultă banda de putere, care scade când amplitudinea crește." tex="2\pi f V_p \le SR \quad\Rightarrow\quad f_{max} = \frac{SR}{2\pi V_p}" symbols={[["f","frecvența sinusoidei","Hz"],["f_{max}","frecvența maximă la care sinusoida rămâne nedistorsionată (banda de putere)","Hz"],["V_p","amplitudinea tensiunii de ieșire","V"],["SR","viteza maximă de variație","V/s"]]}>
+
+Cu $0{,}5$ V/µs și $V_p = 10$ V, limita este $0{,}5 \cdot 10^6 / (2\pi \cdot 10) = 8$ kHz.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+| AO | Amplificarea în buclă deschisă A | Produsul amplificare-bandă | Viteza de variație |
+|---|---|---|---|
+| LM741 (1968, bipolar) | circa 200 000 | circa 1 MHz | 0,5 V/µs |
+| LM358 (dublu, alimentare simplă) | circa 100 000 | circa 1 MHz | 0,3 V/µs |
+| TL071 (intrare JFET) | circa 200 000 | circa 3 MHz | 13 V/µs |
+
+</Column>
+<Column>
+
+<Steps title="Verificarea unui proiect">
+<Step title="Alimentarea">Cea mai mare ieșire încape în excursia dată de foaia de catalog?</Step>
+<Step title="Banda">Este GBW / G mult peste cea mai mare frecvență a semnalului?</Step>
+<Step title="Viteza de variație">Este $2\pi f V_p$ sub viteza de variație, la frecvența și vârful maxime?</Step>
+</Steps>
+
+</Column>
+</Columns>
+
+Un 741 nu poate reda un ton de 20 kHz cu vârful de 10 V: i-ar trebui $2\pi \cdot 20\,000 \cdot 10 = 1{,}26$ V/µs. Un TL071 poate: cei 13 V/µs ai lui permit un vârf de 10 V până la circa $207$ kHz.
+
+<InShort>Un AO real se oprește la limitele de alimentare, pierde amplificare când frecvența crește și nu își poate schimba ieșirea mai repede decât viteza de variație.</InShort>
+
+<UseCases title="Unde le întâlnești" intro="Amplificatoarele operaționale sunt printre cele mai folosite cipuri. Cele mai multe dintre aplicațiile lor pornesc de la circuitele din această lecție.">
+<UseCase sector="Casă" icon="🌡️" title="Termostate și alarme" impact="Un comparator transformă o tensiune lentă de la senzor în pornit sau oprit.">Tensiunea senzorului merge pe o intrare, iar o valoare prescrisă de la un potențiometru pe cealaltă. Când temperatura camerei trece de valoarea prescrisă, ieșirea trece la cealaltă limită și comută încălzirea.</UseCase>
+<UseCase sector="Industrie" icon="🔧" title="Etaje tampon pentru senzori" impact="Un repetor împiedică încărcarea unui senzor slab.">O sondă de pH are o rezistență internă de sute de megaohmi. Doar un repetor a cărui intrare absoarbe picoamperi, de exemplu unul cu intrare CMOS, îi poate citi tensiunea fără să o tragă în jos.</UseCase>
+<UseCase sector="Calculatoare" icon="💾" title="Comanda unui ADC" impact="Un repetor încarcă condensatorul de eșantionare al ADC-ului.">Intrarea unui convertor analog-numeric absoarbe un impuls de curent la fiecare eșantion. Un repetor pus în fața lui furnizează acest curent, ca tensiunea sursei să nu scadă.</UseCase>
+<UseCase sector="Audio" icon="🎧" title="Preamplificatoare" impact="Reacția fixează amplificarea la raportul rezistoarelor.">Un preamplificator de microfon trebuie să aibă aceeași amplificare la fiecare exemplar ieșit de pe linia de producție. Reacția negativă face amplificarea să depindă de două rezistoare, nu de dispersia amplificării în buclă deschisă a AO.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+În fiecare problemă de mai jos, regulile de aur dau primul răspuns. Limitele din foaia de catalog hotărăsc apoi dacă circuitul chiar funcționează.
+
+<Problem title="Cât de exactă este amplificarea din laborator?" level={1} given={["$R_f = 47$ kΩ, $R_g = 10$ kΩ", "LM358: $A = 100\\,000$ la frecvențe joase", "GBW = 1 MHz"]} find={["$\\beta$ și $1/\\beta$", "$G$ la frecvențe joase", "$G$ la 10 kHz"]}>
+<Step title="Fracțiunea de reacție">
+
+Divizorul aduce înapoi $\beta = R_g/(R_f + R_g) = 10/57 = 0{,}1754$, deci amplificarea ideală este $1/\beta = 5{,}70$.
+
+</Step>
+<Step title="Amplificarea exactă la frecvențe joase">
+
+$G = \dfrac{100\,000}{1 + 100\,000 \cdot 0{,}1754} = 5{,}6997$, doar cu 0,006 % sub 5,70.
+
+</Step>
+<Step title="Amplificarea în buclă deschisă la 10 kHz">
+
+Produsul amplificare-bandă dă $|A| \approx 1\text{ MHz} / 10\text{ kHz} = 100$. La această frecvență $A$ este și defazat cu 90° în urmă, deci $A \approx -j\,100$.
+
+</Step>
+<Step title="Amplificarea exactă la 10 kHz">
+
+$1 + A\beta = 1 - j\,17{,}54$, cu modulul $\sqrt{1 + 17{,}54^2} = 17{,}57$. Deci $|G| = 100 / 17{,}57 = 5{,}69$, doar cu 0,16 % sub 5,70, iar ieșirea este defazată în urma intrării cu 3,3°. Dacă ai trata $A$ ca un număr real egal cu 100, ai obține greșit $100 / 18{,}54 = 5{,}39$.
+
+</Step>
+<Answer>$G = 5{,}70$ la frecvențe joase și $|G| = 5{,}69$ la 10 kHz. Amplificarea pe buclă a scăzut la 17,5, dar, pentru că $A$ este defazat cu 90°, eroarea apare mai ales ca un defazaj de 3,3°, nu ca o pierdere de amplificare.</Answer>
+</Problem>
+
+<Problem title="Pornirea unui ventilator la circa 55 °C" level={2} given={["LM35: 10 mV/°C", "LM358 la 5 V USB", "ventilator: 5 V, 100 mA", "BC547, $h_{FE} \\ge 110$"]} find={["divizorul de referință", "rezistorul de bază", "domeniul pragului"]}>
+<Step title="Alege referința">
+
+55 °C înseamnă 0,55 V. Un divizor cu 82 kΩ sus și 10 kΩ jos dă $5 \cdot 10 / 92 = 0{,}543$ V, deci pragul este 54,3 °C. Divizorul consumă $5\text{ V} / 92\text{ kΩ} = 54$ µA.
+
+</Step>
+<Step title="Leagă intrările">
+
+Senzorul merge pe intrarea + (pinul 3), iar referința pe intrarea − (pinul 2). Peste 54,3 °C, $v_+ \gt v_-$ și ieșirea (pinul 1) trece în starea sus. Ambele intrări rămân în domeniul de intrare al unui LM358 alimentat la 5 V, adică între 0 V și $5 - 1{,}5 = 3{,}5$ V.
+
+</Step>
+<Step title="Comandă tranzistorul">
+
+Starea sus a ieșirii unui LM358 alimentat la 5 V este circa 3,5 V, nu 5 V. Printr-un rezistor de bază de 2,2 kΩ, curentul de bază este $(3{,}5 - 0{,}7) / 2200 = 1{,}27$ mA. Cu $h_{FE} = 110$, tranzistorul poate conduce $1{,}27 \cdot 110 = 140$ mA, mai mult decât cei 100 mA ai ventilatorului. O diodă 1N4148 legată în paralel cu ventilatorul preia vârful de tensiune de la oprire.
+
+</Step>
+<Step title="Verifică toleranța">
+
+Referința urmărește alimentarea. USB permite între 4,75 V și 5,25 V, deci pragul se mută între 51,6 °C și 57,1 °C, suficient de bine pentru un ventilator. Cu multimetrul trebuie să citești 0,54 V pe pinul 2, iar pe pinul 1 circa 0 V la rece și 3,5 V la cald.
+
+</Step>
+<Answer>82 kΩ și 10 kΩ pentru referință, 2,2 kΩ spre bază; ventilatorul pornește între 51,6 °C și 57,1 °C. Fără histerezis poate porni și opri repetat lângă prag.</Answer>
+</Problem>
+
+<Problem title="Monitorizarea bateriei cu un Arduino" level={2} given={["baterie auto de până la 14,4 V", "ADC Arduino Uno: 0 la 5 V, 1024 de trepte", "rezistența sursei cel mult 10 kΩ", "LM358 la 5 V, decalaj tipic 2 mV, maxim 7 mV"]} find={["divizorul", "de ce trebuie un repetor", "eroarea raportată la baterie"]}>
+<Step title="Coboară tensiunea">
+
+Un divizor cu 100 kΩ și 27 kΩ are raportul $27 / 127 = 0{,}2126$. 14,4 V devin 3,06 V, iar o baterie plină în repaus, de 12,6 V, devine 2,68 V. Divizorul consumă $14{,}4 / 127\,000 = 113$ µA, destul de puțin ca să rămână conectat.
+
+</Step>
+<Step title="Vezi problema">
+
+Văzut de ADC, divizorul este o sursă de $100 \parallel 27 = 21{,}3$ kΩ, dublu față de ce cere convertorul. Condensatorul lui de eșantionare nu se încarcă complet, iar citirea iese prea mică. Rezistoare de zece ori mai mici ar consuma permanent 1,1 mA din baterie.
+
+</Step>
+<Step title="Adaugă un repetor">
+
+Un LM358 legat ca repetor nu ia curent din divizor (regula 2) și comandă ADC-ul cu ieșirea lui de rezistență mică. Eroarea de amplificare este $3{,}06\text{ V} / 100\,000 = 31$ µV, nimic pe lângă o treaptă a ADC-ului, de $5 / 1024 = 4{,}88$ mV.
+
+</Step>
+<Step title="Verifică foaia de catalog">
+
+Domeniul de intrare se termină la 3,5 V, deci 3,06 V trec cu 0,44 V rezervă. Raportat la baterie, o treaptă a ADC-ului înseamnă $4{,}88 / 0{,}2126 = 23$ mV, iar decalajul adaugă tipic 9 mV, în cel mai rău caz 33 mV. Măsoară bateria o dată cu multimetrul și corectează factorul în program.
+
+</Step>
+<Answer>100 kΩ peste 27 kΩ, apoi un repetor cu LM358; circa 23 mV pe treaptă la baterie, plus până la 33 mV decalaj. [Deschide divizorul în atelier](/ro/playground?example=divider)</Answer>
+</Problem>
+
+<Problem title="Alegerea AO pentru un etaj audio" level={3} given={["neinversor, $G = 20$", "0,25 V vârf la intrare, 5 V vârf la ieșire", "până la 20 kHz, $\\pm 12$ V", "LM358: 1 MHz, 0,3 V/µs", "TL071: 3 MHz, 13 V/µs"]} find={["care AO trece verificarea"]}>
+<Step title="Banda">
+
+LM358: $1\text{ MHz} / 20 = 50$ kHz. TL071: $3\text{ MHz} / 20 = 150$ kHz. Ambele sunt peste 20 kHz.
+
+</Step>
+<Step title="Pierderea de amplificare la 20 kHz">
+
+LM358: $1/\sqrt{1 + 0{,}4^2} = 0{,}928$, adică $-0{,}65$ dB. TL071: $-0{,}08$ dB.
+
+</Step>
+<Step title="Viteza de variație necesară">
+
+$2\pi \cdot 20\,000 \cdot 5 = 0{,}63$ V/µs. LM358 are 0,3 V/µs, TL071 are 13 V/µs.
+
+</Step>
+<Step title="Cea mai mare frecvență curată la 5 V vârf">
+
+LM358: $0{,}3 \cdot 10^6 / (2\pi \cdot 5) = 9{,}5$ kHz. TL071: 414 kHz.
+
+</Step>
+<Step title="Ce ai vedea">
+
+Peste 9,5 kHz ieșirea lui LM358 începe să devină triunghiulară, iar asta se aude la talgerele tobelor. Pe osciloscop, o sinusoidă limitată de viteza de variație are flancuri drepte și înclinate și redevine sinusoidă când scazi amplitudinea sau frecvența.
+
+</Step>
+<Answer>LM358 cade la viteza de variație, nu la bandă. TL071 trece ambele verificări cu rezervă mare.</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Un LM358 alimentat la 5 V, legat ca repetor, preia tensiunea de pe cursorul unui potențiometru de 10 kΩ care se mișcă între 0 V și 5 V. Pe ce parte a cursei urmărește ieșirea cursorul?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+Domeniul de intrare și excursia ieșirii se termină amândouă pe la $5 - 1{,}5 = 3{,}5$ V. Ieșirea urmărește cursorul între 0 V și 3,5 V, adică pe $3{,}5 / 5 = 70$ % din cursă. Peste această valoare rămâne la circa 3,5 V. Un AO rail-to-rail, de exemplu MCP6002, urmărește tot domeniul.
+
+</details>
+
+</Column>
+<Column>
+
+Un LM358 alimentat la $\pm 12$ V lucrează ca un comparator pentru un semnal de 1 kHz, iar ieșirea lui se mută cu 20 V la fiecare front. Cât durează un front?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+La 0,3 V/µs, frontul durează $20 / 0{,}3 = 67$ µs. O semiperioadă la 1 kHz are 500 µs, deci fiecare front ocupă $67 / 500 = 13$ % din ea. Un comparator adevărat, de exemplu LM393, comută în circa 1 µs.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Folosești scurtcircuitul virtual la un comparator">Fără reacție, intrările pot diferi cu volți. Regula 1 cere reacție negativă.</Mistake>
+<Mistake wrong="Te aștepți ca un LM358 la 5 V să ajungă la 5 V">Ieșirea și intrările lui se opresc pe la 3,5 V. Dacă ai nevoie de tot domeniul, folosește un AO rail-to-rail.</Mistake>
+<Mistake wrong="Inversezi intrările + și −">Reacția devine pozitivă, iar ieșirea rămâne blocată la o limită.</Mistake>
+<Mistake wrong="Lași neconectată jumătatea nefolosită a unui AO dublu">Leag-o ca repetor, cu intrarea + la o tensiune fixă, altfel poate oscila.</Mistake>
+<Mistake wrong="Verifici doar banda">O ieșire mare poate atinge limita vitezei de variație mult înaintea limitei de bandă. Verifică și $2\pi f V_p$.</Mistake>
+</Mistakes>
+
+## Calculează în Python
+
+Prima celulă calculează amplificarea în buclă închisă pentru amplificări în buclă deschisă de la 100 la 10 milioane, pentru trei valori ale lui $\beta$. Fiecare curbă se aplatizează la $1/\beta$ când $A\beta$ devine mare.
+
+<CodeCell title="closed_loop.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+A = np.logspace(2, 7, 200)
+for beta in (1.0, 0.1, 0.01):
+    G = A / (1 + A * beta)
+    plt.semilogx(A, G, label=f"beta = {beta}, 1/beta = {1 / beta:.0f}")
+    print(f"beta = {beta:5}: G la A = 1e5 este {1e5 / (1 + 1e5 * beta):.4f}")
+
+plt.xlabel("amplificarea în buclă deschisă A")
+plt.ylabel("amplificarea în buclă închisă G")
+plt.yscale("log")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+A doua celulă comandă un repetor cu o sinusoidă de 20 kHz și 10 V la vârf. La fiecare pas de timp ieșirea se apropie de intrare, dar niciodată mai repede decât viteza de variație. Cu 0,5 V/µs, sinusoida devine un triunghi, iar celula afișează un vârf al ieșirii de circa 6,45 V în loc de 10 V.
+
+<CodeCell title="slew.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+f, vp, sr = 20e3, 10.0, 0.5e6      # Hz, V la vârf, V pe secundă (0.5 V/us)
+dt = 0.02e-6
+t = np.arange(0, 2 / f, dt)
+vin = vp * np.sin(2 * np.pi * f * t)
+
+vout = np.zeros_like(t)
+for k in range(1, len(t)):
+    step = min(max(vin[k] - vout[k - 1], -sr * dt), sr * dt)
+    vout[k] = vout[k - 1] + step
+
+print(f"panta necesară: {2 * np.pi * f * vp / 1e6:.2f} V/us, disponibilă: {sr / 1e6:.2f} V/us")
+print(f"vârful ieșirii în a doua perioadă: {vout[len(t) // 2:].max():.2f} V")
+plt.plot(t * 1e6, vin, label="intrare")
+plt.plot(t * 1e6, vout, label="ieșirea repetorului")
+plt.xlabel("timp (us)")
+plt.ylabel("V")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="oai-closed-loop" title="Amplificarea în buclă închisă">
+
+Scrie `closed_loop_gain(a, beta)`, care returnează amplificarea exactă în buclă închisă $G = A / (1 + A\beta)$ a unui AO cu amplificarea în buclă deschisă `a` și fracțiunea de reacție `beta`. Cu `beta = 0` nu există reacție, iar amplificarea este `a`.
+
+<Starter>
+
+```python
+def closed_loop_gain(a, beta):
+    # aceasta este aproximarea ideală: fă-o exactă
+    return 1 / beta
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(closed_loop_gain(1e5, 0.1), 1e5 / 10001), "A = 100 000 și beta = 0,1 dau 9,9990, nu exact 10")
+check(lambda: close(closed_loop_gain(10, 0.1), 5), "cu A = 10 și beta = 0,1 amplificarea este doar 5")
+check(lambda: close(closed_loop_gain(1e5, 1), 1e5 / 100001), "un repetor dă 0,99999")
+check(lambda: close(closed_loop_gain(1e5, 0), 1e5), "fără reacție amplificarea este A")
+```
+
+</Tests>
+
+<Hint>Împarte a la unu plus amplificarea pe buclă, a * beta.</Hint>
+
+<Solution>
+
+```python
+def closed_loop_gain(a, beta):
+    return a / (1 + a * beta)
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="oai-comparator" title="Un comparator în buclă deschisă">
+
+Scrie `comparator(v_plus, v_minus, a, rail)`, care returnează ieșirea unui AO fără reacție: $A(v_+ - v_-)$, limitată la domeniul de la `-rail` la `+rail`. Trebuie să funcționeze și când `v_plus` este un tablou numpy. Folosește `np.clip`.
+
+<Starter>
+
+```python
+import numpy as np
+
+def comparator(v_plus, v_minus, a, rail):
+    # ieșirea nu poate trece de limitele de alimentare: corectează
+    return a * (v_plus - v_minus)
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(comparator(1.0, 0.5, 1e5, 12), 12), "intrarea + mai sus cu 0,5 V: ieșirea la limita pozitivă")
+check(lambda: close(comparator(0.5, 1.0, 1e5, 12), -12), "intrarea + mai jos: ieșirea la limita negativă")
+check(lambda: close(comparator(2.00005, 2.0, 1e5, 12), 5.0), "o diferență de 50 µV este în domeniul liniar: 5 V")
+check(lambda: close(comparator(np.array([0.0, 1.0, 2.0]), 1.0, 1e5, 5), [-5, 0, 5]), "funcționează și pe tablouri")
+```
+
+</Tests>
+
+<Hint>np.clip(x, low, high) limitează x la domeniul de la low la high.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def comparator(v_plus, v_minus, a, rail):
+    return np.clip(a * (v_plus - v_minus), -rail, rail)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="oai-virtual-short"
+  question="Un AO cu reacție negativă lucrează cu ieșirea între limitele de alimentare. Intrarea + este la 2 V. Tensiunea intrării − este aproximativ:"
+  options={["0 V", "2 V", "Aceeași cu a ieșirii", "Jumătate din tensiunea de alimentare"]}
+  answer={1}
+  explanation="Cu reacție negativă, ieșirea se mișcă până când cele două intrări sunt egale, cu o abatere de v_out / A, de cel mult circa 100 µV. Acesta este scurtcircuitul virtual, deci intrarea − este la 2 V."
+/>
+
+<KeyIdeas>
+
+- Un AO amplifică diferența dintre intrări cu o amplificare uriașă în buclă deschisă, $v_{out} = A(v_+ - v_-)$ cu $A$ între 100 000 și 1 000 000, iar ieșirea rămâne între limitele de alimentare. Fără reacție, așa se obține un comparator.
+- Reacția negativă cu fracțiunea $\beta$ dă $G = A / (1 + A\beta) \approx 1/\beta$. Rezistoarele stabilesc amplificarea, iar dispersia lui $A$ aproape că nu mai contează.
+- Cu reacție negativă și ieșirea între limite, intrările au aceeași tensiune (scurtcircuit virtual) și nu absorb curent.
+- Repetorul de tensiune are $\beta = 1$ și amplificarea 1. Separă o sursă slabă de o sarcină grea.
+- AO reale sunt limitate de tensiunile de alimentare, de produsul amplificare-bandă ($f_{max} \approx GBW/G$) și de viteza de variație ($2\pi f V_p \le SR$).
+
+</KeyIdeas>

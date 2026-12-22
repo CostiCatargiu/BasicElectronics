@@ -1,0 +1,651 @@
+With the two golden rules from the previous lesson, you can work out an op-amp circuit in three lines. This lesson does it for the two basic amplifiers, the inverting and the non-inverting, and then for the circuits built from them: the summing amplifier, the difference amplifier and the integrator. It ends with the two things that stop an amplifier from following its formula: the supply rails and the gain-bandwidth product.
+
+These circuits are everywhere a signal must be scaled: the stage that brings an LM35 temperature sensor to the range of an Arduino, the current sensor of a 12 V LED strip or a car battery, the channel mixer of an audio desk and the integrator in a multimeter's converter.
+
+<LessonMap recap={["Golden rules with negative feedback: $v_- = v_+$, and no current into the inputs", "Kirchhoff's current law: the currents into a node add up to zero", "Voltage divider: $V_{out} = V \\cdot R_2 / (R_1 + R_2)$", "Capacitor law: $i = C \\, dv/dt$"]}>
+<Stage icon="🔄" title="The inverting amplifier">Gain −R_f / R_in around a virtual ground</Stage>
+<Stage icon="➕" title="The non-inverting amplifier">Gain 1 + R_f / R_g, in phase</Stage>
+<Stage icon="🎚️" title="Summing and difference">Mixers and current sensors</Stage>
+<Stage icon="📐" title="The integrator">A capacitor in the feedback makes ramps</Stage>
+<Stage icon="🧱" title="Clipping and bandwidth">What the formulas do not promise</Stage>
+<Stage icon="🛠️" title="Worked problems">Arduino, LED strip, audio</Stage>
+<Stage icon="🐍" title="Python">Clipping and frequency response</Stage>
+</LessonMap>
+
+<Photos lesson="op-amp-amplifiers" />
+
+## The inverting amplifier
+
+<Columns>
+<Column>
+
+In the <Term id="inverting-amplifier">inverting amplifier</Term> the signal enters through a resistor $R_{in}$ into the inverting input. A feedback resistor $R_f$ connects the output back to the same input. The non-inverting input goes to ground.
+
+By rule 1, the inverting input sits at the same voltage as the non-inverting input: 0 V. It is not wired to ground, but it behaves as if it were. This is the <Term id="virtual-ground">virtual ground</Term>.
+
+</Column>
+<Column>
+
+<Analogy title="A seesaw" icon="🎠" limits="A seesaw has a fixed pivot. The virtual ground stays at 0 V only while the output is inside the rails.">
+
+The virtual ground is the pivot. The input sits at a distance $R_{in}$ on one side, the output at a distance $R_f$ on the other. Push the input end up and the output end goes down, by $R_f / R_{in}$ times as much.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Deriving the gain">
+<Step title="Rule 1: the virtual ground">
+
+$v_- = v_+ = 0$ V.
+
+</Step>
+<Step title="Ohm's law in the input resistor">
+
+The voltage across $R_{in}$ is $v_{in} - 0$, so the current is $i = v_{in} / R_{in}$.
+
+</Step>
+<Step title="Rule 2 and Kirchhoff's current law">
+
+No current enters the op-amp, so the whole current $i$ goes on through $R_f$, from the inverting input towards the output.
+
+</Step>
+<Step title="Ohm's law in the feedback resistor">
+
+The output is $R_f \cdot i$ below the virtual ground: $v_{out} = 0 - i R_f = -v_{in} R_f / R_{in}$.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Inverting amplifier" kind="explain" def="Feedback keeps the inverting input at 0 V (a virtual ground), so all the input current $v_{in}/R_{in}$ flows through $R_f$. The gain is $-R_f/R_{in}$: the output is amplified and inverted, and the source sees $R_{in}$ as its load." tex="G = \frac{v_{out}}{v_{in}} = -\frac{R_f}{R_{in}} \qquad R_{\text{input}} = R_{in}" symbols={[["R_{in}", "input resistor", "Ω"], ["R_f", "feedback resistor", "Ω"], ["R_{\\text{input}}", "resistance the source sees", "Ω"]]}>
+
+The gain magnitude can take any value, even below 1. If the source has its own resistance, that resistance adds to $R_{in}$.
+
+</Formula>
+
+</Column>
+<Column>
+
+With $R_{in} = 10$ kΩ, $R_f = 47$ kΩ and a sine of $0.5$ V peak, the current peaks at $0.5 / 10\,000 = 50$ µA and the output at $-50\,\mu\text{A} \cdot 47\text{ kΩ} = -2.35$ V. The gain is $-4.7$. The minus sign means the output is upside down, a phase shift of 180° for a sine.
+
+The input resistance is just $R_{in}$, here 10 kΩ, low enough to load a weak source. A source with a Thevenin resistance of $1$ kΩ adds to $R_{in}$ and the gain drops to $-47 / 11 = -4.27$.
+
+</Column>
+</Columns>
+
+Try it in the lab. Watch the output turn upside down, and push the amplitude up until the output hits the rails.
+
+<OpAmpLab />
+
+<Callout type="exercise" title="Experiments">
+
+1. Set $R_{in} = R_f$. What is the gain, and what does the circuit do to the sine?
+2. With $R_{in} = 10$ kΩ, $R_f = 47$ kΩ and $\pm 12$ V, raise the input. At what amplitude does clipping start? Check it with $12 / 4.7$.
+3. Switch to non-inverting with the same resistors. What changes in the gain and in the phase?
+
+</Callout>
+
+<InShort>The inverting input is a virtual ground, so the input current $v_{in}/R_{in}$ all flows through $R_f$: $G = -R_f/R_{in}$.</InShort>
+
+## The non-inverting amplifier
+
+<Columns>
+<Column>
+
+In the <Term id="non-inverting-amplifier">non-inverting amplifier</Term> the signal goes straight into the non-inverting input. $R_f$ and a resistor $R_g$ to ground form a divider from the output to the inverting input.
+
+This is the circuit of the previous lesson with $\beta = R_g / (R_g + R_f)$, and $G = 1/\beta$.
+
+</Column>
+<Column>
+
+<Analogy title="A lever with the pivot at the end" icon="🏗️" limits="A real lever bends. The op-amp keeps the ratio as exact as the two resistors.">
+
+Fix one end of a lever to the ground and lift it at a point near that end. The far end rises more, in the same direction. The divider sets where you lift: the output must rise $1 + R_f/R_g$ times as much for the tap to follow the input.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Deriving the gain">
+<Step title="Rule 2: the divider is unloaded">
+
+No current flows into the inverting input, so $R_f$ and $R_g$ are a plain divider: $v_- = v_{out} \cdot R_g / (R_g + R_f)$.
+
+</Step>
+<Step title="Rule 1">
+
+$v_- = v_+ = v_{in}$.
+
+</Step>
+<Step title="Solve">
+
+$v_{out} = v_{in} \, \dfrac{R_g + R_f}{R_g}$, so $G = 1 + \dfrac{R_f}{R_g}$
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Non-inverting amplifier" kind="explain" def="Negative feedback sends part of the output back to the inverting input, so the gain is set only by the two resistors, $1 + R_f/R_g$. The large and imprecise gain of the op-amp itself no longer matters. The output has the same sign as the input." tex="G = 1 + \frac{R_f}{R_g}" symbols={[["R_g", "resistor from the − input to ground", "Ω"], ["R_f", "feedback resistor", "Ω"]]}>
+
+With $R_g = 10$ kΩ and $R_f = 47$ kΩ the gain is $1 + 4.7 = 5.7$, in phase. With $R_f = 0$ the circuit is the voltage follower.
+
+</Formula>
+
+</Column>
+<Column>
+
+The gain can never be less than 1. The source connects only to the op-amp input, so the input resistance is that of the op-amp, megaohms to teraohms. A weak sensor can drive it without losing any voltage.
+
+</Column>
+</Columns>
+
+<Compare
+  title="Inverting or non-inverting?"
+  options={["Inverting", "Non-inverting"]}
+  rows={[["Gain", "−Rf / Rin, any size, even below 1", "1 + Rf / Rg, at least 1"], ["Phase", "Inverted, 180°", "In phase, 0°"], ["Input resistance", "Rin, usually kilohms", "That of the op-amp, megaohms or more"], ["Inputs of the op-amp", "Both at 0 V", "Both follow the signal"], ["Extends to", "Summing amplifier, integrator", "Voltage follower, sensor buffers"]]}
+  verdict="Use the non-inverting amplifier for a weak source. Use the inverting one to add signals, to get a gain below 1, or when you want the inputs at a steady 0 V."
+/>
+
+<Quiz
+  id="oaa-inv-output"
+  question="An inverting amplifier has Rin = 2.2 kΩ and Rf = 22 kΩ, on a ±12 V supply. The input is a 0.3 V peak sine. The output is:"
+  options={["3.3 V peak, in phase", "3 V peak, inverted", "3.3 V peak, inverted", "12 V, clipped"]}
+  answer={1}
+  explanation="G = −22 / 2.2 = −10, so the output is 3 V peak and upside down. 3.3 V would be the non-inverting gain 1 + 10 = 11. 3 V is far from the 12 V rail, so there is no clipping."
+/>
+
+<InShort>The non-inverting amplifier has $G = 1 + R_f/R_g$, in phase, with the very high input resistance of the op-amp itself.</InShort>
+
+## Summing and difference amplifiers
+
+<Columns>
+<Column>
+
+Connect several inputs, each through its own resistor, to the virtual ground of an inverting amplifier. Each input sends its current $v_k / R_k$ into the node, independent of the others, because the node stays at 0 V. All of the currents add up in $R_f$. This is the <Term id="summing-amplifier">summing amplifier</Term>, the heart of an audio mixer.
+
+</Column>
+<Column>
+
+<Analogy title="Gutters into one drain" icon="🌧️" limits="A real drain can back up. The virtual ground stays at 0 V, so no channel ever pushes back on another.">
+
+Several gutters pour into one drain that never fills. Each gutter delivers its own flow whatever the others do, and the pipe after the drain carries the sum. The resistors set how much each gutter delivers per volt.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+The <Term id="difference-amplifier">difference amplifier</Term> uses four resistors around one op-amp. On the inverting side, $R_1$ runs from $v_1$ to the inverting input and $R_2$ from there to the output. On the non-inverting side, a second $R_1$ runs from $v_2$ to the non-inverting input and a second $R_2$ from there to ground. The voltage that both inputs share, the <Term id="common-mode-voltage">common-mode voltage</Term>, does not reach the output.
+
+<Columns>
+<Column>
+
+<Formula title="Summing amplifier" kind="explain" def="A summing amplifier is an inverting amplifier with several inputs. The input currents add at the virtual ground and all flow through $R_f$, so the output is the sum of the inputs, each with its own weight $R_f/R_k$, with the sign changed." tex="v_{out} = -R_f \left( \frac{v_1}{R_1} + \frac{v_2}{R_2} + \frac{v_3}{R_3} \right)" symbols={[["v_k", "input voltage of channel $k$", "V"], ["R_k", "input resistor of channel $k$", "Ω"]]}>
+
+Each channel has the gain $-R_f / R_k$. Turning one channel does not change the others.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Difference amplifier" kind="explain" def="A difference amplifier amplifies only the difference between its two inputs and ignores any voltage they have in common. This works only if the two resistor pairs have exactly the same ratio; with 1 % resistors, part of the common voltage leaks through." tex="v_{out} = \frac{R_2}{R_1} \,(v_2 - v_1)" symbols={[["v_2 - v_1", "difference between the inputs", "V"], ["R_2 / R_1", "gain, the same ratio on both sides", ""]]}>
+
+Holds only when the two ratios match. Any mismatch lets part of the common-mode voltage through.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Cards cols={3}>
+<Card title="A two-channel mixer" icon="🎤">Take $R_f = 20$ kΩ, a microphone of 0.1 V through 10 kΩ and a guitar of 0.3 V through 20 kΩ. The output is $-(2 \cdot 0.1 + 1 \cdot 0.3) = -0.5$ V. The microphone channel has a gain of $-2$ and the guitar $-1$.</Card>
+<Card title="A motor current sensor" icon="⚙️">A 0.1 Ω shunt in the positive lead of a 12 V motor carries 2 A, so its ends sit at about 12 V and 11.8 V. The difference is 0.2 V, and with $R_2 / R_1 = 10$ the output is 2 V, whatever the 12 V does.</Card>
+<Card title="Matched resistors" icon="🎯">If one ratio is 1 % off, with a gain of 10, about 0.9 % of the common-mode voltage gets through: 0.11 V out of 12 V, an error of 5 % on the 2 V reading. Integrated difference amplifiers trim their resistors on the chip.</Card>
+</Cards>
+
+<InShort>The summing amplifier adds currents into the virtual ground; the difference amplifier subtracts two voltages and ignores what they share.</InShort>
+
+## The integrator
+
+<Columns>
+<Column>
+
+Put a capacitor $C$ in place of $R_f$ in the inverting amplifier. The input current $v_{in} / R$ still flows into the virtual ground and on into the capacitor. The capacitor law $i = C \, dv/dt$ then sets how fast the output moves. This is the <Term id="op-amp-integrator">integrator</Term>.
+
+</Column>
+<Column>
+
+<Analogy title="A bucket under a steady tap" icon="🪣" limits="A bucket overflows. The integrator stops at a rail, and without a resistor across C it gets there on its own.">
+
+A steady flow into a bucket makes the level rise at a steady rate. Double the flow and the level rises twice as fast. The level is the sum of everything that has flowed in: the integral of the flow.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Deriving the integrator">
+<Step title="The input current">
+
+The − input is a virtual ground, so $i = v_{in} / R$.
+
+</Step>
+<Step title="All of it into C">
+
+By rule 2, $i$ flows into the capacitor. Its voltage is $0 - v_{out}$, so $i = -C \, dv_{out}/dt$.
+
+</Step>
+<Step title="The slope of the output">
+
+$\dfrac{dv_{out}}{dt} = -\dfrac{v_{in}}{RC}$: a steady input gives a straight ramp.
+
+</Step>
+<Step title="Add up over time">
+
+Adding up the changes of the output from 0 to $t$ gives the integral of the input, multiplied by $-1/RC$.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Integrator" kind="explain" def="An integrator is an op-amp with a capacitor in its feedback path. The input current charges the capacitor, so the output adds up the input over time: a constant input gives a ramp of opposite sign, steeper when $RC$ is smaller." tex="v_{out}(t) = -\frac{1}{RC} \int_0^t v_{in} \, dt" symbols={[["RC", "time scale of the integrator", "s"], ["v_{in}", "input voltage", "V"]]}>
+
+The output starts at 0 V here; a real circuit starts wherever the capacitor was left.
+
+</Formula>
+
+</Column>
+<Column>
+
+With $R = 10$ kΩ and $C = 100$ nF, $RC = 1$ ms. A steady $1$ V input makes the output fall at $1$ V per millisecond until it reaches the $-12$ V rail after 12 ms. A square wave of $\pm 1$ V at 1 kHz gives a triangle: each half period of 0.5 ms moves the output by 0.5 V.
+
+</Column>
+</Columns>
+
+<Callout type="warning" title="Drift">
+
+A real integrator also integrates the tiny offset voltage and input current of the op-amp, so its output drifts to a rail within seconds. A large resistor in parallel with $C$, for example 1 MΩ, limits the gain at DC to $1\text{ MΩ} / R$, which is 100 with $R = 10$ kΩ. The output then settles near 0 V instead of drifting to a rail.
+
+</Callout>
+
+The integrator is the basis of active filters, of triangle-wave generators and of the dual-slope converter in a multimeter.
+
+<InShort>With a capacitor as feedback, the output slope is $-v_{in}/(RC)$: a steady input gives a ramp, a square wave a triangle.</InShort>
+
+## Clipping and bandwidth
+
+<Columns>
+<Column>
+
+The formulas hold only while the output stays inside the rails. When $|G| \cdot V_{in}$ is more than the output can reach, the output stops at the rail and the tops of the sine are cut off. This is <Term id="output-clipping">clipping</Term>. Clipping adds harmonics, and on a guitar amplifier you hear it as distortion.
+
+</Column>
+<Column>
+
+<Analogy title="Jumping in a low room" icon="🏠" limits="A ceiling is the same for everyone. The rail depends on the op-amp: a TL071 stops 1.5 V short, a rail-to-rail part a few tens of millivolts short.">
+
+Jump higher and higher in a room with a low ceiling. Up to a point, a bigger jump means a higher head. Past it, your head hits the ceiling and stays there for part of the jump. The output does the same at the rail.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Largest clean input" kind="explain" def="The largest input amplitude is the biggest input you can apply before the output reaches its saturation voltage. Above it, the peaks of the output are cut off." tex="V_{in,max} = \frac{V_{sat}}{|G|}" symbols={[["V_{sat}", "highest output the op-amp reaches", "V"], ["G", "closed-loop gain", ""]]}>
+
+With a gain of 10 on $\pm 12$ V, the largest input is $12 / 10 = 1.2$ V peak. At 1.5 V the output would need 15 V and is flat at 12 V for part of each period.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Bandwidth" kind="explain" def="Because gain times bandwidth is fixed, the bandwidth of a stage is the gain-bandwidth product divided by $1 + R_f/R_{in}$. For a non-inverting stage this is its gain; for an inverting stage it is its gain magnitude plus 1." tex="f_{-3\,dB} = \frac{GBW}{1 + R_f / R_{in}}" symbols={[["GBW", "gain-bandwidth product", "Hz"], ["1 + R_f/R_{in}", "noise gain, the same in both amplifiers", ""]]}>
+
+Here $R_{in}$ is the resistor from the − input to the source or to ground, so it is $R_g$ in a non-inverting stage. For a non-inverting stage the noise gain equals the gain. For an inverting stage of gain $-1$ it is 2.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+| Circuit, with a 1 MHz op-amp | Noise gain | Bandwidth |
+|---|---|---|
+| Follower | 1 | 1 MHz |
+| Inverting, gain −1 | 2 | 500 kHz |
+| Non-inverting, gain 10 | 10 | 100 kHz |
+| Non-inverting, gain 100 | 100 | 10 kHz |
+
+</Column>
+<Column>
+
+<Callout type="tip" title="Split a large gain">
+
+A gain of 100 from one stage gives only 10 kHz, not enough for audio. Two stages of gain 10 give the same total gain, and each stage has a bandwidth of 100 kHz. Together they reach about 64 kHz at the $-3$ dB point. The last worked problem checks this with numbers.
+
+</Callout>
+
+</Column>
+</Columns>
+
+<InShort>Gain and bandwidth trade against each other: ten times the gain from one op-amp means a tenth of the bandwidth. And the output never passes the rails.</InShort>
+
+<UseCases title="Where you meet this" intro="Nearly every analog signal path has one of these amplifiers in it.">
+<UseCase sector="Audio" icon="🎚️" title="Mixing desks" impact="One summing amplifier per output bus.">Each channel fader sets the resistor into the virtual ground of the bus. Channels do not affect each other, because the bus node stays at 0 V.</UseCase>
+<UseCase sector="Automotive" icon="🔋" title="Battery current sensing" impact="A difference amplifier reads a millivolt shunt on top of the battery voltage.">Battery management systems measure the current through a shunt of a fraction of a milliohm. A difference amplifier removes the common-mode voltage and amplifies the few millivolts across the shunt.</UseCase>
+<UseCase sector="Medical" icon="🩺" title="ECG front ends" impact="Millivolt heart signals on a large common-mode voltage.">The skin electrodes carry the heart signal of about 1 mV and a mains hum of up to a volt that is the same on both. A difference amplifier with very well matched resistors keeps the first and rejects the second.</UseCase>
+<UseCase sector="Measurement" icon="📏" title="Sensor signal conditioning" impact="A non-inverting stage scales a sensor to the ADC range.">A thermocouple gives about 41 µV per degree. A non-inverting amplifier with a gain of 100 makes that 4.1 mV per degree, which a microcontroller's converter can read.</UseCase>
+</UseCases>
+
+## Worked problems
+
+Each problem picks resistors from the E12 or E24 series and then checks the result against the datasheet of the op-amp. They go from easy to hard.
+
+<Problem title="Scaling an LM35 for an Arduino" level={1} given={["LM35: 10 mV/°C, 0 to 100 °C", "Arduino Uno ADC: 4.88 mV per step", "LM358 on 5 V, output up to about 3.5 V", "1 % resistors"]} find={["$R_f$, $R_g$", "the resolution", "the error at 100 °C"]}>
+<Step title="Pick the gain">
+
+100 °C gives 1 V, and the output must stay below 3.5 V. A gain near 3.3 means $R_f / R_g = 2.3$. With E12 values, $R_g = 10$ kΩ and $R_f = 22$ kΩ give $G = 1 + 2.2 = 3.2$, so 100 °C gives 3.2 V.
+
+</Step>
+<Step title="Find the resolution">
+
+Without the stage, one ADC step is $4.88 / 10 = 0.49$ °C. With it, the output changes by 32 mV per degree and one step is $4.88 / 32 = 0.15$ °C, three times finer.
+
+</Step>
+<Step title="Check the tolerances">
+
+With 1 % resistors the gain lies between $1 + 22 \cdot 0.99 / 10.1 = 3.156$ and $1 + 22 \cdot 1.01 / 9.9 = 3.244$, so 100 °C reads between 98.6 °C and 101.4 °C. The 2 mV typical offset of the LM358 adds $2 \cdot 3.2 = 6.4$ mV, which is 0.2 °C.
+
+</Step>
+<Step title="Check with a multimeter">
+
+At 25 °C you should read 0.25 V on pin 3 and $0.25 \cdot 3.2 = 0.80$ V on pin 1. The ratio of the two readings is the real gain. Use it in the program instead of 3.2.
+
+</Step>
+<Answer>$R_g$ = 10 kΩ, $R_f$ = 22 kΩ: 0.15 °C per step. Before calibration, the reading at 100 °C is within ±1.4 °C from the resistors, plus about 0.2 °C from the offset.</Answer>
+</Problem>
+
+<Problem title="Measuring the current of a 12 V LED strip" level={2} given={["strip: 12 V, up to 3 A", "0.1 Ω shunt from the strip's minus wire to ground", "LM358 on 5 V, offset 2 mV typical", "Arduino ADC: 4.88 mV per step"]} find={["the shunt power", "the circuit and its gain", "the current per ADC step"]}>
+<Step title="Size the shunt">
+
+At 3 A the shunt drops $3 \cdot 0.1 = 0.3$ V, 2.5 % of the 12 V, and heats with $3^2 \cdot 0.1 = 0.9$ W. Use a 2 W resistor, so it runs at under half its rating.
+
+</Step>
+<Step title="Pick the circuit">
+
+The shunt voltage is positive and referred to ground. A non-inverting stage keeps it positive. An inverting stage would need a negative output, which a single 5 V supply cannot give.
+
+</Step>
+<Step title="Pick the gain">
+
+$3.3\text{ V} / 0.3\text{ V} = 11$, so $R_f = 100$ kΩ and $R_g = 10$ kΩ. At 3 A the output is 3.3 V, under the 3.5 V limit. One ADC step of 4.88 mV is $4.88 / (0.1 \cdot 11) = 4.4$ mA.
+
+</Step>
+<Step title="Remove the offset">
+
+The 2 mV typical offset becomes 22 mV at the output and looks like 20 mA of current. Read the output once with the strip off and subtract that value in the program. This works only for a positive offset. With a negative offset the output stays at about 0 V for small currents, so currents below about 20 mA read as zero. Check the result against a multimeter in series with the strip.
+
+</Step>
+<Answer>A 2 W, 0.1 Ω shunt and a non-inverting stage with 100 kΩ and 10 kΩ: 3.3 V at 3 A, 4.4 mA per step after removing a 20 mA offset</Answer>
+</Problem>
+
+<Problem title="A line-level inverting stage" level={2} given={["TL071 on $\\pm 12$ V", "output swing about $\\pm 10.5$ V", "0.5 V peak in, gain about 20", "input resistance at least 10 kΩ", "GBW 3 MHz, slew rate 13 V/µs"]} find={["$R_{in}$, $R_f$", "the bandwidth", "the slew rate needed at 20 kHz"]}>
+<Step title="First try">
+
+$R_{in} = 10$ kΩ and $R_f = 220$ kΩ give a gain of $-22$. The output would need $0.5 \cdot 22 = 11$ V peak.
+
+</Step>
+<Step title="Check the swing">
+
+A TL071 on $\pm 12$ V reaches about $\pm 10.5$ V, so an 11 V peak clips. The largest clean input with gain 22 is $10.5 / 22 = 0.48$ V peak.
+
+</Step>
+<Step title="Second try">
+
+$R_f = 180$ kΩ gives $-18$ and 9 V peak, 1.5 V below the clipping level. The current in $R_f$ is $9 / 180\,000 = 50$ µA.
+
+</Step>
+<Step title="Check speed">
+
+The noise gain is $1 + 18 = 19$, so the bandwidth is $3\text{ MHz} / 19 = 158$ kHz. A 9 V peak sine at 20 kHz needs $2\pi \cdot 20\,000 \cdot 9 = 1.13$ V/µs, far below 13 V/µs. On a scope, the output is a clean sine, 18 V peak to peak, upside down.
+
+</Step>
+<Answer>$R_{in}$ = 10 kΩ and $R_f$ = 180 kΩ: gain −18, 9 V peak out, 158 kHz of bandwidth</Answer>
+</Problem>
+
+<Problem title="A microphone preamplifier with gain 100" level={3} given={["electret microphone: 10 mV peak", "total gain about 100, up to 20 kHz", "LM358: GBW 1 MHz, slew rate 0.3 V/µs", "non-inverting stages"]} find={["the gain at 20 kHz with one stage", "the same with two stages", "the slew-rate check"]}>
+<Step title="One stage">
+
+$R_g = 1$ kΩ and $R_f = 100$ kΩ give $G = 101$, so the bandwidth is $1\text{ MHz} / 101 = 9.9$ kHz. At 20 kHz the gain is $101 / \sqrt{1 + (20 / 9.9)^2} = 44.8$, which is $-7.1$ dB. The treble is lost.
+
+</Step>
+<Step title="Two stages">
+
+Each stage has $R_g = 1$ kΩ and $R_f = 9.1$ kΩ (E24): $G = 10.1$, bandwidth $1\text{ MHz} / 10.1 = 99$ kHz. The total gain is $10.1^2 = 102$.
+
+</Step>
+<Step title="Two stages at 20 kHz">
+
+Each stage gives $10.1 / \sqrt{1 + (20 / 99)^2} = 9.90$, so the pair gives 98.0, only $-0.35$ dB. The pair reaches $-3$ dB at about 64 kHz.
+
+</Step>
+<Step title="Slew rate">
+
+The output is $10 \cdot 102 = 1.02$ V peak. At 20 kHz it needs $2\pi \cdot 20\,000 \cdot 1.02 = 0.13$ V/µs, under the 0.3 V/µs of the LM358. Clean up to $0.3 \cdot 10^6 / (2\pi \cdot 1.02) = 47$ kHz.
+
+</Step>
+<Step title="One chip is enough">
+
+An LM358 holds two op-amps, so the second stage needs no extra chip, only two more resistors.
+
+</Step>
+<Answer>One stage: 44.8 at 20 kHz (−7.1 dB). Two stages of 10.1: 98.0 at 20 kHz (−0.35 dB), slew rate fine.</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+You need an inverting gain close to $-4.7$, and the source must see at least 20 kΩ. Which E12 pair do you pick?
+
+<details>
+<summary>Show the answer</summary>
+
+The input resistance is $R_{in}$, so $R_{in} \ge 20$ kΩ. Try the E12 values: 22 kΩ with 100 kΩ gives $-4.55$, 39 kΩ with 180 kΩ gives $-4.62$, and 47 kΩ with 220 kΩ gives $-4.68$, only 0.4 % off. 100 kΩ with 470 kΩ gives exactly $-4.70$ and also works. Take $R_{in} = 47$ kΩ and $R_f = 220$ kΩ: the smaller resistors add less noise and less error from the op-amp's input current.
+
+</details>
+
+</Column>
+<Column>
+
+An integrator has $R = 100$ kΩ and $C = 1$ µF, and its output starts at 0 V. A steady 0.5 V goes in. When does the output reach $-10$ V?
+
+<details>
+<summary>Show the answer</summary>
+
+$RC = 100\,000 \cdot 10^{-6} = 0.1$ s. The output falls at $0.5 / 0.1 = 5$ V per second, so it reaches $-10$ V after $10 / 5 = 2$ s.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Using the non-inverting formula on an inverting stage">10 kΩ and 47 kΩ give $-4.7$ there, not 5.7.</Mistake>
+<Mistake wrong="Forgetting the source resistance">In an inverting stage it adds to $R_{in}$ and lowers the gain.</Mistake>
+<Mistake wrong="Expecting the output to reach the rails">A TL071 stops about 1.5 V short, an LM358 on 5 V at about 3.5 V.</Mistake>
+<Mistake wrong="Dividing the GBW by the signal gain">Use the noise gain $1 + R_f/R_{in}$: an inverting stage with gain $-1$ has a noise gain of 2.</Mistake>
+<Mistake wrong="Building an integrator with no resistor across C">It integrates the offset and drifts to a rail within seconds.</Mistake>
+<Mistake wrong="Using 5 % resistors in a difference amplifier">The common-mode voltage leaks through the mismatch. Use 0.1 % parts or an integrated difference amplifier.</Mistake>
+</Mistakes>
+
+## Compute it in Python
+
+The first cell drives an inverting amplifier with a sine and clips the result at the rails. The input is 1.5 V peak, above the 1.2 V limit, so the tops of the output are flat. Set `v_in` below 1.2 V and the output becomes a clean sine.
+
+<CodeCell title="inverting.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+r_in, r_f, vs = 10e3, 100e3, 12.0     # ohms, ohms, supply +-V
+v_in = 1.5                            # input peak (V)
+gain = -r_f / r_in
+
+t = np.linspace(0, 2e-3, 400)         # two periods of 1 kHz
+vin = v_in * np.sin(2 * np.pi * 1e3 * t)
+vout = np.clip(gain * vin, -vs, vs)
+
+print(f"gain = {gain:.1f}, largest clean input = {vs / abs(gain):.2f} V peak")
+print(f"output wants {abs(gain) * v_in:.1f} V peak, gets {np.abs(vout).max():.1f} V")
+plt.plot(t * 1e3, vin, label="input")
+plt.plot(t * 1e3, vout, label="output")
+plt.axhline(vs, ls="--", c="gray")
+plt.axhline(-vs, ls="--", c="gray")
+plt.xlabel("time (ms)")
+plt.ylabel("V")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+The second cell models the op-amp with one pole: the closed-loop gain stays flat up to the gain-bandwidth product divided by the gain, then falls by 20 dB per decade.
+
+<CodeCell title="bandwidth.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+gbw = 1e6                                # Hz
+f = np.logspace(1, 7, 300)
+for g0 in (1, 10, 100):
+    fc = gbw / g0
+    g = g0 / np.abs(1 + 1j * f / fc)
+    plt.semilogx(f, 20 * np.log10(g), label=f"gain {g0}: bandwidth {fc / 1e3:.0f} kHz")
+    print(f"gain {g0:3d}: -3 dB at {fc / 1e3:7.0f} kHz")
+
+plt.xlabel("frequency (Hz)")
+plt.ylabel("gain (dB)")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="oaa-gain" title="The gain of the two amplifiers">
+
+Write `amp_gain(kind, r1, rf)` that returns the ideal voltage gain. `kind` is `"inverting"` or `"non-inverting"`, `r1` is $R_{in}$ or $R_g$, and `rf` is the feedback resistor, all in ohms. The inverting gain is negative.
+
+<Starter>
+
+```python
+def amp_gain(kind, r1, rf):
+    # this is right for neither amplifier: fix it
+    return rf / r1
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(amp_gain("inverting", 10e3, 47e3), -4.7), "inverting, 10 kΩ and 47 kΩ: -4.7")
+check(lambda: close(amp_gain("non-inverting", 10e3, 47e3), 5.7), "non-inverting, 10 kΩ and 47 kΩ: 5.7")
+check(lambda: close(amp_gain("non-inverting", 10e3, 0), 1), "non-inverting with Rf = 0 is a follower")
+check(lambda: close(amp_gain("inverting", 1e3, 1e3), -1), "inverting with equal resistors: -1")
+```
+
+</Tests>
+
+<Hint>Use `if kind == "inverting":` to choose the formula.</Hint>
+
+<Solution>
+
+```python
+def amp_gain(kind, r1, rf):
+    if kind == "inverting":
+        return -rf / r1
+    return 1 + rf / r1
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="oaa-mixer" title="An audio mixer with rails">
+
+Write `mixer_output(voltages, resistors, rf, rail)` for an inverting summing amplifier. `voltages[k]` enters through `resistors[k]`, `rf` is the feedback resistor, and the output cannot pass `-rail` or `+rail`. Return the output voltage.
+
+<Starter>
+
+```python
+def mixer_output(voltages, resistors, rf, rail):
+    # sign and rails are missing
+    return rf * sum(v / r for v, r in zip(voltages, resistors))
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(mixer_output([0.1, 0.3], [10e3, 20e3], 20e3, 12), -0.5), "microphone and guitar give -0.5 V")
+check(lambda: close(mixer_output([1, 1, 1], [10e3] * 3, 10e3, 12), -3), "three equal channels add up")
+check(lambda: close(mixer_output([5, 5], [1e3, 1e3], 2e3, 12), -12), "-20 V is clipped at the -12 V rail")
+check(lambda: close(mixer_output([-1], [1e3], 2e3, 12), 2), "a negative input gives a positive output")
+```
+
+</Tests>
+
+<Hint>First compute `-rf` times the sum of `v / r`. Then limit it with `max(-rail, min(rail, value))`.</Hint>
+
+<Solution>
+
+```python
+def mixer_output(voltages, resistors, rf, rail):
+    v = -rf * sum(v / r for v, r in zip(voltages, resistors))
+    return max(-rail, min(rail, v))
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="oaa-gbw"
+  question="An op-amp with a gain-bandwidth product of 1 MHz is used as a non-inverting amplifier with a gain of 50. Its bandwidth is about:"
+  options={["1 MHz", "50 kHz", "20 kHz", "50 MHz"]}
+  answer={2}
+  explanation="The bandwidth is the gain-bandwidth product divided by the noise gain: 1 MHz / 50 = 20 kHz."
+/>
+
+<KeyIdeas>
+
+- Inverting amplifier: $G = -R_f / R_{in}$. The inverting input is a virtual ground, the output is upside down, and the input resistance is $R_{in}$.
+- Non-inverting amplifier: $G = 1 + R_f / R_g$, in phase, at least 1, with the very high input resistance of the op-amp.
+- The summing amplifier adds currents into the virtual ground: $v_{out} = -R_f \sum v_k / R_k$. The difference amplifier gives $(R_2 / R_1)(v_2 - v_1)$ and rejects the common-mode voltage.
+- With a capacitor in the feedback, the inverting amplifier becomes an integrator: $v_{out} = -\frac{1}{RC} \int v_{in}\,dt$.
+- The output clips when $|G| \cdot V_{in}$ passes the rails. The bandwidth is the gain-bandwidth product divided by the noise gain $1 + R_f / R_{in}$ ($R_g$ in place of $R_{in}$ for the non-inverting stage), so a large gain is better split over two stages.
+
+</KeyIdeas>

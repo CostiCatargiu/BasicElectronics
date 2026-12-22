@@ -1,0 +1,661 @@
+O componentă pasivă poate doar să se opună curentului sau să stocheze energie și să o cedeze înapoi. O componentă activă poate mai mult: lasă un semnal mic să comande un curent mare. Lecția reia dioda, apoi trece la LED, la tranzistorul bipolar, la MOSFET și la cipurile construite din ele și arată cum dimensionezi fiecare componentă pentru un pin real și o sarcină reală.
+
+Această singură proprietate ne-a dat radiourile de buzunar, calculatoarele, telefoanele și iluminatul eficient. O folosești de fiecare dată când pinul unui microcontroler aprinde un LED, comută un releu sau reglează lumina unei benzi LED de 12 V și de fiecare dată când un încărcător de telefon sau o mașină electrică transformă alimentarea în tensiunea de care are nevoie.
+
+<LessonMap recap={["Legea lui Ohm: $I = V / R$", "Puterea: $P = V \\cdot I = I^2 R$", "Componente pasive și active, din lecția anterioară", "Valori E12: 150, 330, 1,5 k, 1,2 k Ω și așa mai departe"]}>
+<Stage icon="➡️" title="Din nou despre diodă">O supapă cu sens unic și o cădere de 0,7 V</Stage>
+<Stage icon="💡" title="LED-ul">Lumină dintr-o diodă și rezistorul ei serie</Stage>
+<Stage icon="🔀" title="Tranzistorul bipolar">Un curent de bază mic dirijează unul mare</Stage>
+<Stage icon="🚪" title="Tranzistorul MOS">O tensiune pe grilă deschide un canal</Stage>
+<Stage icon="🧠" title="Cipuri și amplificatorul operațional">Multe tranzistoare pe o singură pastilă</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">LED, releu și bandă LED de la un pin</Stage>
+<Stage icon="🐍" title="Python">Curbele LED-urilor și saturația</Stage>
+</LessonMap>
+
+<Photos lesson="active-components" />
+
+## Din nou despre diodă
+
+<Columns>
+<Column>
+
+O <Term id="diode">diodă</Term> este o supapă cu sens unic pentru curent. O diodă de siliciu în <Term id="forward-bias">polarizare directă</Term> conduce după ce tensiunea pe ea depășește circa 0,7 V, apoi ține circa 0,7 V la borne, iar restul tensiunii sursei rămâne pe celelalte componente. Întoarsă invers, blochează.
+
+În interior, o diodă este o <Term id="pn-junction">joncțiune PN</Term>: un <Term id="semiconductor">semiconductor</Term> de tip p alături de unul de tip n. O lecție ulterioară, [Dioda și redresorul](/ro/lessons/diode-rectifier), se uită în interiorul joncțiunii și arată de ce conduce într-un singur sens.
+
+</Column>
+<Column>
+
+<Analogy title="O clapetă de sens cu arc" icon="🚪" limits="O clapetă reală lasă să treacă puțină apă și invers și se deschide treptat. La fel dioda: curentul ei crește abrupt, dar continuu, de pe la 0,6 V.">
+
+O clapetă de sens dintr-o țeavă se deschide doar când apa împinge dintr-o parte și doar după ce presiunea învinge un arc mic. Împinsă din cealaltă parte, rămâne închisă. Arcul este cei 0,7 V pe care dioda îi păstrează pentru ea.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Cum afli curentul printr-o diodă și un rezistor">
+<Step title="Este polarizată direct?">
+
+Anodul trebuie să fie mai pozitiv decât catodul cu mai mult de circa 0,7 V. Dacă nu, $I \approx 0$.
+
+</Step>
+<Step title="Scazi cei 0,7 V">
+
+Dioda păstrează circa 0,7 V. Rezistorul primește restul: $V - 0{,}7$ V.
+
+</Step>
+<Step title="Legea lui Ohm pe rezistor">
+
+$I = (V - 0{,}7) / R$. Cu 9 V și 1 kΩ, $I = 8{,}3 / 1000 = 8{,}3$ mA.
+
+</Step>
+<Step title="Verifici puterea">
+
+Dioda disipă $0{,}7 \cdot 8{,}3\,\text{mA} = 5{,}8$ mW. O 1N4148 suportă 500 mW, deci este în regulă.
+
+</Step>
+</Steps>
+
+<Formula title="Dioda și rezistorul în serie (modelul de 0,7 V)" kind="explain" def="În modelul cu cădere de tensiune constantă, o diodă de siliciu în conducție directă se înlocuiește cu o sursă de tensiune de aproximativ 0,7 V, oricare ar fi curentul. Restul tensiunii sursei cade pe rezistor și determină intensitatea curentului. Sub acest prag dioda se consideră blocată." tex="I = \frac{V - 0{,}7\,\text{V}}{R} \quad \text{când } V \gt 0{,}7\,\text{V}, \qquad \text{altfel } I \approx 0" symbols={[["I","curentul prin circuit","A"],["V","tensiunea sursei","V"],["R","rezistența serie","Ω"],["0{,}7\\,\\text{V}","tensiunea directă a unei diode de siliciu","V"]]}>
+
+0,7 V este o estimare bună pentru siliciu la câțiva miliamperi. Diodele Schottky au circa 0,3 V, LED-urile între 1,8 și 3 V.
+
+</Formula>
+
+Exploratorul are câte o filă pentru fiecare componentă din lecție. Încearcă-le pe toate acum și revino la fiecare filă pe măsură ce citești.
+
+<ComponentExplorer group="active" />
+
+<Callout type="exercise" title="Experimente">
+
+1. Fila diodei: apasă butonul care inversează dioda. Ce se întâmplă cu curentul și de ce?
+2. Fila LED: crește încet tensiunea sursei de la 0 V. La ce tensiune începe să lumineze fiecare culoare? Care culoare are nevoie de cea mai mare tensiune?
+3. Fila NPN: mută rezistorul din bază de la 1 MΩ în jos, la 10 kΩ. Urmărește Ib, Ic și raportul Ic/Ib. Unde încetează raportul să fie circa 100?
+4. Fila MOSFET: crește tensiunea pe grilă. Sub ce tensiune curentul de drenă este zero? Cât curent ia grila?
+
+</Callout>
+
+<InShort>O diodă de siliciu conduce într-un singur sens, păstrează circa 0,7 V și lasă restul tensiunii rezistorului: $I = (V - 0{,}7) / R$.</InShort>
+
+## LED-ul
+
+<Columns>
+<Column>
+
+Un <Term id="led">LED</Term>, adică o diodă electroluminescentă, este o diodă care emite lumină. Când conduce, electronii traversează joncțiunea și se recombină cu golurile. Fiecare recombinare eliberează un mic pachet de energie, iar în materiale ca arseniura de galiu sau nitrura de galiu această energie pleacă sub formă de lumină.
+
+Materialul stabilește culoarea, iar culoarea stabilește tensiunea directă. Lumina mai albastră poartă mai multă energie pe foton, deci cere o tensiune mai mare: aproximativ 1,8 V pentru roșu, circa 2 V pentru galben și pentru verdele-gălbui clasic și circa 3 V pentru albastru, alb și verdele pur, strălucitor.
+
+</Column>
+<Column>
+
+<Analogy title="Un tobogan cu înălțime fixă" icon="🛝" limits="Tensiunea unui LED real mai crește puțin cu curentul și diferă de la un exemplar la altul.">
+
+Fiecare electron care trece prin LED coboară aceeași înălțime și emite un foton. Dacă împingi mai tare, obții mai mulți electroni pe secundă, nu o coborâre mai mare. Înălțimea o fixează materialul, deci tensiunea în plus a sursei trebuie să ajungă în altă parte: pe rezistor.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De ce are nevoie un LED de rezistor serie">
+<Step title="LED-ul își fixează tensiunea">
+
+Peste tensiunea directă, curentul crește foarte abrupt. O zecime de volt în plus poate însemna de câteva ori mai mult curent.
+
+</Step>
+<Step title="O sursă de tensiune nu poate fixa curentul">
+
+Dacă legi LED-ul direct la o baterie, curentul este limitat doar de rezistența internă a bateriei, iar LED-ul se arde în câteva clipe.
+
+</Step>
+<Step title="Rezistorul preia restul">
+
+În serie, rezistorul primește $V_s - V_f$ și, din legea lui Ohm, fixează curentul: $I = (V_s - V_f) / R$.
+
+</Step>
+<Step title="Alegi valoarea următoare în sus">
+
+Pentru un LED roșu la 9 V și 20 mA, $R = (9 - 1{,}8) / 0{,}02 = 360$ Ω. Următoarea valoare E12 în sus este 390 Ω, care dă circa 18 mA.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Rezistorul de limitare al LED-ului" kind="explain" def="Caracteristica unui LED este exponențială: peste tensiunea directă, o creștere mică a tensiunii produce o creștere mare a curentului. De aceea LED-ul se alimentează printr-un rezistor de limitare, pe care cade diferența dintre tensiunea de alimentare și tensiunea directă $V_f$; rezistorul fixează curentul direct, uzual între 5 și 20 mA." tex="R = \frac{V_s - V_f}{I}" symbols={[["R","rezistența de limitare","Ω"],["V_s","tensiunea sursei","V"],["V_f","tensiunea directă a LED-ului","V"],["I","curentul dorit, de obicei 5 până la 20 mA","A"]]}>
+
+Exemplu: la 5 V, un LED roșu cu $V_f = 2$ V și 10 mA cere $R = 3 / 0{,}01 = 300$ Ω. Rezistorul disipă $P = (V_s - V_f) \cdot I = 30$ mW; puterea lui nominală trebuie să fie mai mare.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Energia fotonului și culoarea luminii" kind="explain" def="Energia unui foton este invers proporțională cu lungimea lui de undă (relația lui Planck, $E = hc/\lambda$); exprimând energia în electronvolți și lungimea de undă în nanometri, constanta $hc$ este aproximativ 1240 eV·nm. Energia fotonilor emiși de un LED este apropiată de lărgimea benzii interzise a semiconductorului, de aceea tensiunea directă a unui LED albastru este mai mare decât a unuia roșu." tex="E \approx \frac{1240}{\lambda}" symbols={[["E", "energia unui foton", "eV"], ["\\lambda", "lungimea de undă", "nm"]]}>
+
+Lumina roșie de 650 nm are 1,9 eV, cea albastră de 465 nm are 2,7 eV. Tensiunea directă a LED-ului este apropiată de acest număr de volți, iar la LED-urile albastre ceva mai mare.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Callout type="warning" title="Întotdeauna un rezistor">
+
+Un LED legat direct la o baterie ia tot curentul pe care i-l poate da bateria și se arde în câteva clipe. Terminalul mai lung este anodul, partea +.
+
+</Callout>
+
+### Ce are înăuntru o diodă și un LED
+
+O diodă redresoare ca 1N4007 este o pastilă de siliciu de circa 1 mm, lipită între capetele lățite a două terminale de cupru, într-un corp din epoxid negru lung de circa 5 mm. O parte a pastilei este de tip P, cealaltă de tip N, iar joncțiunea dintre ele este supapa. Inelul gri de pe corp marchează catodul.
+
+Un LED indicator conține o pastilă de circa 0,3 mm, lipită într-o cupă reflectoare de pe terminalul catodului. Un fir de aur gros de 25 µm leagă partea de sus a pastilei de terminalul anodului, iar domul din epoxid de 5 mm este lentila. Pastilele roșii sunt din fosfură-arseniură de galiu sau din fosfură de aluminiu, galiu și indiu, iar cele albastre, verzi și albe din nitrură de indiu și galiu.
+
+<DiodeInsideAnimDiagram />
+
+<LedInsideAnimDiagram />
+
+Materialul stabilește energia pe care o cedează fiecare electron când se recombină, iar această energie stabilește atât culoarea, cât și tensiunea directă. Un LED roșu cere circa 1,8 până la 2 V pentru fotonii lui de 1,9 eV. Un LED albastru cere circa 3 V pentru fotonii lui de 2,7 eV: restul se pierde în pastilă și în contactele ei.
+
+<Timeline title="De la detectorul cu cristal la LED-ul albastru">
+<Milestone year="1874" title="Conducția într-un singur sens">Ferdinand Braun descoperă că un vârf de metal apăsat pe un cristal de sulfură conduce mai bine într-un sens: primul redresor cu semiconductor.</Milestone>
+<Milestone year="1907" title="Lumină dintr-un cristal">Henry Round vede carbura de siliciu strălucind când trece curent prin ea, prima observație a electroluminescenței.</Milestone>
+<Milestone year="1940" title="Joncțiunea PN">Russell Ohl, la Bell Labs, găsește o joncțiune între siliciu de tip p și de tip n, structura oricărei diode moderne.</Milestone>
+<Milestone year="1962" title="LED-ul roșu vizibil">Nick Holonyak, la General Electric, face primul LED care emite lumină roșie vizibilă.</Milestone>
+<Milestone year="1993" title="LED-ul albastru strălucitor">Shuji Nakamura, la Nichia, face un LED albastru strălucitor din nitrură de indiu și galiu. Împreună cu Isamu Akasaki și Hiroshi Amano a primit Premiul Nobel pentru Fizică în 2014.</Milestone>
+</Timeline>
+
+<InShort>Un LED este o diodă care emite lumină. Culoarea îi fixează tensiunea directă, iar un rezistor serie $R = (V_s - V_f) / I$ îi fixează curentul.</InShort>
+
+## Tranzistorul bipolar
+
+<Columns>
+<Column>
+
+Un <Term id="transistor">tranzistor</Term> lasă un curent sau o tensiune mică să comande un curent mai mare. Primul a fost construit la Bell Labs, în 1947. <Term id="bjt">Tranzistorul bipolar</Term> de tip NPN are trei straturi, n, p și n, cu trei borne: baza (B), colectorul (C) și emitorul (E).
+
+Baza și emitorul formează o diodă, deci baza are nevoie de circa 0,7 V față de emitor ca să conducă. Un curent de bază mic, $I_B$, lasă apoi să treacă un curent de colector mult mai mare, $I_C$, de la colector la emitor. Raportul lor este <Term id="current-gain">factorul de amplificare în curent</Term> β, de obicei între 100 și câteva sute.
+
+</Column>
+<Column>
+
+<Analogy title="O stavilă cu o pârghie mică" icon="🚰" limits="Stavila se deschide proporțional cu pârghia doar până la un punct. Odată deschisă complet, pârghia nu mai ajută: asta este saturația.">
+
+Un firicel de apă pe o pârghie ridică o stavilă, iar prin ea curge un râu. Dublezi firicelul și stavila lasă să treacă dublul râului. Energia râului vine din înălțimea apei, adică din sursă, nu din pârghie.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De la curentul de bază la curentul de colector">
+<Step title="Deschizi dioda bază-emitor">
+
+Baza are nevoie de circa 0,7 V peste emitor. Un rezistor de la pinul de comandă fixează curentul de bază: $I_B = (V_{\text{pin}} - 0{,}7) / R_B$.
+
+</Step>
+<Step title="Înmulțești cu β">
+
+Înainte de saturație colectorul ia $I_C = \beta I_B$. Cu β = 100, 0,1 mA în bază dau 10 mA în colector.
+
+</Step>
+<Step title="Circuitul de colector pune un plafon">
+
+Sarcina din colector nu poate trece mai mult de $(V_{CC} - 0{,}2) / R_C$. Dacă $\beta I_B$ cere mai mult, tranzistorul se saturează, iar curentul îl stabilește sarcina.
+
+</Step>
+<Step title="Aduni curenții">
+
+Ambii curenți ies prin emitor: $I_E = I_B + I_C$.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Curenții tranzistorului NPN" kind="explain" def="În regiunea activă normală (joncțiunea bază-emitor polarizată direct, joncțiunea bază-colector polarizată invers), curentul de colector este de $\beta$ ori mai mare decât curentul de bază; $\beta$, factorul de amplificare în curent, are valori uzuale între 100 și 400. Curentul de emitor este suma celor doi curenți." tex="I_C = \beta \, I_B \qquad I_E = I_B + I_C" symbols={[["I_B","curentul de bază","A"],["I_C","curentul de colector","A"],["I_E","curentul de emitor","A"],["\\beta","factorul de amplificare în curent, de obicei între 100 și 400",""]]}>
+
+Relațiile sunt valabile în regiunea activă, între blocare și saturație. Amplificatoarele lucrează în această regiune.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Saturația tranzistorului bipolar" kind="explain" def="Curentul de colector nu poate depăși valoarea $I_{C,\max}$ permisă de sursa de alimentare și de rezistența de sarcină. Când curentul de bază ar cere mai mult ($\beta I_B \gt I_{C,\max}$), tranzistorul intră în saturație: ambele joncțiuni sunt polarizate direct, iar tranzistorul se comportă ca un comutator închis, cu aproximativ 0,2 V între colector și emitor." tex="I_C = \min(\beta I_B,\; I_{C,\max}) \qquad I_{C,\max} = \frac{V_{CC} - V_{CE,\text{sat}}}{R_C}" symbols={[["I_C","curentul de colector","A"],["I_B","curentul de bază","A"],["\\beta","factorul de amplificare în curent",""],["I_{C,\\max}","curentul de colector maxim permis de circuit","A"],["V_{CC}","tensiunea de alimentare","V"],["V_{CE,\\text{sat}}","tensiunea colector-emitor în saturație, circa 0,2 V","V"],["R_C","rezistența de sarcină din colector","Ω"]]}>
+
+Exemplu: $V_{CC} = 5$ V și $R_C = 1$ kΩ dau $I_{C,\max} = 4{,}8$ mA. Un comutator se proiectează adânc în saturație, cu $I_B$ de circa $I_C / 10$, aici aproximativ 0,5 mA.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Cards cols={3}>
+<Card title="Ca întrerupător" icon="🔌">Fără curent de bază este blocat. Cu un curent de bază suficient este saturat: $V_{CE}$ scade la circa 0,2 V, iar LED-ul, rezistorul sau motorul din colector hotărăște curentul. Acest curent este atunci mai mic decât β înmulțit cu curentul de bază. Asta arată fila NPN când raportul scade sub 100.</Card>
+<Card title="Ca amplificator" icon="📈">Între blocare și saturație, o mică variație a curentului de bază produce o variație a curentului de colector de β ori mai mare. Un rezistor în colector transformă această variație de curent într-o variație de tensiune, mai mare decât variația de la intrare. Așa funcționează un radio sau un amplificator audio.</Card>
+<Card title="PNP" icon="🔁">Un tranzistor PNP funcționează la fel, cu toate polaritățile inversate. Ca întrerupător stă de obicei pe partea + a sarcinii, cu emitorul la +. Îl deschizi trăgând baza cu circa 0,7 V sub emitor.</Card>
+</Cards>
+
+### Ce are înăuntru un tranzistor bipolar
+
+Un BC547 este o pastilă de siliciu mai mică de 1 mm într-o capsulă TO-92: un emitor N+ într-o bază P, aflată în colectorul N. Sub emitor baza are sub 1 µm grosime, așa că aproape fiecare electron din emitor o traversează înainte să întâlnească un gol.
+
+<BjtInsideAnimDiagram />
+
+În animație, 10 µA de curent de bază lasă să treacă 2 mA în colector: β = 2 mA / 10 µA = 200. Lecția [Tranzistorul bipolar ca întrerupător și ca amplificator](/ro/lessons/bjt-transistor) îl tratează în detaliu.
+
+<Quiz
+  id="transistor-gain"
+  question="Un tranzistor NPN cu β = 100 primește un curent de bază de 0,2 mA și nu este saturat. Curentul de colector este:"
+  options={["0,2 mA", "2 mA", "20 mA", "200 mA"]}
+  answer={2}
+  explanation="Înainte de saturație, Ic = β · Ib = 100 · 0,2 mA = 20 mA."
+/>
+
+<InShort>Într-un tranzistor NPN $I_C = \beta I_B$, până când circuitul de colector limitează curentul. Ca întrerupător, îi dai în bază circa o zecime din curentul sarcinii.</InShort>
+
+## Tranzistorul MOS
+
+<Columns>
+<Column>
+
+<Term id="mosfet">Tranzistorul MOS</Term>, sau MOSFET (tranzistor cu efect de câmp metal-oxid-semiconductor), are o grilă (G), o drenă (D) și o sursă (S). Un strat izolator foarte subțire separă grila de siliciul de sub ea.
+
+La un MOSFET cu canal n, tipul cel mai folosit, o tensiune pozitivă între grilă și sursă creează un câmp electric care atrage electroni sub grilă. Peste <Term id="threshold-voltage">tensiunea de prag</Term>, de obicei între 1 și 4 V, ei formează un canal conductor, iar curentul trece de la drenă la sursă. Sub prag nu există canal și nu trece curent.
+
+</Column>
+<Column>
+
+<Analogy title="Un drum deschis de un semn" icon="🚧" limits="Sarcina grilei trebuie totuși să intre și să iasă la fiecare comutare, așa că un PWM rapid cere un driver care dă impulsuri scurte de curent.">
+
+Grila este un semn pe marginea unui drum. Ridică-l destul de sus și traficul, adică electronii, se strânge pe o bandă între drenă și sursă. Să ții semnul ridicat nu costă nimic. Doar ridicarea și coborârea lui cer puțin lucru, pentru că grila este un mic condensator.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Cum comandă grila canalul">
+<Step title="Tensiunea pe grilă creează un câmp">
+
+Grila și siliciul formează un condensator, iar oxidul este izolatorul lui. Un $V_{GS}$ pozitiv atrage electroni la suprafață, sub grilă.
+
+</Step>
+<Step title="Peste prag se formează un canal">
+
+Când $V_{GS}$ depășește $V_{th}$, se strâng destui electroni ca să lege drena de sursă. Sub prag, curent zero.
+
+</Step>
+<Step title="Mai multă tensiune pe grilă, mai mult curent">
+
+În saturație curentul de drenă crește cu pătratul lui $V_{GS} - V_{th}$. La MOSFET, saturația este regiunea de amplificare, nu starea de întrerupător complet deschis ca la tranzistorul bipolar. Ca întrerupător, canalul se comportă ca un rezistor mic, $R_{DS(on)}$.
+
+</Step>
+<Step title="Fără curent de grilă constant">
+
+Oxidul izolează, deci în regim stabil grila nu ia curent. Doar comutarea ei cere impulsuri scurte care încarcă și descarcă grila.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Curentul de drenă al tranzistorului MOS" kind="explain" def="Tranzistorul MOS este comandat în tensiune. Sub tensiunea de prag $V_{th}$ canalul nu se formează și tranzistorul este blocat. Peste prag, în regiunea de saturație ($V_{DS} \ge V_{GS} - V_{th}$), curentul de drenă crește proporțional cu pătratul diferenței dintre tensiunea grilă-sursă și tensiunea de prag (modelul pătratic)." tex="I_D = K \left(V_{GS} - V_{th}\right)^2 \quad \text{pentru } V_{GS} \gt V_{th},\ V_{DS} \ge V_{GS} - V_{th}" symbols={[["I_D","curentul de drenă","A"],["K","o constantă a componentei","A/V²"],["V_{GS}","tensiunea grilă-sursă","V"],["V_{DS}","tensiunea drenă-sursă","V"],["V_{th}","tensiunea de prag","V"]]}>
+
+Cu $K = 1$ mA/V² și $V_{th} = 1$ V: 1 mA la 2 V, 4 mA la 3 V.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Tranzistorul MOS folosit ca comutator" kind="explain" def="Un tranzistor MOS comandat cu o tensiune grilă-sursă mult peste prag lucrează în regiunea liniară și se comportă între drenă și sursă ca o rezistență mică, $R_{DS(on)}$, indicată în foaia de catalog. Puterea disipată în tranzistor este proporțională cu pătratul curentului de drenă." tex="V_{DS} = I_D \cdot R_{DS(on)} \qquad P = I_D^2 \, R_{DS(on)}" symbols={[["V_{DS}","tensiunea drenă-sursă","V"],["I_D","curentul de drenă","A"],["R_{DS(on)}","rezistența în conducție din foaia de catalog, la un anumit $V_{GS}$","Ω"],["P","puterea disipată în tranzistor","W"]]}>
+
+2 A prin 25 mΩ dau o cădere de tensiune de 50 mV, iar tranzistorul disipă $2^2 \cdot 0{,}025 = 0{,}1$ W.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Compare
+  title="Tranzistor bipolar sau MOSFET?"
+  options={["NPN bipolar", "MOSFET cu canal n"]}
+  rows={[["Borne", "Bază, colector, emitor", "Grilă, drenă, sursă"], ["Comandat de", "Un curent de bază", "O tensiune pe grilă"], ["Curent de intrare constant", "Ic împărțit la β", "Practic zero"], ["Intră în conducție la", "Circa 0,7 V pe bază", "Tensiunea de prag, de obicei 1 până la 4 V"], ["Unde îl găsești", "Amplificatoare mici, comutatoare simple, etaje radio", "Procesoare, memorii, surse în comutație, comanda motoarelor"]]}
+  verdict="Amândouă comută și amplifică. MOSFET-ul nu cere aproape deloc putere la intrare, de aceea cipurile folosesc miliarde de astfel de tranzistoare."
+/>
+
+Orice procesor și orice cip de memorie este construit din tranzistoare MOS, iar un procesor modern are miliarde de tranzistoare. La celălalt capăt, tranzistoarele MOS de putere comută zeci de amperi în încărcătoare și în comanda motoarelor.
+
+### Ce are înăuntru un MOSFET
+
+Grila unui MOSFET stă pe un oxid izolator, gros de doar câțiva nanometri în cipurile de azi. De aceea grila este un mic condensator și nu ia curent constant.
+
+<MosfetInsideAnimDiagram />
+
+Cu un prag de 1 V, canalul duce 1 mA la 2 V pe grilă și 4 mA la 3 V: curentul crește cu pătratul tensiunii de grilă de peste prag. Lecția [Tranzistorul MOS](/ro/lessons/mos-transistor) îl tratează în detaliu.
+
+<Timeline title="Epoca semiconductoarelor">
+<Milestone year="1947" title="Tranzistorul cu contact punctiform">John Bardeen și Walter Brattain, la Bell Labs, obțin amplificare cu două contacte de aur pe un cristal de germaniu.</Milestone>
+<Milestone year="1948-1951" title="Tranzistorul cu joncțiuni">William Shockley propune sandvișul n-p-n în 1948, iar Bell Labs face tranzistoare cu joncțiuni funcționale în 1951.</Milestone>
+<Milestone year="1958" title="Circuitul integrat">Jack Kilby, la Texas Instruments, construiește un tranzistor, rezistoare și un condensator pe aceeași bucată de germaniu.</Milestone>
+<Milestone year="1959" title="Circuitul integrat din siliciu">Robert Noyce, la Fairchild, leagă componentele de pe un cip de siliciu cu trasee de metal peste oxid, așa cum se fac cipurile și azi.</Milestone>
+<Milestone year="1959" title="MOSFET-ul">Mohamed Atalla și Dawon Kahng, la Bell Labs, construiesc primul tranzistor metal-oxid-semiconductor funcțional.</Milestone>
+<Milestone year="1963" title="CMOS">Frank Wanlass și Chih-Tang Sah, la Fairchild, pun în pereche un n-MOS și un p-MOS, astfel că o poartă logică nu consumă aproape nimic în afara momentelor în care comută.</Milestone>
+</Timeline>
+
+<InShort>Un MOSFET conduce când tensiunea pe grilă depășește pragul și nu ia curent constant pe grilă. Complet deschis, se comportă ca un rezistor mic, $R_{DS(on)}$.</InShort>
+
+## Circuite integrate și amplificatorul operațional
+
+<Columns>
+<Column>
+
+Un <Term id="integrated-circuit">circuit integrat</Term>, sau cip, pune multe tranzistoare, rezistoare și condensatoare pe o singură bucată de siliciu, fabricate împreună, în aceiași pași. Jack Kilby l-a construit pe primul în 1958, iar Robert Noyce pe unul din siliciu în 1959. Procesorul Intel 4004 din 1971 avea circa 2300 de tranzistoare.
+
+<Term id="op-amp">Amplificatorul operațional</Term> este un bloc de bază realizat ca un singur circuit integrat. Are două intrări și o ieșire și amplifică diferența dintre intrări cu un factor foarte mare, adesea 100 000 sau mai mult. Cu două rezistoare și reacție negativă devine un amplificator cu o amplificare precisă, iar cu încă câteva componente un filtru sau un oscilator. Amplificatorul operațional 741, din 1968, apare și azi în manuale. Un modul ulterior îl tratează în detaliu.
+
+</Column>
+<Column>
+
+<Formula title="Amplificatorul operațional" kind="explain" def="Amplificatorul operațional amplifică diferența dintre tensiunile celor două intrări cu o amplificare în buclă deschisă $A$ foarte mare, de obicei peste $10^5$. Fără reacție, o diferență de numai o zecime de milivolt între intrări este suficientă pentru a aduce ieșirea la limita tensiunii de alimentare." tex="V_{\text{ieș}} = A \left(V_{+} - V_{-}\right)" symbols={[["V_{\\text{ieș}}","tensiunea de ieșire","V"],["V_{+}, V_{-}","tensiunile intrării neinversoare și inversoare","V"],["A","amplificarea în buclă deschisă, adesea 100 000 sau mai mult",""]]}>
+
+Cu $A = 10^5$, o diferență de 1 mV ar cere 100 V la ieșire, deci fără reacție negativă ieșirea ajunge la limita tensiunii de alimentare.
+
+</Formula>
+
+<Formula title="Amplificatorul neinversor" kind="explain" def="Prin reacția negativă, o fracțiune din tensiunea de ieșire este readusă la intrarea inversoare, iar amplificarea etajului devine $1 + R_f/R_g$, determinată numai de cele două rezistoare. Amplificarea proprie a amplificatorului operațional, mare și imprecisă, nu mai influențează rezultatul. Ieșirea este în fază cu intrarea." tex="G = 1 + \frac{R_f}{R_g}" symbols={[["G","amplificarea etajului cu reacție",""],["R_f","rezistorul de la ieșire la intrarea inversoare","Ω"],["R_g","rezistorul de la intrarea inversoare la masă","Ω"]]}>
+
+$R_f = 9$ kΩ și $R_g = 1$ kΩ dau o amplificare de 10. Cu $A = 100\,000$ amplificarea reală este $A / (1 + A/10) \approx 9{,}999$, deci valoarea exactă a lui $A$ aproape nu contează.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<InShort>Un cip pune multe tranzistoare pe o singură pastilă. Amplificatorul operațional este un astfel de cip: amplificare uriașă, îmblânzită de două rezistoare.</InShort>
+
+<UseCases title="Cum au schimbat lumea" intro="Componentele active au făcut electronica mică, ieftină și eficientă.">
+<UseCase sector="Telecom" icon="📻" title="Radiouri de buzunar" impact="Tranzistoarele au înlocuit tuburile electronice.">În anii 1950, radiourile cu tranzistoare au înlocuit aparatele cu tuburi, care aveau nevoie de timp de încălzire și de o priză. Un radio mergea acum săptămâni întregi cu o baterie mică.</UseCase>
+<UseCase sector="Calculatoare" icon="🖥️" title="Procesoare" impact="Miliarde de tranzistoare MOS pe un singur cip.">Fiecare tranzistor MOS dintr-un procesor este un comutator care se poate deschide și închide de până la câteva miliarde de ori pe secundă. Din ele se construiesc porțile logice, memoria și calculatoare întregi.</UseCase>
+<UseCase sector="Telecom" icon="📱" title="Telefoane" impact="Un calculator și un radio în buzunar.">Un smartphone strânge procesoare, memorie, emițătoare și receptoare radio și gestionarea alimentării în câteva circuite integrate.</UseCase>
+<UseCase sector="Energie" icon="💡" title="Iluminat cu LED" impact="Aceeași lumină pentru o fracțiune din putere.">Un bec cu LED de circa 9 W dă aproximativ lumina unui bec cu incandescență de 60 W. LED-ul albastru, răsplătit cu Premiul Nobel pentru Fizică în 2014, a făcut posibilă lumina albă cu LED.</UseCase>
+<UseCase sector="Auto" icon="🚗" title="Mașini electrice" impact="Tranzistoarele de putere comandă motorul.">Un invertor cu tranzistoare de putere comută tensiunea continuă a bateriei de mii de ori pe secundă și produce curentul alternativ care învârte motorul.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Fiecare problemă comandă o sarcină reală de la pinul unui microcontroler real. Verifică fiecare rezultat față de limita din foaia de catalog a fiecărei componente. Problemele merg de la ușor la greu.
+
+<Problem title="Un LED indicator pe un Arduino și pe un ESP32" level={1} given={["LED roșu, $V_f = 1{,}8$ V", "$I = 10$ mA", "pin Arduino Uno: 5 V", "pin ESP32: 3,3 V"]} find={["$R$ pentru fiecare placă", "puterea"]}>
+<Step title="Arduino Uno, 5 V">
+
+$R = (5 - 1{,}8) / 0{,}01 = 320$ Ω. Cea mai apropiată valoare E12 este 330 Ω, care dă $3{,}2 / 330 = 9{,}7$ mA. Rezistorul disipă 31 mW.
+
+</Step>
+<Step title="ESP32, 3,3 V">
+
+$R = (3{,}3 - 1{,}8) / 0{,}01 = 150$ Ω, o valoare din seria E12. Curentul este 10 mA, iar rezistorul disipă 15 mW.
+
+</Step>
+<Step title="Limitele pinilor">
+
+ATmega328P de pe Uno permite cel mult 40 mA pe pin și recomandă 20 mA. Un pin de ESP32 permite și el până la 40 mA. Ambele LED-uri sunt cu mult în limite.
+
+</Step>
+<Step title="Verifici cu multimetrul">
+
+Citește tensiunea pe rezistor și împarte-o la valoarea lui: 3,2 V pe 330 Ω înseamnă 9,7 mA. Nu trebuie să deschizi circuitul.
+
+</Step>
+<Answer>330 Ω pe Uno (9,7 mA), 150 Ω pe ESP32 (10 mA). [Deschide-l în atelier](/ro/playground?example=led)</Answer>
+</Problem>
+
+<Columns>
+<Column>
+
+Un LED albastru la 3,3 V este mai greu de comandat. LED-urile albastre de același tip au între circa 2,8 și 3,2 V. Când pe rezistor rămân doar 0,3 V, această împrăștiere schimbă curentul de cinci ori.
+
+<Callout type="tip" title="Lasă tensiune pentru rezistor">
+
+Cu cât rezistorul preia mai multă tensiune, cu atât contează mai puțin împrăștierea LED-ului. Alimentează LED-urile albastre și albe de la 5 V, printr-un tranzistor.
+
+</Callout>
+
+</Column>
+<Column>
+
+| $V_f$ al LED-ului | 3,3 V cu 33 Ω | 5 V cu 150 Ω |
+|---|---|---|
+| 2,8 V | 15,2 mA | 14,7 mA |
+| 3,0 V | 9,1 mA | 13,3 mA |
+| 3,2 V | 3,0 mA | 12,0 mA |
+
+</Column>
+</Columns>
+
+<Problem title="Un releu de 12 V de la un pin Arduino cu un BC547" level={2} given={["bobina releului: 400 Ω la 12 V", "BC547, $\\beta_{\\min} = 110$", "pin de 5 V", "1N4148 pe bobină"]} find={["$R_B$", "marjele"]}>
+<Step title="Curentul de colector">
+
+Saturat, tranzistorul păstrează 0,2 V, deci $I_C = (12 - 0{,}2) / 400 = 29{,}5$ mA.
+
+</Step>
+<Step title="Curentul de bază">
+
+$29{,}5\,\text{mA} / 110 = 268$ µA abia ar ajunge. Ca să fii sigur de saturație cu orice exemplar și la orice temperatură, proiectezi pentru un factor forțat de 10: $I_B = 2{,}95$ mA.
+
+</Step>
+<Step title="Rezistorul de bază">
+
+$R_B = (5 - 0{,}7) / 2{,}95\,\text{mA} = 1458$ Ω. Cea mai apropiată valoare E12 este 1,5 kΩ, care dă $I_B = 4{,}3 / 1500 = 2{,}87$ mA și un raport $I_C / I_B = 10{,}3$.
+
+</Step>
+<Step title="Verifici limitele">
+
+BC547 suportă 100 mA curent de colector și 45 V. Cu <Term id="flyback-diode">dioda de descărcare</Term>, colectorul urcă cel mult la 12,7 V. Tranzistorul disipă $0{,}2 \cdot 29{,}5\,\text{mA} = 5{,}9$ mW în colector și $0{,}7 \cdot 2{,}87\,\text{mA} = 2$ mW în bază, circa 8 mW în total. Pinul dă 2,9 mA.
+
+</Step>
+<Step title="Verifici pe banc">
+
+Cu releul anclanșat, un multimetru între colector și emitor trebuie să arate sub 0,3 V. Dacă arată 1 V sau mai mult, tranzistorul nu este saturat și $R_B$ este prea mare.
+
+</Step>
+<Answer>$R_B = 1{,}5$ kΩ. De la un pin de ESP32 de 3,3 V, $R_B = (3{,}3 - 0{,}7) / 2{,}95\,\text{mA} = 881$ Ω, deci 820 Ω. [Deschide-l în atelier](/ro/playground?example=npn)</Answer>
+</Problem>
+
+<Problem title="O bandă LED de 12 V cu un IRLZ44N" level={3} given={["banda: 12 V, 2 A, 24 W", "PWM Arduino la 490 Hz, 5 V", "IRLZ44N: $R_{DS(on)} \\le 25$ mΩ la 5 V", "TO-220 în aer liber: 62 °C/W", "sarcina grilei până la 48 nC"]} find={["căldura", "rezistoarele de grilă și spre masă"]}>
+<Step title="Alegi o componentă pentru nivel logic">
+
+IRLZ44N dă cel mult 25 mΩ la o tensiune de grilă de 5 V și 35 mΩ la 4 V. IRFZ44N, care seamănă, are $R_{DS(on)}$ specificat doar la 10 V, deci un pin de 5 V nu îl deschide complet.
+
+</Step>
+<Step title="Căldura">
+
+$P = I^2 R = 2^2 \cdot 0{,}025 = 0{,}1$ W. În aer liber joncțiunea ajunge la $0{,}1 \cdot 62 = 6{,}2$ °C peste temperatura aerului. Nu e nevoie de radiator.
+
+</Step>
+<Step title="Rezistorul de grilă">
+
+Un rezistor de 220 Ω limitează curentul pinului la $5 / 220 = 23$ mA, iar grila se încarcă în circa $48\,\text{nC} / 23\,\text{mA} = 2$ µs, foarte puțin față de perioada PWM de 2 ms.
+
+</Step>
+<Step title="Rezistorul spre masă">
+
+Un rezistor de 100 kΩ între grilă și sursă ține MOSFET-ul blocat cât timp Arduino pornește și pinul lui este în gol.
+
+</Step>
+<Step title="Verifici cu multimetrul">
+
+Cu banda aprinsă, între drenă și sursă se citesc circa $2 \cdot 0{,}025 = 50$ mV. IRLZ44N suportă 55 V și 47 A, deci o bandă de 12 V și 2 A este mult sub limitele lui.
+
+</Step>
+<Answer>0,1 W de căldură, fără radiator, 220 Ω pe grilă, 100 kΩ între grilă și sursă. [Deschide-l în atelier](/ro/playground?example=nmos)</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Un LED verde ($V_f = 2{,}2$ V) lucrează pe instalația de 12 V a unei mașini, care ajunge la 14,4 V în timpul încărcării. Alege rezistorul E12 pentru 10 mA la 14,4 V, apoi află curentul la 12 V și puterea rezistorului la 14,4 V.
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$R = (14{,}4 - 2{,}2) / 0{,}01 = 1220$ Ω, deci 1,2 kΩ. Dă 10,2 mA la 14,4 V și $(12 - 2{,}2) / 1200 = 8{,}2$ mA la 12 V. Puterea este $12{,}2^2 / 1200 = 124$ mW. Un rezistor de 0,25 W abia respectă regula unei puteri nominale de două ori mai mare decât puterea disipată, iar unul de 0,5 W lucrează mai rece.
+
+</details>
+
+</Column>
+<Column>
+
+Un pin de ESP32 de 3,3 V comută un motor de 100 mA printr-un 2N2222 (care suportă 600 mA). Cu un factor forțat de 10, ce rezistor de bază alegi?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$I_B = 100 / 10 = 10$ mA și $R_B = (3{,}3 - 0{,}7) / 0{,}01 = 260$ Ω, deci 270 Ω și 9,6 mA. Este în limita de 40 mA a pinului, dar este mult. Un MOSFET pentru nivel logic nu ar lua curent constant. Motorul are nevoie și de o diodă de descărcare.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Un LED fără rezistor serie">Curentul îl limitează doar rezistența internă și LED-ul se arde. Dă fiecărui LED rezistorul lui; un rezistor comun pentru LED-uri în paralel lasă un LED să ia tot curentul.</Mistake>
+<Mistake wrong="Lipsa rezistorului de bază">Dioda bază-emitor fixează pinul la 0,7 V, iar pinul sau tranzistorul se arde. Pune întotdeauna $R_B$ în serie.</Mistake>
+<Mistake wrong="Calculul cu β tipic">Folosește valoarea minimă din foaia de catalog sau un factor forțat de 10, ca tranzistorul să se satureze, nu să rămână pe jumătate deschis și fierbinte.</Mistake>
+<Mistake wrong="Grila unui MOSFET lăsată în gol">O grilă în gol adună sarcină și deschide pe jumătate MOSFET-ul. Pune un rezistor spre masă, de exemplu 100 kΩ, între grilă și sursă.</Mistake>
+<Mistake wrong="Un MOSFET de 10 V pe un pin de 3,3 V sau 5 V">Componente ca IRF540N sau IRFZ44N sunt specificate la 10 V. Alege una pentru nivel logic, cu $R_{DS(on)}$ dat la tensiunea pinului tău.</Mistake>
+<Mistake wrong="Un releu sau un motor fără diodă de descărcare">Pune o diodă pe bobină, cu catodul spre +, ca vârful de la oprire să nu distrugă tranzistorul.</Mistake>
+</Mistakes>
+
+## Calculează în Python
+
+Celula folosește un model simplu de LED: niciun curent sub tensiunea directă, apoi rezistorul stabilește curentul. Trasează curentul a patru culori printr-un rezistor de 330 Ω, când tensiunea sursei crește de la 0 la 9 V.
+
+<CodeCell title="led.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+R = 330.0   # ohmi
+vf = {"red": 1.8, "yellow": 2.0, "green": 2.2, "blue": 2.9}   # tensiuni directe aproximative
+nume = {"red": "roșu", "yellow": "galben", "green": "verde", "blue": "albastru"}
+
+vs = np.linspace(0, 9, 200)
+for culoare, v in vf.items():
+    i = np.maximum(vs - v, 0) / R
+    print(f"{nume[culoare]:9s} pornește la {v:.1f} V, la 9 V ia {(9 - v) / R * 1000:.1f} mA")
+    plt.plot(vs, i * 1000, color=culoare, label=nume[culoare])
+
+plt.xlabel("tensiunea sursei (V)")
+plt.ylabel("curentul LED-ului (mA)")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="led-resistor" title="Alege rezistorul pentru LED">
+
+Scrie `led_resistor(vs, vf, i)`, care returnează rezistorul serie în ohmi pentru un LED cu tensiunea directă de `vf` volți, o sursă de `vs` volți și un curent dorit de `i` amperi.
+
+<Starter>
+
+```python
+def led_resistor(vs, vf, i):
+    # scrie codul tău aici
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(led_resistor(5, 2, 0.01), 300), "5 V, LED de 2 V, 10 mA cer 300 ohmi")
+check(lambda: close(led_resistor(9, 2, 0.02), 350), "9 V, LED de 2 V, 20 mA cer 350 ohmi")
+check(lambda: close(led_resistor(3.3, 3.0, 0.01), 30), "un LED albastru la 3,3 V cere doar 30 ohmi")
+check(lambda: close(led_resistor(12, 1.8, 0.015), 680), "12 V, LED roșu, 15 mA cer 680 ohmi")
+```
+
+</Tests>
+
+<Hint>Rezistorul preia tensiunea pe care nu o ia LED-ul: vs minus vf.</Hint>
+
+<Solution>
+
+```python
+def led_resistor(vs, vf, i):
+    return (vs - vf) / i
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="collector-current" title="Tranzistorul în saturație">
+
+Scrie `collector_current(ib, beta, ic_max)`, care returnează curentul de colector în amperi al unui tranzistor NPN cu curentul de bază `ib`, factorul de amplificare `beta` și un circuit de colector care permite cel mult `ic_max`. Înainte de saturație, curentul este β înmulțit cu curentul de bază. Nu poate depăși niciodată `ic_max`.
+
+<Starter>
+
+```python
+def collector_current(ib, beta, ic_max):
+    # aici lipsește saturația: corecteaz-o
+    return beta * ib
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(collector_current(10e-6, 100, 0.02), 1e-3), "10 µA cu β = 100 dau 1 mA")
+check(lambda: close(collector_current(1e-3, 100, 0.02), 0.02), "1 mA în bază îl saturează la 20 mA")
+check(lambda: close(collector_current(0, 100, 0.02), 0), "fără curent de bază nu există curent de colector")
+check(lambda: close(collector_current(50e-6, 200, 0.02), 0.01), "50 µA cu β = 200 dau 10 mA")
+```
+
+</Tests>
+
+<Hint>În Python, min(a, b) returnează cel mai mic dintre două numere.</Hint>
+
+<Solution>
+
+```python
+def collector_current(ib, beta, ic_max):
+    return min(beta * ib, ic_max)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="mosfet-gate"
+  question="Care componentă este comandată de o tensiune și nu ia practic niciun curent constant la intrare?"
+  options={["Tranzistorul bipolar NPN", "Tranzistorul MOS", "LED-ul", "Dioda de siliciu"]}
+  answer={1}
+  explanation="Grila unui tranzistor MOS este izolată de canal, deci o comandă o tensiune și nu intră în ea niciun curent constant. Un tranzistor bipolar are nevoie de un curent de bază."
+/>
+
+<KeyIdeas>
+
+- O componentă activă folosește energia unei surse ca să lase un semnal mic să comande un curent mai mare.
+- O diodă de siliciu conduce într-un singur sens, peste circa 0,7 V. Un LED este o diodă care emite lumină, iar culoarea îi stabilește tensiunea directă.
+- Un LED alimentat de la o sursă de tensiune are întotdeauna nevoie de un rezistor serie, $R = (V_s - V_f) / I$.
+- Într-un tranzistor NPN, un curent de bază mic comandă un curent de colector de circa β ori mai mare, până când circuitul de colector îl limitează (saturație). Ca întrerupător, îi dai în bază circa o zecime din curentul sarcinii.
+- Un tranzistor MOS este comandat de tensiunea de grilă, conduce peste tensiunea de prag și nu ia curent constant pe grilă. Cipurile au miliarde de astfel de tranzistoare, iar amplificatorul operațional este unul dintre aceste cipuri.
+
+</KeyIdeas>

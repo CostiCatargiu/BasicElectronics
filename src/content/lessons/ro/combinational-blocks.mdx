@@ -1,0 +1,718 @@
+Porțile din lecția anterioară devin utile când legi câteva dintre ele în blocuri cu un rol clar: alegi un semnal dintre mai multe, transformi un număr într-o combinație de segmente aprinse, aduni două numere. Aceste blocuri combinaționale nu au memorie. Ieșirile lor depind doar de intrările din acel moment și se stabilizează la câteva întârzieri de poartă după ce se schimbă o intrare.
+
+Orice procesor, circuit de comandă pentru afișaj și cip de memorie este construit din ele. Un 74HC138 alege ce cip de memorie răspunde, un CD4511 aprinde cifrele ceasului de pe cuptor, iar sumatorul din ATmega328P-ul unui Arduino calculează fiecare `a + b` din programul tău.
+
+<LessonMap recap={["Porțile AND, OR, NOT și XOR și tabelele lor de adevăr", "Ponderile binare: 1, 2, 4, 8, … și hexazecimalul (0x2000 = 8192)", "Suma de produse și diagrama Karnaugh", "Nivelul logic: 0 este aproape de 0 V, 1 aproape de alimentare"]}>
+<Stage icon="🔀" title="Multiplexorul">Alegi o intrare cu un număr</Stage>
+<Stage icon="🔢" title="Decodoare și codificatoare">De la un număr la o linie și înapoi</Stage>
+<Stage icon="➕" title="Adunarea biților">Semisumator, sumator complet, transport succesiv</Stage>
+<Stage icon="➖" title="Numere negative">Complementul față de doi și scăderea</Stage>
+<Stage icon="⏱️" title="Timpul de propagare">Cât de repede e gata rezultatul</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">Decodor de adrese, afișaj, depășire</Stage>
+<Stage icon="🐍" title="Python">Un sumator în cod</Stage>
+</LessonMap>
+
+<Photos lesson="combinational-blocks" />
+
+## Multiplexorul
+
+<Columns>
+<Column>
+
+Un <Term id="multiplexer">multiplexor</Term> (MUX) are mai multe intrări de date, câteva intrări de selecție și o singură ieșire. Intrările de selecție formează un număr, iar ieșirea copiază intrarea de date cu acel număr.
+
+Un demultiplexor face invers. Trimite o intrare spre una dintre $2^n$ ieșiri, aleasă de $n$ linii de selecție, și ține celelalte ieșiri la 0.
+
+</Column>
+<Column>
+
+<Analogy title="Un macaz de cale ferată" icon="🚆" limits="Un macaz adevărat lasă trenurile să treacă în ambele sensuri. Un multiplexor duce semnalele doar de la intrări spre ieșire.">
+
+Mai multe linii se unesc într-una singură. Postul de comandă pune macazul, iar doar trenul de pe linia aleasă trece. Liniile de selecție sunt postul de comandă, intrările de date sunt liniile de cale ferată.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Cum își alege intrarea un multiplexor 2 la 1">
+<Step title="Câte o poartă AND pe intrare">
+
+$D_0$ intră într-o poartă AND împreună cu $\overline{S}$, iar $D_1$ intră într-o a doua poartă AND împreună cu $S$.
+
+</Step>
+<Step title="Linia de selecție deschide o poartă">
+
+Când $S = 0$, $\overline{S} = 1$ și prima poartă AND lasă să treacă $D_0$. A doua poartă primește $S = 0$ și dă 0, indiferent de $D_1$.
+
+</Step>
+<Step title="O poartă OR le unește">
+
+Doar o poartă AND poate fi activă, deci poarta OR dă exact intrarea aleasă. Cu $S = 1$ rolurile se inversează și trece $D_1$.
+
+</Step>
+<Step title="Mai multe intrări, mai multe linii de selecție">
+
+$n$ linii de selecție formează $2^n$ numere diferite, deci pot alege între $2^n$ intrări. Un multiplexor 4 la 1 are nevoie de $S_1 S_0$, unul 8 la 1 de trei linii.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Multiplexorul 2:1" kind="def" def="Multiplexorul 2:1 este un circuit combinațional cu două intrări de date, o intrare de selecție și o ieșire. Când intrarea de selecție este 0, la ieșire se transmite $D_0$; când este 1, se transmite $D_1$." tex="Y = \overline{S}\,D_0 + S\,D_1" symbols={[["S", "intrarea de selecție", "bit"], ["D_0, D_1", "intrările de date", "bit"], ["Y", "ieșirea", "bit"]]}>
+
+$S = 0$ lasă să treacă $D_0$, $S = 1$ lasă să treacă $D_1$.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Multiplexorul 4:1" kind="explain" def="Multiplexorul 4:1 transmite la ieșire una dintre cele patru intrări de date. Cele două intrări de selecție formează un număr binar între 0 și 3, egal cu indicele intrării selectate; fiecare termen al expresiei este activ pentru o singură combinație a intrărilor de selecție." tex="Y = \overline{S_1}\,\overline{S_0}\,D_0 + \overline{S_1}\,S_0\,D_1 + S_1\,\overline{S_0}\,D_2 + S_1 S_0\,D_3" symbols={[["S_1 S_0", "numărul de selecție, de la 0 la 3", "biți"], ["D_k", "intrarea de date cu numărul $k$", "bit"]]}>
+
+Fiecare termen este un minterm al liniilor de selecție înmulțit cu o intrare de date. $S_1 S_0 = 10$ lasă să treacă $D_2$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Un multiplexor poate calcula și orice funcție. Leagă cele trei intrări A, B și C ale unei funcții la liniile de selecție ale unui multiplexor 8 la 1 și pune fiecare intrare de date la 0 sau la 1, după <Term id="truth-table">tabelul de adevăr</Term>. Pentru funcția majoritate din lecția trecută, $D_3$, $D_5$, $D_6$ și $D_7$ se leagă la 1, iar restul la 0. Multiplexorul caută atunci răspunsul ca într-un tabel, iar tabelele de căutare (LUT) dintr-un FPGA funcționează la fel.
+
+<Quiz
+  id="comb-mux-selects"
+  question="De câte linii de selecție are nevoie un multiplexor 16 la 1?"
+  options={["2", "4", "8", "16"]}
+  answer={1}
+  explanation="n linii de selecție aleg una dintre 2^n intrări. 2^4 = 16, deci ajung 4 linii."
+/>
+
+<InShort>Un multiplexor copiază intrarea de date al cărei număr se află pe liniile de selecție. Cu $n$ linii de selecție alege între $2^n$ intrări.</InShort>
+
+## Decodoare și codificatoare
+
+<Columns>
+<Column>
+
+Un <Term id="decoder">decodor</Term> cu $n$ intrări are $2^n$ ieșiri, iar exact una dintre ele este 1: cea al cărei număr se află pe intrări. Un decodor 2 la 4 cu intrările $A_1 A_0$:
+
+| $A_1$ | $A_0$ | $Y_0$ | $Y_1$ | $Y_2$ | $Y_3$ |
+|---|---|---|---|---|---|
+| 0 | 0 | 1 | 0 | 0 | 0 |
+| 0 | 1 | 0 | 1 | 0 | 0 |
+| 1 | 0 | 0 | 0 | 1 | 0 |
+| 1 | 1 | 0 | 0 | 0 | 1 |
+
+</Column>
+<Column>
+
+<Analogy title="Becurile de etaj dintr-un lift" icon="🛗" limits="Liftul arată mereu un etaj. Un decodor cu intrarea de validare inactivă nu arată niciunul.">
+
+Controlerul liftului știe etajul ca număr. Deasupra ușii e câte un bec pe etaj și se aprinde doar becul etajului curent. Transformarea unui număr într-o singură linie aprinsă dintre mai multe este exact ce face un decodor.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="Decodificatorul 2:4" kind="def" def="Decodificatorul 2:4 activează una dintre cele patru ieșiri în funcție de numărul binar de doi biți aplicat la intrare. Ieșirea al cărei indice este egal cu numărul de la intrare are valoarea 1, iar celelalte trei au valoarea 0." tex="Y_0 = \overline{A_1}\,\overline{A_0} \quad Y_1 = \overline{A_1}A_0 \quad Y_2 = A_1\overline{A_0} \quad Y_3 = A_1 A_0" symbols={[["A_1 A_0", "numărul de intrare, de la 0 la 3", "biți"], ["Y_k", "ieșirea $k$, 1 doar când intrarea este $k$", "bit"]]}>
+
+Fiecare ieșire este un minterm, deci un decodificator urmat de o poartă SAU pe ieșirile potrivite realizează orice funcție logică a variabilelor de intrare. Un decodificator 3:8, de exemplu 74HC138, primește trei biți de adresă și selectează una dintre opt memorii.
+
+</Formula>
+
+<Cards cols={3}>
+<Card title="Intrarea de validare" icon="🔌">Majoritatea decodoarelor au o intrare de validare care forțează toate ieșirile pe nivelul inactiv. Procesorul o folosește ca să nu selecteze niciun cip cât timp adresa încă se schimbă.</Card>
+<Card title="Codificatorul" icon="🔁">Un <Term id="encoder">codificator</Term> face invers: $2^n$ intrări, dintre care una este activă, devin un număr de $n$ biți.</Card>
+<Card title="Codificatorul cu prioritate" icon="🥇">Acceptă mai multe intrări active și dă numărul celei mai mari. Cu $I_3 I_2 I_1 I_0 = 0110$ dă 10, adică numărul 2. Îl folosesc controlerele de tastatură și de întreruperi.</Card>
+</Cards>
+
+### Decodorul pentru 7 segmente
+
+<Columns>
+<Column>
+
+| Cifra | Intrarea | a | b | c | d | e | f | g |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 0000 | 1 | 1 | 1 | 1 | 1 | 1 | 0 |
+| 1 | 0001 | 0 | 1 | 1 | 0 | 0 | 0 | 0 |
+| 2 | 0010 | 1 | 1 | 0 | 1 | 1 | 0 | 1 |
+| 3 | 0011 | 1 | 1 | 1 | 1 | 0 | 0 | 1 |
+| 4 | 0100 | 0 | 1 | 1 | 0 | 0 | 1 | 1 |
+| 5 | 0101 | 1 | 0 | 1 | 1 | 0 | 1 | 1 |
+| 6 | 0110 | 1 | 0 | 1 | 1 | 1 | 1 | 1 |
+| 7 | 0111 | 1 | 1 | 1 | 0 | 0 | 0 | 0 |
+| 8 | 1000 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| 9 | 1001 | 1 | 1 | 1 | 1 | 0 | 1 | 1 |
+
+</Column>
+<Column>
+
+Un afișaj pentru o cifră are șapte segmente LED, notate de la a la g: a sus, b și c pe dreapta, de sus în jos, d jos, e și f pe stânga, de jos în sus, g la mijloc. Un decodor pentru 7 segmente citește un număr de 4 biți între 0 și 9 și aprinde segmentele potrivite.
+
+Fiecare segment este o funcție de patru intrări, deci îl poți minimiza cu o <Term id="karnaugh-map">diagramă Karnaugh</Term>. Intrările de la 1010 la 1111 nu apar niciodată, așa că celulele lor sunt indiferente și le poți socoti 1 când astfel obții un grup mai mare.
+
+<Formula title="Funcția minimizată a segmentului a" kind="explain" def="Funcția minimizată a segmentului a indică pentru care cifre zecimale, de la 0 la 9, se aprinde segmentul superior al unui afișaj cu șapte segmente. Expresia este simplă pentru că combinațiile de intrare 10–15 nu apar în codul BCD și pot fi tratate ca termeni indiferenți." tex="a = A + C + BD + \overline{B}\,\overline{D}" symbols={[["a","segmentul a: 1 înseamnă aprins","bit"],["A B C D","biții de intrare BCD, A cel mai semnificativ","biți"]]}>
+
+Verifică cifra 4, intrarea 0100: A = 0, C = 0, BD = 0 și $\overline{B}\,\overline{D} = 0$, deci a este stins, cum spune tabelul.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<InShort>Un decodor transformă un număr de $n$ biți într-o linie activă dintre $2^n$. Un codificator face invers, iar un codificator cu prioritate dă cea mai mare intrare activă.</InShort>
+
+## Adunarea biților
+
+<Columns>
+<Column>
+
+Adunarea binară se face ca adunarea zecimală pe hârtie, coloană cu coloană, cu transport. Într-o coloană, $1 + 1 = 10$: bitul de sumă este 0, iar 1 se transportă în coloana următoare.
+
+Un <Term id="half-adder">semisumator</Term> adună doi biți. Un <Term id="full-adder">sumator complet</Term> adună și transportul venit din coloana din dreapta, $C_{in}$. Cele două ieșiri, citite ca număr de 2 biți $C_{out} S$, dau câte intrări sunt 1.
+
+</Column>
+<Column>
+
+<Analogy title="Adunarea pe hârtie" icon="📝" limits="Pe hârtie vezi toate coloanele deodată. În hardware fiecare transport are nevoie de timp ca să ajungă, cum arată secțiunea despre întârzieri.">
+
+Ca să aduni 47 cu 38, aduni 7 cu 8, scrii 5 și ții 1. Coloana următoare adună 4, 3 și unul ținut minte. Un sumator complet este o coloană a acestei adunări, în baza 2.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Semisumatorul" kind="def" def="Semisumatorul adună doi biți și furnizează bitul de sumă, egal cu SAU-exclusiv între intrări, și bitul de transport, egal cu produsul lor logic. Nu are intrare de transport, deci poate aduna numai rangul cel mai puțin semnificativ." tex="S = A \oplus B \qquad C = A \cdot B" symbols={[["A, B", "biții de intrare", "bit"], ["S", "bitul de sumă, 1 când exact o intrare este 1", "bit"], ["C", "transportul, 1 când ambele sunt 1", "bit"]]}>
+
+Exemplu: $1 + 1 = 10$ în binar, deci $S = 0$ și $C = 1$.
+
+</Formula>
+
+<Formula title="Sumatorul complet" kind="def" def="Sumatorul complet adună doi biți și transportul primit de la rangul inferior și furnizează bitul de sumă al rangului și transportul spre rangul superior, la fel ca adunarea pe hârtie a unei coloane. Prin conectarea în lanț a $n$ sumatoare complete se obține un sumator pe $n$ biți." tex="S = A \oplus B \oplus C_{in} \qquad C_{out} = AB + C_{in}(A \oplus B)" symbols={[["A, B","biții de intrare ai rangului","bit"],["C_{in}","transportul primit de la rangul inferior","bit"],["S","bitul de sumă","bit"],["C_{out}","transportul spre rangul superior","bit"]]}>
+
+$S$ este 1 când un număr impar de intrări este 1. $C_{out}$ este 1 când cel puțin două sunt 1.
+
+</Formula>
+
+</Column>
+<Column>
+
+| A | B | $C_{in}$ | $C_{out}$ | S |
+|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | 0 |
+| 0 | 0 | 1 | 0 | 1 |
+| 0 | 1 | 0 | 0 | 1 |
+| 0 | 1 | 1 | 1 | 0 |
+| 1 | 0 | 0 | 0 | 1 |
+| 1 | 0 | 1 | 1 | 0 |
+| 1 | 1 | 0 | 1 | 0 |
+| 1 | 1 | 1 | 1 | 1 |
+
+</Column>
+</Columns>
+
+Laboratorul de mai jos este un sumator complet făcut din două porți XOR, două porți AND și o poartă OR. Pune toate cele trei intrări pe 1: totalul este 3, adică 11 în binar, deci se aprind ambele lumini.
+
+<LogicGateLab mode="adder" />
+
+<Callout type="exercise" title="Trei experimente cu sumatorul complet">
+
+1. Pune A = 1 și B = 1, cu Cin = 0. Care poartă AND produce transportul?
+2. Acum pune A = 1, B = 0, Cin = 1. Care poartă AND produce transportul de data aceasta?
+3. Găsește toate rândurile în care Sum = 1. Câte intrări sunt 1 în fiecare?
+
+</Callout>
+
+### Sumatorul cu transport succesiv
+
+<Columns>
+<Column>
+
+Ca să aduni două numere de $n$ biți, legi în lanț $n$ sumatoare complete. Fiecare își trimite $C_{out}$ în $C_{in}$-ul următorului, iar primul $C_{in}$ este 0. Acesta este un <Term id="ripple-carry-adder">sumator cu transport succesiv</Term> (ripple-carry).
+
+Tabelul adună $6 + 7$ pe 4 biți, $0110 + 0111$, de la bitul 0, din dreapta. Citește biții de sumă de la bitul 3 la bitul 0: 1101, adică $8 + 4 + 1 = 13$.
+
+</Column>
+<Column>
+
+| Bitul | A | B | $C_{in}$ | Total | S | $C_{out}$ |
+|---|---|---|---|---|---|---|
+| 0 | 0 | 1 | 0 | 1 | 1 | 0 |
+| 1 | 1 | 1 | 0 | 2 | 0 | 1 |
+| 2 | 1 | 1 | 1 | 3 | 1 | 1 |
+| 3 | 0 | 0 | 1 | 1 | 1 | 0 |
+
+</Column>
+</Columns>
+
+<InShort>Un sumator complet adună o coloană cu transportul ei. Legi $n$ în lanț, iar transporturile trec pe rând de la bitul 0 la bitul $n - 1$.</InShort>
+
+## Numere negative și scădere
+
+<Columns>
+<Column>
+
+<Analogy title="Kilometrajul dat înapoi" icon="🚗" limits="Kilometrajul numără în baza 10. Complementul față de doi face același truc în baza 2.">
+
+Dacă dai înapoi cu un pas un kilometraj de 4 cifre aflat la 0000, arată 9999. Deci 9999 se poartă ca −1: aduni 1 și ajungi din nou la 0000. Complementul față de doi folosește această întoarcere ca să reprezinte numere negative.
+
+</Analogy>
+
+</Column>
+<Column>
+
+Circuitele reprezintă numerele negative în <Term id="twos-complement">complement față de doi</Term>. Pe $n$ biți, bitul de sus valorează $-2^{n-1}$ în loc de $+2^{n-1}$, iar ceilalți biți își păstrează ponderile obișnuite. Pe 4 biți ponderile sunt −8, 4, 2 și 1.
+
+Ca să schimbi semnul unui număr, inversezi fiecare bit și aduni 1. Pentru −5 pe 4 biți: 5 este 0101, inversat 1010, plus 1 dă 1011. Verificare: $-8 + 2 + 1 = -5$.
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Valoarea unui număr în complement față de doi" kind="def" def="În codul complement față de doi, bitul cel mai semnificativ are ponderea negativă $-2^{n-1}$, iar ceilalți biți au ponderile pozitive obișnuite. Bitul cel mai semnificativ indică deci semnul: numărul este negativ când acesta este 1. Pe $n$ biți se pot reprezenta numerele de la $-2^{n-1}$ la $2^{n-1} - 1$." tex="x = -b_{n-1}\,2^{n-1} + \sum_{k=0}^{n-2} b_k\,2^k" symbols={[["b_k", "bitul cu numărul $k$", "bit"], ["n", "numărul de biți", ""]]}>
+
+Domeniul: de la $-2^{n-1}$ la $2^{n-1} - 1$. Pe 4 biți, de la −8 la 7. Pe 8 biți, de la −128 la 127.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Scăderea realizată cu un sumator" kind="explain" def="În complement față de doi, opusul lui $B$ se obține inversând toți biții lui și adunând 1. Prin urmare $A - B$ se calculează adunând la $A$ pe $B$ cu biții inversați și 1: același sumator efectuează și scăderea, porțile SAU-exclusiv inversează biții lui $B$, iar 1 se aplică pe intrarea de transport a primului rang." tex="A - B = A + \overline{B} + 1" symbols={[["A, B","numerele, în complement față de doi",""],["\\overline{B}","B cu toți biții inversați",""]]}>
+
+Porțile XOR inversează B când un bit de comandă SUB este 1, iar același bit SUB intră ca $C_{in}$ al primului sumator complet. Același sumator face atunci și adunări, și scăderi.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Steps title="7 − 5 pe 4 biți">
+<Step title="Inversează B">
+
+$B = 5 = 0101$, deci $\overline{B} = 1010$.
+
+</Step>
+<Step title="Adună cu transport de intrare 1">
+
+$0111 + 1010 + 1 = 10010$.
+
+</Step>
+<Step title="Păstrează 4 biți">
+
+Sumatorul are 4 ieșiri de sumă, deci al cincilea bit cade ca $C_{out}$. Rezultatul este $0010 = 2$.
+
+</Step>
+</Steps>
+
+Același sumator funcționează pentru numere cu semn și fără semn; diferă doar felul în care citești rezultatul. O sumă cu semn poate depăși domeniul: $0111 + 0001 = 1000$ adună 7 cu 1 și dă o combinație care se citește −8.
+
+<Columns>
+<Column>
+
+<Formula title="Indicatorul de depășire" kind="def" def="Indicatorul de depășire semnalează că rezultatul unei adunări de numere cu semn nu poate fi reprezentat pe $n$ biți, de exemplu când suma a două numere pozitive mari apare ca negativă. Depășirea are loc exact atunci când transportul care intră în rangul cel mai semnificativ diferă de transportul care iese din el." tex="V = c_{n} \oplus c_{n-1}" symbols={[["c_{n-1}","transportul care intră în rangul cel mai semnificativ","bit"],["c_n","transportul care iese din rangul cel mai semnificativ","bit"],["V","indicatorul de depășire, 1 când rezultatul cu semn este greșit","bit"]]}>
+
+O singură poartă XOR pe cele două transporturi o detectează. Pentru $0111 + 0001$: $c_3 = 1$, $c_4 = 0$, deci $V = 1$.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Compare title="Transport sau depășire?" options={["Transportul C", "Depășirea V"]} rows={[["Înseamnă", "rezultat fără semn prea mare", "rezultat cu semn în afara domeniului"], ["Se calculează din", "transportul care iese din bitul de sus", "transportul care intră XOR cel care iese din bitul de sus"], ["200 + 100 pe 8 biți", "1", "0"], ["100 + 50 pe 8 biți", "0", "1"]]} verdict="Sumatorul calculează ambii indicatori. Programul decide care contează." />
+
+</Column>
+</Columns>
+
+<InShort>În complement față de doi bitul de sus valorează $-2^{n-1}$. Scăderea este $A + \overline{B} + 1$ pe același sumator, iar V semnalează un rezultat cu semn care nu încape.</InShort>
+
+## Timpul de propagare
+
+<Columns>
+<Column>
+
+O poartă nu răspunde instantaneu. După ce se schimbă intrarea, ieșirea o urmează puțin mai târziu, după <Term id="propagation-delay">timpul de propagare</Term> $t_{pd}$. La un cip 74HC alimentat la 5 V este de circa 10 ns. Într-un procesor modern este în jur de 10 ps.
+
+</Column>
+<Column>
+
+<Analogy title="Un șir de piese de domino" icon="⛓️" limits="Piesele de domino cad o singură dată. Porțile comută din nou de fiecare dată când se schimbă o intrare.">
+
+Fiecare piesă are nevoie de o clipă ca s-o răstoarne pe următoarea. Un șir lung cade mai încet, deși fiecare piesă e rapidă. Un transport care trece prin sumatoare complete se poartă la fel.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Urmărești transportul printr-un sumator cu transport succesiv">
+<Step title="Toate etajele pornesc deodată">
+
+$A \oplus B$ și $AB$ ale fiecărui etaj sunt gata după o întârziere de poartă, pentru că A și B sosesc în același timp.
+
+</Step>
+<Step title="Primul transport">
+
+$C_{out}$ al bitului 0 mai are nevoie de o poartă AND și de o poartă OR, deci e gata după 3 întârzieri.
+
+</Step>
+<Step title="Fiecare etaj următor adaugă 2">
+
+Fiecare etaj își așteaptă $C_{in}$, apoi are nevoie de un AND și de un OR. Transportul $n$ este gata după $2n + 1$ întârzieri.
+
+</Step>
+<Step title="Cazul cel mai defavorabil">
+
+$11111111 + 00000001$ produce transport în fiecare coloană, deci acesta parcurge tot drumul: 17 întârzieri pe 8 biți.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Întârzierea transportului succesiv" kind="explain" def="Într-un sumator cu transport succesiv, transportul se propagă rang cu rang prin toate sumatoarele complete, deci întârzierea crește liniar cu numărul de biți. De aceea sumatoarele cu mulți biți sunt lente, iar procesoarele folosesc sumatoare cu transport anticipat (carry look-ahead)." tex="t_{c_n} = (2n + 1)\,t_{pd}" symbols={[["n", "numărul de biți", ""], ["t_{pd}", "întârzierea unei porți", "s"], ["t_{c_n}", "timpul până e gata ultimul transport", "s"]]}>
+
+Pentru 8 biți, cu porți 74HC de circa 10 ns: $17 \cdot 10 = 170$ ns. Pe 64 de biți ar fi nevoie de 129 de întârzieri de poartă.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Ritmul maxim de obținere a rezultatelor" kind="explain" def="Un circuit combinațional poate furniza un rezultat nou numai după stabilizarea ieșirilor pe drumul cel mai lent, numit drum critic. Numărul maxim de rezultate pe secundă este deci inversul întârzierii drumului critic." tex="f_{max} = \frac{1}{t_{crit}}" symbols={[["t_{crit}", "cel mai lung drum prin porți", "s"], ["f_{max}", "rezultate noi pe secundă", "Hz"]]}>
+
+Pentru sumatorul de 8 biți din 74HC: $1 / 170\ \text{ns} = 5{,}9$ MHz.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Sumatoarele rapide folosesc logică de anticipare a transportului (carry-lookahead), care calculează toate transporturile în paralel. Numărul de întârzieri crește atunci cu $\log_2 n$ în loc de $n$: pe 64 de biți, circa 6 niveluri de anticipare în loc de un lanț de 64 de etaje.
+
+<InShort>Cel mai lung drum prin porți, nu numărul de porți, stabilește cât de des poate un bloc să dea un rezultat nou.</InShort>
+
+<UseCases title="Unde le întâlnești" intro="Aceste blocuri stau între aproape oricare două părți ale unui sistem digital.">
+<UseCase sector="Calculatoare" icon="🖥️" title="Unitatea aritmetică" impact="Sumatoarele, multiplexoarele și decodoarele formează UAL.">Unitatea aritmetică și logică a unui procesor calculează mai multe rezultate deodată, iar un multiplexor îl alege pe cel cerut de instrucțiune. Sumatorul ei folosește complementul față de doi, deci același circuit adună și scade.</UseCase>
+<UseCase sector="Calculatoare" icon="💾" title="Adresarea memoriei" impact="Un decodor activează un cip sau un rând.">Un decodor 3 la 8 transformă trei biți de adresă într-o linie de selecție de cip. În interiorul unui cip de memorie, un decodor de rânduri alege un rând dintre mii.</UseCase>
+<UseCase sector="Consum" icon="⏰" title="Afișaje cu cifre" impact="Câte un decodor pentru 7 segmente pe cifră.">Ceasurile, cuptoarele și pompele de carburant arată cifre cu șapte segmente. Un circuit decodor ca CD4511 transformă un număr de 4 biți în combinația de segmente.</UseCase>
+<UseCase sector="Telecom" icon="📡" title="Multiplexarea în timp" impact="Mai multe canale împart același fir.">Un multiplexor rapid trimite pe o linie, unul după altul, eșantioane din mai multe canale, iar un demultiplexor de la celălalt capăt le separă din nou. Rețelele telefonice transportau astfel 30 de canale vocale pe o linie E1.</UseCase>
+<UseCase sector="Auto" icon="🚗" title="Selecția senzorilor" impact="Un ADC citește mulți senzori.">Un calculator de bord trece pe rând o duzină de senzori de temperatură și presiune prin multiplexoare analogice, cum este CD4051 cu 8 canale, spre o singură intrare de ADC.</UseCase>
+<UseCase sector="Industrie" icon="🎛️" title="FPGA" impact="Fiecare celulă logică este un mic multiplexor.">Un tabel de căutare dintr-un FPGA este un multiplexor 16 la 1 sau 64 la 1 cu intrările de date luate din memorie, deci încarci alți biți și schimbi funcția.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Patru sarcini pe care aceste blocuri le fac pe plăci reale, cu circuitele integrate pe care le-ai cumpăra pentru ele. Sunt ordonate de la ușor la greu.
+
+<Problem title="Un decodor de adrese cu 74HC138" level={1} given={["16 linii de adresă, de la $A_{15}$ la $A_0$", "$A_{15} A_{14} A_{13}$ pe intrările de selecție C, B, A", "adresa 0x6000"]} find={["dimensiunea fiecărui bloc", "ieșirea care trece pe 0", "domeniul acelui bloc"]}>
+<Step title="Dimensiunea blocului">
+
+Tot spațiul are $2^{16} = 65\,536$ de octeți. Decodorul îl împarte după 3 biți în 8 blocuri, deci fiecare are $2^{13} = 8192$ octeți, adică 0x2000 în hexazecimal.
+
+</Step>
+<Step title="Blocul adresei 0x6000">
+
+0x6000 este 0110 0000 0000 0000 în binar. Primii trei biți sunt 011, adică 3, deci ieșirea $\overline{Y_3}$ trece pe 0.
+
+</Step>
+<Step title="Domeniul">
+
+Blocul 3 începe la $3 \cdot 0\text{x}2000 = 0\text{x}6000$ și se termină cu un octet înainte de 0x8000, la 0x7FFF.
+
+</Step>
+<Step title="Pune intrările de validare">
+
+Cipul decodifică doar când $G_1 = 1$ și $\overline{G_{2A}} = \overline{G_{2B}} = 0$. Leagă $G_1$ la $V_{CC}$, leagă $\overline{G_{2B}}$ la masă și comandă $\overline{G_{2A}}$ cu linia de cerere de memorie a procesorului, ca niciun cip să nu fie selectat cât timp adresa încă se schimbă.
+
+</Step>
+<Step title="Verificare pe banc">
+
+Ieșirile sunt active pe 0, ca pinul $\overline{CS}$ al cipurilor de memorie. Pune un analizor logic pe $\overline{Y_3}$ și citește 0x6000 într-o buclă: linia coboară o dată la fiecare citire.
+
+</Step>
+<Answer>Blocuri de 8192 de octeți (0x2000). Adresa 0x6000 trage $\overline{Y_3}$ pe 0, iar blocul acoperă adresele de la 0x6000 la 0x7FFF.</Answer>
+</Problem>
+
+<Problem title="O cifră pe 7 segmente comandată de un Arduino" level={2} given={["Arduino Uno, pini de 5 V", "cifră roșie cu catod comun, 2,0 V pe segment", "țintă 10 mA pe segment", "ATmega328P: maximum 40 mA pe pin, recomandat 20 mA"]} find={["rezistorul de segment $R$", "curentul prin pinul comun", "rezistorul de bază $R_B$"]}>
+<Step title="Tabelul de conversie">
+
+Decodorul este un tabel în program, câte un octet pe cifră, cu biții $g f e d c b a$ de la bitul 6 la bitul 0. Cifra 0 este 0x3F, 1 este 0x06, 2 este 0x5B, 3 este 0x4F, 4 este 0x66, 5 este 0x6D, 6 este 0x7D, 7 este 0x07, 8 este 0x7F, iar 9 este 0x6F.
+
+</Step>
+<Step title="Rezistorul de segment">
+
+$R = (5 - 2{,}0) / 10\ \text{mA} = 300$ Ω. Valoarea E12 imediat superioară este 330 Ω, care dă $3 / 330 = 9{,}1$ mA și $3 \cdot 9{,}1\ \text{mA} = 27$ mW în rezistor.
+
+</Step>
+<Step title="Curentul prin pinul comun">
+
+Cifra 8 aprinde toate cele 7 segmente: prin catodul comun ies $7 \cdot 9{,}1 = 64$ mA. Este peste maximul de 40 mA al unui pin.
+
+</Step>
+<Step title="Adaugă un tranzistor">
+
+Comuți catodul cu un BC547 (maximum 100 mA). Pentru un câștig forțat de 10, $I_B = 6{,}4$ mA și $R_B = (5 - 0{,}7) / 6{,}4\ \text{mA} = 672$ Ω, deci 680 Ω.
+
+</Step>
+<Step title="Verificare">
+
+Tensiunea de saturație de 0,2 V scade curentul fiecărui segment la $(5 - 2 - 0{,}2) / 330 = 8{,}5$ mA, deci 59 mA prin tranzistor, mult sub 100 mA. Curentul de bază, $4{,}3 / 680 = 6{,}3$ mA, e în regulă pentru un pin.
+
+</Step>
+<Answer>330 Ω pe fiecare segment, 64 mA pe firul comun, deci un BC547 cu 680 Ω în bază. [Deschide-l în atelier](/ro/playground?example=npn)</Answer>
+</Problem>
+
+<Problem title="Un detector de cifre prime cu un singur 74HC151" level={2} given={["cifra BCD ABCD, de la 0 la 9", "LED aprins pentru 2, 3, 5 și 7", "un multiplexor 8 la 1, 74HC151"]} find={["ce primește fiecare intrare de date, de la $D_0$ la $D_7$"]}>
+<Step title="Pune A, B, C pe selecții">
+
+Fiecare valoare de selecție acoperă atunci două cifre care diferă doar prin D. Pentru fiecare pereche, intrarea de date primește 0, 1, D sau $\overline{D}$.
+
+</Step>
+<Step title="Treci prin perechi">
+
+ABC = 000 înseamnă 0 și 1, niciuna primă: $D_0 = 0$. 001 înseamnă 2 și 3, ambele prime: $D_1 = 1$. 010 înseamnă 4 și 5, doar 5 cu D = 1: $D_2 = D$. 011 înseamnă 6 și 7, doar 7: $D_3 = D$. 100 înseamnă 8 și 9: $D_4 = 0$.
+
+</Step>
+<Step title="Codurile nefolosite">
+
+De la 101 la 111 nu apar niciodată în BCD. Leagă $D_5$, $D_6$ și $D_7$ la 0 și leagă la masă intrarea de validare $\overline{E}$, activă pe 0.
+
+</Step>
+<Step title="Verifică cifrele 9 și 5">
+
+Intrarea 1001: ABC = 100 selectează $D_4 = 0$, deci LED-ul rămâne stins. Intrarea 0101: ABC = 010 selectează $D_2 = D = 1$, deci se aprinde.
+
+</Step>
+<Step title="Compară cu porțile">
+
+O diagramă Karnaugh cu cele 6 celule indiferente dă $F = \overline{B}C + BD$: două porți AND, o poartă OR și un inversor. Asta înseamnă trei cipuri diferite sau toate cele patru porți ale unui 74HC00 în varianta cu NAND. Multiplexorul nu cere niciun calcul: copiezi tabelul de adevăr pe pinii lui.
+
+</Step>
+<Answer>$D_0 = 0$, $D_1 = 1$, $D_2 = D_3 = D$, de la $D_4$ la $D_7 = 0$, validarea la masă. Un singur cip face toată treaba.</Answer>
+</Problem>
+
+<Problem title="O medie care iese greșit" level={3} given={["două citiri ADC de 8 biți, 200 și 100", "suma lor memorată într-un uint8_t", "apoi 100 + 50 în int8_t"]} find={["media memorată", "indicatorii C și V", "o soluție"]}>
+<Step title="Adunarea pe 8 biți">
+
+$200 + 100 = 300$, dar 8 biți țin cel mult 255. Sumatorul păstrează $300 - 256 = 44$ și pune transportul de ieșire C pe 1.
+
+</Step>
+<Step title="Împărțirea">
+
+$44 / 2 = 22$ în loc de 150. Nimic nu se blochează, valoarea este doar greșită.
+
+</Step>
+<Step title="Cazul cu semn">
+
+În `int8_t`, $100 + 50$ înseamnă 01100100 + 00110010 = 10010110, care se citește $-128 + 16 + 4 + 2 = -106$.
+
+</Step>
+<Step title="Verifică indicatorii">
+
+Transportul care intră în bitul 7 este 1, iar cel care iese este 0. Diferă, deci V = 1, în timp ce C = 0. Aceiași 8 biți sunt corecți fără semn (150) și greșiți cu semn.
+
+</Step>
+<Step title="Soluția">
+
+Adună într-o variabilă de 16 biți: $300 / 2 = 150$. Sau folosește $a / 2 + b / 2$, care pierde cel mult 1.
+
+</Step>
+<Answer>Programul memorează 22 în loc de 150 (C = 1). În `int8_t`, 100 + 50 dă −106 cu V = 1. Adună pe 16 biți.</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+În decodorul de adrese cu 74HC138 de mai sus, ce domeniu de adrese selectează $\overline{Y_5}$?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+5 este 101, deci $A_{15} A_{14} A_{13} = 101$. Cea mai mică adresă este 1010 0000 0000 0000 = 0xA000, iar blocul are 0x2000 octeți, deci domeniul este de la 0xA000 la 0xBFFF.
+
+</details>
+
+</Column>
+<Column>
+
+Adună $-20$ și $-115$ în complement față de doi pe 8 biți. Ce combinație iese și ce indicatori se pun pe 1?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$-20$ este 11101100, iar $-115$ este 10001101. Suma este 1 01111001: transportul de ieșire C este 1, iar cei 8 biți se citesc 01111001 = 121. Rezultatul adevărat, $-135$, este sub $-128$. Transportul care intră în bitul 7 este 0, iar cel care iese este 1, deci V = 1 semnalează depășirea.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Uiți că ieșirile lui 74HC138 sunt active pe 0">Ieșirea selectată trece la 0 V, celelalte stau la 5 V. Leagă și intrările de validare: lăsate în aer, fac ieșirile să pâlpâie.</Mistake>
+<Mistake wrong="Un singur rezistor pe firul comun al afișajului">Cifra 1, cu 2 segmente, ar lumina mult mai tare decât cifra 8, cu 7. Pune câte un rezistor pe fiecare segment.</Mistake>
+<Mistake wrong="Confunzi transportul cu depășirea">C este pentru numere fără semn, V pentru numere cu semn. Sumatorul îi actualizează pe amândoi după fiecare adunare.</Mistake>
+<Mistake wrong="Legi liniile de selecție în ordine inversă">Cu $S_2$ și $S_0$ inversate, multiplexorul alege $D_4$ când voiai $D_1$. Verifică ce pin este cel mai semnificativ.</Mistake>
+<Mistake wrong="Lași celulele indiferente pe 0">În diagrama Karnaugh socotește-le 1 când astfel obții un grup mai mare. Obții mai puține porți.</Mistake>
+<Mistake wrong="Numeri porțile în loc de cel mai lung drum">Viteza vine din cel mai lung lanț de porți. Un sumator cu transport succesiv pe mulți biți este lent, deși fiecare etaj e mic.</Mistake>
+</Mistakes>
+
+## Simulează în Python
+
+Celula construiește un sumator cu transport succesiv din sumatoare complete, verifică $6 + 7$ și $7 - 5$, apoi urmărește când sosește fiecare transport într-un sumator pe 16 biți, în întârzieri de poartă.
+
+<CodeCell title="ripple.py">
+
+```python
+import matplotlib.pyplot as plt
+
+def full_add(a, b, c):
+    s = a ^ b ^ c
+    cout = (a & b) | (c & (a ^ b))
+    return s, cout
+
+def ripple_add(x, y, n, cin=0):
+    c = cin
+    out = 0
+    for k in range(n):                      # întâi bitul 0
+        s, c = full_add((x >> k) & 1, (y >> k) & 1, c)
+        out |= s << k
+    return out, c
+
+s, c = ripple_add(6, 7, 4)
+print(f"6 + 7 = {s:04b} = {s}, transport de ieșire {c}")
+d, c = ripple_add(7, ~5 & 0b1111, 4, cin=1)  # 7 + (NU 5) + 1
+print(f"7 - 5 = {d:04b} = {d}, transport de ieșire {c}")
+
+# când sosește transportul k? (în întârzieri de poartă)
+n = 16
+t_c = [0]                                   # c0 este gata imediat
+for k in range(n):
+    t_p = 1                                 # A xor B și A and B iau o poartă
+    t_and = max(t_p, t_c[-1]) + 1           # Cin and (A xor B)
+    t_c.append(max(1, t_and) + 1)           # poarta OR
+t_pd = 10e-9
+print(f"transportul de ieșire pe {n} biți după {t_c[-1]} întârzieri = {t_c[-1] * t_pd * 1e9:.0f} ns")
+
+plt.plot(range(n + 1), t_c, "o-")
+plt.xlabel("numărul transportului k")
+plt.ylabel("momentul sosirii (întârzieri de poartă)")
+plt.grid(alpha=0.3)
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="comb-full-adder" title="Un sumator complet">
+
+Scrie `full_adder(a, b, cin)`, care returnează perechea `(s, cout)` pentru trei biți de intrare. Folosește operatorii pe biți `^`, `&` și `|`.
+
+<Starter>
+
+```python
+def full_adder(a, b, cin):
+    # scrie codul tău aici
+    return (0, 0)
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: full_adder(0, 0, 0) == (0, 0), "0 + 0 + 0 = 00")
+check(lambda: full_adder(1, 0, 0) == (1, 0), "1 + 0 + 0 = 01")
+check(lambda: full_adder(1, 1, 0) == (0, 1), "1 + 1 + 0 = 10")
+check(lambda: full_adder(1, 1, 1) == (1, 1), "1 + 1 + 1 = 11")
+check(lambda: all(full_adder(a, b, c) == ((a + b + c) % 2, (a + b + c) // 2) for a in (0, 1) for b in (0, 1) for c in (0, 1)), "toate cele 8 rânduri sunt corecte")
+```
+
+</Tests>
+
+<Hint>Suma este XOR între toate cele trei intrări.</Hint>
+
+<Hint>cout = (a & b) | (cin & (a ^ b)).</Hint>
+
+<Solution>
+
+```python
+def full_adder(a, b, cin):
+    s = a ^ b ^ cin
+    cout = (a & b) | (cin & (a ^ b))
+    return (s, cout)
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="comb-twos" title="Codul în complement față de doi">
+
+Scrie `twos(x, n)`, care returnează combinația de $n$ biți în complement față de doi a întregului `x`, ca număr întreg de la 0 la $2^n - 1$. De exemplu, `twos(-5, 4)` este 11, pentru că biții sunt 1011. Poți presupune că `x` încape pe $n$ biți.
+
+<Starter>
+
+```python
+def twos(x, n):
+    # merge doar pentru numere pozitive
+    return x
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: twos(5, 4) == 5, "5 rămâne 0101")
+check(lambda: twos(-5, 4) == 11, "-5 este 1011 = 11")
+check(lambda: twos(-1, 8) == 255, "-1 pe 8 biți are toți biții 1")
+check(lambda: twos(-8, 4) == 8, "-8 este 1000")
+check(lambda: twos(0, 4) == 0, "0 este 0000")
+```
+
+</Tests>
+
+<Hint>Un x negativ se păstrează ca x + 2^n.</Hint>
+
+<Hint>În Python, x % (2 ** n) face exact asta, pentru x negativ și pozitiv.</Hint>
+
+<Solution>
+
+```python
+def twos(x, n):
+    return x % (2 ** n)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="comb-twos-neg3"
+  question="Cât este −3 în complement față de doi pe 4 biți?"
+  options={["0011", "1011", "1100", "1101"]}
+  answer={3}
+  explanation="3 este 0011. Inversezi fiecare bit și obții 1100, apoi aduni 1: 1101. Verificare: −8 + 4 + 1 = −3."
+/>
+
+<KeyIdeas>
+
+- Un multiplexor cu $n$ linii de selecție copiază la ieșire una dintre cele $2^n$ intrări de date. Cu tabelul de adevăr pus pe intrările de date, calculează orice funcție.
+- Un decodor transformă un număr de $n$ biți într-o linie activă dintre $2^n$. Un codificator face invers, iar un codificator cu prioritate dă cea mai mare intrare activă.
+- Un sumator complet dă $S = A \oplus B \oplus C_{in}$ și $C_{out} = AB + C_{in}(A \oplus B)$. Legate în lanț, sumatoarele complete adună numere de orice lățime.
+- În complement față de doi bitul de sus valorează $-2^{n-1}$. Schimbi semnul inversând biții și adunând 1, scăderea este $A + \overline{B} + 1$, iar V semnalează depășirea cu semn.
+- Fiecare poartă adaugă un timp de propagare. Un sumator cu transport succesiv are nevoie de circa $(2n + 1)\,t_{pd}$, de aceea sumatoarele pe mulți biți calculează transporturile în paralel.
+
+</KeyIdeas>

@@ -1,0 +1,722 @@
+A flip-flop stores one bit. Put a few of them together, feed their outputs back through some logic, and the circuit steps through a sequence of states on every clock edge. With no inputs, that sequence is a counter. With inputs, it is a finite state machine, the circuit behind traffic lights, vending machines and every serial protocol.
+
+You meet both in every device with a clock. A quartz watch divides 32 768 Hz down to one tick per second, the Timer1 of an Arduino counts to fire an interrupt every second, and the UART of an ESP32 is a small state machine that waits for a start bit and counts 8 data bits. This lesson builds both, from the T flip-flop of the last lesson to a traffic light written in Python.
+
+<LessonMap recap={["A T flip-flop with T = 1 toggles on every edge and halves the frequency", "A D flip-flop loads D at the rising edge of the clock", "The clock period must cover $t_{cq} + t_{logic} + t_{su}$", "Powers of two and $\\log_2$: $2^{10} = 1024$"]}>
+<Stage icon="🔢" title="Counting with flip-flops">The ripple counter and its wrong values</Stage>
+<Stage icon="🎼" title="Synchronous counters">All bits change on the same edge</Stage>
+<Stage icon="➗" title="Modulo-N counters">Count to N and divide a frequency</Stage>
+<Stage icon="🎲" title="Finite state machines">States, transitions, Moore and Mealy</Stage>
+<Stage icon="🚦" title="A traffic light">An FSM from the table to the equations</Stage>
+<Stage icon="🛠️" title="Worked problems">Arduino timer, CD4017, BCD, button</Stage>
+<Stage icon="🐍" title="Python">Counters and pattern detectors in code</Stage>
+</LessonMap>
+
+<Photos lesson="counters-fsm" />
+
+## Counting with flip-flops
+
+<Columns>
+<Column>
+
+A T flip-flop with T = 1 toggles on every rising edge, so its output has half the clock frequency. Use its inverted output $\overline{Q}$ as the clock of a second flip-flop and you get a quarter of the frequency. Four stages give $f/2$, $f/4$, $f/8$ and $f/16$.
+
+Read the four outputs as a binary number, $Q_3 Q_2 Q_1 Q_0$, and it counts 0, 1, 2, up to 15, then starts again. Stage $k$ toggles when stage $k-1$ falls from 1 to 0, which is exactly when a binary carry passes to the next bit. That falling edge of $Q$ is a rising edge of $\overline{Q}$. Clock each stage from $Q$ instead and the chain counts down: 15, 14, 13 and so on.
+
+</Column>
+<Column>
+
+<Analogy title="The wheels of a mechanical odometer" icon="🚗" limits="An odometer wheel has 10 positions. A flip-flop has 2.">
+
+Each wheel turns the next one by one step only when it rolls over from 9 to 0. On 0999 to 1000 you can watch three wheels roll one after another before the last one moves. A ripple counter does the same, in base 2.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="A chain of n toggle stages" kind="explain" def="In a chain of toggling flip-flops, each stage halves the frequency of the one before it. Together, $n$ stages count in binary through $2^n$ states, so the chain is both a counter and a frequency divider." tex="f_{Q_k} = \frac{f_{clk}}{2^{k+1}} \qquad \text{states} = 2^n" symbols={[["f_{clk}", "input clock", "Hz"], ["f_{Q_k}", "frequency of output $Q_k$", "Hz"], ["n", "number of stages", ""]]}>
+
+A watch crystal oscillates at 32 768 Hz $= 2^{15}$ Hz. Fifteen stages divide it to exactly 1 Hz.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Ripple settling time" kind="explain" def="In an asynchronous (ripple) counter each stage is clocked by the previous one, so a change passes from stage to stage with one flip-flop delay each. During this time the outputs briefly show wrong numbers." tex="t_{settle} = n \cdot t_{cq}" symbols={[["n", "number of stages that toggle", ""], ["t_{cq}", "clock-to-Q delay of one flip-flop", "s"]]}>
+
+With 10 ns per stage, the step from 7 to 8 in 4 bits takes 40 ns, because all four stages toggle one after another.
+
+</Formula>
+
+</Column>
+</Columns>
+
+This is a <Term id="ripple-counter">ripple counter</Term>: the change ripples from one stage to the next, and each stage adds its own delay. On the way the outputs show wrong numbers.
+
+<Steps title="From 7 to 8 in a ripple counter">
+<Step title="10 ns after the edge">$Q_0$ falls: 0111 becomes 0110, which reads as 6.</Step>
+<Step title="20 ns">$Q_1$ falls: 0100, which reads as 4.</Step>
+<Step title="30 ns">$Q_2$ falls: 0000, which reads as 0.</Step>
+<Step title="40 ns">$Q_3$ rises: 1000, which is 8. The count is right again.</Step>
+</Steps>
+
+Logic that reads the count during those 30 ns sees 6, 4 and 0. For a clock divider nobody looks at the bits in between, so a ripple counter is fine. For anything that decodes the count, it is not.
+
+<InShort>Toggle stages in a chain divide by 2 each and count in binary. In a ripple counter the change travels stage by stage, so the count shows wrong values for $n \cdot t_{cq}$.</InShort>
+
+## Synchronous counters
+
+<Columns>
+<Column>
+
+A <Term id="synchronous-counter">synchronous counter</Term> gives all flip-flops the same clock. Each one decides from the present count whether to toggle on the next edge. All bits then change together, one flip-flop delay after the edge, so the count goes straight from 7 to 8.
+
+</Column>
+<Column>
+
+<Analogy title="A choir with a conductor" icon="🎼" limits="Singers can listen and adjust. Flip-flops act only on the edge, with what they saw just before it.">
+
+In a ripple counter each singer waits for the one before. In a synchronous counter they all watch the conductor's hand and come in on the same beat. Each one has worked out in advance whether it must sing.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Which bit toggles when you add 1">
+<Step title="Bit 0 always toggles">
+
+Adding 1 always flips the lowest bit, so $T_0 = 1$.
+
+</Step>
+<Step title="A carry passes through ones">
+
+Bit 1 flips when bit 0 makes a carry, which happens when $Q_0 = 1$. So $T_1 = Q_0$.
+
+</Step>
+<Step title="The general rule">
+
+A bit flips when all bits below it are 1, because only then does the carry reach it. From 0111 to 1000, bits 0 to 3 all flip.
+
+</Step>
+<Step title="Check with 0101">
+
+$T_0 = 1$, $T_1 = Q_0 = 1$, $T_2 = Q_0 Q_1 = 0$, $T_3 = 0$. Bits 0 and 1 flip: 0110, which is 6. Correct.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Toggle inputs of a synchronous counter" kind="explain" def="In a synchronous binary counter all flip-flops get the same clock. The lowest bit toggles at every edge; any other bit toggles only when all the bits below it are 1, that is, when the carry reaches it." tex="T_0 = 1 \qquad T_k = Q_0\,Q_1 \cdots Q_{k-1}" symbols={[["T_k", "toggle input of bit $k$", "bit"], ["Q_j", "present value of bit $j$", "bit"]]}>
+
+For 4 bits: $T_1 = Q_0$, $T_2 = Q_0 Q_1$, $T_3 = Q_0 Q_1 Q_2$. The cost is the AND gates, which grow with the number of bits.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Fastest clock of a synchronous counter" kind="explain" def="The slowest path of a synchronous counter runs from a flip-flop output, through the AND gate, to the next T input. The clock period must cover the flip-flop delay, the gate delay and the setup time." tex="f_{\max} = \frac{1}{t_{cq} + t_{AND} + t_{su}}" symbols={[["t_{AND}", "delay of the AND gate", "s"], ["t_{su}", "setup time", "s"]]}>
+
+With 10 ns each: $1 / 30\ \text{ns} = 33$ MHz. The count is valid one $t_{cq}$ after every edge, with no wrong values in between.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Compare title="Ripple or synchronous?" options={["Ripple counter", "Synchronous counter"]} rows={[["Clock of each stage", "output of the stage before", "the common clock"], ["Extra logic", "none", "AND gates for the T inputs"], ["Bits change", "one after another", "together"], ["Wrong values while settling", "yes, for up to n · t_cq", "no"], ["Good for", "frequency division", "anything that decodes the count"]]} verdict="Use a ripple counter only when nobody reads the bits in between. Otherwise use a synchronous one, as every microcontroller timer does." />
+
+Switch the demo between ripple and synchronous and compare the count row. In ripple mode each stage here switches an eighth of a period after the one before, so the wrong values are wide enough to see. They are marked in pink.
+
+<FlipFlopLab mode="counter" />
+
+<Callout type="exercise" title="Three experiments with the counter">
+
+1. In synchronous mode with N = 16, how many clock periods does $Q_3$ take for one period of its own? Compare with the label next to it.
+2. Switch to ripple mode and find the step from 7 to 8 in the list of values under the diagram.
+3. Set N = 10. Which values does the count reach? For how many of the 10 periods is $Q_3$ high?
+
+</Callout>
+
+<InShort>A synchronous counter clocks every flip-flop at once. Bit $k$ toggles when all lower bits are 1, so the count never passes through wrong values.</InShort>
+
+## Modulo-N counters and frequency division
+
+<Columns>
+<Column>
+
+A <Term id="modulo-n-counter">modulo-N counter</Term> counts from 0 to $N - 1$ and then returns to 0. A decade counter is modulo 10: it counts 0 to 9, uses 4 flip-flops and never visits the 6 states from 10 to 15.
+
+</Column>
+<Column>
+
+<Analogy title="The hour hand of a clock" icon="🕛" limits="A clock face counts 1 to 12. A counter counts 0 to N - 1.">
+
+After 12 comes 1 again, not 13. The hour hand is a modulo-12 counter, and the minute hand a modulo-60 counter that clocks it once per round.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Two ways to stop at N">
+<Step title="Synchronous: load 0 after N - 1">
+
+The logic detects $N - 1$ and makes the next state 0. The count goes cleanly from $N - 1$ to 0 at the edge.
+
+</Step>
+<Step title="Ripple: clear at N">
+
+A ripple counter usually clears all flip-flops as soon as the outputs show N. So N appears for a few nanoseconds as a spike, then the counter is 0.
+
+</Step>
+<Step title="Choose the size">
+
+The counter needs enough flip-flops for N states: the smallest $n$ with $2^n \ge N$.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Size and output frequency" kind="explain" def="A modulo-$N$ counter needs the smallest number of flip-flops that gives at least $N$ states. Used as a frequency divider, it gives one output period for every $N$ clock periods." tex="n = \lceil \log_2 N \rceil \qquad f_{out} = \frac{f_{clk}}{N}" symbols={[["N", "number of states", ""], ["n", "number of flip-flops", ""], ["\\lceil x \\rceil", "round $x$ up to the next integer", ""]]}>
+
+A 50 MHz clock and a 1 kHz tick: $N = 50\,000$. $2^{15} = 32\,768$ is too small and $2^{16} = 65\,536$ is enough, so 16 flip-flops.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Duty cycle of the top bit" kind="def" def="The duty cycle of a signal is the fraction of time it spends at 1. For the top bit of a modulo-$N$ counter it is the number of states with that bit at 1, divided by $N$; it is exactly 50 % only when $N$ is a power of 2." tex="D = \frac{\text{states with } Q_{top} = 1}{N}" symbols={[["D", "duty cycle", "%"], ["Q_{top}", "most significant bit", "bit"]]}>
+
+In a decade counter $Q_3$ is 1 only for 8 and 9: 2 of 10 states, so 20 %. Its frequency is still $f/10$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Quiz
+  id="cfsm-mod60"
+  question="How many flip-flops does a counter need that counts the seconds of a minute, from 0 to 59?"
+  options={["5", "6", "7", "60"]}
+  answer={1}
+  explanation="It needs 60 states. 2 to the power 5 is 32, which is too few. 2 to the power 6 is 64, which is enough, so 6 flip-flops."
+/>
+
+<InShort>A modulo-N counter needs $\lceil \log_2 N \rceil$ flip-flops and divides the clock frequency by N. Its top bit has a 50 % duty cycle only when N is a power of 2.</InShort>
+
+## Finite state machines
+
+<Columns>
+<Column>
+
+A counter always takes the same path. Add inputs and the next state can depend on them. That is a <Term id="finite-state-machine">finite state machine</Term> (FSM): a fixed set of states stored in flip-flops, logic that computes the next state from the present state and the inputs, and logic that computes the outputs. On each clock edge the state register loads the next state.
+
+A <Term id="state-diagram">state diagram</Term> draws each state as a circle and each transition as an arrow, labelled with the input that causes it. The same information as a table is the state table. With $n$ flip-flops the machine can have up to $2^n$ states.
+
+</Column>
+<Column>
+
+<Analogy title="A board game" icon="🎲" limits="A board game can be random. An FSM is deterministic: the same state and input always give the same next state.">
+
+The square you stand on is the state. The dice roll is the input. The rules say where you move next, and some squares tell you to do something: those are the outputs.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Designing an FSM">
+<Step title="List the states">
+
+Write what the machine must remember, one state per situation. For a 101 detector: nothing seen, "1", "10", "101".
+
+</Step>
+<Step title="Draw the transitions">
+
+For every state and every input value, say where the machine goes. Every arrow must exist, also for the inputs you do not expect.
+
+</Step>
+<Step title="Encode the states">
+
+Give each state a binary code. Binary uses the fewest flip-flops; one-hot uses one flip-flop per state and simpler logic; Gray changes one bit per step.
+
+</Step>
+<Step title="Write the equations">
+
+From the state table, write each next-state bit and each output as a function of the state bits and the inputs. Minimise with a Karnaugh map.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Moore machine" kind="def" def="A Moore machine is a state machine whose outputs depend only on the state it is in. The inputs only decide the next state, so the outputs change one clock edge after the input that caused them." tex="S^+ = \delta(S, X) \qquad Y = \lambda(S)" symbols={[["S", "present state", ""], ["X", "inputs", ""], ["\\delta", "next-state logic", ""], ["\\lambda", "output logic", ""]]}>
+
+Outputs depend on the state only, so they change only at clock edges.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Mealy machine" kind="def" def="A Mealy machine is a state machine whose outputs depend on both the state and the inputs at that moment. It reacts within the same clock period and usually needs fewer states than a Moore machine doing the same job." tex="S^+ = \delta(S, X) \qquad Y = \lambda(S, X)" symbols={[["Y", "outputs", ""]]}>
+
+Outputs also depend on the inputs, so they react in the same clock period, one edge earlier than Moore.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Compare
+  title="Moore or Mealy?"
+  options={["Moore machine", "Mealy machine"]}
+  rows={[["Outputs depend on", "The state only", "The state and the inputs"], ["In the state diagram", "Written inside each circle", "Written on each arrow, as input / output"], ["Output reacts to an input", "At the next clock edge", "At once, in the same clock period"], ["Detecting the pattern 101", "4 states", "3 states"], ["Glitches on the output", "None between edges", "Possible, if the inputs glitch"]]}
+  verdict="A Moore machine is easier to check and its outputs change only on clock edges. A Mealy machine needs fewer states and answers one clock earlier."
+/>
+
+A <Term id="moore-machine">Moore machine</Term> that detects the bit pattern 101 in a serial stream remembers how much of the pattern it has seen: nothing (S0), "1" (S1), "10" (S2) or "101" (S3, output 1). A <Term id="mealy-machine">Mealy machine</Term> needs only the first three. When it sits in "10" and the input is 1, it outputs 1 on that arrow, in the same clock period.
+
+<InShort>An FSM is a state register plus logic for the next state and for the outputs. Moore outputs come from the state only; Mealy outputs also use the inputs.</InShort>
+
+## A traffic light
+
+<Columns>
+<Column>
+
+A traffic light as used in Germany or the UK goes green, yellow, red, then red and yellow together, then green again. The input $t$ comes from a timer and is 1 when the present light has been on long enough. The outputs are the three lamps. The lamps depend only on the state, so this is a Moore machine.
+
+Four states need two flip-flops, $q_1 q_0$. The code follows a <Term id="gray-code">Gray code</Term>, where only one bit changes on each step: G = 00, Y = 01, R = 11, RY = 10.
+
+</Column>
+<Column>
+
+| State | $q_1 q_0$ | Lamps on | Next if $t = 0$ | Next if $t = 1$ |
+|---|---|---|---|---|
+| G | 00 | green | G (00) | Y (01) |
+| Y | 01 | yellow | Y (01) | R (11) |
+| R | 11 | red | R (11) | RY (10) |
+| RY | 10 | red and yellow | RY (10) | G (00) |
+
+</Column>
+</Columns>
+
+Read the equations off the table. With $t = 0$ the state stays. With $t = 1$, the new $q_1$ equals the old $q_0$ and the new $q_0$ is the inverse of the old $q_1$.
+
+<Columns>
+<Column>
+
+<Formula title="Next state" kind="explain" def="These equations give the phase the traffic light moves to at the next clock edge. While $t = 0$ the phase stays; with $t = 1$ the light moves to the next phase, changing only one bit at a time." tex="q_1^+ = \overline{t}\,q_1 + t\,q_0 \qquad q_0^+ = \overline{t}\,q_0 + t\,\overline{q_1}" symbols={[["t", "timer input, 1 when time is up", "bit"], ["q_1, q_0", "state bits", "bit"]]}>
+
+Check R: $q_1 q_0 = 11$ and $t = 1$ give $q_1^+ = q_0 = 1$ and $q_0^+ = \overline{q_1} = 0$, so 10, which is RY.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Lamps" kind="explain" def="These equations say which lamps are lit in each state. They depend only on the two state bits, so the traffic light is a Moore machine." tex="\text{red} = q_1 \qquad \text{yellow} = q_1 \oplus q_0 \qquad \text{green} = \overline{q_1}\,\overline{q_0}" symbols={[["\\oplus", "XOR: 1 when the bits differ", ""]]}>
+
+Yellow is on in Y (01) and RY (10), exactly where the two bits differ.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<CodeCell title="traffic_light.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+STATES = {"G": (0, 0), "Y": (0, 1), "R": (1, 1), "RY": (1, 0)}   # (q1, q0), Gray code
+TIME = {"G": 5, "Y": 2, "R": 4, "RY": 1}                          # clock periods in each state
+NAME = {code: s for s, code in STATES.items()}
+
+def next_state(q1, q0, t):
+    n1 = (q1 and not t) or (t and q0)
+    n0 = (q0 and not t) or (t and not q1)
+    return int(n1), int(n0)
+
+def lamps(q1, q0):
+    return {"red": q1, "yellow": q1 ^ q0, "green": int(not q1 and not q0)}
+
+q1, q0, timer = 0, 0, 0
+names, lights = [], []
+for clock in range(24):
+    name = NAME[(q1, q0)]
+    names.append(name)
+    lights.append(lamps(q1, q0))
+    t = int(timer == TIME[name] - 1)   # the timer says: time is up
+    timer = 0 if t else timer + 1
+    q1, q0 = next_state(q1, q0, t)
+
+print(" ".join(names))
+print("one full cycle:", sum(TIME.values()), "clock periods")
+
+fig, ax = plt.subplots(figsize=(8, 2.5))
+for k, color in enumerate(["green", "yellow", "red"]):
+    on = np.array([l[color] for l in lights])
+    ax.step(range(24), on * 0.7 + k, where="post", color=color, lw=2)
+ax.set_yticks([0.35, 1.35, 2.35])
+ax.set_yticklabels(["green", "yellow", "red"])
+ax.set_xlabel("clock period (1 s each)")
+plt.show()
+```
+
+</CodeCell>
+
+<Callout type="exercise" title="Two experiments with the traffic light">
+
+1. The cell prints the state in every clock period. With 5, 2, 4 and 1 periods per state, one full cycle takes 12 periods, so 24 periods show the cycle twice. Change `TIME` so green lasts 8 periods: how long is one cycle now?
+2. Replace the Gray code with binary, R = 10 and RY = 11. Do the equations in `next_state` still work?
+
+</Callout>
+
+<InShort>A state table gives the next-state and output equations directly. A Gray code makes the equations short because only one bit changes per step.</InShort>
+
+<UseCases title="Where you meet this" intro="Counters divide and measure time. State machines control anything that goes through steps.">
+<UseCase sector="Consumer" icon="⌚" title="Quartz watches" impact="32 768 Hz down to 1 Hz.">A 15-stage ripple counter divides the crystal to one pulse per second. Modulo-60 and modulo-24 counters then keep the seconds, minutes and hours.</UseCase>
+<UseCase sector="Telecom" icon="📡" title="Frequency synthesizers" impact="One reference, many channels.">A PLL in a radio divides its oscillator with a programmable modulo-N counter. Changing N moves the radio to another channel.</UseCase>
+<UseCase sector="Computing" icon="🔌" title="Serial protocols" impact="An FSM per interface.">A UART receiver waits for a start bit, counts 8 data bits, then checks the stop bit. Each step is a state of a small FSM.</UseCase>
+<UseCase sector="Industry" icon="🚦" title="Traffic lights, lifts, vending machines" impact="Steps that follow rules.">Each of these goes through fixed states and reacts to buttons, sensors or timers, which is exactly what an FSM does.</UseCase>
+<UseCase sector="Automotive" icon="🚗" title="Engine position" impact="A counter finds the crank angle.">The engine control unit counts the teeth of a 60-2 crank wheel. The gap of two missing teeth resets the count, so each tooth stands for 6 degrees of rotation.</UseCase>
+</UseCases>
+
+## Worked problems
+
+Four counters and state machines as you would build them: in a microcontroller timer, with 4000-series chips, and in firmware. They go from easy to hard.
+
+<Problem title="A 1 Hz tick from a 16 MHz Arduino" level={1} given={["ATmega328P at 16 MHz", "Timer1: 16-bit counter, CTC mode", "prescalers 1, 8, 64, 256, 1024"]} find={["the prescaler", "the value of OCR1A"]}>
+<Step title="Timer1 is modulo-N">
+
+In CTC mode it counts from 0 up to OCR1A, then returns to 0, so $N = \text{OCR1A} + 1$. With 16 bits, N can be at most 65 536.
+
+</Step>
+<Step title="Try a prescaler of 64">
+
+$16\ \text{MHz} / 64 = 250\,000$ counts per second. N would be 250 000, larger than 65 536. It does not fit.
+
+</Step>
+<Step title="Try a prescaler of 256">
+
+$16\ \text{MHz} / 256 = 62\,500$ counts per second. $N = 62\,500$ fits, and each count lasts $1 / 62\,500 = 16$ µs.
+
+</Step>
+<Step title="Set the compare value">
+
+$\text{OCR1A} = N - 1 = 62\,499$. The counter visits 0 to 62 499, which is 62 500 states, one second.
+
+</Step>
+<Step title="Check the accuracy">
+
+A ±50 ppm crystal drifts up to $50 \cdot 10^{-6} \cdot 86\,400 = 4.3$ s per day. Many Uno boards use a ceramic resonator of about ±0.5 %, up to 432 s per day. Toggle a pin in the interrupt: a frequency counter shows 0.5 Hz.
+
+</Step>
+<Answer>Prescaler 256 and OCR1A = 62 499. The tick is as accurate as the clock: 4.3 s per day with a 50 ppm crystal.</Answer>
+</Problem>
+
+<Problem title="An LED chaser with an NE555 and a CD4017" level={2} given={["NE555: $R_1 = 1$ kΩ, $R_2 = 68$ kΩ, $C = 10$ µF", "CD4017 decade counter, 10 outputs", "red LEDs, 2.0 V, 5 V supply"]} find={["the clock rate", "the time per round", "the LED current"]}>
+<Step title="The 555 clock">
+
+$f = \dfrac{1.44}{(R_1 + 2R_2)\,C} = \dfrac{1.44}{137\ \text{k}\Omega \cdot 10\ \mu\text{F}} = 1.05$ Hz. Each LED stays on for 0.95 s, and one round of 10 LEDs takes 9.5 s.
+
+</Step>
+<Step title="Inside the CD4017">
+
+It is a Johnson counter: 5 flip-flops in a ring with the last output inverted. The pattern runs 00000, 00001, 00011 up to 11111, then 11110, 11100 back to 00000: 10 states. Only one bit changes per step, so each output is a 2-input AND of two neighbouring bits and never glitches.
+
+</Step>
+<Step title="Connect the control pins">
+
+Tie reset (pin 15) and clock inhibit (pin 13) to ground. To use only 6 LEDs, connect output Q6 to reset: the counter clears as soon as it reaches 6, a modulo-6 counter.
+
+</Step>
+<Step title="LED current">
+
+Only one output is high at a time, so one 1 kΩ resistor in the common cathode line serves all ten LEDs: $(5 - 2) / 1\ \text{k}\Omega = 3$ mA. For brighter LEDs, add a BC547 per output.
+
+</Step>
+<Step title="Check the tolerance">
+
+The electrolytic capacitor is ±20 %, so the real rate is anywhere from 0.88 Hz to 1.31 Hz. A stopwatch over 10 rounds measures it to a few percent.
+
+</Step>
+<Answer>1.05 Hz, 9.5 s per round of 10 LEDs, 3 mA per LED through one shared 1 kΩ resistor.</Answer>
+</Problem>
+
+<Problem title="A seconds counter in BCD for a display" level={2} given={["two 7-segment digits, 00 to 59", "CD4518 dual BCD counter", "CD4511 7-segment decoders"]} find={["the flip-flops per digit", "how the tens digit is clocked", "how it skips from 5 to 0"]}>
+<Step title="Why BCD">
+
+Binary would need only $\lceil \log_2 60 \rceil = 6$ flip-flops, but then logic must split the number into two digits. BCD keeps one counter per digit, so each goes straight to a CD4511.
+
+</Step>
+<Step title="Units and tens">
+
+The units digit is a decade counter: 4 flip-flops, 0 to 9. The tens digit counts 0 to 5: 3 flip-flops are enough. In total 7 flip-flops instead of 6.
+
+</Step>
+<Step title="Clock the tens">
+
+$Q_3$ of the units falls from 1 to 0 exactly when 9 becomes 0. In a CD4518, that output goes to the enable input of the second counter, which counts on that falling edge.
+
+</Step>
+<Step title="Skip from 5 to 0">
+
+6 is 0110, the first count with $Q_2 = Q_1 = 1$, so an AND gate on $Q_2 Q_1$ drives the reset. The value 6 appears for a few nanoseconds as a spike, which a display cannot show.
+
+</Step>
+<Step title="Check at 59">
+
+59 is 0101 1001. The next second makes the units 0, whose falling $Q_3$ clocks the tens to 6, which resets at once to 0. The display shows 00, and one pulse goes on to the minutes counter.
+
+</Step>
+<Answer>4 flip-flops for the units, 3 for the tens. The units' $Q_3$ clocks the tens, and an AND gate on $Q_2 Q_1$ resets them at 6.</Answer>
+</Problem>
+
+<Problem title="Short press or long press: a button state machine" level={3} given={["one button, sampled every 10 ms", "short press: change mode", "press of at least 1 s: switch off", "contact bounce up to 30 ms"]} find={["the states and transitions", "the state and counter bits", "Moore or Mealy"]}>
+<Step title="IDLE">
+
+Button released, nothing happens. On a press, go to WAIT and set the counter to 0.
+
+</Step>
+<Step title="WAIT filters the bounce">
+
+If the button is released, back to IDLE. If it stays pressed until the counter reaches 3 (30 ms), go to HELD. A press shorter than 30 ms is ignored.
+
+</Step>
+<Step title="HELD decides short or long">
+
+Released before the counter reaches 100 (1 s): output SHORT and go to IDLE. Still pressed at 100: output LONG and go to LONG.
+
+</Step>
+<Step title="LONG waits for release">
+
+When the button is released, go to IDLE with no output, so one press never gives both SHORT and LONG.
+
+</Step>
+<Step title="Size it">
+
+Four states fit in 2 bits. The counter needs 7 bits, because $2^7 = 128 \ge 100$. The outputs belong to transitions, so this is a Mealy machine.
+
+</Step>
+<Answer>Four states, IDLE, WAIT, HELD and LONG, in 2 bits, plus a 7-bit counter. A Mealy machine: SHORT fires on release from HELD, LONG at 1 s while still pressed.</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+An ATmega runs at 8 MHz. Its 8-bit Timer2, with a prescaler of 64, must give a 1 ms tick. What value goes into OCR2A?
+
+<details>
+<summary>Show the answer</summary>
+
+$8\ \text{MHz} / 64 = 125\,000$ counts per second, so 1 ms is 125 counts. $\text{OCR2A} = 125 - 1 = 124$, which fits in 8 bits (at most 255).
+
+</details>
+
+</Column>
+<Column>
+
+A pedestrian crossing controller has 6 states. How many flip-flops does it need with binary coding, and with one-hot coding (one flip-flop per state)? What happens to the unused codes?
+
+<details>
+<summary>Show the answer</summary>
+
+Binary: $\lceil \log_2 6 \rceil = 3$ flip-flops, which leave $8 - 6 = 2$ codes unused. One-hot: 6 flip-flops, with simpler next-state logic. In both cases, the next-state logic must send every unused code to a safe state, for example all lights red. Otherwise a glitch can lock the machine in a state it never leaves.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Writing N instead of N - 1 into the compare register">The counter has N states from 0 to N - 1. With 62 500 in OCR1A each second lasts 16 µs too long, 1.38 s per day.</Mistake>
+<Mistake wrong="A prescaler that leaves N too large">N must fit the timer: at most 65 536 for 16 bits, 256 for 8 bits. Try a larger prescaler.</Mistake>
+<Mistake wrong="Decoding the outputs of a ripple counter">They pass through wrong values while the carry ripples. Use a synchronous counter, or read only after it settles.</Mistake>
+<Mistake wrong="Feeding a button straight into the next-state logic">An asynchronous input can break setup time. Pass it through two synchronizing flip-flops first.</Mistake>
+<Mistake wrong="Forgetting the unused states">A glitch can put the machine in a code you never planned. Send every unused code to a safe state.</Mistake>
+<Mistake wrong="Expecting a 50 % square wave from any top bit">Only when N is a power of 2. The top bit of a decade counter is high 20 % of the time.</Mistake>
+</Mistakes>
+
+## Simulate it in Python
+
+The first cell runs a decade counter, shows the bits and sizes a 50 MHz to 1 kHz divider. The two exercises build the ripple values and a pattern detector.
+
+<CodeCell title="counters.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+def mod_counter(n_mod, clocks):
+    count, out = 0, []
+    for _ in range(clocks):
+        out.append(count)
+        count = 0 if count + 1 >= n_mod else count + 1
+    return np.array(out)
+
+counts = mod_counter(10, 30)
+bits = [(counts >> k) & 1 for k in range(4)]
+print("counts:", counts[:12])
+print("Q3 is high for", int(bits[3][:10].sum()), "of 10 clock periods")
+
+f_clk, f_out = 50e6, 1e3
+N = int(f_clk / f_out)
+print(f"N = {N}, flip-flops needed = {int(np.ceil(np.log2(N)))}")
+
+fig, ax = plt.subplots(figsize=(8, 3))
+for k in range(4):
+    ax.step(range(30), bits[k] * 0.7 + 1.2 * k, where="post", label=f"Q{k}")
+ax.set_yticks([1.2 * k + 0.35 for k in range(4)])
+ax.set_yticklabels([f"Q{k}" for k in range(4)])
+ax.set_xlabel("clock period")
+ax.set_title("decade counter (modulo 10)")
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="cfsm-ripple" title="Wrong values in a ripple counter">
+
+Write `ripple_values(count, bits=4)` that returns the list of values the outputs of a ripple counter show, one after another, when the clock edge comes at `count`. Stage 0 toggles first. Each next stage toggles only if the stage before it has just fallen from 1 to 0. The last value in the list is the new count.
+
+<Starter>
+
+```python
+def ripple_values(count, bits=4):
+    # this ignores the ripple: fix it
+    return [(count + 1) % 2 ** bits]
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: ripple_values(4) == [5], "from 4 only Q0 changes")
+check(lambda: ripple_values(3) == [2, 0, 4], "from 3: 2, then 0, then 4")
+check(lambda: ripple_values(7) == [6, 4, 0, 8], "from 7: 6, 4, 0, then 8")
+check(lambda: ripple_values(15) == [14, 12, 8, 0], "from 15 it falls through to 0")
+```
+
+</Tests>
+
+<Hint>Start with `v = count`. For k = 0, 1, 2, ... flip bit k with `v ^= 1 << k` and add `v` to the list.</Hint>
+
+<Hint>Stop as soon as the bit you flipped became 1: a rising bit does not clock the next stage.</Hint>
+
+<Solution>
+
+```python
+def ripple_values(count, bits=4):
+    seen = []
+    v = count
+    for k in range(bits):
+        v ^= 1 << k
+        seen.append(v)
+        if (v >> k) & 1:
+            break
+    return seen
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="cfsm-detect" title="Detect 101, overlaps included">
+
+The Moore machine below finds the pattern 101 in a stream of bits. `detect_101(bits)` returns one output per input bit: the output of the state the machine is in after that bit was clocked in. It finds 101 in `[1, 0, 1]`, but it misses the second 101 in `[1, 0, 1, 0, 1]`, where the two patterns share a 1. Fix the table so overlapping patterns are found too.
+
+<Starter>
+
+```python
+NEXT = {
+    ("S0", 0): "S0", ("S0", 1): "S1",
+    ("S1", 0): "S2", ("S1", 1): "S1",
+    ("S2", 0): "S0", ("S2", 1): "S3",
+    ("S3", 0): "S0", ("S3", 1): "S1",
+}
+
+def detect_101(bits):
+    state = "S0"
+    out = []
+    for b in bits:
+        state = NEXT[(state, b)]
+        out.append(1 if state == "S3" else 0)
+    return out
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: detect_101([1, 0, 1]) == [0, 0, 1], "one pattern")
+check(lambda: detect_101([1, 0, 1, 0, 1]) == [0, 0, 1, 0, 1], "two patterns that share a 1")
+check(lambda: detect_101([1, 1, 0, 1, 1, 0, 1]) == [0, 0, 0, 1, 0, 0, 1], "two separate patterns")
+check(lambda: detect_101([0, 1, 0, 0, 1, 0, 1]) == [0, 0, 0, 0, 0, 0, 1], "100 is not 101")
+```
+
+</Tests>
+
+<Hint>In S3 the machine has just seen 101. Which state means "the last bits are 10"?</Hint>
+
+<Hint>After 101 comes 0: the last two bits are now 10, so the machine should go to S2, not S0.</Hint>
+
+<Solution>
+
+```python
+NEXT = {
+    ("S0", 0): "S0", ("S0", 1): "S1",
+    ("S1", 0): "S2", ("S1", 1): "S1",
+    ("S2", 0): "S0", ("S2", 1): "S3",
+    ("S3", 0): "S2", ("S3", 1): "S1",
+}
+
+def detect_101(bits):
+    state = "S0"
+    out = []
+    for b in bits:
+        state = NEXT[(state, b)]
+        out.append(1 if state == "S3" else 0)
+    return out
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="cfsm-mealy"
+  question="In which kind of state machine can an output change as soon as an input changes, without waiting for a clock edge?"
+  options={["Moore machine", "Mealy machine", "Both", "Neither"]}
+  answer={1}
+  explanation="A Mealy output is computed from the state and the inputs, so it follows the inputs at once. A Moore output depends only on the state, which changes only on a clock edge."
+/>
+
+<KeyIdeas>
+
+- A chain of toggle flip-flops divides the clock by 2 at each stage and counts in binary. In a ripple counter each stage clocks the next, so the count passes through wrong values while it settles.
+- A synchronous counter clocks every flip-flop at once. Bit $k$ toggles when all lower bits are 1, so all bits change on the same edge.
+- A modulo-N counter needs $\lceil \log_2 N \rceil$ flip-flops and divides the clock frequency by N. A timer in CTC mode is one, with N = compare value + 1.
+- A finite state machine is a state register plus logic for the next state and for the outputs. A state diagram or a state table describes it, and every unused code must lead to a safe state.
+- Moore outputs depend on the state only. Mealy outputs also depend on the inputs, so they need fewer states and react one clock earlier.
+
+</KeyIdeas>

@@ -1,0 +1,599 @@
+Plug a load into a circuit and only two terminals matter to it. Whatever sits behind them, a divider, a dozen resistors or a whole power supply, the load only feels a voltage and how much that voltage sags when it draws current. This lesson shows that any network of sources and resistors looks, from two terminals, exactly like one source with one resistor.
+
+You meet this pair every day: the internal resistance of a car battery, the output resistance of a headphone jack, the 50 Ω output of a signal generator, and the error a multimeter adds when it loads a high-resistance divider. Find the pair once and every new load takes one line of arithmetic.
+
+<LessonMap recap={["Ohm's law: $I = V / R$", "Series and parallel: $R_1 \\parallel R_2 = \\dfrac{R_1 R_2}{R_1 + R_2}$", "The voltage divider: $V_{out} = V \\dfrac{R_2}{R_1 + R_2}$", "Power in a resistor: $P = I^2 R = V^2 / R$"]}>
+<Stage icon="🔌" title="Two terminals">Why one source and one resistor are enough</Stage>
+<Stage icon="🔍" title="Finding the equivalent">Open-circuit voltage and short-circuit current</Stage>
+<Stage icon="💧" title="The Norton form">A current source in parallel</Stage>
+<Stage icon="⚖️" title="Maximum power">Which load takes the most power</Stage>
+<Stage icon="🛠️" title="Real problems">Car battery, sensor module, bridge</Stage>
+<Stage icon="🐍" title="Python">Compute and check</Stage>
+</LessonMap>
+
+## A circuit seen from two terminals
+
+<Columns>
+<Column>
+
+A car battery reads 12.6 V with nothing connected. Turn the key and the starter motor draws about 200 A. The voltage at the terminals falls to about 10.6 V. The battery behaves like an ideal 12.6 V source in series with a small internal resistance of 0.01 Ω: $200 \cdot 0.01$ = 2 V is lost inside.
+
+Léon Thévenin showed in 1883 that this picture is not special to batteries. Any linear circuit, made of sources and resistors, can be replaced at two terminals by its <Term id="thevenin-equivalent">Thevenin equivalent</Term>: one voltage source $V_{th}$ in series with one resistor $R_{th}$. Every load connected to the terminals gets the same voltage and current as from the original circuit.
+
+</Column>
+<Column>
+
+<Analogy title="A tap at the end of a long pipe" icon="🚿" limits="The analogy has one source. A Thevenin equivalent also sums up many sources at once, and it only holds for linear parts: a diode or a transistor behind the terminals breaks it.">
+
+The pressure in the water main is $V_{th}$. The long, narrow pipe to your tap is $R_{th}$. With the tap closed you see the full pressure. Open it wide and most of the pressure is lost along the pipe, so the flow is limited. You cannot tell from the tap how the pipes behind the wall are laid out, only these two numbers.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="The terminal voltage of any linear source" kind="explain" def="Thévenin's theorem: any circuit made of sources and resistors, seen from two of its terminals, behaves like one ideal voltage source $V_{th}$ in series with one resistor $R_{th}$. That is why the terminal voltage falls in a straight line as the load draws more current." tex="V = V_{th} - I \cdot R_{th}" symbols={[["V", "voltage at the terminals", "V"], ["V_{th}", "Thevenin voltage, with no load", "V"], ["I", "current the load draws", "A"], ["R_{th}", "Thevenin resistance", "Ω"]]}>
+
+A straight line: every ampere the load draws costs $R_{th}$ volts. For the battery above, $12.6 - 200 \cdot 0.01 = 10.6$ V.
+
+</Formula>
+
+<Cards cols={3}>
+<Card title="Two numbers" icon="2️⃣">Whatever the circuit holds, the load sees only $V_{th}$ and $R_{th}$. For each new load you redo one line, not the whole network.</Card>
+<Card title="Only linear parts" icon="📏">Resistors and ideal sources, independent or controlled. With diodes or transistors it holds only near one operating point.</Card>
+<Card title="Only the outside" icon="🚪">The equivalent copies what the load sees. It does not tell you the current or the heat inside the original circuit.</Card>
+</Cards>
+
+<InShort>Seen from two terminals, a linear circuit is a source $V_{th}$ behind a resistor $R_{th}$, and its voltage falls by $R_{th}$ volts per ampere drawn.</InShort>
+
+## Finding the equivalent
+
+Two measurements at the terminals give the whole equivalent:
+
+<Columns>
+<Column>
+
+<Formula title="Open circuit" kind="def" def="The Thévenin voltage is the open-circuit voltage: the voltage between the terminals with nothing connected to them. With no current, there is no drop across $R_{th}$, so the terminals show the full source voltage." tex="V_{th} = V_{oc}" symbols={[["V_{oc}", "voltage with nothing connected", "V"]]}>
+
+With no load, no current flows through $R_{th}$, so the terminals show the <Term id="open-circuit-voltage">open-circuit voltage</Term>, which is $V_{th}$ itself.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Short circuit" kind="def" def="The Thévenin resistance is the open-circuit voltage divided by the short-circuit current, the current that flows when the terminals are joined by a wire. It can also be found by replacing every voltage source with a wire and every current source with a break, then measuring the resistance between the terminals." tex="R_{th} = \frac{V_{oc}}{I_{sc}}" symbols={[["I_{sc}", "current through a wire across the terminals", "A"]]}>
+
+With a wire across the terminals, only $R_{th}$ limits the <Term id="short-circuit-current">short-circuit current</Term>: $I_{sc} = V_{th} / R_{th}$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+On paper there is a shortcut for the <Term id="thevenin-resistance">Thevenin resistance</Term>. Turn every independent source off. A voltage source set to 0 V becomes a wire. A current source set to 0 A becomes a gap. Then $R_{th}$ is the resistance you see looking into the terminals. Controlled sources must stay in the circuit; with them, apply a test voltage at the terminals and divide it by the current it drives.
+
+On a real battery you cannot short the terminals safely. Instead, measure the voltage and the current with two known loads. $R_{th}$ is the voltage drop between the two readings divided by the change in current.
+
+</Column>
+<Column>
+
+<Compare title="Turning a source off" options={["Voltage source", "Current source"]} rows={[["It fixes", "the voltage", "the current"], ["Set to zero", "0 V across it", "0 A through it"], ["So it becomes", "a wire", "a gap"], ["A good one has", "small internal R", "large internal R"]]} verdict="Swap them and R_th comes out wrong. It is the most common mistake in this lesson." />
+
+</Column>
+</Columns>
+
+<Steps title="The Thevenin equivalent of a divider">
+<Step title="The circuit">
+
+A 12 V source feeds a <Term id="voltage-divider">voltage divider</Term> with $R_1$ = 6 kΩ on top and $R_2$ = 3 kΩ below. The terminals a and b are across $R_2$.
+
+</Step>
+<Step title="Open-circuit voltage">
+
+With nothing on the terminals, it is a plain divider:
+
+$$
+V_{th} = 12 \cdot \frac{3\,\text{k}}{6\,\text{k} + 3\,\text{k}} = 4\ \text{V}
+$$
+
+</Step>
+<Step title="Short-circuit current">
+
+A wire across a and b also shorts $R_2$, so only $R_1$ is left: $I_{sc} = 12 / 6\,\text{k} = 2$ mA.
+
+</Step>
+<Step title="Thevenin resistance, two ways">
+
+From the two measurements: $R_{th} = 4\ \text{V} / 2\ \text{mA} = 2$ kΩ. With the source turned into a wire, $R_1$ and $R_2$ are in parallel between a and b: $6\,\text{k} \parallel 3\,\text{k} = 18/9 = 2$ kΩ. Both ways agree.
+
+</Step>
+<Step title="Use it">
+
+Put a 4 kΩ load on the terminals. From the equivalent: $I = 4 / (2\,\text{k} + 4\,\text{k}) = 0.667$ mA and $V_L = 0.667\ \text{mA} \cdot 4\,\text{k} = 2.67$ V. For each new load you only repeat this one line, not the whole divider.
+
+</Step>
+</Steps>
+
+The demo draws the divider and its equivalent side by side. Move the load slider and compare the two drawings: the load voltage and current are always the same.
+
+<TheveninLab />
+
+<Callout type="exercise" title="Three experiments with the demo">
+
+1. Start from 12 V, 6 kΩ and 3 kΩ. Set the load to 4 kΩ and check the 2.67 V of the worked example.
+2. Make $R_2$ much larger than $R_1$. What happens to $V_{th}$ and $R_{th}$?
+3. Press the button that sets $R_L = R_{th}$. Then find a smaller load and a larger one that both get about 89 % of the maximum.
+
+</Callout>
+
+<Callout type="warning" title="Only the outside is equivalent">
+
+With a 2 kΩ load, the real divider draws 20 mW from its 12 V source, while the 4 V source of the equivalent delivers only 4 mW. The load gets 2 mW in both cases. Use the equivalent for the load, not for the heat in $R_1$.
+
+</Callout>
+
+<Quiz
+  id="thev-rth-divider"
+  question="A 16 V source feeds a divider with R1 = 4 kΩ on top and R2 = 12 kΩ below. The terminals are across R2. What is the Thevenin resistance?"
+  options={["16 kΩ", "3 kΩ", "4 kΩ", "12 kΩ"]}
+  answer={1}
+  explanation="Turn the source into a wire: R1 and R2 are then in parallel, 4 · 12 / 16 = 3 kΩ. The open-circuit voltage is 16 · 12 / 16 = 12 V, and 12 V / 3 kΩ = 4 mA is the short-circuit current 16 V / 4 kΩ."
+/>
+
+<InShort>Measure or compute the open-circuit voltage and the short-circuit current: $V_{th} = V_{oc}$ and $R_{th} = V_{oc} / I_{sc}$.</InShort>
+
+## The Norton equivalent
+
+<Columns>
+<Column>
+
+Edward Norton described the twin form in 1926. The <Term id="norton-equivalent">Norton equivalent</Term> is a current source $I_N$ in parallel with a resistor $R_N$. It has the same short-circuit current and the same open-circuit voltage as the Thevenin form, so the two are interchangeable.
+
+For the divider, $I_N$ = 2 mA in parallel with 2 kΩ. Open the terminals and the 2 mA flows through the 2 kΩ, giving 4 V. Short them and the 2 mA goes through the wire. Both match the Thevenin form.
+
+</Column>
+<Column>
+
+<Analogy title="A pump with a leak" icon="⛲" limits="A real pump has a pressure limit. An ideal current source has none: left open on its own, its voltage would rise without limit. In the Norton form the whole I_N then flows through R_N, so the open terminals show I_N times R_N.">
+
+A pump pushes a fixed flow $I_N$. Part of it leaks back through a bypass $R_N$, and the rest goes to your load. Close the outlet and all the flow takes the bypass. Open it wide and almost all of it reaches you. The narrower the bypass, the less the load changes the flow.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="From Thevenin to Norton" kind="explain" def="Norton's theorem gives a second equivalent: an ideal current source equal to the short-circuit current, in parallel with the same resistance $R_{th}$. A load connected to the Thévenin or to the Norton equivalent gets exactly the same voltage and current." tex="I_N = I_{sc} = \frac{V_{th}}{R_{th}} \qquad R_N = R_{th}" symbols={[["I_N", "Norton current", "A"], ["R_N", "Norton resistance, in parallel", "Ω"]]}>
+
+Example: 4 V behind 2 kΩ is the same as 2 mA in parallel with 2 kΩ.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Source transformation" kind="explain" def="A voltage source $V$ in series with a resistor $R$ can be replaced by a current source $V/R$ in parallel with the same $R$, and back. The rest of the circuit sees no difference, so a circuit can be simplified step by step." tex="V \text{ in series with } R \;\Longleftrightarrow\; \frac{V}{R} \text{ in parallel with } R" symbols={[["V", "voltage source", "V"], ["R", "the same resistor in both forms", "Ω"]]}>
+
+It works for any source with its resistor, even deep inside a circuit.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Cards cols={2}>
+<Card title="Thevenin form" icon="🔋">
+
+A voltage source $V_{th}$ in series with $R_{th}$. Handy for loads in series, because series resistances simply add. A good voltage source has a small $R_{th}$.
+
+</Card>
+<Card title="Norton form" icon="💧">
+
+A current source $I_N$ in parallel with $R_N$. Handy for loads in parallel, because conductances in parallel simply add. A good current source has a large $R_N$.
+
+</Card>
+</Cards>
+
+Switching between the two is a <Term id="source-transformation">source transformation</Term>. You can use it inside a circuit to simplify it step by step, without writing a divider formula.
+
+<Steps title="The divider by source transformation">
+<Step title="Transform the source and R1">
+
+The 12 V source in series with 6 kΩ becomes $12 / 6\,\text{k} = 2$ mA in parallel with 6 kΩ.
+
+</Step>
+<Step title="Combine the parallel resistors">
+
+Now 6 kΩ and the 3 kΩ of $R_2$ sit in parallel next to the current source: $6\,\text{k} \parallel 3\,\text{k} = 2$ kΩ. This is the Norton form, 2 mA with 2 kΩ.
+
+</Step>
+<Step title="Transform back">
+
+$2\ \text{mA} \cdot 2\,\text{k} = 4$ V in series with 2 kΩ. The same Thevenin pair as before, without writing a divider formula.
+
+</Step>
+</Steps>
+
+The workshop circuit below has a 10 mA current source and a 5 V battery feeding one 2.2 kΩ load. Source transformations give the Norton pair at the load: about 14.2 mA in parallel with 465 Ω, so the load gets about 5.4 V. Open it and compare with the simulation.
+
+<CircuitPlayground example="norton-isrc" />
+
+<InShort>A source $V$ behind $R$ and a source $V/R$ in parallel with $R$ are the same to the outside world.</InShort>
+
+## Maximum power transfer
+
+A load with a very small resistance takes a large current but has almost no voltage across it. A load with a very large resistance has almost the full $V_{th}$ but takes almost no current. Somewhere in between the power $P_L = V_L \, I_L$ is largest.
+
+<Steps title="Where the power peaks">
+<Step title="The current">
+
+The load sits in series with $R_{th}$: $I = \dfrac{V_{th}}{R_{th} + R_L}$.
+
+</Step>
+<Step title="The power in the load">
+
+$P_L = I^2 R_L = \dfrac{V_{th}^2 \, R_L}{(R_{th} + R_L)^2}$. It is zero for $R_L = 0$ and falls to zero again for a very large $R_L$.
+
+</Step>
+<Step title="Set the slope to zero">
+
+The derivative with respect to $R_L$ is $\dfrac{V_{th}^2 (R_{th} - R_L)}{(R_{th} + R_L)^3}$. It is zero only at $R_L = R_{th}$.
+
+</Step>
+<Step title="The peak">
+
+Put $R_L = R_{th}$ back in: $P_{\max} = \dfrac{V_{th}^2 R_{th}}{4 R_{th}^2} = \dfrac{V_{th}^2}{4 R_{th}}$.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Maximum power" kind="explain" def="A source gives the most power to a load resistor when the load resistance equals the Thévenin resistance of the source. In that case the source's own resistance heats up as much as the load, so only half of the power reaches the load. This matching is used for weak signals, for example antennas, not for power supplies." tex="R_L = R_{th} \;\Rightarrow\; P_{\max} = \frac{V_{th}^2}{4 R_{th}}" symbols={[["R_L", "load resistance", "Ω"], ["P_{\\max}", "the most power any load can take", "W"]]}>
+
+For the divider, $16 / 8000$ = 2 mW at a 2 kΩ load.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Efficiency" kind="def" def="The efficiency is the share of the power given by the source that reaches the load; the rest heats the source's internal resistance. It approaches 100 % when the load resistance is much larger than $R_{th}$, which is how power supplies are used." tex="\eta = \frac{P_L}{P_{total}} = \frac{R_L}{R_{th} + R_L}" symbols={[["\\eta", "share of the power that reaches the load", ""]]}>
+
+At the match $\eta$ = 50 %. With $R_L = 10\,R_{th}$, $\eta$ = 91 %.
+
+</Formula>
+
+</Column>
+</Columns>
+
+This is the <Term id="maximum-power-transfer">maximum power transfer</Term> rule. The table shows it for the divider, with $V_{th}$ = 4 V and $R_{th}$ = 2 kΩ.
+
+<Columns>
+<Column>
+
+| Load $R_L$ | Current | Load voltage | Load power |
+|---|---|---|---|
+| 1 kΩ | 1.33 mA | 1.33 V | 1.78 mW |
+| 2 kΩ | 1.00 mA | 2.00 V | 2.00 mW |
+| 4 kΩ | 0.67 mA | 2.67 V | 1.78 mW |
+| 8 kΩ | 0.40 mA | 3.20 V | 1.28 mW |
+
+Half and double the matched load both give 89 % of the maximum, so the peak is flat. At the match, $R_{th}$ takes as much power as the load.
+
+The 50 % efficiency holds for a source that really is a voltage source behind a resistor, such as a generator with 50 Ω inside. The real divider draws 20 mW from its 12 V supply at the match, so only 10 % of it reaches the load.
+
+</Column>
+<Column>
+
+<Compare title="Match or not?" options={["Matched load", "Large load"]} rows={[["Load", "R_L = R_th", "R_L much larger than R_th"], ["Power to the load", "the most possible", "less"], ["Efficiency", "50 %", "close to 100 %"], ["Used in", "RF amplifiers, antennas, cables", "power supplies, the grid"]]} verdict="Match when the signal is weak and every microwatt counts. Keep the load large when efficiency counts, because the power lost inside the source turns into heat." />
+
+</Column>
+</Columns>
+
+A function generator has 50 Ω inside. The workshop circuit puts a variable load on a 10 V source with 50 Ω in series: try 22 Ω, 50 Ω and 100 Ω and watch the power peak at 50 Ω.
+
+<CircuitPlayground example="max-power" />
+
+<InShort>A load takes the most power when $R_L = R_{th}$, and then $R_{th}$ takes as much power as the load.</InShort>
+
+<UseCases title="Where you meet this" intro="Engineers replace whatever is behind two terminals by one source and one resistor all the time.">
+<UseCase sector="Automotive" icon="🚗" title="Battery health" impact="The internal resistance tells how worn a battery is.">A battery tester draws a known current and measures the voltage drop. The internal resistance it computes grows as the battery ages, long before the open-circuit voltage changes.</UseCase>
+<UseCase sector="Telecom" icon="📡" title="Antennas and cables" impact="50 Ω everywhere.">Radio transmitters, cables and antennas are built for 50 Ω. When each stage is matched to the next, no signal is reflected back along the cable and the most power reaches the antenna.</UseCase>
+<UseCase sector="Consumer" icon="🎧" title="Audio outputs" impact="Output resistance sets the level on a load.">A headphone output has a Thevenin resistance of a few ohms. Low-impedance headphones of 16 Ω load it more than 300 Ω ones, and the volume changes.</UseCase>
+<UseCase sector="Energy" icon="☀️" title="Solar panels" impact="Trackers find the best load.">A solar charger keeps adjusting the load it presents to the panel to sit at the point of most power. For a resistive model of the panel, that point is the matched load.</UseCase>
+<UseCase sector="Industry" icon="🏭" title="4 to 20 mA sensors" impact="A Norton source on a long cable.">Industrial transmitters send their reading as a current. Their large Norton resistance keeps the current the same whatever the cable and receiver resistance, as long as the loop supply has enough voltage to drive it.</UseCase>
+<UseCase sector="Measurement" icon="🔬" title="Meter loading" impact="A 10 MΩ meter is a load too.">On a high-resistance divider the meter forms a second divider with $R_{th}$ and reads low. The Thevenin pair tells you by how much.</UseCase>
+</UseCases>
+
+## Worked problems
+
+Every problem below uses the same method: find $V_{th}$ and $R_{th}$, put the load on the equivalent, and check the result another way. They go from easy to hard.
+
+<Problem title="How healthy is a car battery?" level={1} given={["no load: 12.6 V", "headlights, 10 A: 12.45 V", "starter: 150 A"]} find={["$R_{th}$", "$V$ while cranking"]}>
+<Step title="Open-circuit voltage">
+
+With almost no current, $V_{th}$ = 12.6 V.
+
+</Step>
+<Step title="Internal resistance">
+
+The 10 A load pulls the voltage down by $12.6 - 12.45 = 0.15$ V, so $R_{th} = 0.15 / 10 = 0.015$ Ω.
+
+</Step>
+<Step title="Predict the cranking voltage">
+
+$V = 12.6 - 150 \cdot 0.015 = 10.35$ V.
+
+</Step>
+<Step title="Check against the load-test rule">
+
+A healthy 12 V battery stays above 9.6 V while cranking. At 150 A that allows $R_{th}$ up to $(12.6 - 9.6) / 150 = 0.02$ Ω. This battery has a margin, but $R_{th}$ grows as it ages, so repeat the test each winter. A meter with a min/max function catches the lowest voltage during cranking.
+
+</Step>
+<Answer>$R_{th}$ = 15 mΩ and about 10.35 V while cranking, above the 9.6 V limit</Answer>
+</Problem>
+
+<Problem title="Your multimeter is a load" level={2} given={["Li-ion cell at 4.2 V", "two 1 MΩ resistors to an ESP32 ADC pin", "multimeter: 10 MΩ"]} find={["what the meter reads", "the error"]}>
+<Step title="Thevenin pair of the divider">
+
+$V_{th} = 4.2 / 2 = 2.1$ V and $R_{th} = 1\,\text{M} \parallel 1\,\text{M} = 500$ kΩ. The large resistors keep the drain on the cell at 2.1 µA.
+
+</Step>
+<Step title="The meter as a load">
+
+$V = 2.1 \cdot \dfrac{10}{0.5 + 10} = 2.0$ V, 4.8 % low.
+
+</Step>
+<Step title="Compare with a stiff divider">
+
+On the 6 kΩ and 3 kΩ divider of this lesson, $R_{th}$ = 2 kΩ, the same meter reads 3.9992 V instead of 4 V, only 0.02 % low.
+
+</Step>
+<Step title="Rule of thumb">
+
+The meter's resistance should be at least 100 times $R_{th}$ for an error under 1 %. An old analog meter of 20 kΩ per volt loads a circuit far more.
+
+</Step>
+<Answer>The meter reads 2.0 V instead of 2.1 V, 4.8 % low, because its 10 MΩ is only 20 times $R_{th}$</Answer>
+</Problem>
+
+<Problem title="A divider is not a power supply" level={2} given={["car supply: 12 V", "$R_1 = 1.5$ kΩ, $R_2 = 1$ kΩ", "sensor module: 5 V, 10 mA"]} find={["the module voltage"]}>
+<Step title="Thevenin pair of the divider">
+
+$V_{th} = 12 \cdot 1 / 2.5 = 4.8$ V and $R_{th} = 1.5\,\text{k} \parallel 1\,\text{k} = 600$ Ω.
+
+</Step>
+<Step title="Model the module">
+
+At 5 V and 10 mA it behaves like $5 / 0.010 = 500$ Ω.
+
+</Step>
+<Step title="Load voltage">
+
+$V_L = 4.8 \cdot 500 / (600 + 500) = 2.18$ V. The module gets less than half of what it needs. With the meter you see 4.8 V before you connect the module and 2.2 V after.
+
+</Step>
+<Step title="A stiffer divider">
+
+With 150 Ω over 100 Ω, $R_{th}$ = 60 Ω and $V_L = 4.8 \cdot 500 / 560 = 4.29$ V. Still low, and the divider now wastes $12^2 / 250 = 0.58$ W as heat.
+
+</Step>
+<Answer>Only 2.18 V. Use a regulator such as an LM7805, whose output resistance is a fraction of an ohm, and keep dividers for signals such as an ADC input. [Open the divider in the workshop](/en/playground?example=divider)</Answer>
+</Problem>
+
+<Problem title="The current in an unbalanced bridge" level={3} given={["12 V supply", "left: 1 kΩ over 2.2 kΩ", "right: 3.3 kΩ over 1.5 kΩ", "load: 470 Ω between the midpoints"]} find={["$I_L$", "$V_L$"]}>
+<Step title="Remove the load, find the open-circuit voltage">
+
+Left midpoint: $12 \cdot 2.2 / 3.2 = 8.25$ V. Right midpoint: $12 \cdot 1.5 / 4.8 = 3.75$ V. So $V_{th} = 8.25 - 3.75 = 4.5$ V.
+
+</Step>
+<Step title="Turn the source into a wire">
+
+Each side becomes two resistors in parallel, and the two pairs are in series: $R_{th} = 1\,\text{k} \parallel 2.2\,\text{k} + 3.3\,\text{k} \parallel 1.5\,\text{k} = 687.5 + 1031 = 1719$ Ω.
+
+</Step>
+<Step title="Put the load back">
+
+$I_L = \dfrac{4.5}{1719 + 470} = 2.06$ mA and $V_L = 2.06\ \text{mA} \cdot 470 = 0.97$ V.
+
+</Step>
+<Step title="Check with the short-circuit current">
+
+Short the midpoints: the top pair, 1 k and 3.3 k in parallel, and the bottom pair, 2.2 k and 1.5 k in parallel, form a divider that puts 6.45 V on the joined midpoint. The left top resistor carries 5.55 mA and the left bottom one 2.93 mA, so 2.62 mA crosses the short. And $4.5 / 1719 = 2.62$ mA. Both ways agree.
+
+</Step>
+<Answer>$I_L$ = 2.06 mA and $V_L$ = 0.97 V. [Open the bridge in the workshop](/en/playground?example=thevenin-bridge)</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+A headphone output has $V_{th}$ = 1 V and $R_{th}$ = 10 Ω. What voltage reaches 16 Ω headphones, and what reaches 300 Ω ones?
+
+<details>
+<summary>Show the answer</summary>
+
+16 Ω: $V = 1 \cdot 16 / 26 = 0.62$ V. 300 Ω: $V = 1 \cdot 300 / 310 = 0.97$ V. The 16 Ω pair gets less voltage but more power, $0.62^2 / 16 = 24$ mW against $0.97^2 / 300 = 3.1$ mW.
+
+</details>
+
+</Column>
+<Column>
+
+An industrial pressure sensor sends 4 to 20 mA. Model it as a Norton source of 20 mA with $R_N$ = 1 MΩ. The receiver measures the current as the voltage across a 250 Ω resistor. What voltage does it see at full scale?
+
+<details>
+<summary>Show the answer</summary>
+
+The load current is $20\ \text{mA} \cdot 1\,\text{M} / (1\,\text{M} + 250) = 19.995$ mA, so $V = 19.995\ \text{mA} \cdot 250 = 5.00$ V. A large $R_N$ means the current hardly depends on the load. That is why long cables with some resistance do not change the reading.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Turning a voltage source into a gap">It is the other way round: a voltage source becomes a wire, a current source becomes a gap.</Mistake>
+<Mistake wrong="Leaving the load connected">Remove the load before you find $V_{oc}$ or $R_{th}$. Put it back only on the equivalent.</Mistake>
+<Mistake wrong="Using the equivalent for the heat inside">The equivalent copies only the outside. A 12 V divider with a 2 kΩ load draws 20 mW from its supply, its equivalent only 4 mW.</Mistake>
+<Mistake wrong="Applying Thevenin to diodes and transistors">It holds only for linear parts. With a diode behind the terminals it holds only near one operating point.</Mistake>
+<Mistake wrong="Thinking a matched load is efficient">At $R_L = R_{th}$, $R_{th}$ takes as much power as the load, so the efficiency is at most 50 %. Power supplies avoid matching for this reason.</Mistake>
+<Mistake wrong="Shorting a battery to find I_sc">A car battery can deliver hundreds of amperes. Use two known loads and take the slope instead.</Mistake>
+</Mistakes>
+
+## Compute and check it in Python
+
+The cell below compares the full divider with its equivalent for three loads, then sweeps the load and finds the power peak. Change `R1`, `R2` or `Vs` and run it again.
+
+<CodeCell title="thevenin.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+Vs, R1, R2 = 12.0, 6000.0, 3000.0
+Vth = Vs * R2 / (R1 + R2)
+Rth = R1 * R2 / (R1 + R2)
+print(f"Vth = {Vth:.2f} V, Rth = {Rth:.0f} ohm, Isc = {Vs / R1 * 1000:.2f} mA")
+
+# the full divider and the equivalent give the same load voltage
+for RL in [1000.0, 4000.0, 10000.0]:
+    Rpar = R2 * RL / (R2 + RL)
+    v_full = Vs * Rpar / (R1 + Rpar)
+    v_eq = Vth * RL / (Rth + RL)
+    print(f"RL = {RL:6.0f} ohm: full circuit {v_full:.4f} V, equivalent {v_eq:.4f} V")
+
+RL = np.logspace(1, 5, 400)
+P = Vth**2 * RL / (Rth + RL) ** 2
+best = RL[np.argmax(P)]
+print(f"most power at RL = {best:.0f} ohm: {P.max() * 1000:.3f} mW (theory {Vth**2 / (4 * Rth) * 1000:.3f} mW)")
+
+plt.semilogx(RL, P * 1000)
+plt.axvline(Rth, color="gray", linestyle="--")
+plt.xlabel("load resistance (ohm)")
+plt.ylabel("load power (mW)")
+plt.grid(alpha=0.3)
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="thev-divider" title="Thevenin equivalent of a divider">
+
+Write `thevenin_divider(vs, r1, r2)` for a source `vs` feeding `r1` on top and `r2` below, with the terminals across `r2`. Return the pair `(vth, rth)` in volts and ohms.
+
+<Starter>
+
+```python
+def thevenin_divider(vs, r1, r2):
+    # this is wrong: fix both values
+    vth = vs
+    rth = r1 + r2
+    return vth, rth
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(thevenin_divider(12, 6000, 3000)[0], 4), "12 V on 6 kΩ and 3 kΩ gives Vth = 4 V")
+check(lambda: close(thevenin_divider(12, 6000, 3000)[1], 2000), "6 kΩ in parallel with 3 kΩ is 2 kΩ")
+check(lambda: close(thevenin_divider(10, 1000, 1000)[0], 5) and close(thevenin_divider(10, 1000, 1000)[1], 500), "two equal resistors halve the voltage and give R / 2")
+check(lambda: close(thevenin_divider(9, 1000, 2000)[1], 2000 / 3), "1 kΩ and 2 kΩ give 667 Ω")
+check(lambda: (lambda v, r: close(v / r, 5 / 470))(*thevenin_divider(5, 470, 1000)), "Vth / Rth equals the short-circuit current vs / r1")
+```
+
+</Tests>
+
+<Hint>Vth is the divider output with nothing connected: vs · r2 / (r1 + r2).</Hint>
+
+<Hint>With the source replaced by a wire, r1 and r2 are in parallel.</Hint>
+
+<Solution>
+
+```python
+def thevenin_divider(vs, r1, r2):
+    vth = vs * r2 / (r1 + r2)
+    rth = r1 * r2 / (r1 + r2)
+    return vth, rth
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="thev-load-power" title="Power in the load">
+
+Write `load_power(vth, rth, rl)` that returns the power in watts taken by a load `rl` connected to a Thevenin equivalent `vth`, `rth`. It must also work when `rl` is a numpy array.
+
+<Starter>
+
+```python
+import numpy as np
+
+def load_power(vth, rth, rl):
+    # your code here
+    return 0 * rl
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(load_power(4, 2000, 2000), 0.002), "4 V, 2 kΩ into a matched load gives 2 mW")
+check(lambda: close(load_power(10, 50, 50), 0.5), "10 V, 50 Ω into 50 Ω gives 0.5 W")
+check(lambda: close(load_power(4, 2000, 0), 0), "a short circuit takes no power")
+check(lambda: close(load_power(4, 2000, 1000), load_power(4, 2000, 4000)), "half and double the matched load take the same power")
+check(lambda: (lambda rl: close(rl[np.argmax(load_power(4, 2000, rl))], 2000))(np.linspace(100, 10000, 991)), "on an array of loads the maximum is at rl = rth")
+```
+
+</Tests>
+
+<Hint>First the current: i = vth / (rth + rl).</Hint>
+
+<Hint>Then the power in the load: i squared times rl.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def load_power(vth, rth, rl):
+    i = vth / (rth + rl)
+    return i ** 2 * rl
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="thev-max-power"
+  question="A source has a Thevenin voltage of 10 V and a Thevenin resistance of 50 Ω. What is the most power any load can take from it?"
+  options={["2 W", "1 W", "0.5 W", "0.25 W"]}
+  answer={2}
+  explanation="The most power goes to a 50 Ω load: P = V² / (4 R) = 100 / 200 = 0.5 W. The current is then 0.1 A and the load voltage 5 V."
+/>
+
+<KeyIdeas>
+
+- Seen from two terminals, any linear circuit of sources and resistors is one source $V_{th}$ in series with one resistor $R_{th}$: $V = V_{th} - I R_{th}$.
+- $V_{th}$ is the open-circuit voltage, and $R_{th} = V_{oc} / I_{sc}$. On paper, turn voltage sources into wires and current sources into gaps, then look into the terminals.
+- The Norton form is a current source $I_N = V_{th}/R_{th}$ in parallel with $R_N = R_{th}$. A source transformation swaps one form for the other.
+- A load takes the most power when $R_L = R_{th}$, and then $P_{\max} = V_{th}^2 / (4 R_{th})$ and $R_{th}$ takes as much power as the load.
+- The equivalent describes only what the load sees, not the power lost inside the original circuit.
+
+</KeyIdeas>

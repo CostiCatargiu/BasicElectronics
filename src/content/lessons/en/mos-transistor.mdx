@@ -1,0 +1,644 @@
+The bipolar transistor needs a base current to stay on. The MOS transistor needs none: a voltage on an insulated gate creates a conducting channel under it, and the drain current follows that voltage. This lesson looks inside the n-MOS transistor, describes its three regions of operation, and uses it as an amplifier, as a switch and in a CMOS inverter.
+
+That one property lets a chip hold billions of transistors that draw almost no power while they wait. The same device, made large, switches 5 A LED strips from an Arduino pin, runs the DC-DC converter in a phone charger, and cuts off a shorted battery pack in microseconds.
+
+<LessonMap recap={["A PN junction conducts in forward bias and blocks in reverse", "A capacitor stores $Q = C \\cdot V$", "Kirchhoff's voltage law round a loop", "The load line of a bipolar stage: $V_{CE} = V_{CC} - I_C R_C$"]}>
+<Stage icon="🚧" title="Inside the MOS transistor">How a gate voltage makes a channel</Stage>
+<Stage icon="🔬" title="Inside a real MOSFET">Planar, FinFET and power cells</Stage>
+<Stage icon="📐" title="The three regions">Cut-off, triode, saturation and the square law</Stage>
+<Stage icon="📈" title="The load line">Where the circuit settles</Stage>
+<Stage icon="🔌" title="The switch">On-resistance and gate charge</Stage>
+<Stage icon="🔁" title="The CMOS inverter">Why logic draws power only when it switches</Stage>
+<Stage icon="🛠️" title="Worked problems">Arduino, LED strip, 74HC00, amplifier</Stage>
+<Stage icon="🐍" title="Python">Output curves and the Q point</Stage>
+</LessonMap>
+
+<Photos lesson="mos-transistor" />
+
+## Inside the MOS transistor
+
+<Columns>
+<Column>
+
+An n-channel <Term id="mosfet">MOSFET</Term> starts as a piece of p-type silicon, the substrate or body. Two heavily doped n-type islands are made in it: the source (S) and the drain (D). Between them, on the surface, lies a layer of silicon dioxide only a few nanometres thick, the <Term id="gate-oxide">gate oxide</Term>. On top of the oxide sits the gate (G), a layer of metal or doped polysilicon.
+
+</Column>
+<Column>
+
+<Analogy title="A canal dug by the gate" icon="🚧" limits="Water has no threshold: the channel only appears above V_th, and the pinch-off near the drain has no simple water picture.">
+
+Think of the gate voltage as the depth of a canal between two lakes, the source and the drain. Below the threshold there is no canal at all. Above it, every extra volt of $V_{GS}$ digs the canal deeper and lets more water through. The drain voltage is the height difference between the lakes.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="How the gate makes a channel">
+<Step title="Gate at 0 V">
+
+The gate, the oxide and the silicon below form a small capacitor. The path from source to drain is n, p, n: two diodes back to back, and no current flows.
+
+</Step>
+<Step title="A positive gate pulls electrons">
+
+Put a positive voltage $V_{GS}$ between gate and source. The field pulls electrons from the source up to the surface under the oxide.
+
+</Step>
+<Step title="Above the threshold, a channel">
+
+Once $V_{GS}$ passes the <Term id="threshold-voltage">threshold voltage</Term> $V_{th}$, there are enough electrons to form a thin n-type layer: the channel. Now current can flow from drain to source.
+
+</Step>
+<Step title="No steady gate current">
+
+The oxide is an insulator, so the gate takes current only while its voltage changes, like the plate of a capacitor.
+
+</Step>
+</Steps>
+
+<Cards cols={3}>
+<Card title="Source" icon="⬇️">The terminal the electrons come from. In an n-MOS it is usually connected to ground, and all voltages are measured from it.</Card>
+<Card title="Gate" icon="🎛️">Insulated by the oxide. It takes no steady current: it controls the channel with an electric field, like the plate of a capacitor.</Card>
+<Card title="Drain" icon="⬆️">The terminal the electrons leave by. In an n-MOS it sits at the higher voltage, through a load to the supply.</Card>
+</Cards>
+
+Because no channel exists at $V_{GS} = 0$, this device is an <Term id="enhancement-mosfet">enhancement-mode</Term> n-MOS: it is normally off, and the gate voltage enhances the channel into existence. Typical thresholds are 0.3 to 0.7 V for transistors inside a chip and 1 to 4 V for discrete power MOSFETs. A p-MOS is the mirror image: n-type body, p-type source and drain, and it turns on when the gate is more than $|V_{th}|$ below the source.
+
+<InShort>A gate voltage above $V_{th}$ pulls enough electrons under the oxide to form a channel between source and drain. The gate itself takes no steady current.</InShort>
+
+## Inside a real MOSFET
+
+<Columns>
+<Column>
+
+A MOSFET in a logic chip and a discrete power MOSFET look very different inside. In a logic chip such as the 74HC00, every MOSFET is planar: source, channel and drain lie side by side on the top surface of the die, and all of them share one piece of silicon. In today's processors the channel is a few tens of nanometres long and the gate insulator a few nanometres thick. In the chips of the 1970s the gate oxide was about 100 nm thick.
+
+</Column>
+<Column>
+
+A power MOSFET such as the IRLZ44N in a TO-220 case is built vertically. Its die is soldered to the copper tab, so the tab is the drain. The source is a thick aluminium layer on top, joined to the source leg by thick aluminium wires. Between them, thousands of cells a few micrometres wide work in parallel. Each cell has its own P body, N+ source and short channel, and its current flows down through an N− drift layer to the drain on the back. The drift layer holds off the drain voltage, 55 V in the IRLZ44N.
+
+</Column>
+</Columns>
+
+<MosfetInsideAnimDiagram />
+
+<Columns>
+<Column>
+
+<Formula title="Gate oxide capacitance" kind="def" def="The gate, the oxide under it and the channel form a capacitor; $C_{ox}$ is its capacitance per unit area. The thinner the oxide, the more charge each volt on the gate draws into the channel, so the stronger the transistor." tex="C_{ox} = \frac{\varepsilon_{ox}}{t_{ox}} = \frac{3.9 \cdot 8.85 \cdot 10^{-12}}{2 \cdot 10^{-9}} = 17.3\ \text{fF}/\mu\text{m}^2" symbols={[["C_{ox}", "capacitance per unit area", "F/m²"], ["\\varepsilon_{ox}", "permittivity of SiO₂, $3.9\\,\\varepsilon_0$", "F/m"], ["t_{ox}", "oxide thickness", "m"]]}>
+
+A gate 1 µm wide and 0.1 µm long has 1.7 fF. With 1 V of overdrive it holds 1.7 fC, about 10 800 electrons.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Cells in parallel" kind="explain" def="A power MOSFET is made of thousands of small cells connected in parallel on one chip. Its on-resistance is the resistance of one cell divided by the number of cells, so a larger chip conducts better." tex="R_{DS(on)} = \frac{R_{cell}}{N}" symbols={[["R_{cell}", "resistance of one cell", "Ω"], ["N", "number of cells", ""]]}>
+
+A die with 20 000 cells that each conduct like 500 Ω gives $500 / 20\,000 = 25$ mΩ.
+
+</Formula>
+
+</Column>
+</Columns>
+
+A 100 nm oxide would give 50 times fewer electrons for the same area. This is why $k = \mu_n C_{ox} W / L$ grows as the oxide gets thinner, and why chipmakers thinned it until electrons began to tunnel through it.
+
+<Cards cols={3}>
+<Card title="Planar MOSFET" icon="🔲">The channel lies on the flat surface. Chips used it from the 1960s, leading processors until about 2012, and simpler chips still do.</Card>
+<Card title="FinFET" icon="🔳">The channel is a thin vertical fin with the gate on three sides, so the gate still controls a channel a few tens of nm long. Processors since 2012.</Card>
+<Card title="Vertical power MOSFET" icon="⬇️">Thousands of cells in parallel, current from top to bottom, the tab as drain. Milliohms at tens to hundreds of volts.</Card>
+</Cards>
+
+<Timeline title="From a patent to billions of transistors">
+<Milestone year="1925" title="The field-effect idea">Julius Lilienfeld files a patent for a device in which a voltage on a plate controls the current in a thin layer below. The materials of the time cannot make it work.</Milestone>
+<Milestone year="1959" title="The MOSFET">Mohamed Atalla and Dawon Kahng at Bell Labs grow a clean silicon dioxide layer on silicon and build the first working MOSFET.</Milestone>
+<Milestone year="1963" title="CMOS">Frank Wanlass and Chih-Tang Sah at Fairchild pair an n-MOS and a p-MOS, so a logic gate draws almost no current while it waits.</Milestone>
+<Milestone year="1971" title="Intel 4004">The first single-chip microprocessor holds about 2300 MOS transistors made with 10 µm features.</Milestone>
+<Milestone year="2007" title="High-k metal gate">Intel's 45 nm chips replace the silicon dioxide, by then too thin and leaky, with a hafnium-based insulator and a metal gate.</Milestone>
+<Milestone year="2012" title="FinFET">Intel ships 22 nm processors whose channels are vertical fins with the gate on three sides.</Milestone>
+</Timeline>
+
+<InShort>A thinner oxide gives the gate more control per volt. A power MOSFET gets its milliohms from thousands of cells in parallel.</InShort>
+
+## The three regions
+
+Two voltages decide what the transistor does: $V_{GS}$ sets how strong the channel is, and $V_{DS}$ pulls the electrons along it. The amount by which the gate is above the threshold, $V_{ov} = V_{GS} - V_{th}$, is the overdrive voltage.
+
+<Steps title="From off to fully on">
+<Step title="Cut-off">
+
+$V_{GS} \le V_{th}$. There is no channel and $I_D = 0$, whatever $V_{DS}$ is.
+
+</Step>
+<Step title="Triode">
+
+$V_{GS} \gt V_{th}$ and $V_{DS} \lt V_{ov}$. The channel reaches from source to drain. For small $V_{DS}$ it acts as a resistor whose value the gate sets. This is the <Term id="triode-region">triode region</Term>, also called the linear or ohmic region.
+
+</Step>
+<Step title="Saturation">
+
+$V_{GS} \gt V_{th}$ and $V_{DS} \ge V_{ov}$. Near the drain the gate-to-channel voltage falls below $V_{th}$, so the channel is pinched off there. Extra drain voltage no longer adds current: $I_D$ depends on $V_{GS}$ only. This is the <Term id="mos-saturation">saturation region</Term>, where the transistor amplifies.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Triode region" kind="explain" def="In the triode region the drain-source voltage is smaller than $V_{ov}$, the amount by which the gate is above the threshold, and the channel runs unbroken from source to drain. For a small $V_{DS}$ the channel acts like a resistor whose value the gate voltage controls." tex="I_D = k \left( V_{ov} V_{DS} - \frac{V_{DS}^2}{2} \right) \qquad V_{DS} \lt V_{ov}" symbols={[["I_D", "drain current", "A"], ["k", "$\\mu_n C_{ox} W / L$, set by the size", "A/V²"], ["V_{ov}", "overdrive, $V_{GS} - V_{th}$", "V"], ["V_{DS}", "drain-source voltage", "V"]]}>
+
+$k$ grows with the width $W$ and shrinks with the length $L$ of the channel.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Saturation region" kind="explain" def="In saturation ($V_{DS}$ at least $V_{ov}$) the channel is pinched near the drain, and the drain current depends almost only on $V_{ov}$, growing with its square. The drain-source voltage changes it only slightly, through the small term $\lambda V_{DS}$." tex="I_D = \frac{k}{2} \, V_{ov}^2 \, (1 + \lambda V_{DS}) \qquad V_{DS} \ge V_{ov}" symbols={[["\\lambda", "channel-length modulation", "1/V"]]}>
+
+$\lambda$, often 0.01 to 0.1 per volt, is small: the pinch-off point moves toward the source as $V_{DS}$ grows, so the current still rises a little. Below the threshold, $I_D = 0$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Take $k = 2\,\text{mA/V}^2$ and $V_{th} = 1$ V, the values of the demo below, with $\lambda = 0$.
+
+<Cards cols={3}>
+<Card title="VGS = 3 V" icon="2️⃣">Overdrive 2 V. In saturation $I_D = 1\,\text{mA/V}^2 \times 2^2 = 4$ mA.</Card>
+<Card title="VGS = 4 V" icon="3️⃣">Overdrive 3 V, so $I_D = 1 \times 9 = 9$ mA. 1.5 times the overdrive gives $1.5^2 = 2.25$ times the current: the square law.</Card>
+<Card title="At the edge" icon="🔗">At $V_{DS} = V_{ov}$ both formulas give the same current, so the curves join without a step.</Card>
+</Cards>
+
+<Quiz
+  id="mos-square-law"
+  question="An n-MOS in saturation has V_th = 1 V. At V_GS = 2 V it carries 1 mA. What does it carry at V_GS = 3 V, still in saturation?"
+  options={["1.5 mA", "2 mA", "4 mA", "9 mA"]}
+  answer={2}
+  explanation="The overdrive doubles from 1 V to 2 V. The current goes with the square of the overdrive, so it grows 4 times, to 4 mA."
+/>
+
+<InShort>Below the threshold it is off. With a small drain voltage it is a resistor. With a large drain voltage it is a current source set by the gate.</InShort>
+
+## Output characteristics and the load line
+
+<Columns>
+<Column>
+
+The drain current plotted against $V_{DS}$, one curve per gate voltage, is the set of output characteristics. Each curve rises steeply in the triode region, then bends over and runs almost flat in saturation. The dashed parabola $V_{DS} = V_{ov}$ separates the two regions.
+
+</Column>
+<Column>
+
+<Formula title="The load line" kind="def" def="The load line shows the drain-source voltage for every drain current that the drain resistor and the supply allow: the more current flows, the less voltage is left on the transistor. The operating point is where it crosses the transistor's characteristic." tex="V_{DS} = V_{DD} - I_D R_D" symbols={[["V_{DD}", "supply voltage", "V"], ["R_D", "drain resistor", "Ω"]]}>
+
+It meets the current axis at $V_{DD}/R_D$ and the voltage axis at $V_{DD}$. The circuit settles where it crosses the transistor's curve.
+
+</Formula>
+
+</Column>
+</Columns>
+
+In a real circuit the drain goes to the supply $V_{DD}$ through a resistor $R_D$, and <Term id="kirchhoff-voltage-law">Kirchhoff's voltage law</Term> gives a straight line in the same plot: the <Term id="load-line">load line</Term>. The transistor must sit on its curve and the resistor on its line, so the circuit settles where the two cross.
+
+<MosfetCurveLab />
+
+<Callout type="exercise" title="Experiments">
+
+1. Start at $V_{GS} = 3$ V, $V_{DD} = 12$ V, $R_D = 1.5$ kΩ. Check that you read 4 mA and 6 V, and that the region is saturation.
+2. Raise $R_D$ to 4.7 kΩ. The load line gets flatter and the point slides into the triode region. What is $V_{DS}$ now?
+3. Set $V_{GS}$ to 5 V with 4.7 kΩ. How small does $V_{DS}$ get, and how much power does the transistor take?
+4. Switch on channel-length modulation. Which curves change most?
+
+</Callout>
+
+<Steps title="Solving the two cases by hand">
+<Step title="Assume saturation">
+
+With 1.5 kΩ: $I_D = 4$ mA, so $V_{DS} = 12 - 4\,\text{mA} \times 1.5\,\text{k}\Omega = 6$ V. That is more than $V_{ov} = 2$ V, so the guess was right.
+
+</Step>
+<Step title="The guess fails">
+
+With 4.7 kΩ the same guess gives $V_{DS} = 12 - 18.8 = -6.8$ V, which is impossible. The transistor is in triode.
+
+</Step>
+<Step title="Redo with the triode formula">
+
+With $I_D$ in mA and $V_{DS}$ in volts, triode gives $I_D = 4 V_{DS} - V_{DS}^2$. Put it into $V_{DS} = 12 - 4.7 I_D$: $4.7 V_{DS}^2 - 19.8 V_{DS} + 12 = 0$.
+
+</Step>
+<Step title="Pick the right root">
+
+The roots are 0.73 V and 3.48 V. The second is above $V_{ov}$ and does not belong to triode, so $V_{DS} = 0.73$ V and $I_D = 2.40$ mA.
+
+</Step>
+</Steps>
+
+<Callout type="tip" title="Guess, then check">
+
+To solve a MOS circuit by hand, assume saturation, compute $I_D$ and then $V_{DS}$. If $V_{DS} \ge V_{ov}$ you are done. If not, redo it with the triode formula.
+
+</Callout>
+
+<InShort>The operating point is where the load line crosses the output curve. Guess saturation, then check that $V_{DS} \ge V_{ov}$.</InShort>
+
+## The MOSFET as a switch
+
+<Columns>
+<Column>
+
+A switch should drop as little voltage as possible when on, and pass no current when off. The n-MOS does both. With $V_{GS}$ at 0 V it is cut off. With a large $V_{GS}$ it sits deep in the triode region, where for small $V_{DS}$ the square term is negligible and the channel is a resistor.
+
+Datasheets give this value as the <Term id="rds-on">on-resistance</Term> $R_{DS(on)}$, at a stated gate voltage.
+
+</Column>
+<Column>
+
+<Analogy title="A water valve with a heavy lever" icon="🚰" limits="A valve lever stays where you leave it. A gate left floating drifts, so it needs a resistor to ground.">
+
+Keeping the valve open takes no effort, but you must push the heavy lever every time you move it. The gate is the same: no current to hold it on, but a charge to move every time it switches.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="On-resistance" kind="def" def="The on-resistance $R_{DS(on)}$ is the resistance between drain and source of a fully turned-on MOSFET. It falls as the gate voltage rises. The heat in the transistor is the drain current squared times $R_{DS(on)}$." tex="R_{DS(on)} \approx \frac{1}{k \, V_{ov}} \qquad P = I_D^2 \, R_{DS(on)}" symbols={[["R_{DS(on)}", "drain-source resistance when on", "Ω"], ["P", "conduction loss", "W"]]}>
+
+The demo transistor gives 250 Ω at $V_{GS} = 3$ V and 56 Ω at 10 V. A power MOSFET with 10 mΩ at 10 A drops 0.1 V and loses 1 W. A bipolar transistor with 0.2 V would lose 2 W.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Gate charge" kind="explain" def="To turn a MOSFET fully on, the driver must push the gate charge $Q_g$ from the datasheet into the gate. A larger drive current charges it faster, so the transistor switches faster; the drive power grows with the switching frequency." tex="t_{sw} \approx \frac{Q_g}{I_G} \qquad I_{avg} = Q_g f \qquad P_{drive} = Q_g V f" symbols={[["Q_g", "total gate charge", "C"], ["I_G", "gate drive current", "A"], ["f", "switching frequency", "Hz"]]}>
+
+With $Q_g = 20$ nC: 1 A turns it on in 20 ns. At 100 kHz from a 10 V driver: 2 mA average and 20 mW of drive power.
+
+</Formula>
+
+</Column>
+</Columns>
+
+The gate takes no steady current, but it is a capacitor and must be charged to turn on. Datasheets give the total <Term id="gate-charge">gate charge</Term> $Q_g$.
+
+Try it in the workshop: in this circuit a 2.3 V battery drives the gate of a MOSFET that switches a blue LED. The simulator's MOSFET has $V_{th} = 2$ V and $k = 0.1\,\text{A/V}^2$, so the gate is only 0.3 V above the threshold. In saturation that gives about $I_D = 0.05 \times 0.3^2 = 4.5$ mA.
+
+<CircuitPlayground example="nmos-gate" />
+
+<Callout type="exercise" title="Three experiments in the workshop">
+
+1. Click the transistor and read its current. Is it close to 4.5 mA?
+2. Click the gate battery and raise it to 4 V. The transistor moves into the triode region: what now sets the current, the gate or the 470 Ω resistor and the LED?
+3. Lower the gate battery to 1.9 V. Which region is the transistor in?
+
+</Callout>
+
+<InShort>As a switch the MOSFET sits deep in triode with a small $R_{DS(on)}$. Turning it on means moving the gate charge $Q_g$.</InShort>
+
+## The CMOS inverter
+
+<Columns>
+<Column>
+
+<Term id="cmos">CMOS</Term> (complementary MOS) puts an n-MOS and a p-MOS in series between the supply and ground, with their gates tied together as the input and their drains tied together as the output.
+
+- Input high: the n-MOS is on and the p-MOS is off. The output is pulled to 0 V.
+- Input low: the n-MOS is off and the p-MOS is on. The output is pulled to $V_{DD}$.
+
+In either steady state one of the two transistors is off, so no current flows from the supply to ground.
+
+</Column>
+<Column>
+
+| Input | n-MOS | p-MOS | Output |
+|---|---|---|---|
+| 0 V | off | on | $V_{DD}$ |
+| $V_{DD}$ | on | off | 0 V |
+
+<Formula title="Switching power" kind="explain" def="A CMOS gate uses power mainly when it switches, because each switching charges and discharges the capacitance at its output. The power grows in proportion to the frequency and to the square of the supply voltage." tex="P = C \, V_{DD}^2 \, f" symbols={[["C", "capacitance the output drives", "F"], ["V_{DD}", "supply voltage", "V"], ["f", "switching frequency", "Hz"]]}>
+
+A gate that drives 1 fF at 1 V, with an output that goes up and down $10^9$ times per second, uses $10^{-15} \times 1^2 \times 10^9 = 1$ µW.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Apart from a small leakage current, power flows only while the output charges or discharges the capacitance of the wires and gates it drives. That is why a processor with billions of transistors runs from a phone battery, and why lowering the supply voltage saves so much: power falls with the square of $V_{DD}$. NAND and NOR gates use the same idea, with two or more transistors of each type.
+
+<InShort>In CMOS one transistor of each pair is off whenever the input is steady. Power flows only while the output switches: $P = C V_{DD}^2 f$.</InShort>
+
+<UseCases title="Where you meet this" intro="The same device works as a logic switch, a power switch and an amplifier.">
+<UseCase sector="Computing" icon="🖥️" title="Processors and memory" impact="Billions of CMOS pairs on one chip.">Every logic gate, register and SRAM cell is made of n-MOS and p-MOS transistors. They draw current only while they switch.</UseCase>
+<UseCase sector="Energy" icon="🔋" title="DC-DC converters" impact="Efficiency above 90 %.">A buck converter switches a power MOSFET on and off hundreds of thousands of times per second. A low on-resistance and a small gate charge keep the losses low.</UseCase>
+<UseCase sector="Automotive" icon="🚗" title="Motor drives and load switches" impact="Tens of amperes through a few milliohms.">Fans, pumps and window motors are switched by MOSFETs that a microcontroller drives through a gate driver.</UseCase>
+<UseCase sector="Consumer" icon="📱" title="Battery protection" impact="Disconnects a short circuit in microseconds.">A phone battery pack holds two MOSFETs back to back. A small chip turns them off when the current or the voltage leaves the safe range.</UseCase>
+</UseCases>
+
+## Worked problems
+
+Two discrete MOSFETs cover most hobby work. The 2N7000 is small: 60 V, 200 mA, 400 mW, $V_{th}$ from 0.8 to 3 V, and $R_{DS(on)}$ at most 5.3 Ω with 4.5 V on the gate. The IRLZ44N is a logic-level power part in a TO-220 case: 55 V, $R_{DS(on)}$ at most 25 mΩ at 5 V on the gate, $Q_g$ at most 48 nC, and 62 °C/W from the chip to the air without a heatsink. The problems go from easy to hard.
+
+<Problem title="A 2N7000 between an Arduino and a 12 V buzzer" level={1} given={["Arduino Uno pin: 5 V", "12 V buzzer: 60 mA", "1 kΩ to the gate, 100 kΩ gate to ground", "2N7000: 5.3 Ω max at 4.5 V"]} find={["is 5 V enough", "$V_{DS}$ and $P$"]}>
+<Step title="Is 5 V enough?">
+
+Even the worst part, with $V_{th}$ = 3 V, gets 2 V of overdrive. The 1 kΩ and 100 kΩ divider gives the gate $5 \cdot 100/101 = 4.95$ V, above the 4.5 V at which $R_{DS(on)}$ is guaranteed.
+
+</Step>
+<Step title="Drop and power">
+
+$V_{DS} = 0.06 \cdot 5.3 = 0.32$ V at most, and $P = 0.06^2 \cdot 5.3 = 19$ mW, 5 % of the 400 mW rating.
+
+</Step>
+<Step title="The pull-down">
+
+During reset and while it boots, the Arduino pin is an input and floats. Without the 100 kΩ, charge left on the gate can keep the buzzer on. The pull-down costs $5/100\,000 = 50$ µA while the gate is high.
+
+</Step>
+<Step title="Check: an ESP32 instead">
+
+At 3.3 V a 2N7000 with $V_{th}$ = 3 V gets only 0.3 V of overdrive, and the datasheet gives no $R_{DS(on)}$ at 3.3 V. With the same part, switching is no longer guaranteed.
+
+</Step>
+<Answer>Yes: at most 0.32 V and 19 mW. Keep the 100 kΩ pull-down. [Open it in the workshop](/en/playground?example=nmos)</Answer>
+</Problem>
+
+<Problem title="An IRLZ44N switches a 5 A LED strip" level={2} given={["12 V, 60 W LED strip: 5 A", "Arduino PWM at 490 Hz, 5 V", "IRLZ44N: 25 mΩ, 48 nC, 62 °C/W", "Arduino pin limit: 40 mA"]} find={["conduction loss", "chip temperature", "gate resistor", "switching time"]}>
+<Step title="Conduction loss">
+
+$P = I^2 R_{DS(on)} = 5^2 \cdot 0.025 = 0.63$ W. $R_{DS(on)}$ grows as the chip warms. For the worst case, multiply by 1.5: 0.94 W.
+
+</Step>
+<Step title="Temperature">
+
+Without a heatsink the chip rises $0.94 \cdot 62 = 58$ °C above the air: 83 °C in a 25 °C room. That is below the 175 °C limit, but too hot to touch.
+
+</Step>
+<Step title="Gate resistor">
+
+The gate looks like a large capacitor. Through 100 Ω, a 5 V pin would push 50 mA at the first instant, above the 40 mA limit. With 220 Ω the peak is $5/220 = 23$ mA.
+
+</Step>
+<Step title="Switching time">
+
+While it switches, the gate sits near 3 V, so the resistor passes about $(5 - 3)/220 = 9.1$ mA. Moving 48 nC takes $48\ \text{nC}/9.1\ \text{mA} = 5.3$ µs.
+
+</Step>
+<Step title="Check against the PWM period">
+
+A period is $1/490 = 2.04$ ms, so the two edges take 0.5 % of it. With a resistive load each edge loses about $V I t / 6 = 12 \cdot 5 \cdot 5.3\ \mu\text{s} / 6 = 53$ µJ, so the switching loss is $2 \cdot 53\ \mu\text{J} \cdot 490 = 0.05$ W, small next to the 0.94 W. Do not swap in an IRFZ44N: its $R_{DS(on)}$ is given only at 10 V, and its threshold can reach 4 V.
+
+</Step>
+<Answer>About 0.9 W and 83 °C without a heatsink, a 220 Ω gate resistor, and 5.3 µs edges. [Open a PWM MOSFET in the workshop](/en/playground?example=pwm-led)</Answer>
+</Problem>
+
+<Problem title="Switching power of a 74HC00" level={2} given={["one gate drives 50 pF", "1 MHz, 5 V", "$C_{PD}$ = 22 pF per gate"]} find={["$P$", "the average supply current", "$P$ at 3.3 V"]}>
+<Step title="Total capacitance">
+
+The internal $C_{PD}$ and the load add: $22 + 50 = 72$ pF.
+
+</Step>
+<Step title="Power">
+
+$P = (C_{PD} + C_L) V^2 f = 72\ \text{pF} \cdot 5^2 \cdot 10^6 = 1.8$ mW.
+
+</Step>
+<Step title="Supply current">
+
+$I = C V f = 72\ \text{pF} \cdot 5\ \text{V} \cdot 1\ \text{MHz} = 0.36$ mA, which a multimeter in series with the supply reads directly.
+
+</Step>
+<Step title="Check at 3.3 V">
+
+$72\ \text{pF} \cdot 3.3^2 \cdot 10^6 = 0.78$ mW, 2.3 times less. The ratio is exactly $(5/3.3)^2$, as the $V_{DD}^2$ term of the formula predicts.
+
+</Step>
+<Answer>1.8 mW and 0.36 mA at 5 V; 0.78 mW at 3.3 V.</Answer>
+</Problem>
+
+<Problem title="Biasing a common-source amplifier" level={3} given={["$k$ = 2 mA/V², $V_{th}$ = 1 V", "$V_{DD}$ = 12 V", "gate held at 2.5 V", "target $V_{DS} \\approx 6$ V"]} find={["$R_D$", "the gain", "the effect of a ±0.2 V threshold spread"]}>
+<Step title="Drain current">
+
+Assume saturation: $I_D = 1\ \text{mA/V}^2 \cdot (2.5 - 1)^2 = 2.25$ mA.
+
+</Step>
+<Step title="Drain resistor">
+
+$R_D = 6\ \text{V}/2.25\ \text{mA} = 2.67$ kΩ, so take 2.7 kΩ. Then $V_{DS} = 12 - 2.25 \cdot 2.7 = 5.93$ V, above $V_{ov}$ = 1.5 V: saturation holds.
+
+</Step>
+<Step title="Gain">
+
+$g_m = k V_{ov} = 3$ mS, and the gain is $-g_m R_D = -0.003 \cdot 2700 = -8.1$.
+
+</Step>
+<Step title="Threshold spread">
+
+$V_{th}$ = 0.8 V: 2.89 mA and 4.20 V. $V_{th}$ = 1.2 V: 1.69 mA and 7.44 V. A shift of only ±0.2 V moves $V_{DS}$ by more than 1.5 V each way.
+
+</Step>
+<Step title="Check: a real part">
+
+A real 2N7000 spreads from 0.8 to 3 V, so a fixed gate voltage cannot bias it. Real circuits add a source resistor, which acts like the emitter resistor of a bipolar stage.
+
+</Step>
+<Answer>2.7 kΩ, gain about $-8.1$, but $V_{DS}$ ranges from 4.2 to 7.4 V with the threshold. Use a source resistor. [Open divider bias with a source resistor in the workshop](/en/playground?example=nmos-divider-bias)</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+The IRLZ44N above now carries 10 A, with 5 V on its gate and no heatsink. Is that safe?
+
+<details>
+<summary>Show the answer</summary>
+
+$P = 10^2 \cdot 0.025 = 2.5$ W even when cool. The chip rises $2.5 \cdot 62 = 155$ °C above the air: 180 °C in a 25 °C room, above the 175 °C limit. It needs a heatsink. With 15 °C/W from chip to air, the rise is $2.5 \cdot 15 = 37.5$ °C.
+
+</details>
+
+</Column>
+<Column>
+
+A 2N7000 with 4.5 V on its gate carries 200 mA. Find the worst-case $V_{DS}$ and power.
+
+<details>
+<summary>Show the answer</summary>
+
+$V_{DS} = 0.2 \cdot 5.3 = 1.06$ V and $P = 0.2^2 \cdot 5.3 = 0.21$ W, 53 % of the 400 mW rating. It works, but the load loses a volt, and 200 mA is already the current limit of the part.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Leaving the gate floating">While a microcontroller boots, its pin floats and the gate keeps whatever charge it had. Add 10 to 100 kΩ from gate to source.</Mistake>
+<Mistake wrong="Reading Vth as the turn-on voltage">$V_{th}$ is measured at only 0.25 to 1 mA. Use the $R_{DS(on)}$ line for your gate voltage.</Mistake>
+<Mistake wrong="Driving a 10 V part from a logic pin">An IRFZ44N at 5 V or 3.3 V conducts weakly and overheats. Pick a logic-level part such as the IRLZ44N.</Mistake>
+<Mistake wrong="Swapping drain and source">The body diode then conducts all the time, and the gate controls nothing.</Mistake>
+<Mistake wrong="No gate resistor on a big MOSFET">The gate is a large capacitor. At the first instant it draws as much as the pin can give. 100 to 470 Ω limits the peak.</Mistake>
+<Mistake wrong="Assuming saturation and not checking">If the computed $V_{DS}$ is below $V_{ov}$ or negative, the transistor is in triode. Redo it with the triode formula.</Mistake>
+</Mistakes>
+
+## Compute it in Python
+
+The cell draws the output characteristics of the demo transistor, adds the load line for $V_{DD} = 12$ V and $R_D = 1.5$ kΩ, and finds where it crosses the curve for $V_{GS} = 3$ V.
+
+<CodeCell title="mos_curves.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+k, vth = 2e-3, 1.0          # A/V^2, V
+vdd, rd, vgs_q = 12.0, 1500.0, 3.0
+
+def i_d(vgs, vds):
+    vov = vgs - vth
+    if vov <= 0:
+        return 0.0
+    if vds < vov:
+        return k * (vov * vds - vds**2 / 2)
+    return k / 2 * vov**2
+
+vds = np.linspace(0, 15, 301)
+for vgs in [2, 3, 4, 5]:
+    plt.plot(vds, [i_d(vgs, v) * 1000 for v in vds], label=f"VGS = {vgs} V")
+
+load = (vdd - vds) / rd
+plt.plot(vds, load * 1000, "k--", label="load line")
+
+# the operating point: where the curve and the load line cross
+gap = np.array([i_d(vgs_q, v) for v in vds]) - load
+n = np.argmin(np.abs(gap))
+print(f"Q point: VDS = {vds[n]:.2f} V, ID = {i_d(vgs_q, vds[n]) * 1000:.2f} mA")
+
+plt.ylim(0, 20)
+plt.xlabel("VDS (V)")
+plt.ylabel("ID (mA)")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="mos-region" title="Which region?">
+
+Write `mos_region(vgs, vds, vth)` that returns the string `"cut-off"`, `"triode"` or `"saturation"` for an n-MOS with threshold `vth`. Treat $V_{GS} = V_{th}$ as cut-off and $V_{DS} = V_{GS} - V_{th}$ as saturation.
+
+<Starter>
+
+```python
+def mos_region(vgs, vds, vth):
+    # your code here
+    return "saturation"
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: mos_region(0.5, 5, 1) == "cut-off", "below the threshold there is no channel")
+check(lambda: mos_region(1, 5, 1) == "cut-off", "exactly at the threshold it is still off")
+check(lambda: mos_region(3, 1, 1) == "triode", "VDS = 1 V is less than the 2 V overdrive: triode")
+check(lambda: mos_region(3, 5, 1) == "saturation", "VDS = 5 V is more than the overdrive: saturation")
+check(lambda: mos_region(3, 2, 1) == "saturation", "at VDS = VGS - Vth it counts as saturation")
+```
+
+</Tests>
+
+<Hint>First compare vgs with vth. Then compare vds with the overdrive vgs - vth.</Hint>
+
+<Solution>
+
+```python
+def mos_region(vgs, vds, vth):
+    if vgs <= vth:
+        return "cut-off"
+    if vds < vgs - vth:
+        return "triode"
+    return "saturation"
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="mos-drain-current" title="The square-law model">
+
+Write `drain_current(vgs, vds, k, vth)` that returns the drain current in amperes of an n-MOS with the square-law model and $\lambda = 0$: zero in cut-off, $k(V_{ov} V_{DS} - V_{DS}^2/2)$ in triode and $\frac{k}{2} V_{ov}^2$ in saturation.
+
+<Starter>
+
+```python
+def drain_current(vgs, vds, k, vth):
+    # this is only the saturation formula: fix it
+    return k / 2 * (vgs - vth) ** 2
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(drain_current(3, 6, 2e-3, 1), 4e-3), "VGS = 3 V in saturation gives 4 mA")
+check(lambda: close(drain_current(4, 10, 2e-3, 1), 9e-3), "VGS = 4 V in saturation gives 9 mA")
+check(lambda: close(drain_current(0.8, 5, 2e-3, 1), 0), "below the threshold the current is zero")
+check(lambda: close(drain_current(3, 1, 2e-3, 1), 3e-3), "VGS = 3 V, VDS = 1 V is triode: 3 mA")
+check(lambda: close(drain_current(3, 2, 2e-3, 1), 4e-3), "at the edge both formulas give 4 mA")
+```
+
+</Tests>
+
+<Hint>Compute vov = vgs - vth. If vov is zero or less, return 0.</Hint>
+
+<Hint>If vds is less than vov, use the triode formula, otherwise the saturation formula.</Hint>
+
+<Solution>
+
+```python
+def drain_current(vgs, vds, k, vth):
+    vov = vgs - vth
+    if vov <= 0:
+        return 0.0
+    if vds < vov:
+        return k * (vov * vds - vds ** 2 / 2)
+    return k / 2 * vov ** 2
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="mos-switch-region"
+  question="A MOSFET used as a closed switch, with a large gate voltage and only 0.1 V between drain and source, works in:"
+  options={["Cut-off", "The triode region", "Saturation", "Reverse breakdown"]}
+  answer={1}
+  explanation="V_DS is much smaller than the overdrive V_GS - V_th, so the channel reaches the drain and acts as a small resistor, R_DS(on). That is the triode region."
+/>
+
+<KeyIdeas>
+
+- In an n-MOS, a gate voltage above the threshold $V_{th}$ pulls electrons under the oxide and forms a channel. The gate takes no steady current.
+- Cut-off for $V_{GS} \le V_{th}$, triode for $V_{DS} \lt V_{GS} - V_{th}$, saturation otherwise. In saturation $I_D = \frac{k}{2}(V_{GS} - V_{th})^2$: doubling the overdrive gives four times the current.
+- The load line $V_{DS} = V_{DD} - I_D R_D$ crosses the output curve at the operating point. Guess saturation, then check $V_{DS}$.
+- As a switch the MOSFET sits deep in triode with a small $R_{DS(on)}$. Turning it on means charging the gate with $Q_g$.
+- A CMOS inverter pairs an n-MOS and a p-MOS. With a steady input one of them is off, so power flows only while the output switches: $P = C V_{DD}^2 f$.
+
+</KeyIdeas>

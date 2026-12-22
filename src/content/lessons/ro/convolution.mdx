@@ -1,0 +1,569 @@
+Lecția anterioară a arătat că un singur semnal, <Term id="impulse-response">răspunsul la impuls</Term> $h$, descrie complet un <Term id="lti-system">sistem LTI</Term>. Lecția aceasta arată cum îl folosești. Descompui intrarea în impulsuri, sistemul răspunde la fiecare cu o copie a lui $h$ scalată și întârziată, iar tu aduni răspunsurile. Suma este <Term id="convolution">convoluția</Term> intrării cu $h$.
+
+Convoluția dă ieșirea oricărui filtru, amplificator sau canal din acest modul. O găsești în firmware-ul care mediază citirile unui senzor, în pedala de reverberație care pune o chitară într-o sală de concert și în receptorul radio care trebuie să anuleze ecourile canalului.
+
+<LessonMap recap={["Răspunsul la impuls $h$: ieșirea când intrarea este un singur impuls $\\delta$", "LTI: o intrare scalată dă o ieșire scalată, o intrare întârziată dă o ieșire întârziată", "Circuitul RC: $\\tau = R \\cdot C$ și curba de încărcare $V(1 - e^{-t/\\tau})$", "O integrală este aria de sub o curbă"]}>
+<Stage icon="🧱" title="Ieșirea din impulsuri">De ce ieșirea este o sumă de copii ale lui h</Stage>
+<Stage icon="🔄" title="Oglindește, deplasează, înmulțește, adună">Rețeta pentru un eșantion de ieșire</Stage>
+<Stage icon="〰️" title="Integrala de convoluție">Aceeași idee în timp continuu, pe circuitul RC</Stage>
+<Stage icon="🧮" title="Proprietăți">Cascade, căi în paralel, lungimea ieșirii</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">Filtru de senzor, reverberație, ecou, două etaje RC</Stage>
+<Stage icon="🐍" title="Python">np.convolve și propria ta sumă de convoluție</Stage>
+</LessonMap>
+
+## Ieșirea construită din impulsuri
+
+<Columns>
+<Column>
+
+Orice semnal discret este un șir de impulsuri scalate și deplasate. Semnalul $x = [1, 2]$ este $1 \cdot \delta[n] + 2 \cdot \delta[n - 1]$: un impuls de înălțime 1 la $n = 0$ și unul de înălțime 2 la $n = 1$.
+
+Aceasta este <Term id="sifting-property">proprietatea de selecție</Term>: impulsul $\delta[n - k]$ este 1 doar la $n = k$, deci alege un singur eșantion, $x[k]$. Scrisă pentru orice semnal, ea este formula de mai jos.
+
+</Column>
+<Column>
+
+<Analogy title="Bătăi din palme într-o sală" icon="👏" limits="O sală reală adaugă puțin zgomot, iar ecoul ei se schimbă puțin cu temperatura și umiditatea. Modelul o tratează ca pe un sistem LTI fix.">
+
+Bate o dată din palme într-o sală goală și auzi bătaia, apoi ecourile ei care se sting. Acest tipar este răspunsul la impuls al sălii. Bate de două ori, a doua oară mai tare, și auzi două copii ale tiparului: a doua mai puternică și mai târzie. Ele se suprapun și se adună.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="Proprietatea de selecție a impulsului unitate" kind="explain" def="Proprietatea de selecție: orice semnal discret se poate scrie ca sumă de impulsuri unitate deplasate, fiecare înmulțit cu valoarea eșantionului din poziția respectivă. Pe această descompunere se bazează operația de convoluție." tex="x[n] = \sum_{k} x[k]\, \delta[n - k]" symbols={[["x[k]", "valoarea eșantionului $k$, un simplu număr", ""], ["\\delta[n - k]", "un impuls plasat la $n = k$", ""], ["k", "indicele care parcurge toate eșantioanele intrării", ""]]}>
+
+Exemplu: $x = [3, 0, -1]$ este $3\,\delta[n] - \delta[n - 2]$. Eșantioanele nule nu adaugă nimic.
+
+</Formula>
+
+Folosește acum cele două proprietăți din lecția anterioară, pe rând.
+
+<Steps title="De la impulsuri la suma de convoluție">
+<Step title="Un impuls">Sistemul răspunde la $\delta[n]$ cu $h[n]$. Aceasta este chiar definiția răspunsului la impuls.</Step>
+<Step title="Invarianța în timp">Un impuls întârziat $\delta[n - k]$ dă același răspuns, întârziat: $h[n - k]$.</Step>
+<Step title="Liniaritatea, scalarea">Impulsul scalat $x[k]\, \delta[n - k]$ dă $x[k]\, h[n - k]$.</Step>
+<Step title="Liniaritatea, adunarea">Intrarea este suma tuturor acestor impulsuri, deci ieșirea este suma tuturor răspunsurilor: $y[n] = \sum_k x[k]\, h[n - k]$.</Step>
+</Steps>
+
+<Formula title="Suma de convoluție" kind="explain" def="Ieșirea unui sistem LTI discret este convoluția dintre semnalul de intrare și răspunsul la impuls. Fiecare eșantion de intrare generează o copie a răspunsului la impuls, deplasată la momentul eșantionului și înmulțită cu valoarea lui, iar ieșirea este suma tuturor acestor copii." tex="y[n] = (x * h)[n] = \sum_{k=-\infty}^{\infty} x[k]\, h[n - k]" symbols={[["y[n]", "eșantionul de ieșire pe care îl calculezi", ""], ["x[k]", "eșantionul $k$ al intrării", ""], ["h[n - k]", "răspunsul la impuls, deplasat să înceapă la $k$", ""], ["*", "convoluție, nu înmulțire", ""]]}>
+
+Formula este <Term id="convolution-sum">suma de convoluție</Term>. E valabilă pentru orice sistem LTI. Pentru un sistem neliniar sau variabil în timp, de exemplu un amplificator care limitează, dă o ieșire greșită.
+
+</Formula>
+
+Încearc-o pe $x = [1, 2]$ și $h = [1;\ 0{,}5;\ 0{,}25]$. Primul eșantion trimite $1 \cdot h$. Al doilea trimite $2 \cdot h$ cu un eșantion mai târziu. Adună-le coloană cu coloană:
+
+<Columns>
+<Column>
+
+| $n$ | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| răspunsul la $x[0] = 1$ | 1 | 0,5 | 0,25 | 0 |
+| răspunsul la $x[1] = 2$ | 0 | 2 | 1 | 0,5 |
+| $y[n]$ | 1 | 2,5 | 1,25 | 0,5 |
+
+</Column>
+<Column>
+
+<Callout type="tip" title="Citește tabelul în două feluri">
+
+Fiecare rând este un eșantion de intrare cu propria copie a lui $h$. Fiecare coloană este un eșantion de ieșire. Rândurile arată de unde vine ieșirea; coloanele arată cum o calculezi, iar asta urmează în secțiunea următoare.
+
+</Callout>
+
+</Column>
+</Columns>
+
+<InShort>Fiecare eșantion de intrare lansează propria copie a lui h, scalată cu valoarea eșantionului și pornită în momentul lui. Ieșirea este suma copiilor.</InShort>
+
+## Oglindește, deplasează, înmulțește, adună
+
+<Columns>
+<Column>
+
+Tabelul de mai sus adună copiile rând cu rând. Ca să calculezi un singur eșantion $y[n]$, citește suma invers: fixezi $n$ și parcurgi $k$. Termenul $h[n - k]$ este $h$ oglindit (semnul minus din fața lui $k$) și mutat la $n$. Așa obții o rețetă în patru pași.
+
+</Column>
+<Column>
+
+<Analogy title="Un șablon care alunecă pe un șir de numere" icon="🪟" limits="Pe un șablon de hârtie scrii în ce sens vrei. La convoluție h trebuie scris de la coadă la cap, iar asta contează ori de câte ori h nu este simetric.">
+
+Scrie intrarea pe o bandă de hârtie. Scrie $h$ de la coadă la cap pe un șablon și pune-l pe bandă. Înmulțește numerele care se ating și adună. Mută șablonul cu o poziție și repetă: fiecare poziție dă un eșantion de ieșire.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Calculul lui y[n] pentru un n">
+<Step title="Oglindește">Desenează $h[k]$ și oglindește-l față de $k = 0$, ca să obții $h[-k]$.</Step>
+<Step title="Deplasează">Mută copia oglindită cu $n$ eșantioane spre dreapta: $h[n - k]$. Primul ei eșantion ajunge acum la $k = n$.</Step>
+<Step title="Înmulțește">Înmulțește $x[k]$ cu $h[n - k]$ eșantion cu eșantion. Unde nu se suprapun, produsul este 0.</Step>
+<Step title="Adună">Adună toate produsele. Totalul este $y[n]$. Apoi treci la $n + 1$ și repetă.</Step>
+</Steps>
+
+O <Term id="moving-average">medie mobilă</Term> este cel mai simplu filtru pe care să încerci rețeta. $h$-ul ei este simetric, deci oglindirea nu schimbă nimic.
+
+<Columns>
+<Column>
+
+<Formula title="Media alunecătoare" kind="def" def="Media alunecătoare (mobilă) este un filtru cu răspuns finit la impuls care înlocuiește fiecare eșantion cu media aritmetică a ultimelor $M$ eșantioane de intrare. Ea netezește variațiile rapide și păstrează valoarea medie a semnalului." tex="h[n] = \frac{1}{M}, \quad n = 0 \ldots M - 1" symbols={[["M", "lungimea ferestrei", "eșantioane"], ["h[n]", "fiecare dintre cele $M$ ponderi", ""]]}>
+
+Ieșirea este media ultimelor $M$ eșantioane de intrare. Netezește variațiile rapide și le păstrează pe cele lente.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Întârzierea și reducerea zgomotului la media alunecătoare" kind="explain" def="Media alunecătoare pe $M$ eșantioane întârzie semnalul cu $(M - 1)/2$ eșantioane, aproximativ jumătate din lungimea ferestrei, și reduce de $\sqrt{M}$ ori abaterea standard a unui zgomot aleator necorelat de la un eșantion la altul. O fereastră mai lungă netezește mai bine, dar introduce o întârziere mai mare." tex="d = \frac{M - 1}{2} \qquad \sigma_y = \frac{\sigma_x}{\sqrt{M}}" symbols={[["d","întârzierea ieșirii","eșantioane"],["\\sigma_x, \\sigma_y","valoarea efectivă (abaterea standard) a zgomotului la intrare și la ieșire","V"],["M","lungimea ferestrei","eșantioane"]]}>
+
+Exemplu: $M = 8$ întârzie cu 3,5 eșantioane și reduce zgomotul independent de $\sqrt{8} = 2{,}83$ ori.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Demonstrația face cei patru pași în locul tău. Alege o intrare și un răspuns la impuls, apoi mișcă $n$ și urmărește rândul de produse și ieșirea.
+
+<ConvolutionLab />
+
+<Callout type="exercise" title="Trei experimente cu demonstrația">
+
+1. Impuls dreptunghiular și medie mobilă cu $M = 4$. Ia $n$ de la 0 la 6 și notează $y[n]$. Ar trebui să obții un triunghi: 0,25; 0,5; 0,75; 1; 0,75; 0,5; 0,25.
+2. Treaptă și exponențială descrescătoare cu $a = 0{,}7$. Verifică faptul că $y[2] = 1 - 0{,}7^3 = 0{,}657$. Ce circuit are acest răspuns la treaptă?
+3. Rampă și medie mobilă cu $M = 4$. După ce toată fereastra a intrat pe rampă, cu câte eșantioane rămâne ieșirea în urma intrării?
+
+</Callout>
+
+Experimentul 1 în cifre: impulsul $x = [1, 1, 1, 1]$ și $h = [0{,}25;\ 0{,}25;\ 0{,}25;\ 0{,}25]$. La $n = 3$, $h$ oglindit acoperă $k = 0$ până la $3$, adică toate cele patru eșantioane ale impulsului, deci $y[3] = 4 \cdot 0{,}25 = 1$. La $n = 5$ acoperă doar $k = 2$ și $3$, deci $y[5] = 0{,}5$. Ieșirea are $4 + 4 - 1 = 7$ eșantioane nenule, pentru că fereastra oglindită atinge impulsul în 7 poziții.
+
+<Quiz
+  id="conv-sample"
+  question="x = [1, 2, 3] și h = [1, 1], ambele încep la n = 0. Cât este y[2] = (x * h)[2]?"
+  options={["3", "5", "6", "2"]}
+  answer={1}
+  explanation="y[2] = x[0]·h[2] + x[1]·h[1] + x[2]·h[0] = 0 + 2·1 + 3·1 = 5. Întreaga ieșire este [1, 3, 5, 3]."
+/>
+
+<InShort>Ca să obții un eșantion de ieșire, oglindești h, îl muți la n, îl înmulțești cu x și aduni produsele. Pentru eșantionul următor muți cu o poziție.</InShort>
+
+## Integrala de convoluție
+
+<Columns>
+<Column>
+
+În timp continuu, intrarea este un șir neîntrerupt de impulsuri, iar suma devine o integrală. Fiecare felie subțire a intrării, de lățime $d\lambda$ la momentul $\lambda$, este un impuls de arie $x(\lambda)\,d\lambda$. Sistemul răspunde cu $x(\lambda)\,h(t - \lambda)\,d\lambda$, iar ieșirea adună toate feliile. Variabila de integrare este $\lambda$, pentru că $\tau$ este deja constanta de timp.
+
+</Column>
+<Column>
+
+<Analogy title="Apă turnată într-o găleată găurită" icon="🪣" limits="O găleată reală se poate revărsa și curge mai repede când e plină. Modelul RC pierde exact proporțional cu nivelul.">
+
+Toarnă o cană de apă într-o găleată cu o gaură mică. Nivelul sare, apoi scade. Toarnă căni toată după-amiaza: nivelul de acum este ce a rămas din fiecare cană, fiecare scurgându-se de la momentul ei. Suma acestor resturi este integrala de convoluție.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Integrala de convoluție" kind="explain" def="Integrala de convoluție este forma în timp continuu a sumei de convoluție. Ieșirea la momentul $t$ adună contribuțiile intrării din toate momentele $\lambda$, fiecare ponderată cu valoarea răspunsului la impuls după timpul scurs $t - \lambda$; la un sistem cauzal contează numai valorile anterioare ale intrării." tex="y(t) = \int_{-\infty}^{\infty} x(\lambda)\, h(t - \lambda)\, d\lambda" symbols={[["x(\\lambda)","valoarea intrării la momentul $\\lambda$","V"],["\\lambda","variabila de integrare, momentul la care se ia intrarea","s"],["h(t - \\lambda)","răspunsul la impuls oglindit și deplasat la $t$","1/s"],["y(t)","ieșirea la momentul $t$","V"]]}>
+
+<Term id="convolution-integral">Integrala de convoluție</Term> folosește aceeași rețetă: oglindești, deplasezi la $t$, înmulțești și iei aria în loc de sumă.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Răspunsul la impuls al filtrului RC trece-jos" kind="explain" def="Răspunsul la impuls al filtrului RC trece-jos este o exponențială descrescătoare cu constanta de timp $\tau$ și aria egală cu 1. Prin convoluție, el ponderează puternic valorile recente ale intrării și din ce în ce mai slab pe cele mai vechi." tex="h(t) = \frac{1}{\tau}\, e^{-t/\tau}\, u(t)" symbols={[["\\tau", "constanta de timp $R \\cdot C$", "s"], ["u(t)", "treapta unitate: 0 înainte de $t = 0$, 1 după", ""]]}>
+
+Aria lui $h$ este 1, deci o tensiune continuă aplicată la intrare apare neschimbată la ieșire după ce condensatorul s-a încărcat.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Aplică circuitului RC un impuls de înălțime $V$ care durează de la $0$ la $T$ și urmărește suprapunerea impulsului cu $h$ oglindit.
+
+<Steps title="Convoluția impulsului cu h(t)">
+<Step title="Înainte de impuls">Pentru $t \lt 0$, $h(t - \lambda)$ oglindit este zero oriunde impulsul este nenul. Ieșirea este 0.</Step>
+<Step title="În timpul impulsului">Pentru $0 \le t \le T$, suprapunerea merge de la $\lambda = 0$ la $\lambda = t$: $y(t) = \int_0^t \frac{V}{\tau} e^{-(t - \lambda)/\tau} d\lambda = V\left(1 - e^{-t/\tau}\right)$. Aceasta este curba de încărcare.</Step>
+<Step title="După impuls">Pentru $t \gt T$, suprapunerea se oprește la $\lambda = T$: $y(t) = V\left(1 - e^{-T/\tau}\right) e^{-(t - T)/\tau}$. Condensatorul se descarcă de la nivelul la care ajunsese.</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+Cu $V = 5$ V, $\tau = 1$ ms și $T = 2$ ms:
+
+| Timpul | Ieșirea | Faza |
+|---|---|---|
+| 1 ms | $5\,(1 - e^{-1}) = 3{,}16$ V | încărcare |
+| 2 ms | $5\,(1 - e^{-2}) = 4{,}32$ V | sfârșitul impulsului |
+| 3 ms | $4{,}32 \cdot e^{-1} = 1{,}59$ V | descărcare |
+
+Lecția despre [circuitul RC](/ro/lessons/rc-circuit) a găsit curba de încărcare din ecuația circuitului. Convoluția dă aceeași curbă doar din $h$, pentru acest impuls și pentru orice altă intrare.
+
+</Column>
+<Column>
+
+<Compare title="Sumă sau integrală" options={["Suma de convoluție", "Integrala de convoluție"]} rows={[["Semnalele", "eșantioane x[n], h[n]", "continue x(t), h(t)"], ["Variabila parcursă", "k, eșantionul de intrare", "λ, momentul intrării"], ["Cum combini produsele", "le aduni", "iei aria"], ["Pe calculator", "np.convolve(x, h)", "np.convolve(x, h) înmulțit cu pasul Ts"]]} verdict="Aceeași rețetă. Calculatorul face mereu suma; pentru integrală eșantionează des și înmulțește cu Ts." />
+
+</Column>
+</Columns>
+
+<InShort>În timp continuu, ieșirea este aria produsului dintre x și h oglindit și deplasat. Pentru un circuit RC și un impuls dreptunghiular dă curba de încărcare, apoi descărcarea.</InShort>
+
+## Proprietățile convoluției
+
+<Columns>
+<Column>
+
+Convoluția respectă câteva reguli care fac ușoară combinarea sistemelor. Cea mai utilă spune ce se întâmplă într-o cascadă: un semnal care trece prin două filtre, unul după altul.
+
+</Column>
+<Column>
+
+<Analogy title="Două site puse una după alta" icon="🧂" limits="Sitele doar rețin ceva. Un filtru poate și să întârzie, să amplifice sau să inverseze părți din semnal.">
+
+Cerne făina printr-o sită rară, apoi printr-una deasă. Obții aceeași făină ca printr-o singură sită care face ambele treburi deodată. Două filtre în cascadă se poartă ca un singur filtru combinat.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De ce o cascadă face convoluția celor două răspunsuri">
+<Step title="Primul sistem">Un impuls intră în primul sistem și iese ca $h_1$.</Step>
+<Step title="Al doilea sistem">$h_1$ este intrarea celui de-al doilea sistem, deci ieșirea lui este $h_1 * h_2$.</Step>
+<Step title="Un singur sistem">Răspunsul perechii la un impuls este $h_1 * h_2$, deci perechea este un singur sistem LTI cu acest răspuns la impuls.</Step>
+</Steps>
+
+<Cards cols={3}>
+<Card title="Comutativă" icon="🔁">$x * h = h * x$. Poți oglindi semnalul care îți convine mai mult.</Card>
+<Card title="Asociativă" icon="⛓️">$(x * h_1) * h_2 = x * (h_1 * h_2)$. Două sisteme în cascadă se comportă ca un singur sistem cu $h = h_1 * h_2$.</Card>
+<Card title="Distributivă" icon="🔀">$x * (h_1 + h_2) = x * h_1 + x * h_2$. Două sisteme în paralel, cu ieșirile adunate, se comportă ca unul singur cu $h = h_1 + h_2$.</Card>
+<Card title="Element neutru" icon="🎯">$x * \delta = x$. Un fir are răspunsul la impuls $\delta[n]$.</Card>
+<Card title="Întârziere" icon="⏩">$x * \delta[n - d] = x[n - d]$. O întârziere cu $d$ eșantioane are răspunsul la impuls $\delta[n - d]$.</Card>
+<Card title="Lungime și sumă" icon="📏">Un semnal de $N$ eșantioane convolvat cu unul de $M$ eșantioane are $N + M - 1$ eșantioane. Suma lui $y$ este suma lui $x$ înmulțită cu suma lui $h$.</Card>
+</Cards>
+
+<Columns>
+<Column>
+
+<Formula title="Sisteme conectate în cascadă și în paralel" kind="explain" def="Două sisteme LTI conectate în cascadă sunt echivalente cu un singur sistem al cărui răspuns la impuls este convoluția celor două răspunsuri. Conectate în paralel, cu ieșirile însumate, ele sunt echivalente cu un sistem al cărui răspuns la impuls este suma celor două." tex="h_{\text{cascadă}} = h_1 * h_2 \qquad h_{\text{paralel}} = h_1 + h_2" symbols={[["h_1, h_2", "răspunsurile la impuls ale celor două sisteme", ""]]}>
+
+Regula cascadei este valabilă doar dacă al doilea etaj nu îl încarcă pe primul. Două etaje RC au nevoie de un repetor între ele.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Lungimea și suma rezultatului convoluției" kind="explain" def="Convoluția liniară a unui semnal de $N$ eșantioane cu unul de $M$ eșantioane are $N + M - 1$ eșantioane. Suma eșantioanelor rezultatului este egală cu produsul sumelor celor două semnale, ceea ce oferă o verificare rapidă a unui calcul manual." tex="L = N + M - 1 \qquad \sum_n y[n] = \sum_n x[n] \cdot \sum_n h[n]" symbols={[["N, M", "lungimile lui $x$ și $h$", "eșantioane"], ["L", "lungimea lui $y$", "eșantioane"]]}>
+
+Verificare pe primul exemplu: $2 + 3 - 1 = 4$ eșantioane, iar $3 \cdot 1{,}75 = 5{,}25 = 1 + 2{,}5 + 1{,}25 + 0{,}5$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<InShort>Sistemele în cascadă își convolvă răspunsurile la impuls, cele în paralel și le adună, iar N eșantioane cu M eșantioane dau N + M − 1.</InShort>
+
+<UseCases title="Unde o întâlnești" intro="Oriunde un semnal trece prin ceva care îl împrăștie în timp, convoluția dă rezultatul.">
+<UseCase sector="Audio" icon="🎧" title="Reverberație prin convoluție" impact="O sală înregistrată, pe orice piesă.">Inginerii înregistrează răspunsul la impuls al unei săli de concert: 2 s la 48 kHz înseamnă 96 000 de eșantioane. Convoluția unei înregistrări „seci” cu el face piesa să sune ca și cum ar fi fost cântată în acea sală.</UseCase>
+<UseCase sector="Imagini" icon="🖼️" title="Estompare și accentuare" impact="Un nucleu de 3 × 3 pe fiecare pixel.">Un filtru de imagine este o convoluție în două dimensiuni. Un nucleu de 3 × 3 cu valori de o nouime face media fiecărui pixel cu cei 8 vecini și estompează imaginea.</UseCase>
+<UseCase sector="Telecom" icon="📡" title="Canale cu propagare multiplă" impact="Ecourile întind simbolurile.">Un canal radio cu ecouri are un răspuns la impuls cu mai multe vârfuri. Semnalul recepționat este cel transmis convolvat cu acest răspuns, iar un egalizor din receptor încearcă să anuleze efectul.</UseCase>
+<UseCase sector="Industrie" icon="📟" title="Netezirea citirilor de la senzori" impact="O medie mobilă în firmware.">Un microcontroler care face media ultimelor 8 citiri ale unui senzor rulează o medie mobilă cu $M = 8$. Reduce zgomotul aleator și întârzie citirea cu 3,5 eșantioane.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Cele patru probleme de mai jos folosesc convoluția pe hardware real: un filtru de senzor în firmware, costul unei reverberații, ecoul unei camere și două etaje RC. Fiecare pornește de la răspunsul la impuls.
+
+<Problem title="Netezirea citirilor unui LM35 pe Arduino" level={1} given={["Arduino Uno, ADC pe 10 biți, referință de 5 V", "LM35: 10 mV pe °C", "10 citiri pe secundă", "media ultimelor 8 citiri", "treaptă de la 20 °C la 25 °C"]} find={["eșantioanele de ieșire", "întârzierea", "reducerea zgomotului"]}>
+<Step title="Unitățile ADC">
+
+Un pas al ADC-ului este $5 / 1024 = 4{,}88$ mV, adică 0,49 °C. 200 mV înseamnă circa 41 de unități, iar 250 mV circa 51.
+
+</Step>
+<Step title="Treapta prin filtru">
+
+$h[n] = 1/8$ pentru $n = 0$ până la 7. Saltul de 10 unități convolvat cu $h$ dă o rampă de $10/8 = 1{,}25$ unități pe eșantion: 42,25; 43,5; 44,75; 46; 47,25; 48,5; 49,75; 51.
+
+</Step>
+<Step title="Întârzierea și zgomotul">
+
+Ieșirea ajunge la 51 după 8 eșantioane, adică 0,8 s. Întârzierea medie este $(8 - 1)/2 = 3{,}5$ eșantioane, adică 0,35 s. Zgomotul independent scade de $\sqrt{8} = 2{,}83$ ori ca valoare efectivă.
+
+</Step>
+<Step title="Verificare">
+
+Suma lui $h$ este 1, deci ieșirea finală este egală cu intrarea, 51 de unități. În C, aduni cele 8 citiri și deplasezi suma la dreapta cu 3 biți, ca să împarți la 8.
+
+</Step>
+<Answer>O rampă de la 41 la 51 de unități în 8 eșantioane (0,8 s), întârziere medie de 0,35 s și zgomot de 2,83 ori mai mic</Answer>
+</Problem>
+
+<Problem title="Poate un ESP32 să facă reverberație prin convoluție?" level={2} given={["ESP32 la 240 MHz", "răspunsul sălii de 2 s", "$f_s = 48$ kHz", "cazul cel mai bun: o înmulțire cu adunare pe ciclu de ceas"]} find={["înmulțiri cu adunare pe secundă", "cel mai lung $h$ calculat direct"]}>
+<Step title="Lungimea lui h">
+
+$2 \cdot 48\,000 = 96\,000$ de eșantioane. Fiecare $y[n]$ cere 96 000 de înmulțiri cu adunare.
+
+</Step>
+<Step title="Pe secundă">
+
+$96\,000 \cdot 48\,000 = 4{,}6 \cdot 10^9$ înmulțiri cu adunare pe secundă. Asta înseamnă de 19 ori frecvența ceasului.
+
+</Step>
+<Step title="Cel mai lung h">
+
+Ceasul dă $240 \cdot 10^6 / 48\,000 = 5000$ de înmulțiri cu adunare pe eșantion de ieșire. Deci $h$ poate avea cel mult 5000 de eșantioane, adică $5000 / 48\,000 = 0{,}104$ s de sală.
+
+</Step>
+<Step title="Verificare">
+
+$5000 \cdot 48\,000 = 240 \cdot 10^6$, exact ceasul, fără nimic rămas pentru restul firmware-ului. Efectele reale taie semnalul în blocuri și fac convoluția cu FFT, la câteva sute de operații pe eșantion de ieșire.
+
+</Step>
+<Answer>$4{,}6 \cdot 10^9$ înmulțiri cu adunare pe secundă, de 19 ori prea multe. Suma directă se limitează la circa 5000 de eșantioane (0,1 s); o reverberație de 2 s cere convoluție pe blocuri cu FFT.</Answer>
+</Problem>
+
+<Problem title="Ecoul unui perete" level={2} given={["microfon cu $f_s = 48$ kHz", "drum suplimentar de 3,43 m", "ecou cu jumătate din amplitudine", "viteza sunetului 343 m/s"]} find={["$h[n]$ al camerei", "câștigul la 50 Hz și la 100 Hz"]}>
+<Step title="Întârzierea">
+
+Ecoul ajunge cu $3{,}43 / 343 = 10$ ms mai târziu. La 48 kHz asta înseamnă $0{,}01 \cdot 48\,000 = 480$ de eșantioane.
+
+</Step>
+<Step title="Răspunsul la impuls">
+
+$h[n] = \delta[n] + 0{,}5\,\delta[n - 480]$. O bătaie din palme iese ca două pocnituri la 10 ms una de alta. Din proprietatea de întârziere, $y[n] = x[n] + 0{,}5\,x[n - 480]$.
+
+</Step>
+<Step title="Două tonuri">
+
+Un ton de 50 Hz are perioada de 20 ms, deci ecoul ajunge cu o jumătate de perioadă mai târziu și anulează o parte din el: $1 - 0{,}5 = 0{,}5$. La 100 Hz ajunge cu o perioadă întreagă mai târziu și se adună: $1 + 0{,}5 = 1{,}5$.
+
+</Step>
+<Step title="Verificare">
+
+Cele două câștiguri diferă de 3 ori, adică $20 \log_{10} 3 = 9{,}5$ dB. Suma lui $h$ este 1,5, exact câștigul pentru o intrare lentă, la care ecoul se adună mereu.
+
+</Step>
+<Answer>$h[n] = \delta[n] + 0{,}5\,\delta[n - 480]$. 50 Hz iese cu 0,5 și 100 Hz cu 1,5, o diferență de 9,5 dB. De aceea un microfon pus aproape de perete face unele note joase să sune subțire.</Answer>
+</Problem>
+
+<Problem title="Două etaje RC cu un repetor" level={3} given={["$R = 10$ kΩ, $C = 100$ nF pe etaj", "repetor de tensiune cu TL071 între etaje", "treaptă de 5 V la intrare"]} find={["$h(t)$ al perechii", "ieșirea la 1 ms și la 3 ms"]}>
+<Step title="Un etaj">
+
+$\tau = 10\,000 \cdot 100 \cdot 10^{-9} = 1$ ms și $h_1(t) = \frac{1}{\tau} e^{-t/\tau} u(t)$.
+
+</Step>
+<Step title="Două etaje">
+
+Repetorul împiedică al doilea etaj să încarce primul etaj, deci $h = h_1 * h_1 = \int_0^t \frac{1}{\tau^2} e^{-\lambda/\tau} e^{-(t - \lambda)/\tau} d\lambda = \frac{t}{\tau^2} e^{-t/\tau}$.
+
+</Step>
+<Step title="Răspunsul la treaptă">
+
+Integrezi $h$: $s(t) = 1 - (1 + t/\tau)\,e^{-t/\tau}$. La 1 ms: $5 \cdot 0{,}264 = 1{,}32$ V. La 3 ms: $5 \cdot 0{,}801 = 4{,}00$ V.
+
+</Step>
+<Step title="Comparație cu un singur etaj">
+
+Un singur etaj dă 3,16 V la 1 ms și 4,75 V la 3 ms. Perechea pornește orizontal, cu panta zero, pentru că $h(0) = 0$: pe osciloscop arată ca un S lin.
+
+</Step>
+<Step title="Verificare">
+
+$s(0) = 0$, iar $s(t)$ tinde la 1, deci ieșirea ajunge la 5 V, pentru că aria lui $h$ este $1 \cdot 1 = 1$.
+
+</Step>
+<Answer>$h(t) = \frac{t}{\tau^2} e^{-t/\tau}$; 1,32 V la 1 ms și 4,00 V la 3 ms. [Vezi două etaje fără repetor în atelier](/ro/playground?example=two-stage-rc)</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+O rutină din firmware detectează apăsarea unui buton. Eșantioanele sunt $x = [0, 0, 1, 1, 1]$, iar filtrul este $h = [1, -1]$. Calculează $y = x * h$. Ce înseamnă ieșirile nenule?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+Ieșirea are $5 + 2 - 1 = 6$ eșantioane: $y[n] = x[n] - x[n-1]$, deci $y = [0, 0, 1, 0, 0, -1]$. Valoarea 1 de la $n = 2$ marchează apăsarea. Valoarea $-1$ de la $n = 5$ apare pentru că înregistrarea se termină, iar eșantioanele de după ea contează ca 0, pe care filtrul le vede ca o eliberare a butonului.
+
+</details>
+
+</Column>
+<Column>
+
+Un impuls de 5 V care durează 0,5 ms intră într-un filtru RC cu $\tau = 1$ ms. Cât este ieșirea la 0,5 ms și la 1,5 ms?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+În timpul impulsului, $y(0{,}5\,\text{ms}) = 5\,(1 - e^{-0{,}5}) = 1{,}97$ V. După el, condensatorul se descarcă timp de 1 ms: $y(1{,}5\,\text{ms}) = 1{,}97 \cdot e^{-1} = 0{,}72$ V.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Uiți să oglindești h">Rezultatul iese corect doar când $h$ este simetric, ca la media mobilă. Pentru răspunsul unui RC iese greșit.</Mistake>
+<Mistake wrong="Citești x * h ca pe un produs">Steluța înseamnă convoluție. Înmulțirea eșantion cu eșantion dă $x[n]\,h[n]$, un semnal diferit și mult mai scurt.</Mistake>
+<Mistake wrong="Dai ieșirii N eșantioane">Ieșirea completă are $N + M - 1$ eșantioane. Dacă păstrezi doar $N$, tai coada răspunsului.</Mistake>
+<Mistake wrong="Uiți de Ts la np.convolve">Ca să aproximezi integrala, înmulțește suma cu pasul de eșantionare $T_s$. Fără el, rezultatul iese de $1/T_s$ ori prea mare.</Mistake>
+<Mistake wrong="Faci convoluția a două etaje RC care se încarcă reciproc">Regula cascadei cere etaje care nu se încarcă unul pe altul. Pune mai întâi un repetor de tensiune între ele.</Mistake>
+<Mistake wrong="Aștepți ca media mobilă să nu întârzie">Întârzie cu $(M - 1)/2$ eșantioane: 3,5 eșantioane pentru $M = 8$.</Mistake>
+</Mistakes>
+
+## Convoluția în Python
+
+`np.convolve(x, h)` calculează suma de convoluție și returnează toate cele $N + M - 1$ eșantioane. Celula verifică primul exemplu, apoi face convoluția răspunsului la impuls al circuitului RC cu impulsul de 5 V. Ca să transforme integrala într-o sumă, eșantionează la fiecare $T_s = 1$ µs și înmulțește suma cu $T_s$.
+
+<CodeCell title="convolution.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+print("x * h =", np.convolve([1, 2], [1, 0.5, 0.25]))
+print("h * x =", np.convolve([1, 0.5, 0.25], [1, 2]))
+
+tau, Ts = 1e-3, 1e-6                      # constanta de timp și pasul, în secunde
+t = np.arange(0, 6e-3, Ts)
+x = np.where(t < 2e-3, 5.0, 0.0)          # impuls de 5 V care durează 2 ms
+h = np.exp(-t / tau) / tau                # răspunsul la impuls al circuitului RC
+y = np.convolve(x, h)[: len(t)] * Ts      # integrala ca sumă
+
+for ms in (1, 2, 3):
+    print(f"y({ms} ms) = {y[round(ms * 1e-3 / Ts)]:.2f} V")
+
+plt.plot(t * 1000, x, label="impulsul de intrare (V)")
+plt.plot(t * 1000, y, label="tensiunea pe condensator (V)")
+plt.xlabel("timp (ms)")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="conv-sum" title="Scrie singur suma de convoluție">
+
+Scrie `convolve(x, h)` cu două bucle, fără `np.convolve`. Ambele intrări sunt liste sau tablouri care încep la $n = 0$. Returnează un tablou numpy de lungime `len(x) + len(h) - 1`, în care eșantionul `n` este $\sum_k x[k]\, h[n - k]$.
+
+<Starter>
+
+```python
+import numpy as np
+
+def convolve(x, h):
+    y = np.zeros(len(x))
+    # scrie codul tău aici
+    return y
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: len(convolve([1, 2], [1, 0.5, 0.25])) == 4, "2 și 3 eșantioane dau 4")
+check(lambda: close(convolve([1, 2], [1, 0.5, 0.25]), [1, 2.5, 1.25, 0.5]), "exemplul rezolvat dă [1; 2,5; 1,25; 0,5]")
+check(lambda: close(convolve([1, 2, 3], [1, 1]), [1, 3, 5, 3]), "[1, 2, 3] cu [1, 1] dă [1, 3, 5, 3]")
+check(lambda: close(convolve([0.5, -1, 2, 4], [3, 0, -2]), np.convolve([0.5, -1, 2, 4], [3, 0, -2])), "rezultatul coincide cu np.convolve")
+```
+
+</Tests>
+
+<Hint>Creează y de lungime len(x) + len(h) - 1. Apoi fiecare pereche (k, j) adaugă x[k] * h[j] la y[k + j].</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def convolve(x, h):
+    y = np.zeros(len(x) + len(h) - 1)
+    for k in range(len(x)):
+        for j in range(len(h)):
+            y[k + j] += x[k] * h[j]
+    return y
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="conv-moving-average" title="Un filtru de medie mobilă">
+
+Scrie `moving_average(x, m)`, care aplică o medie mobilă de lungime `m` pe tabloul `x`. Folosește `np.convolve` cu $h = [1/m, \ldots, 1/m]$ și returnează doar primele `len(x)` eșantioane, ca ieșirea să aibă aceeași lungime ca intrarea.
+
+<Starter>
+
+```python
+import numpy as np
+
+def moving_average(x, m):
+    # scrie codul tău aici
+    return np.array(x, dtype=float)
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: len(moving_average(np.ones(10), 4)) == 10, "ieșirea are aceeași lungime ca intrarea")
+check(lambda: close(moving_average(np.array([4.0, 0, 0, 0]), 4)[0], 1.0), "prima ieșire este x[0] / m")
+check(lambda: close(moving_average(2 * np.ones(10), 4)[3:], 2 * np.ones(7)), "o intrare constantă iese neschimbată după ce fereastra s-a umplut")
+check(lambda: close(moving_average(np.array([0.0, 4, 8, 12, 16]), 2), [0, 2, 6, 10, 14]), "pe o rampă, fiecare ieșire este media ultimelor 2 eșantioane")
+```
+
+</Tests>
+
+<Hint>np.ones(m) / m este răspunsul la impuls. Taie rezultatul cu [: len(x)].</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def moving_average(x, m):
+    h = np.ones(m) / m
+    return np.convolve(x, h)[: len(x)]
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="conv-length"
+  question="O înregistrare de 100 de eșantioane este convolvată cu un răspuns la impuls de 5 eșantioane. Câte eșantioane are ieșirea completă?"
+  options={["100", "104", "105", "500"]}
+  answer={1}
+  explanation="Convoluția completă are N + M - 1 = 100 + 5 - 1 = 104 eșantioane. Cele 4 în plus sunt coada răspunsului după ultimul eșantion de intrare."
+/>
+
+<KeyIdeas>
+
+- Orice intrare este o sumă de impulsuri scalate și deplasate. Un sistem LTI răspunde la fiecare cu o copie scalată și deplasată a lui $h$, iar ieșirea este suma copiilor.
+- Suma de convoluție este $y[n] = \sum_k x[k]\, h[n - k]$. Ca să calculezi un $y[n]$: oglindești $h$, îl deplasezi cu $n$, îl înmulțești cu $x$ și aduni.
+- În timp continuu devine $y(t) = \int x(\lambda)\, h(t - \lambda)\, d\lambda$. Pentru circuitul RC și un impuls dreptunghiular dă curba de încărcare, apoi descărcarea.
+- Sistemele în cascadă își convolvă răspunsurile la impuls, dacă nu se încarcă reciproc. Sistemele în paralel și le adună.
+- $N$ eșantioane convolvate cu $M$ eșantioane dau $N + M - 1$ eșantioane. `np.convolve(x, h)` le returnează pe toate; înmulțești cu $T_s$ ca să aproximezi integrala.
+
+</KeyIdeas>

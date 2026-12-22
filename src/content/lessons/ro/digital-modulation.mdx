@@ -1,0 +1,617 @@
+Un canal radio transportă o sinusoidă, nu șiruri de 1 și 0. Ca să trimită biți, emițătorul schimbă în trepte amplitudinea, frecvența sau faza unei purtătoare, câte o treaptă pentru fiecare grup de biți. Receptorul măsoară fiecare treaptă și decide ce grup a fost trimis. Lecția arată cele trei moduri de bază de a face asta, cum împachetează QPSK și QAM mai mulți biți într-o treaptă și cum se transformă zgomotul în erori de bit.
+
+Întâlnești aceste modulații în orice dispozitiv fără fir: OOK într-un emițător Arduino de 433 MHz și în cardurile RFID, FSK în Bluetooth Low Energy, BPSK în GPS, QPSK în televiziunea prin satelit, 64-QAM și mai mult în Wi-Fi și 5G. Lecțiile anterioare, [Modulația în amplitudine și în frecvență](/ro/lessons/am-fm-modulation) și [Zgomotul și raportul semnal-zgomot](/ro/lessons/noise-snr), au prezentat purtătoarea și zgomotul. Lecția de față le pune împreună.
+
+<LessonMap recap={["O purtătoare: $A \\cos(2\\pi f t + \\varphi)$, cu amplitudine, frecvență și fază", "Numere binare: 2 biți au 4 valori, 4 biți au 16", "SNR în dB și densitatea de zgomot $N_0$", "Logaritmi: $\\log_2 16 = 4$"]}>
+<Stage icon="🔢" title="De la biți la simboluri">Biți pe simbol, baud și debit binar</Stage>
+<Stage icon="🎛️" title="Trei moduri de a manipula purtătoarea">ASK, FSK și PSK</Stage>
+<Stage icon="🎯" title="Diagrama constelației">I, Q, QPSK, 16-QAM și codul Gray</Stage>
+<Stage icon="🌫️" title="Zgomotul și erorile de bit">Eb/N0 și rata erorilor de bit</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">Arduino 433 MHz, Wi-Fi, DVB-S, QPSK sau QAM</Stage>
+<Stage icon="🐍" title="Python">Simulezi BER, construiești un detector QPSK</Stage>
+</LessonMap>
+
+## De la biți la simboluri
+
+<Columns>
+<Column>
+
+Un emițător digital taie șirul de biți în grupuri de câte $k$ biți. Fiecare grup alege una din $M = 2^k$ forme ale purtătoarei și o păstrează un timp fix $T_s$. O astfel de formă este un simbol. Cu $k = 2$ există 4 simboluri, cu $k = 4$ există 16.
+
+Numărul de simboluri trimise pe secundă este <Term id="symbol-rate">viteza de simbol</Term> $R_s = 1/T_s$, măsurată în baud (simboluri pe secundă). Debitul binar este viteza de simbol înmulțită cu numărul de biți din fiecare simbol.
+
+</Column>
+<Column>
+
+<Analogy title="O lampă de semnalizare cu mai multe culori" icon="🚦" limits="Culorile se deosebesc ușor. Zgomotul face simbolurile vecine să semene între ele, deci mai multe simboluri cer un semnal mai curat.">
+
+O lampă care doar se aprinde și se stinge trimite 1 bit la fiecare clipire. Dă-i 4 culori și fiecare clipire trimite 2 biți; 16 culori trimit 4 biți. Clipești la fel de repede, dar cel care privește trebuie să deosebească mai multe culori.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De la biți la debitul binar">
+<Step title="Grupezi biții">
+
+$k$ biți pe grup dau $M = 2^k$ simboluri posibile. Invers, $k = \log_2 M$.
+
+</Step>
+<Step title="Păstrezi fiecare simbol">
+
+Fiecare simbol durează $T_s$, deci pleacă $R_s = 1/T_s$ simboluri pe secundă.
+
+</Step>
+<Step title="Înmulțești">
+
+Fiecare simbol duce $k$ biți: $R_b = k \cdot R_s$.
+
+</Step>
+<Step title="Exemplu">
+
+1 milion de simboluri pe secundă transportă 1 Mbit/s cu $M = 2$, 2 Mbit/s cu $M = 4$ și 4 Mbit/s cu $M = 16$.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Biți, simboluri și debite" kind="explain" def="Un simbol ales dintr-un alfabet de $M$ simboluri transportă $\log_2 M$ biți; de exemplu, la 16-QAM fiecare simbol transportă 4 biți. Debitul binar este produsul dintre viteza de simbol, exprimată în bauzi, și numărul de biți pe simbol." tex="k = \log_2 M \qquad R_b = k \cdot R_s" symbols={[["M", "numărul de simboluri", ""], ["k", "biți pe simbol", "bit"], ["R_s", "viteza de simbol", "baud"], ["R_b", "debitul binar", "bit/s"]]}>
+
+16-QAM la 2 Mbaud: $k = 4$, deci 8 Mbit/s.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Lărgimea de bandă ocupată" kind="explain" def="Lărgimea de bandă ocupată de un semnal digital modulat pe purtătoare depinde de viteza de simbol și de factorul de rotunjire $\alpha$ al filtrului de formare a impulsurilor (cosinus ridicat), nu de numărul de puncte ale constelației. Un $\alpha$ mic reduce banda ocupată, dar cere un filtru mai lung și mai complex." tex="B = R_s\,(1 + \alpha)" symbols={[["B","lărgimea de bandă ocupată","Hz"],["R_s","viteza de simbol","baud"],["\\alpha","factorul de rotunjire al filtrului, între 0 și 1",""]]}>
+
+Lărgimea de bandă depinde de viteza de simbol, nu de $M$. Mai mulți biți pe simbol înseamnă deci un debit mai mare în aceeași bandă, cu prețul unor puncte mai apropiate în constelație.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Quiz
+  id="dm-bit-rate"
+  question="O legătură trimite 2 milioane de simboluri pe secundă cu 16-QAM. Care este debitul binar?"
+  options={["2 Mbit/s", "4 Mbit/s", "8 Mbit/s", "32 Mbit/s"]}
+  answer={2}
+  explanation="16-QAM are 16 simboluri, deci fiecare duce log2 16 = 4 biți. Debitul este 4 · 2 Msimboluri/s = 8 Mbit/s."
+/>
+
+<InShort>Un simbol este o formă a purtătoarei păstrată un timp de simbol. El duce $\log_2 M$ biți, iar $R_b = k \cdot R_s$.</InShort>
+
+## Trei moduri de a manipula purtătoarea
+
+Purtătoarea este $A \cos(2\pi f t + \varphi)$. Are trei mărimi pe care le poți schimba: amplitudinea $A$, frecvența $f$ și faza $\varphi$. Fiecare dă o modulație digitală de bază.
+
+<Cards cols={3}>
+<Card title="ASK: amplitudinea" icon="📶">
+
+Modulația prin salt de amplitudine trimite o purtătoare mare pentru 1 și una mică pentru 0. Forma cea mai simplă este OOK (on-off keying): purtătoarea pornită pentru 1, oprită pentru 0. Pentru recepție ajunge un detector de anvelopă cu diodă, ca la AM.
+
+</Card>
+<Card title="FSK: frecvența" icon="🎵">
+
+Modulația prin salt de frecvență trimite o frecvență pentru 1 și alta pentru 0. Amplitudinea rămâne constantă, deci emițătorul poate folosi un amplificator neliniar eficient, de exemplu în clasă C. Modemul Bell 103 din 1962 trimitea 300 bit/s cu tonuri de 1070 Hz și 1270 Hz.
+
+</Card>
+<Card title="PSK: faza" icon="🔄">
+
+Modulația prin salt de fază păstrează amplitudinea și frecvența și inversează faza. PSK binar (BPSK) trimite faza 0° pentru o valoare a bitului și 180° pentru cealaltă, deci purtătoarea este înmulțită cu +1 sau −1.
+
+</Card>
+</Cards>
+
+Rulează celula ca să desenezi aceiași 8 biți cu fiecare metodă. Privește semnalul BPSK la fiecare schimbare de bit: unda sare în imaginea ei în oglindă.
+
+<CodeCell title="keying.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+bits = [1, 0, 1, 1, 0, 0, 1, 0]
+spb = 200                                   # esantioane pe bit
+t = np.arange(len(bits) * spb) / spb        # timpul, in perioade de bit
+b = np.repeat(bits, spb)
+fc = 4.0                                    # perioade ale purtatoarei pe bit
+
+ask = b * np.cos(2 * np.pi * fc * t)                  # on-off keying
+f = np.where(b == 1, 6.0, 3.0)                        # FSK: 6 sau 3 perioade pe bit
+fsk = np.cos(2 * np.pi * np.cumsum(f) / spb)          # faza ramane continua
+bpsk = (1 - 2 * b) * np.cos(2 * np.pi * fc * t)       # bitul 0: +cos, bitul 1: -cos
+
+fig, axes = plt.subplots(4, 1, sharex=True, figsize=(8, 6))
+for ax, y, name in zip(axes, [b, ask, fsk, bpsk], ["biti", "ASK (OOK)", "FSK", "BPSK"]):
+    ax.plot(t, y)
+    ax.set_ylabel(name)
+axes[-1].set_xlabel("timp (perioade de bit)")
+plt.show()
+print(f"{len(bits)} biti, {fc:.0f} perioade ale purtatoarei pe bit")
+```
+
+</CodeCell>
+
+<Columns>
+<Column>
+
+<Compare title="Pe care o alegi" options={["OOK", "FSK", "BPSK"]} rows={[["Receptorul", "Diodă și RC", "Două filtre sau un discriminator", "Are nevoie de faza purtătoarei"], ["Amplitudinea", "Pornită și oprită", "Constantă", "Constantă"], ["Energia pe bit pentru aceleași erori, cu receptoare coerente ideale", "Referința", "Cam ca OOK", "Jumătate, cu 3 dB mai puțin"], ["Utilizare tipică", "Telecomenzi, RFID", "Bluetooth LE, pagere", "GPS, legături prin satelit"]]} verdict="OOK este cea mai ieftină, FSK păstrează anvelopa constantă, PSK folosește cel mai bine energia." />
+
+</Column>
+<Column>
+
+<Callout type="exercise" title="Experimente cu celula">
+
+1. Schimbă `fc` din 4 în 1. Mai vezi salturile de fază ale BPSK?
+2. Pe linia FSK, pune ambele frecvențe la 6.0. Ce mai rămâne din mesaj?
+3. Înlocuiește lista de biți cu opt de 0. Ce arată semnalul ASK și de ce este asta o problemă pentru receptor?
+
+</Callout>
+
+</Column>
+</Columns>
+
+<InShort>ASK manipulează amplitudinea, FSK frecvența, PSK faza. Pentru aceeași rată de erori, PSK cere cu 3 dB mai puțină energie pe bit decât OOK sau FSK.</InShort>
+
+## Diagrama constelației
+
+<Columns>
+<Column>
+
+Orice simbol al purtătoarei se poate scrie ca suma unui cosinus și a unui sinus de aceeași frecvență. $I$ este componenta în fază, iar $Q$ componenta în cuadratură. Un simbol este atunci un punct $(I, Q)$ într-un plan. Distanța față de origine este amplitudinea, iar unghiul este faza. Mulțimea tuturor punctelor unei modulații este <Term id="constellation-diagram">constelația</Term> ei.
+
+</Column>
+<Column>
+
+<Analogy title="Săgeți la țintă" icon="🎯" limits="Un eșantion real de zgomot nu are un maxim. Din când în când o săgeată ajunge foarte departe de locul spre care a fost aruncată.">
+
+Fiecare simbol este o țintă pe un panou. Emițătorul aruncă o săgeată spre ținta care corespunde biților, dar mâna îi tremură: acesta este zgomotul. Receptorul se uită unde a căzut săgeata și numește ținta cea mai apropiată. Mai multe ținte duc mai mulți biți pe săgeată, dar stau și mai aproape una de alta.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="Simbolul ca punct în planul I–Q" kind="explain" def="Fiecare simbol corespunde unui punct din planul I–Q, ale cărui coordonate sunt amplitudinea componentei în fază (pe cosinus) și amplitudinea componentei în cuadratură (pe sinus) a purtătoarei. Distanța punctului față de origine este amplitudinea purtătoarei, iar unghiul lui este faza acesteia." tex="s(t) = I \cos(2\pi f_c t) - Q \sin(2\pi f_c t) \qquad A = \sqrt{I^2 + Q^2} \qquad \varphi = \operatorname{atan2}(Q, I)" symbols={[["I","amplitudinea componentei în fază, pe cosinus","V"],["Q","amplitudinea componentei în cuadratură, pe sinus","V"],["f_c","frecvența purtătoarei","Hz"],["A, \\varphi","amplitudinea și faza simbolului","V, rad"]]}>
+
+Cosinusul și sinusul sunt ortogonale: receptorul le separă înmulțind semnalul recepționat cu fiecare dintre ele și mediind produsul pe durata unui simbol.
+
+</Formula>
+
+<Cards cols={3}>
+<Card title="BPSK" icon="➖">2 puncte, la $I = +1$ și $I = -1$. 1 bit pe simbol.</Card>
+<Card title="QPSK" icon="✳️">4 puncte la 45°, 135°, 225° și 315°. Cosinusul duce un bit, iar sinusul altul, deci QPSK înseamnă două semnale BPSK pe aceeași frecvență. 2 biți pe simbol.</Card>
+<Card title="16-QAM" icon="🔳"><Term id="qam">Modulație de amplitudine în cuadratură</Term> cu o rețea de 4 pe 4. Atât $I$, cât și $Q$ iau unul din 4 niveluri. 4 biți pe simbol, iar amplitudinea și faza se schimbă amândouă.</Card>
+</Cards>
+
+<Steps title="Cum decide receptorul">
+<Step title="Măsoară I și Q">
+
+Receptorul înmulțește semnalul cu cosinusul și cu sinusul purtătoarei și face media pe un simbol. Obține un punct $(I, Q)$.
+
+</Step>
+<Step title="Regiunile de decizie">
+
+Planul este împărțit în regiuni, câte una în jurul fiecărui punct ideal. La QPSK regiunile sunt cele patru cadrane, deci receptorul verifică doar semnele lui $I$ și $Q$.
+
+</Step>
+<Step title="Citește eticheta">
+
+Regiunea în care a căzut punctul dă biții. Etichetele folosesc <Term id="gray-code">codul Gray</Term>: punctele vecine diferă printr-un singur bit.
+
+</Step>
+<Step title="De ce Gray">
+
+Zgomotul împinge de obicei un simbol într-o regiune vecină, deci o eroare de simbol costă atunci un bit, nu doi sau patru. Pentru 4 niveluri, codul binar obișnuit numără 00, 01, 10, 11, iar codul Gray numără 00, 01, 11, 10.
+
+</Step>
+</Steps>
+
+<ConstellationLab />
+
+<Callout type="exercise" title="Experimente">
+
+1. Alege QPSK și pune Eb/N0 la 8 dB. Compară rata erorilor de bit măsurată cu valoarea teoretică.
+2. Păstrează 8 dB și treci la 16-QAM. De câte ori crește rata erorilor de bit? Crește Eb/N0 până când 16-QAM ajunge la fel de bun cum era QPSK.
+3. La 16-QAM, găsește un punct roz. Compară biții punctului din care a plecat cu biții regiunii în care a căzut. Câți biți diferă?
+
+</Callout>
+
+<InShort>O constelație desenează fiecare simbol ca un punct $(I, Q)$. Receptorul alege punctul cel mai apropiat, iar etichetele Gray fac ca majoritatea greșelilor să coste un bit.</InShort>
+
+## Zgomotul și erorile de bit
+
+<Columns>
+<Column>
+
+Canalul adaugă zgomot la fiecare eșantion recepționat, pe $I$ și pe $Q$. Zgomotul termic este gaussian, deci punctele recepționate formează un nor rotund în jurul fiecărui punct ideal. Cu cât norul este mai larg față de distanța dintre puncte, cu atât mai des trece un eșantion în regiunea greșită.
+
+Ca să compare corect modulații cu număr diferit de biți, inginerii folosesc <Term id="eb-n0">Eb/N0</Term>: energia unui bit $E_b$ împărțită la puterea zgomotului pe hertz $N_0$, de obicei în dB. La ieșire se măsoară <Term id="bit-error-rate">rata erorilor de bit</Term> (BER), fracțiunea de biți care ajung greșit, și se desenează în funcție de Eb/N0.
+
+</Column>
+<Column>
+
+<Formula title="Raportul Eb/N0" kind="def" def="Raportul $E_b/N_0$ compară energia unui bit cu densitatea spectrală de putere a zgomotului, adică puterea zgomotului pe un hertz de bandă. El se calculează din raportul semnal-zgomot măsurat și permite compararea corectă a modulațiilor cu debite și lărgimi de bandă diferite." tex="\frac{E_s}{N_0} = \text{SNR}\cdot\frac{B}{R_s} \qquad \frac{E_b}{N_0}\Big|_{\text{dB}} = \frac{E_s}{N_0}\Big|_{\text{dB}} - 10 \log_{10} k" symbols={[["E_s","energia pe simbol","J"],["E_b","energia pe bit, $E_s / k$","J"],["N_0","densitatea spectrală de putere a zgomotului","W/Hz"],["\\text{SNR}","raportul semnal-zgomot măsurat în banda $B$, raport simplu",""],["B","lărgimea de bandă în care se măsoară zgomotul","Hz"],["R_s","viteza de simbol","baud"],["k","numărul de biți pe simbol","bit"]]}>
+
+Când $B = R_s$, $E_s/N_0$ este egal cu SNR. Pentru QPSK ($k = 2$) la un SNR de 12 dB, cu $B = R_s$: $E_b/N_0 = 12 - 3{,}01 = 8{,}99$ dB.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Steps title="Rata erorilor de bit la BPSK">
+<Step title="Cele două simboluri">
+
+După filtrul receptorului, cele două simboluri sunt $+\sqrt{E_b}$ și $-\sqrt{E_b}$ pe axa $I$. Pragul de decizie este la $I = 0$.
+
+</Step>
+<Step title="Zgomotul">
+
+Zgomotul adăugat pe $I$ este gaussian, cu media 0 și varianța $\sigma^2 = N_0 / 2$.
+
+</Step>
+<Step title="Eroarea">
+
+Un simbol trimis ca $+\sqrt{E_b}$ este detectat greșit când zgomotul este sub $-\sqrt{E_b}$. Probabilitatea ca un eșantion gaussian să fie cu mai mult de $x$ abateri standard peste medie este funcția $Q(x)$. Din simetrie, probabilitatea de a fi la fel de departe sub medie este aceeași.
+
+</Step>
+<Step title="Pui totul cap la cap">
+
+$P_b = Q\!\left(\sqrt{E_b}/\sigma\right) = Q\!\left(\sqrt{2E_b/N_0}\right)$.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Rata erorilor de bit la BPSK și QPSK" kind="explain" def="Rata erorilor de bit este probabilitatea ca un bit să fie recepționat eronat; pentru BPSK pe un canal cu zgomot alb gaussian ea scade foarte rapid când $E_b/N_0$ crește, după funcția $Q$. La același $E_b/N_0$, QPSK cu codare Gray are aceeași rată a erorilor ca BPSK, dar transmite de două ori mai mulți biți în aceeași bandă." tex="P_b = Q\!\left(\sqrt{\frac{2E_b}{N_0}}\right) \qquad Q(x) = \tfrac{1}{2}\,\mathrm{erfc}\!\left(\frac{x}{\sqrt{2}}\right)" symbols={[["P_b","rata erorilor de bit (probabilitatea de eroare pe bit)",""],["E_b/N_0","raportul dintre energia pe bit și densitatea spectrală a zgomotului, raport simplu",""],["Q(x)","probabilitatea ca o variabilă gaussiană normată să depășească $x$",""]]}>
+
+QPSK înseamnă două semnale BPSK în cuadratură, deci, cu codare Gray, fiecare bit are aceeași rată a erorilor ca la BPSK: la același $E_b/N_0$ se transmit de două ori mai mulți biți în aceeași bandă.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Rata erorilor de bit la 16-QAM" kind="explain" def="Cele 16 puncte ale constelației 16-QAM sunt mai apropiate între ele decât cele 4 ale constelației QPSK, deci zgomotul poate deplasa mai ușor un punct recepționat în zona unui punct vecin. Pentru aceeași rată a erorilor de bit, 16-QAM necesită un $E_b/N_0$ cu aproximativ 4 dB mai mare." tex="P_b \approx \tfrac{3}{4}\,Q\!\left(\sqrt{0{,}8\,\frac{E_b}{N_0}}\right)" symbols={[["P_b","rata erorilor de bit",""],["E_b/N_0","raportul dintre energia pe bit și densitatea spectrală a zgomotului, ca raport simplu, nu în dB",""],["Q(x)","probabilitatea ca o variabilă gaussiană normată să depășească $x$",""]]}>
+
+16-QAM își așază punctele mai aproape unele de altele la aceeași energie medie. Aproximarea este bună pentru BER sub circa $10^{-2}$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+| Eb/N0 | BPSK și QPSK | 16-QAM |
+|---|---|---|
+| 0 dB | $7{,}9 \cdot 10^{-2}$ | $1{,}4 \cdot 10^{-1}$ |
+| 4 dB | $1{,}3 \cdot 10^{-2}$ | $5{,}9 \cdot 10^{-2}$ |
+| 8 dB | $1{,}9 \cdot 10^{-4}$ | $9{,}2 \cdot 10^{-3}$ |
+| 9,6 dB | $9{,}7 \cdot 10^{-6}$ | $2{,}6 \cdot 10^{-3}$ |
+| 12 dB | $9{,}0 \cdot 10^{-9}$ | $1{,}4 \cdot 10^{-4}$ |
+
+</Column>
+<Column>
+
+<Callout type="tip" title="Cum citești tabelul">
+
+Pentru un BER de $10^{-5}$, BPSK și QPSK au nevoie de un Eb/N0 de 9,6 dB, iar 16-QAM de aproximativ 13,4 dB. Dublarea numărului de biți pe simbol, de la 2 la 4, costă circa 4 dB de Eb/N0 în plus. În aceeași bandă, asta înseamnă circa 7 dB de SNR în plus, pentru că fiecare simbol duce și de două ori mai mulți biți.
+
+</Callout>
+
+<Callout type="warning" title="Erorile se numără, nu se văd">
+
+La un BER de $10^{-6}$ ai nevoie de câteva milioane de biți ca să vezi măcar câteva erori. Aparatele de test rulează minute întregi, sau inginerii măsoară la Eb/N0 mai mic și extrapolează de-a lungul curbei.
+
+</Callout>
+
+</Column>
+</Columns>
+
+<InShort>Zgomotul transformă fiecare punct într-un nor. BPSK și QPSK ajung la $10^{-5}$ la 9,6 dB de Eb/N0; 16-QAM cere circa 4 dB de Eb/N0 în plus.</InShort>
+
+## Probleme rezolvate
+
+Problemele urmăresc un semnal de la un modul Arduino ieftin până la Wi-Fi și televiziunea prin satelit. Sunt ordonate de la ușor la greu.
+
+<Problem title="O legătură OOK pe 433 MHz de la un Arduino" level={1} given={["modul FS1000A, 433,92 MHz", "2400 bit/s, OOK", "10 dBm cât timp purtătoarea este pornită"]} find={["durata unui bit", "banda lobului principal", "puterea medie"]}>
+<Step title="Durata unui bit">
+
+$T_b = 1/2400 = 416{,}7$ µs. La OOK, $M = 2$ și $k = 1$, deci viteza de simbol este tot 2400 baud.
+
+</Step>
+<Step title="Perioade ale purtătoarei pe bit">
+
+$433{,}92 \cdot 10^6 \cdot 416{,}7 \cdot 10^{-6} = 180\,800$ de perioade. Pe osciloscop, fiecare 1 este un bloc plin de purtătoare.
+
+</Step>
+<Step title="Banda">
+
+Biții dreptunghiulari dau un spectru cu primele nuluri la $f_c \pm R_b$, deci lobul principal are $2R_b = 4{,}8$ kHz. Modulele receptoare ieftine lasă să treacă mult mai mult, iar banda în plus aduce zgomot în plus.
+
+</Step>
+<Step title="Puterea medie și o verificare">
+
+Dacă jumătate din biți sunt 1, purtătoarea este pornită jumătate din timp: 5 mW, adică $10 - 3{,}0 = 7{,}0$ dBm. Pe pinul de date al receptorului trebuie să vezi impulsuri de 416,7 µs și multipli ai acestei durate.
+
+</Step>
+<Answer>416,7 µs pe bit, un lob principal de 4,8 kHz, 7 dBm în medie. Bibliotecile folosesc un cod de linie echilibrat, de exemplu codul Manchester, ca șirurile lungi de 0 să nu deregleze pragul receptorului</Answer>
+</Problem>
+
+<Problem title="Cei 54 Mbit/s ai Wi-Fi 802.11g" level={2} given={["canal de 20 MHz, OFDM", "48 de subpurtătoare de date", "durata simbolului 4 µs (cu interval de gardă)", "64-QAM, rata codului 3/4"]} find={["debitul binar $R_b$", "biți pe secundă pe hertz"]}>
+<Step title="Biți pe subpurtătoare">
+
+64-QAM: $k = \log_2 64 = 6$ biți pe simbol pe fiecare subpurtătoare.
+
+</Step>
+<Step title="Biți pe simbol OFDM">
+
+$48 \cdot 6 = 288$ de biți codați, dintre care $288 \cdot \tfrac{3}{4} = 216$ sunt date.
+
+</Step>
+<Step title="Debitul binar">
+
+Un simbol OFDM la fiecare 4 µs înseamnă 250 000 de simboluri pe secundă: $216 \cdot 250\,000 = 54$ Mbit/s.
+
+</Step>
+<Step title="Verifici eficiența">
+
+$54 / 20 = 2{,}7$ bit/s pe hertz. Fără codare ar fi 72 Mbit/s, deci codul folosește un sfert din biți pentru corecția erorilor.
+
+</Step>
+<Answer>54 Mbit/s, debitul maxim scris pe orice router 802.11g, și 2,7 bit/s/Hz</Answer>
+</Problem>
+
+<Problem title="Debitul unui transponder de televiziune prin satelit" level={2} given={["DVB-S, 27,5 Mbaud QPSK", "factor de rotunjire $\\alpha = 0{,}35$", "rata codului interior 3/4", "Reed-Solomon 188/204"]} find={["banda $B$", "debitul util"]}>
+<Step title="Banda ocupată">
+
+$B = R_s(1 + \alpha) = 27{,}5 \cdot 1{,}35 = 37{,}1$ MHz, cam cât lățimea unui transponder de satelit obișnuit, de 36 MHz.
+
+</Step>
+<Step title="Debitul brut">
+
+QPSK duce 2 biți pe simbol: $R_b = 2 \cdot 27{,}5 = 55$ Mbit/s.
+
+</Step>
+<Step title="Scoți codarea">
+
+$55 \cdot \tfrac{3}{4} \cdot \tfrac{188}{204} = 38{,}0$ Mbit/s de date TV.
+
+</Step>
+<Step title="Verifici cu tabelele">
+
+38,0 Mbit/s este valoarea din tabelele DVB-S pentru această configurație. Codarea folosește 31 % din biții bruți pentru corecția erorilor și câștigă astfel câțiva dB de Eb/N0.
+
+</Step>
+<Answer>37,1 MHz de bandă și 38,0 Mbit/s de date utile</Answer>
+</Problem>
+
+<Problem title="QPSK sau 16-QAM la 12 dB" level={3} given={["1 Msimbol/s într-un canal de 1 MHz", "SNR = 12 dB", "pachete de 1500 de octeți, fără codare suplimentară"]} find={["BER pentru fiecare", "rata erorilor de pachet"]}>
+<Step title="SNR și energia pe simbol">
+
+Când banda este egală cu viteza de simbol, $E_s/N_0 = \text{SNR} = 12$ dB.
+
+</Step>
+<Step title="Energia pe bit">
+
+$E_b/N_0 = E_s/N_0 - 10 \log_{10} k$. QPSK: $12 - 3{,}01 = 8{,}99$ dB, un raport de 7,93. 16-QAM: $12 - 6{,}02 = 5{,}98$ dB, un raport de 3,96.
+
+</Step>
+<Step title="Rata erorilor de bit">
+
+QPSK: $Q\left(\sqrt{2 \cdot 7{,}93}\right) = 3{,}4 \cdot 10^{-5}$. 16-QAM: $\tfrac{3}{4}\,Q\left(\sqrt{0{,}8 \cdot 3{,}96}\right) = 2{,}8 \cdot 10^{-2}$.
+
+</Step>
+<Step title="Rata erorilor de pachet">
+
+12 000 de biți ajung întregi cu probabilitatea $(1 - P_b)^{12\,000}$. QPSK pierde $1 - (1 - 3{,}4 \cdot 10^{-5})^{12\,000} = 34$ % din pachete. 16-QAM le pierde aproape pe toate.
+
+</Step>
+<Step title="Decizia">
+
+Radioul alege QPSK și adaugă corecție de erori ca să coboare cei 34 %. 16-QAM ajunge la același BER abia la $E_s/N_0 = 18{,}8$ dB: debitul dublu costă cu 6,8 dB mai mult SNR.
+
+</Step>
+<Answer>QPSK: BER $3{,}4 \cdot 10^{-5}$, 34 % pachete pierdute. 16-QAM: BER $2{,}8 \cdot 10^{-2}$, aproape toate pachetele pierdute. Folosești QPSK</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Wi-Fi 6 a adăugat 1024-QAM peste 256-QAM. Câți biți pe simbol duce fiecare? La aceeași energie medie, distanța dintre punctele vecine variază ca $\sqrt{6E_s/(M - 1)}$. Cu câți dB mai mult SNR are nevoie 1024-QAM?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$\log_2 256 = 8$ și $\log_2 1024 = 10$ biți, deci cu 25 % mai mulți biți. Ca să păstreze aceeași distanță, $E_s$ trebuie să crească de $1023/255 = 4{,}01$ ori, adică $10 \log_{10} 4{,}01 = 6{,}0$ dB. De aceea 1024-QAM funcționează doar la câțiva metri de punctul de acces.
+
+</details>
+
+</Column>
+<Column>
+
+Testezi o legătură de 1 Mbit/s care ar trebui să aibă un BER de $10^{-6}$. Vrei să numeri 100 de erori pentru o valoare de încredere. Cât trebuie să dureze testul?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+100 de erori la $10^{-6}$ cer $100 / 10^{-6} = 10^8$ biți. La $10^6$ bit/s asta durează 100 s.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Confunzi baud cu bit/s">Baud numără simboluri. 16-QAM la 2 Mbaud duce 4 biți pe simbol, deci 8 Mbit/s.</Mistake>
+<Mistake wrong="Pui Eb/N0 în dB direct în Q">Transformă întâi: $10^{\text{dB}/10}$. 9,6 dB înseamnă un raport de 9,12, nu 9,6.</Mistake>
+<Mistake wrong="Folosești SNR ca Eb/N0">Scade $10 \log_{10} k$ (și corectează cu $B / R_s$). La 16-QAM asta înseamnă 6 dB.</Mistake>
+<Mistake wrong="Iei banda egală cu Rs">Impulsurile reale cer $R_s(1 + \alpha)$: 37,1 MHz, nu 27,5 MHz, la DVB-S.</Mistake>
+<Mistake wrong="Etichetezi punctele în binar obișnuit">Atunci un pas spre un vecin poate schimba 2 biți. Etichetele Gray îl țin la 1.</Mistake>
+<Mistake wrong="Crezi că un BER mic înseamnă puține pachete pierdute">Un pachet are mii de biți: $3{,}4 \cdot 10^{-5}$ pe bit pierde deja o treime din pachetele de 1500 de octeți.</Mistake>
+</Mistakes>
+
+<UseCases title="Unde o întâlnești" intro="Orice radio modern își alege modulația din această familie și adesea trece de la una la alta de multe ori pe secundă.">
+<UseCase sector="Telecom" icon="📶" title="Wi-Fi" impact="De la BPSK până la 1024-QAM.">Wi-Fi trimite multe subpurtătoare lente una lângă alta și modulează fiecare cu BPSK, QPSK sau QAM. Aproape de router folosește 64-QAM sau mai mult. Wi-Fi 6 adaugă 1024-QAM, care duce 10 biți pe simbol și cere un semnal foarte curat.</UseCase>
+<UseCase sector="Telecom" icon="📱" title="LTE și 5G" impact="Stația de bază alege modulația pentru fiecare utilizator.">Telefonul raportează cât de curat este semnalul. Stația de bază alege apoi QPSK la marginea celulei și 64-QAM sau 256-QAM lângă antenă, și schimbă alegerea la fiecare milisecundă.</UseCase>
+<UseCase sector="Consum" icon="🎧" title="Bluetooth" impact="Anvelopă constantă, consum mic.">Bluetooth Low Energy folosește FSK gaussian la 1 Mbit/s. Amplitudinea constantă permite unui radio alimentat dintr-o baterie de tip pastilă să folosească un amplificator simplu și eficient. Bluetooth clasic adaugă modulații de fază pentru 2 și 3 Mbit/s.</UseCase>
+<UseCase sector="Industrie" icon="🏷️" title="RFID și carduri contactless" impact="ASK păstrează eticheta simplă.">Cititorul trimite comenzi etichetei cu ASK, pentru că o etichetă fără baterie o poate decoda cu o diodă și un condensator. Eticheta răspunde comutând o sarcină pe antena ei, pe care cititorul o vede ca o mică variație de amplitudine.</UseCase>
+</UseCases>
+
+## Exersează în Python
+
+Celula de mai jos trimite 200 000 de biți BPSK aleatori prin zgomot gaussian pentru fiecare Eb/N0 de la 0 la 8 dB, numără erorile și le desenează peste formulă.
+
+<CodeCell title="ber_bpsk.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from math import erfc, sqrt
+
+rng = np.random.default_rng(1)
+n = 200_000
+bits = rng.integers(0, 2, n)
+s = 1 - 2 * bits                         # bitul 0 -> +1, bitul 1 -> -1, Eb = 1
+
+ebn0_db = np.arange(0, 9)
+measured, theory = [], []
+for db in ebn0_db:
+    n0 = 1 / 10 ** (db / 10)
+    r = s + rng.normal(0, sqrt(n0 / 2), n)    # adauga zgomot gaussian
+    detected = (r < 0).astype(int)
+    measured.append(np.mean(detected != bits))
+    theory.append(0.5 * erfc(sqrt(10 ** (db / 10))))
+    print(f"{db} dB: masurat {measured[-1]:.2e}, teoretic {theory[-1]:.2e}")
+
+plt.semilogy(ebn0_db, theory, label="Q(sqrt(2 Eb/N0))")
+plt.semilogy(ebn0_db, measured, "o", label="simulare")
+plt.xlabel("Eb/N0 (dB)")
+plt.ylabel("rata erorilor de bit")
+plt.grid(True, which="both", alpha=0.3)
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="dm-bpsk-ber" title="Rata erorilor la BPSK">
+
+Scrie `bpsk_ber(ebn0_db)` care întoarce rata erorilor de bit la BPSK, $Q\left(\sqrt{2E_b/N_0}\right)$, pentru un Eb/N0 dat în dB. Folosește `math.erfc`: $Q(x) = \tfrac{1}{2}\,\mathrm{erfc}(x/\sqrt{2})$, deci BER este $\tfrac{1}{2}\,\mathrm{erfc}\left(\sqrt{E_b/N_0}\right)$, cu Eb/N0 ca raport simplu.
+
+<Starter>
+
+```python
+import math
+
+def bpsk_ber(ebn0_db):
+    # aici valoarea in dB este folosita ca un raport: corecteaza
+    return 0.5 * math.erfc(math.sqrt(ebn0_db))
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(bpsk_ber(0), 0.07865, tol=1e-4), "la 0 dB BER este circa 0,079")
+check(lambda: close(bpsk_ber(4), 0.0125, tol=1e-4), "la 4 dB BER este circa 0,0125")
+check(lambda: close(bpsk_ber(9.6), 9.736e-6, tol=1e-8), "la 9,6 dB BER este circa 1e-5")
+check(lambda: bpsk_ber(8) < bpsk_ber(4), "un Eb/N0 mai mare dă mai puține erori")
+```
+
+</Tests>
+
+<Hint>O valoare în dB devine raport cu 10 ** (db / 10).</Hint>
+
+<Solution>
+
+```python
+import math
+
+def bpsk_ber(ebn0_db):
+    ebn0 = 10 ** (ebn0_db / 10)
+    return 0.5 * math.erfc(math.sqrt(ebn0))
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="dm-qpsk-detect" title="Un detector QPSK">
+
+Scrie `qpsk_detect(z)` pentru un tablou numpy `z` de eșantioane complexe recepționate $I + jQ$. Folosește maparea Gray din demonstrație: primul bit este 1 când $I \lt 0$, al doilea bit este 1 când $Q \lt 0$. Întoarce un tablou numpy de biți întregi, câte doi pe simbol, în ordine: `[b0 al simbolului 0, b1 al simbolului 0, b0 al simbolului 1, ...]`.
+
+<Starter>
+
+```python
+import numpy as np
+
+def qpsk_detect(z):
+    z = np.asarray(z)
+    # aici se citeste doar partea I: adauga bitii de pe Q
+    return (z.real < 0).astype(int)
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: np.array_equal(qpsk_detect(np.array([0.7 + 0.7j])), [0, 0]), "primul cadran este 00")
+check(lambda: np.array_equal(qpsk_detect(np.array([-0.7 + 0.7j, -0.7 - 0.7j, 0.7 - 0.7j])), [1, 0, 1, 1, 0, 1]), "celelalte cadrane sunt 10, 11 și 01")
+check(lambda: np.array_equal(qpsk_detect(np.array([0.2 - 0.9j, -1.1 + 0.05j])), [0, 1, 1, 0]), "eșantioanele cu zgomot merg în cadranul în care cad")
+check(lambda: len(qpsk_detect(np.ones(10) * (1 + 1j))) == 20, "10 simboluri dau 20 de biți")
+```
+
+</Tests>
+
+<Hint>Creează un tablou gol de întregi de lungime 2 * len(z). Umple pozițiile pare din z.real și pe cele impare din z.imag.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def qpsk_detect(z):
+    z = np.asarray(z)
+    bits = np.empty(2 * len(z), dtype=int)
+    bits[0::2] = z.real < 0
+    bits[1::2] = z.imag < 0
+    return bits
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="dm-gray"
+  question="De ce sunt etichetate punctele unei constelații QAM cu un cod Gray?"
+  options={["Micșorează puterea emisă", "Punctele vecine diferă printr-un bit, deci o eroare de simbol obișnuită costă un bit", "Dublează numărul de biți pe simbol", "Elimină zgomotul din eșantioanele recepționate"]}
+  answer={1}
+  explanation="Zgomotul mută de obicei un eșantion într-o regiune de decizie vecină. Cu etichete Gray, vecinul diferă printr-un singur bit, deci acea eroare de simbol dă o singură eroare de bit."
+/>
+
+<KeyIdeas>
+
+- Un simbol este o formă a purtătoarei păstrată un timp de simbol. Cu $M$ simboluri el duce $k = \log_2 M$ biți, debitul binar este $R_b = k \cdot R_s$, iar banda este circa $R_s(1 + \alpha)$.
+- ASK schimbă amplitudinea, FSK frecvența, iar PSK faza. OOK este cea mai simplă, PSK folosește cel mai bine energia.
+- O constelație desenează fiecare simbol ca un punct $(I, Q)$. BPSK are 2 puncte, QPSK 4, iar 16-QAM 16. Etichetele Gray fac ca majoritatea erorilor de simbol să coste un singur bit.
+- Compari modulațiile cu $E_b/N_0 = E_s/N_0 - 10 \log_{10} k$ (în dB), nu cu SNR-ul brut.
+- BPSK și QPSK au $P_b = Q\left(\sqrt{2E_b/N_0}\right)$, circa $10^{-5}$ la 9,6 dB. 16-QAM dublează biții pe simbol și cere aproximativ 4 dB de Eb/N0 în plus.
+
+</KeyIdeas>

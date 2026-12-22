@@ -1,0 +1,660 @@
+A passive part can only oppose current, or store energy and give it back. An active part can do more: it lets a small signal control a large current. This lesson meets the diode again, then the LED, the bipolar transistor, the MOSFET and the chips built from them, and shows how to size each one for a real pin and a real load.
+
+That one ability gave us pocket radios, computers, phones and efficient lighting. You use it each time a microcontroller pin lights an LED, switches a relay or dims a 12 V LED strip, and each time a phone charger or an electric car turns its supply into the voltage it needs.
+
+<LessonMap recap={["Ohm's law: $I = V / R$", "Power: $P = V \\cdot I = I^2 R$", "Passive and active parts, from the previous lesson", "E12 values: 150, 330, 1.5 k, 1.2 k Ω and so on"]}>
+<Stage icon="➡️" title="The diode, again">A one-way valve with a 0.7 V drop</Stage>
+<Stage icon="💡" title="The LED">Light from a diode, and its series resistor</Stage>
+<Stage icon="🔀" title="The bipolar transistor">A small base current steers a large one</Stage>
+<Stage icon="🚪" title="The MOSFET">A gate voltage opens a channel</Stage>
+<Stage icon="🧠" title="Chips and the op-amp">Many transistors on one die</Stage>
+<Stage icon="🛠️" title="Worked problems">LED, relay and LED strip from a pin</Stage>
+<Stage icon="🐍" title="Python">LED curves and saturation</Stage>
+</LessonMap>
+
+<Photos lesson="active-components" />
+
+## The diode, again
+
+<Columns>
+<Column>
+
+A <Term id="diode">diode</Term> is a one-way valve for current. A silicon diode in <Term id="forward-bias">forward bias</Term> conducts once the voltage across it passes about 0.7 V, and then holds about 0.7 V while the rest of the source voltage sits across the other parts. Turned the other way round, it blocks.
+
+Inside, a diode is a <Term id="pn-junction">PN junction</Term>: p-type and n-type <Term id="semiconductor">semiconductor</Term> side by side. A later lesson, [The diode and the rectifier](/en/lessons/diode-rectifier), looks inside the junction and shows why it conducts one way only.
+
+</Column>
+<Column>
+
+<Analogy title="A check valve with a spring" icon="🚪" limits="A real valve leaks a little and opens gradually. So does a diode: its current grows steeply but smoothly above about 0.6 V.">
+
+A check valve in a pipe opens only when the water pushes from one side, and only after the pressure beats a small spring. Pushed from the other side, it stays shut. The spring is the 0.7 V the diode keeps for itself.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Finding the current through a diode and a resistor">
+<Step title="Is it forward biased?">
+
+The anode must be more positive than the cathode by more than about 0.7 V. If not, $I \approx 0$.
+
+</Step>
+<Step title="Take the 0.7 V off">
+
+The diode keeps about 0.7 V. The resistor gets the rest: $V - 0.7$ V.
+
+</Step>
+<Step title="Ohm's law on the resistor">
+
+$I = (V - 0.7) / R$. With 9 V and 1 kΩ, $I = 8.3 / 1000 = 8.3$ mA.
+
+</Step>
+<Step title="Check the power">
+
+The diode takes $0.7 \cdot 8.3\,\text{mA} = 5.8$ mW. A 1N4148 is rated 500 mW, so it is fine.
+
+</Step>
+</Steps>
+
+<Formula title="Diode and resistor in series" kind="explain" def="A conducting silicon diode keeps about 0.7 V across it whatever its current, so it can be replaced by a fixed 0.7 V drop. The resistor takes the rest of the source voltage and sets the current. Below 0.7 V the diode practically does not conduct." tex="I = \frac{V - 0.7\,\text{V}}{R} \quad \text{when } V \gt 0.7\,\text{V}, \qquad \text{otherwise } I \approx 0" symbols={[["V", "source voltage", "V"], ["R", "series resistance", "Ω"], ["0.7\\,\\text{V}", "forward voltage of a silicon diode", "V"]]}>
+
+The 0.7 V is a good guess for silicon at a few milliamps. Schottky diodes drop about 0.3 V, LEDs 1.8 to 3 V.
+
+</Formula>
+
+The explorer has one tab for each part in this lesson. Try them all now, and come back to each tab as you read.
+
+<ComponentExplorer group="active" />
+
+<Callout type="exercise" title="Experiments">
+
+1. Diode tab: press the button that reverses the diode. What happens to the current, and why?
+2. LED tab: raise the supply slowly from 0 V. At what voltage does each colour start to light? Which colour needs the most?
+3. NPN tab: move the base resistor from 1 MΩ down to 10 kΩ. Watch Ib, Ic and the ratio Ic/Ib. Where does the ratio stop being about 100?
+4. MOSFET tab: raise the gate voltage. Below what voltage is the drain current zero? How much current does the gate take?
+
+</Callout>
+
+<InShort>A silicon diode conducts one way, keeps about 0.7 V, and leaves the rest of the voltage to the resistor: $I = (V - 0.7) / R$.</InShort>
+
+## The LED
+
+<Columns>
+<Column>
+
+An <Term id="led">LED</Term>, a light-emitting diode, is a diode that gives off light. When it conducts, electrons cross the junction and recombine with holes. Each recombination releases a small packet of energy, and in materials such as gallium arsenide or gallium nitride that energy leaves as light.
+
+The material sets the colour, and the colour sets the forward voltage. Bluer light carries more energy per photon, so it needs a higher voltage: roughly 1.8 V for red, about 2 V for yellow and the classic yellow-green, and about 3 V for blue, white and bright pure green.
+
+</Column>
+<Column>
+
+<Analogy title="A water slide with a fixed height" icon="🛝" limits="A real LED voltage still rises a little with current, and differs from one part to the next.">
+
+Every electron that crosses the LED drops down the same height and gives off one photon. Push harder and you get more electrons per second, not a bigger drop. The height is fixed by the material, so the extra supply voltage must go somewhere else: the resistor.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Why an LED needs a series resistor">
+<Step title="The LED fixes its voltage">
+
+Above its forward voltage, the current rises very steeply. A tenth of a volt more can mean many times the current.
+
+</Step>
+<Step title="A voltage source cannot set the current">
+
+If you connect the LED straight to a battery, only the battery's internal resistance limits the current, and the LED burns out within moments.
+
+</Step>
+<Step title="The resistor takes the rest">
+
+In series, the resistor gets $V_s - V_f$ and, by Ohm's law, sets the current: $I = (V_s - V_f) / R$.
+
+</Step>
+<Step title="Pick the next value up">
+
+For a red LED on 9 V at 20 mA, $R = (9 - 1.8) / 0.02 = 360$ Ω. The next E12 value up is 390 Ω, which gives about 18 mA.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="The series resistor" kind="explain" def="An LED cannot limit its own current: a few tenths of a volt above its forward voltage, the current grows very large. The series resistor takes the supply voltage minus the LED's forward voltage $V_f$ and so fixes the current, usually 5 to 20 mA." tex="R = \frac{V_s - V_f}{I}" symbols={[["V_s", "supply voltage", "V"], ["V_f", "forward voltage of the LED", "V"], ["I", "wanted current, often 5 to 20 mA", "A"]]}>
+
+The resistor takes $P = (V_s - V_f) \cdot I$. Check it against its rating.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Photon energy and colour" kind="explain" def="The energy of a photon is inversely proportional to its wavelength: blue photons carry more energy than red ones. With the energy in electronvolts and the wavelength in nanometres the constant is about 1240. An LED needs roughly as many volts as its photons have electronvolts, so a blue LED needs a higher voltage than a red one." tex="E \approx \frac{1240}{\lambda}" symbols={[["E", "energy of one photon", "eV"], ["\\lambda", "wavelength", "nm"]]}>
+
+Red light of 650 nm carries 1.9 eV, blue light of 465 nm 2.7 eV. The forward voltage of the LED is close to that number of volts, and for blue LEDs somewhat higher.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Callout type="warning" title="Always a resistor">
+
+An LED connected straight to a battery takes as much current as the battery can give, and burns out within moments. The long leg is the anode, the + side.
+
+</Callout>
+
+### What is inside a diode and an LED
+
+A rectifier diode such as the 1N4007 is a silicon die about 1 mm across, soldered between the flat heads of two copper leads inside a black epoxy body about 5 mm long. One side of the die is P-type and the other N-type, and the junction between them is the valve. The grey band on the body marks the cathode.
+
+An indicator LED holds a die about 0.3 mm across, glued into a reflector cup on the cathode lead. A gold wire 25 µm thick joins its top to the anode lead, and the 5 mm epoxy dome is the lens. Red dies are gallium arsenide phosphide or aluminium gallium indium phosphide, and blue, green and white ones indium gallium nitride.
+
+<DiodeInsideAnimDiagram />
+
+<LedInsideAnimDiagram />
+
+The material sets the energy each electron gives up when it recombines, and that energy sets both the colour and the forward voltage. A red LED needs about 1.8 to 2 V for its 1.9 eV photons. A blue LED needs about 3 V for its 2.7 eV photons: the rest is lost in the die and its contacts.
+
+<Timeline title="From a crystal detector to the blue LED">
+<Milestone year="1874" title="One-way conduction">Ferdinand Braun finds that a metal point pressed on a sulfide crystal conducts better in one direction: the first semiconductor rectifier.</Milestone>
+<Milestone year="1907" title="Light from a crystal">Henry Round sees silicon carbide glow when a current passes through it, the first report of electroluminescence.</Milestone>
+<Milestone year="1940" title="The PN junction">Russell Ohl at Bell Labs finds a junction between p-type and n-type silicon, the structure of every modern diode.</Milestone>
+<Milestone year="1962" title="Visible red LED">Nick Holonyak at General Electric makes the first LED that gives visible red light.</Milestone>
+<Milestone year="1993" title="Bright blue LED">Shuji Nakamura at Nichia makes a bright blue indium gallium nitride LED. With Isamu Akasaki and Hiroshi Amano he received the 2014 Nobel Prize in Physics.</Milestone>
+</Timeline>
+
+<InShort>An LED is a diode that gives light. Its colour fixes its forward voltage, and a series resistor $R = (V_s - V_f) / I$ fixes its current.</InShort>
+
+## The bipolar transistor
+
+<Columns>
+<Column>
+
+A <Term id="transistor">transistor</Term> lets a small current or voltage control a larger current. The first one was built at Bell Labs in 1947. The <Term id="bjt">bipolar transistor</Term> of type NPN is three layers, n, p and n, with three terminals: the base (B), the collector (C) and the emitter (E).
+
+The base and the emitter form a diode, so the base needs about 0.7 V above the emitter to conduct. A small base current $I_B$ then lets a much larger collector current $I_C$ flow from the collector to the emitter. The ratio is the <Term id="current-gain">current gain</Term> β, often between 100 and a few hundred.
+
+</Column>
+<Column>
+
+<Analogy title="A sluice gate with a small lever" icon="🚰" limits="The gate opens in proportion to the lever only up to a point. Once wide open, more lever does nothing: that is saturation.">
+
+A thin stream on a lever lifts a sluice gate, and a river flows through it. Double the thin stream and the gate lets twice the river through. The river's energy comes from the height of the water, the supply, not from the lever.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="From base current to collector current">
+<Step title="Open the base-emitter diode">
+
+The base needs about 0.7 V above the emitter. A resistor from the driving pin sets the base current: $I_B = (V_{\text{pin}} - 0.7) / R_B$.
+
+</Step>
+<Step title="Multiply by β">
+
+Below saturation the collector takes $I_C = \beta I_B$. With β = 100, 0.1 mA in the base gives 10 mA in the collector.
+
+</Step>
+<Step title="The collector circuit sets a ceiling">
+
+The load in the collector cannot pass more than $(V_{CC} - 0.2) / R_C$. If $\beta I_B$ asks for more, the transistor saturates and the load decides.
+
+</Step>
+<Step title="Add the currents">
+
+Both currents leave through the emitter: $I_E = I_B + I_C$.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="NPN transistor" kind="explain" def="In its active region, a bipolar transistor lets a small base current control a collector current $\beta$ times larger; $\beta$ is typically 100 to 400. The emitter carries the sum of the two currents." tex="I_C = \beta \, I_B \qquad I_E = I_B + I_C" symbols={[["I_B", "base current", "A"], ["I_C", "collector current", "A"], ["I_E", "emitter current", "A"], ["\\beta", "current gain, often 100 to 300", ""]]}>
+
+These relations hold in the active region, between off and saturated. Amplifiers work in this region.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Saturation" kind="explain" def="The collector current cannot exceed what the supply and the load allow, $I_{C,\max}$. When the base asks for more ($\beta I_B \gt I_{C,\max}$), the transistor saturates: it acts as a closed switch with only about 0.2 V between collector and emitter." tex="I_C = \min(\beta I_B,\; I_{C,\max}) \qquad I_{C,\max} = \frac{V_{CC} - V_{CE,\text{sat}}}{R_C}" symbols={[["V_{CE,\\text{sat}}", "collector-emitter voltage when fully on, about 0.2 V", "V"], ["R_C", "load in the collector", "Ω"]]}>
+
+A switch is designed to be deep in saturation, with $I_B$ about $I_C / 10$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Cards cols={3}>
+<Card title="As a switch" icon="🔌">With no base current it is off. With plenty of base current it is saturated: $V_{CE}$ falls to about 0.2 V and the LED, resistor or motor in the collector decides the current. That current is then less than β times the base current. The NPN tab shows this when the ratio drops below 100.</Card>
+<Card title="As an amplifier" icon="📈">Between off and saturated, a small change of the base current makes a change of the collector current β times larger. A resistor in the collector turns that current change into a voltage change, larger than the change at the input. A radio or an audio amplifier works this way.</Card>
+<Card title="PNP" icon="🔁">A PNP transistor works the same way with all the polarities reversed. As a switch it usually sits on the + side of a load, with its emitter at +. Pulling the base about 0.7 V below the emitter turns it on.</Card>
+</Cards>
+
+### What is inside a bipolar transistor
+
+A BC547 is a silicon die smaller than 1 mm in a TO-92 case: an N+ emitter inside a P base, inside the N collector. Under the emitter the base is less than 1 µm thick, so almost every electron from the emitter crosses it before it meets a hole.
+
+<BjtInsideAnimDiagram />
+
+In the animation, 10 µA of base current lets 2 mA flow into the collector: β = 2 mA / 10 µA = 200. The lesson [The bipolar transistor as a switch and an amplifier](/en/lessons/bjt-transistor) covers it in detail.
+
+<Quiz
+  id="transistor-gain"
+  question="An NPN transistor with β = 100 gets a base current of 0.2 mA and is not saturated. The collector current is:"
+  options={["0.2 mA", "2 mA", "20 mA", "200 mA"]}
+  answer={2}
+  explanation="Below saturation Ic = β · Ib = 100 · 0.2 mA = 20 mA."
+/>
+
+<InShort>In an NPN transistor $I_C = \beta I_B$, until the collector circuit limits the current. As a switch, drive its base with about a tenth of the load current.</InShort>
+
+## The MOSFET
+
+<Columns>
+<Column>
+
+The <Term id="mosfet">MOSFET</Term> (metal-oxide-semiconductor field-effect transistor) has a gate (G), a drain (D) and a source (S). A very thin insulating layer separates the gate from the silicon below it.
+
+In an n-channel MOSFET, the common type, a positive voltage between gate and source makes an electric field that pulls electrons under the gate. Above the <Term id="threshold-voltage">threshold voltage</Term>, often between 1 and 4 V, they form a conducting channel and current flows from drain to source. Below it there is no channel and no current.
+
+</Column>
+<Column>
+
+<Analogy title="A road opened by a sign" icon="🚧" limits="The gate charge still has to flow in and out at each switch, so a fast PWM needs a driver that gives short current pulses.">
+
+The gate is a sign at the side of a road. Raise it high enough and traffic, the electrons, gathers into a lane between drain and source. Holding the sign up costs no effort. Only raising and lowering it takes a little work, because the gate is a small capacitor.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="How the gate controls the channel">
+<Step title="Gate voltage makes a field">
+
+The gate and the silicon form a capacitor, with the oxide as its insulator. A positive $V_{GS}$ pulls electrons to the surface under the gate.
+
+</Step>
+<Step title="Above the threshold a channel forms">
+
+When $V_{GS}$ passes $V_{th}$, enough electrons gather to join drain and source. Below it, no current.
+
+</Step>
+<Step title="More gate voltage, more current">
+
+In saturation the drain current grows with the square of $V_{GS} - V_{th}$. For a MOSFET, saturation is the amplifier region, not the fully-on switch state as in a bipolar transistor. As a switch, the channel acts as a small resistor $R_{DS(on)}$.
+
+</Step>
+<Step title="No steady gate current">
+
+The oxide insulates, so in steady state the gate takes no current. Only switching it takes short pulses that charge and discharge the gate.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Drain current in saturation" kind="explain" def="A MOSFET is controlled by a voltage, not a current. Below the threshold voltage $V_{th}$ it is off; above it, in its saturation region, the drain current grows with the square of the amount by which the gate-source voltage exceeds the threshold." tex="I_D = K \left(V_{GS} - V_{th}\right)^2 \quad \text{for } V_{GS} \gt V_{th}" symbols={[["I_D", "drain current", "A"], ["K", "a constant of the part", "A/V²"], ["V_{GS}", "gate-source voltage", "V"], ["V_{th}", "threshold voltage", "V"]]}>
+
+With $K = 1$ mA/V² and $V_{th} = 1$ V: 1 mA at 2 V, 4 mA at 3 V.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Fully on, as a switch" kind="explain" def="A MOSFET driven well above its threshold acts between drain and source like a small resistor, $R_{DS(on)}$, given in the datasheet. The heat it dissipates grows with the square of the drain current." tex="V_{DS} = I_D \cdot R_{DS(on)} \qquad P = I_D^2 \, R_{DS(on)}" symbols={[["R_{DS(on)}", "on-resistance from the datasheet, at a given $V_{GS}$", "Ω"]]}>
+
+2 A through 25 mΩ drops 50 mV, and the part turns 0.1 W into heat.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Compare
+  title="Bipolar transistor or MOSFET?"
+  options={["NPN bipolar", "n-channel MOSFET"]}
+  rows={[["Terminals", "Base, collector, emitter", "Gate, drain, source"], ["Controlled by", "A base current", "A gate voltage"], ["Steady input current", "Ic divided by β", "Practically zero"], ["Turns on at", "About 0.7 V on the base", "The threshold voltage, often 1 to 4 V"], ["Where you find it", "Small amplifiers, simple switches, radio stages", "Processors, memories, power supplies, motor drives"]]}
+  verdict="Both switch and amplify. The MOSFET needs almost no input power, which is why chips use billions of them."
+/>
+
+Every processor and memory chip is built from MOSFETs, and a modern processor holds billions of them. At the other end, power MOSFETs switch tens of amperes in chargers and motor drives.
+
+### What is inside a MOSFET
+
+The gate of a MOSFET sits on an insulating oxide, only a few nanometres thick in today's chips. So the gate is a small capacitor and takes no steady current.
+
+<MosfetInsideAnimDiagram />
+
+With a threshold of 1 V, the channel carries 1 mA at 2 V on the gate and 4 mA at 3 V: the current grows with the square of the gate voltage above the threshold. The lesson [The MOS transistor](/en/lessons/mos-transistor) covers it in detail.
+
+<Timeline title="The semiconductor age">
+<Milestone year="1947" title="Point-contact transistor">John Bardeen and Walter Brattain at Bell Labs get gain from two gold contacts on a germanium crystal.</Milestone>
+<Milestone year="1948-1951" title="Junction transistor">William Shockley proposes the n-p-n sandwich in 1948, and Bell Labs makes working junction transistors in 1951.</Milestone>
+<Milestone year="1958" title="Integrated circuit">Jack Kilby at Texas Instruments builds a transistor, resistors and a capacitor on one piece of germanium.</Milestone>
+<Milestone year="1959" title="Silicon integrated circuit">Robert Noyce at Fairchild joins the parts on one silicon chip with metal lines over the oxide, the way chips are still made.</Milestone>
+<Milestone year="1959" title="MOSFET">Mohamed Atalla and Dawon Kahng at Bell Labs build the first working metal-oxide-semiconductor transistor.</Milestone>
+<Milestone year="1963" title="CMOS">Frank Wanlass and Chih-Tang Sah at Fairchild pair an n-MOS and a p-MOS, so a logic gate draws almost no current except while it switches.</Milestone>
+</Timeline>
+
+<InShort>A MOSFET conducts when its gate voltage passes the threshold and takes no steady gate current. Fully on, it acts as a small resistor $R_{DS(on)}$.</InShort>
+
+## Integrated circuits and the op-amp
+
+<Columns>
+<Column>
+
+An <Term id="integrated-circuit">integrated circuit</Term>, or chip, puts many transistors, resistors and capacitors on one piece of silicon, made together in the same steps. Jack Kilby built the first one in 1958, and Robert Noyce a silicon one in 1959. The Intel 4004 processor of 1971 had about 2300 transistors.
+
+The <Term id="op-amp">operational amplifier</Term>, or op-amp, is a building block made as one integrated circuit. It has two inputs and one output, and amplifies the difference between the inputs by a very large factor, often 100 000 or more. With two resistors and negative feedback it becomes an amplifier with a precise gain, and with a few more parts a filter or an oscillator. The 741 op-amp from 1968 is still in textbooks. A later module covers the op-amp in detail.
+
+</Column>
+<Column>
+
+<Formula title="The op-amp" kind="explain" def="An operational amplifier amplifies the difference between its two inputs by a very large factor $A$, often more than 100 000. Without feedback, a tenth of a millivolt between the inputs already drives the output to the supply limit." tex="V_{\text{out}} = A \left(V_{+} - V_{-}\right)" symbols={[["V_{+}, V_{-}", "the two inputs", "V"], ["A", "open-loop gain, often 100 000 or more", ""]]}>
+
+1 mV of difference would ask for 100 V at the output, so the output hits its supply rail unless feedback holds it back.
+
+</Formula>
+
+<Formula title="Non-inverting amplifier" kind="explain" def="Negative feedback sends part of the output back to the inverting input, so the gain is set only by the two resistors, $1 + R_f/R_g$. The large and imprecise gain of the op-amp itself no longer matters. The output has the same sign as the input." tex="G = 1 + \frac{R_f}{R_g}" symbols={[["R_f", "resistor from the output to the − input", "Ω"], ["R_g", "resistor from the − input to ground", "Ω"]]}>
+
+9 kΩ and 1 kΩ give a gain of 10. With A = 100 000 the real gain is 9.999, so the exact value of A hardly matters.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<InShort>A chip puts many transistors on one die. The op-amp is one such chip: huge gain, tamed by two resistors.</InShort>
+
+<UseCases title="How they changed the world" intro="Active components made electronics small, cheap and efficient.">
+<UseCase sector="Telecom" icon="📻" title="Pocket radios" impact="Transistors replaced vacuum tubes.">In the 1950s transistor radios replaced tube sets that needed warm-up time and a mains socket. A radio now ran for weeks on a small battery.</UseCase>
+<UseCase sector="Computing" icon="🖥️" title="Processors" impact="Billions of MOSFETs on one chip.">Each MOSFET in a processor is a switch that can turn on and off up to a few billion times per second. Logic gates, memory and whole computers are built from them.</UseCase>
+<UseCase sector="Telecom" icon="📱" title="Phones" impact="A computer and a radio in a pocket.">A smartphone packs processors, memory, radio transmitters and receivers, and power management into a few integrated circuits.</UseCase>
+<UseCase sector="Energy" icon="💡" title="LED lighting" impact="The same light for a fraction of the power.">An LED bulb of about 9 W gives roughly the light of a 60 W incandescent bulb. The blue LED, which earned the 2014 Nobel Prize in Physics, made white LED light possible.</UseCase>
+<UseCase sector="Automotive" icon="🚗" title="Electric cars" impact="Power transistors drive the motor.">An inverter of power transistors switches the DC of the battery thousands of times per second to make the AC that turns the motor.</UseCase>
+</UseCases>
+
+## Worked problems
+
+Each problem drives a real load from a real microcontroller pin. Check every result against the datasheet limit of each part. They go from easy to hard.
+
+<Problem title="An LED indicator on an Arduino and on an ESP32" level={1} given={["red LED, $V_f = 1.8$ V", "$I = 10$ mA", "Arduino Uno pin: 5 V", "ESP32 pin: 3.3 V"]} find={["$R$ for each board", "the power"]}>
+<Step title="Arduino Uno, 5 V">
+
+$R = (5 - 1.8) / 0.01 = 320$ Ω. The nearest E12 value is 330 Ω, which gives $3.2 / 330 = 9.7$ mA. The resistor dissipates 31 mW.
+
+</Step>
+<Step title="ESP32, 3.3 V">
+
+$R = (3.3 - 1.8) / 0.01 = 150$ Ω, an E12 value. The current is 10 mA and the resistor dissipates 15 mW.
+
+</Step>
+<Step title="Pin limits">
+
+The ATmega328P of the Uno allows 40 mA per pin at most and recommends 20 mA. An ESP32 pin also allows up to 40 mA. Both LEDs are well inside.
+
+</Step>
+<Step title="Check with a multimeter">
+
+Read the voltage across the resistor and divide by its value: 3.2 V on 330 Ω is 9.7 mA. No need to open the circuit.
+
+</Step>
+<Answer>330 Ω on the Uno (9.7 mA), 150 Ω on the ESP32 (10 mA). [Open it in the workshop](/en/playground?example=led)</Answer>
+</Problem>
+
+<Columns>
+<Column>
+
+A blue LED on 3.3 V is harder to drive. Blue LEDs of the same type range from about 2.8 to 3.2 V. With only 0.3 V left for the resistor, that spread changes the current five times over.
+
+<Callout type="tip" title="Leave voltage for the resistor">
+
+The more voltage the resistor takes, the less the LED spread matters. Drive blue and white LEDs from 5 V through a transistor.
+
+</Callout>
+
+</Column>
+<Column>
+
+| $V_f$ of the LED | 3.3 V with 33 Ω | 5 V with 150 Ω |
+|---|---|---|
+| 2.8 V | 15.2 mA | 14.7 mA |
+| 3.0 V | 9.1 mA | 13.3 mA |
+| 3.2 V | 3.0 mA | 12.0 mA |
+
+</Column>
+</Columns>
+
+<Problem title="A 12 V relay from an Arduino pin with a BC547" level={2} given={["relay coil: 400 Ω on 12 V", "BC547, $\\beta_{\\min} = 110$", "5 V pin", "1N4148 across the coil"]} find={["$R_B$", "the margins"]}>
+<Step title="Collector current">
+
+Saturated, the transistor keeps 0.2 V, so $I_C = (12 - 0.2) / 400 = 29.5$ mA.
+
+</Step>
+<Step title="Base current">
+
+$29.5\,\text{mA} / 110 = 268$ µA would only just do. To be sure of saturation with any part and at any temperature, design for a forced gain of 10: $I_B = 2.95$ mA.
+
+</Step>
+<Step title="Base resistor">
+
+$R_B = (5 - 0.7) / 2.95\,\text{mA} = 1458$ Ω. The nearest E12 value is 1.5 kΩ, which gives $I_B = 4.3 / 1500 = 2.87$ mA and a ratio $I_C / I_B = 10.3$.
+
+</Step>
+<Step title="Check the limits">
+
+The BC547 allows 100 mA of collector current and 45 V. With the <Term id="flyback-diode">flyback diode</Term>, the collector peaks at 12.7 V. The transistor dissipates $0.2 \cdot 29.5\,\text{mA} = 5.9$ mW in the collector and $0.7 \cdot 2.87\,\text{mA} = 2$ mW in the base, about 8 mW in total. The pin gives 2.9 mA.
+
+</Step>
+<Step title="Check on the bench">
+
+With the relay on, a multimeter between collector and emitter should read below 0.3 V. If it reads 1 V or more, the transistor is not saturated and $R_B$ is too large.
+
+</Step>
+<Answer>$R_B = 1.5$ kΩ. From a 3.3 V ESP32 pin, $R_B = (3.3 - 0.7) / 2.95\,\text{mA} = 881$ Ω, so 820 Ω. [Open it in the workshop](/en/playground?example=npn)</Answer>
+</Problem>
+
+<Problem title="A 12 V LED strip with an IRLZ44N" level={3} given={["strip: 12 V, 2 A, 24 W", "Arduino PWM at 490 Hz, 5 V", "IRLZ44N: $R_{DS(on)} \\le 25$ mΩ at 5 V", "TO-220 in free air: 62 °C/W", "gate charge up to 48 nC"]} find={["the heat", "gate and pull-down resistors"]}>
+<Step title="Pick a logic-level part">
+
+The IRLZ44N gives at most 25 mΩ at a gate voltage of 5 V, and 35 mΩ at 4 V. The similar IRFZ44N has its $R_{DS(on)}$ specified only at 10 V, so a 5 V pin does not turn it fully on.
+
+</Step>
+<Step title="Heat">
+
+$P = I^2 R = 2^2 \cdot 0.025 = 0.1$ W. In free air the junction runs $0.1 \cdot 62 = 6.2$ °C above the air temperature. No heatsink is needed.
+
+</Step>
+<Step title="Gate resistor">
+
+A 220 Ω resistor limits the pin current to $5 / 220 = 23$ mA, and the gate charges in about $48\,\text{nC} / 23\,\text{mA} = 2$ µs, tiny next to the 2 ms PWM period.
+
+</Step>
+<Step title="Pull-down">
+
+A 100 kΩ resistor from gate to source keeps the MOSFET off while the Arduino starts and its pin floats.
+
+</Step>
+<Step title="Check with a multimeter">
+
+With the strip on, drain to source reads about $2 \cdot 0.025 = 50$ mV. The IRLZ44N is rated 55 V and 47 A, so a 12 V, 2 A strip is far inside its limits.
+
+</Step>
+<Answer>0.1 W of heat, no heatsink, 220 Ω on the gate, 100 kΩ from gate to source. [Open it in the workshop](/en/playground?example=nmos)</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+A green LED ($V_f = 2.2$ V) runs on a car's 12 V system, which reaches 14.4 V while charging. Choose the E12 resistor for 10 mA at 14.4 V, then find the current at 12 V and the resistor power at 14.4 V.
+
+<details>
+<summary>Show the answer</summary>
+
+$R = (14.4 - 2.2) / 0.01 = 1220$ Ω, so 1.2 kΩ. It gives 10.2 mA at 14.4 V and $(12 - 2.2) / 1200 = 8.2$ mA at 12 V. The power is $12.2^2 / 1200 = 124$ mW. A 0.25 W part just meets the rule of a rating twice the dissipated power, and a 0.5 W part runs cooler.
+
+</details>
+
+</Column>
+<Column>
+
+A 3.3 V ESP32 pin switches a 100 mA motor through a 2N2222 (rated 600 mA). With a forced gain of 10, which base resistor do you choose?
+
+<details>
+<summary>Show the answer</summary>
+
+$I_B = 100 / 10 = 10$ mA and $R_B = (3.3 - 0.7) / 0.01 = 260$ Ω, so 270 Ω and 9.6 mA. That is inside the 40 mA limit of the pin, but high. A logic-level MOSFET would take no steady current. The motor also needs a flyback diode.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="An LED with no series resistor">Only the internal resistance limits the current and the LED burns out. Give each LED its own resistor; one resistor shared by LEDs in parallel lets one LED hog the current.</Mistake>
+<Mistake wrong="No base resistor">The base-emitter diode clamps the pin at 0.7 V and the pin or the transistor burns. Always put $R_B$ in series.</Mistake>
+<Mistake wrong="Designing with the typical β">Use the minimum from the datasheet, or a forced gain of 10, so the transistor saturates instead of staying half on and hot.</Mistake>
+<Mistake wrong="Leaving a MOSFET gate floating">A floating gate picks up charge and turns the MOSFET half on. Add a pull-down, such as 100 kΩ, from gate to source.</Mistake>
+<Mistake wrong="A 10 V MOSFET on a 3.3 V or 5 V pin">Parts such as the IRF540N or IRFZ44N are specified at 10 V. Pick a logic-level part with $R_{DS(on)}$ given at your pin voltage.</Mistake>
+<Mistake wrong="Switching a relay or motor with no flyback diode">Put a diode across the coil, cathode to +, so the switch-off spike does not kill the transistor.</Mistake>
+</Mistakes>
+
+## Compute it in Python
+
+This cell uses a simple LED model: no current below the forward voltage, then the resistor sets the current. It plots the current of four colours through 330 Ω as the supply rises from 0 to 9 V.
+
+<CodeCell title="led.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+R = 330.0   # ohms
+vf = {"red": 1.8, "yellow": 2.0, "green": 2.2, "blue": 2.9}   # approximate forward voltages
+
+vs = np.linspace(0, 9, 200)
+for color, v in vf.items():
+    i = np.maximum(vs - v, 0) / R
+    print(f"{color:7s} starts at {v:.1f} V, at 9 V takes {(9 - v) / R * 1000:.1f} mA")
+    plt.plot(vs, i * 1000, color=color, label=color)
+
+plt.xlabel("supply (V)")
+plt.ylabel("LED current (mA)")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="led-resistor" title="Choose the LED resistor">
+
+Write `led_resistor(vs, vf, i)` that returns the series resistor in ohms for an LED with forward voltage `vf` volts, a supply of `vs` volts and a wanted current of `i` amperes.
+
+<Starter>
+
+```python
+def led_resistor(vs, vf, i):
+    # your code here
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(led_resistor(5, 2, 0.01), 300), "5 V, 2 V LED, 10 mA needs 300 ohms")
+check(lambda: close(led_resistor(9, 2, 0.02), 350), "9 V, 2 V LED, 20 mA needs 350 ohms")
+check(lambda: close(led_resistor(3.3, 3.0, 0.01), 30), "a blue LED on 3.3 V needs only 30 ohms")
+check(lambda: close(led_resistor(12, 1.8, 0.015), 680), "12 V, red LED, 15 mA needs 680 ohms")
+```
+
+</Tests>
+
+<Hint>The resistor takes the voltage the LED does not: vs minus vf.</Hint>
+
+<Solution>
+
+```python
+def led_resistor(vs, vf, i):
+    return (vs - vf) / i
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="collector-current" title="Transistor in saturation">
+
+Write `collector_current(ib, beta, ic_max)` that returns the collector current in amperes of an NPN transistor with base current `ib`, current gain `beta`, and a collector circuit that allows at most `ic_max`. Below saturation the current is β times the base current. It can never be more than `ic_max`.
+
+<Starter>
+
+```python
+def collector_current(ib, beta, ic_max):
+    # this ignores saturation: fix it
+    return beta * ib
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(collector_current(10e-6, 100, 0.02), 1e-3), "10 µA with β = 100 gives 1 mA")
+check(lambda: close(collector_current(1e-3, 100, 0.02), 0.02), "1 mA of base current saturates it at 20 mA")
+check(lambda: close(collector_current(0, 100, 0.02), 0), "no base current, no collector current")
+check(lambda: close(collector_current(50e-6, 200, 0.02), 0.01), "50 µA with β = 200 gives 10 mA")
+```
+
+</Tests>
+
+<Hint>Python's min(a, b) returns the smaller of two numbers.</Hint>
+
+<Solution>
+
+```python
+def collector_current(ib, beta, ic_max):
+    return min(beta * ib, ic_max)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="mosfet-gate"
+  question="Which part is controlled by a voltage and takes practically no steady input current?"
+  options={["The NPN bipolar transistor", "The MOSFET", "The LED", "The silicon diode"]}
+  answer={1}
+  explanation="The gate of a MOSFET is insulated from the channel, so a voltage controls it and no steady current flows into it. A bipolar transistor needs a base current."
+/>
+
+<KeyIdeas>
+
+- An active component uses energy from a supply to let a small signal control a larger current.
+- A silicon diode conducts one way, above about 0.7 V. An LED is a diode that gives off light, and its colour sets its forward voltage.
+- An LED fed from a voltage source always needs a series resistor, $R = (V_s - V_f) / I$.
+- In an NPN transistor a small base current controls a collector current about β times larger, until the collector circuit limits it (saturation). As a switch, give its base about a tenth of the load current.
+- A MOSFET is controlled by its gate voltage, conducts above the threshold voltage and takes no steady gate current. Chips hold billions of them, and the op-amp is one of those chips.
+
+</KeyIdeas>

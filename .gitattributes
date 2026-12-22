@@ -1,0 +1,6 @@
+# Keep the files as they are on disk (LF), and give the Windows launch scripts CRLF, which cmd needs.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
+*.ico binary

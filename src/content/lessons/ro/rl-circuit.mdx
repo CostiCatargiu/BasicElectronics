@@ -1,0 +1,567 @@
+Un condensator se opune schimbării tensiunii. O bobină se opune schimbării curentului. Când conectezi o bobină, curentul ei crește încet. Când o deconectezi, încearcă să mențină curentul, atât de tare încât poate produce o scânteie de mii de volți. Lecția arată ambele fețe: constanta de timp care stabilește viteza, energia pe care o ține bobina și dioda care salvează tranzistorul.
+
+Întâlnești bobine pe orice placă cu relee pentru Arduino sau ESP32, în electrovalve, motoare și bobinele de inducție auto, și în orice sursă în comutație. Pentru fiecare îți trebuie aceleași două numere: cât de repede se stabilește curentul și unde se duce energia stocată când curentul este întrerupt.
+
+<LessonMap recap={["Legea lui Ohm: $I = V / R$", "Circuitul RC: $\\tau = R C$, 63 % după un $\\tau$", "Puterea: $P = V \\cdot I$, energia este puterea înmulțită cu timpul", "O diodă conduce într-un singur sens, cu circa 0,7 V pe ea"]}>
+<Stage icon="🌀" title="Ce face o bobină">De ce curentul ei nu poate sări</Stage>
+<Stage icon="⚡" title="Conectarea unei bobine">Curentul crește cu τ = L / R</Stage>
+<Stage icon="🔋" title="Energia din câmp">W = ½ L I²</Stage>
+<Stage icon="💥" title="Deconectarea">Supratensiunea și dioda de descărcare</Stage>
+<Stage icon="🛠️" title="Probleme reale">Releu, electrovalvă, osciloscop</Stage>
+<Stage icon="🐍" title="Python">Calculezi și verifici</Stage>
+</LessonMap>
+
+<Photos lesson="rl-circuit" />
+
+## Ce face o bobină
+
+<Columns>
+<Column>
+
+O <Term id="inductor">bobină</Term> este un conductor înfășurat în spire, de multe ori pe un miez de fier sau de ferită. Curentul prin ea produce un câmp magnetic. Când curentul se schimbă, se schimbă și câmpul, iar un câmp variabil induce o tensiune în aceleași spire. Tensiunea aceasta se opune schimbării. Fenomenul se numește <Term id="self-induction">autoinducție</Term>.
+
+Cât de puternic se opune bobina schimbării arată <Term id="inductance">inductanța</Term> $L$, măsurată în henry (H). Bobinele mici de pe un cablaj au de la câțiva microhenry (µH) la câțiva milihenry (mH). Bobina unui releu are circa 0,1 până la 1 H.
+
+</Column>
+<Column>
+
+<Analogy title="Apa dintr-o conductă lungă" icon="🚰" limits="Apa are masă. Sarcina dintr-un fir aproape că nu are: inerția bobinei stă în câmpul ei magnetic.">
+
+Curentul este debitul de apă dintr-o conductă lungă și grea. Presiunea pompei (tensiunea) nu poate porni curgerea pe loc: apa trebuie împinsă până prinde viteză. Odată pornită, nu vrea să se oprească. Închide brusc un robinet și apa în mișcare izbește în el. Instalatorii numesc asta lovitură de berbec. O bobină face același lucru cu curentul.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="Ecuația bobinei" kind="explain" def="Tensiunea la bornele unei bobine ideale este proporțională cu viteza de variație a intensității curentului prin ea, coeficientul de proporționalitate fiind inductanța $L$. Ca urmare, bobina se opune variațiilor bruște ale curentului, iar în curent continuu, în regim staționar, tensiunea la bornele ei este nulă." tex="v = L\,\frac{di}{dt}" symbols={[["v", "tensiunea pe bobină", "V"], ["L", "inductanța", "H"], ["\\dfrac{di}{dt}", "cât de repede se schimbă curentul", "A/s"]]}>
+
+O bobină de 10 mH al cărei curent crește cu 2 A în 1 ms are pe ea $v = 0{,}01 \cdot 2 / 0{,}001 = 20$ V. Fă aceeași schimbare în 1 µs și tensiunea ajunge la 20 000 V. Un curent constant, oricât de mare, dă zero volți pe o bobină ideală.
+
+</Formula>
+
+<Cards cols={3}>
+<Card title="Curentul nu sare" icon="🐢">Ca să schimbi brusc curentul, ar trebui o tensiune infinită. De aceea curentul printr-o bobină se schimbă mereu treptat.</Card>
+<Card title="La început, o întrerupere" icon="⛔">În clipa conectării, bobina are încă 0 A. Pentru restul circuitului se poartă ca un circuit întrerupt.</Card>
+<Card title="Stabilizată, un fir" icon="➖">Când curentul e constant, $di/dt = 0$ și bobina are 0 V. Rămâne doar rezistența înfășurării.</Card>
+</Cards>
+
+<InShort>O bobină stabilește cât de repede se poate schimba curentul ei: $v = L \, di/dt$. Curentul însuși nu sare niciodată.</InShort>
+
+## Conectarea unei bobine
+
+Leagă o bobină $L$ la o sursă $V$ printr-un rezistor $R$ și închide întrerupătorul. Rezultatul vine din legea bobinei și din a doua lege a lui Kirchhoff:
+
+<Steps title="De ce curentul pornește de la zero și crește">
+<Step title="Tensiunea sursei se împarte">
+
+Pe buclă, $V = v_R + v_L = iR + L\,di/dt$. Ce preia rezistorul nu mai are bobina.
+
+</Step>
+<Step title="La început, totul e pe bobină">
+
+Chiar înainte de închidere curentul era zero și nu poate sări, deci imediat după este tot zero. Rezistorul are 0 V, iar bobina are tot $V$. Curentul pornește să crească cu $di/dt = V / L$.
+
+</Step>
+<Step title="Rezistorul preia tensiunea">
+
+Pe măsură ce curentul crește, crește și $v_R = iR$, deci bobinei îi rămâne mai puțin, iar curentul crește tot mai încet.
+
+</Step>
+<Step title="Starea finală">
+
+Curentul se stabilizează la $V / R$. Bobina are 0 V și se poartă ca un simplu fir.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Constanta de timp a circuitului RL" kind="def" def="Constanta de timp a circuitului RL este raportul dintre inductanță și rezistență și se măsoară în secunde. După un interval egal cu $\tau$, curentul prin bobină atinge 63 % din valoarea finală $V/R$. O inductanță mai mare mărește constanta de timp, iar o rezistență mai mare o micșorează." tex="\tau = \frac{L}{R}" symbols={[["\\tau", "constanta de timp", "s"], ["L", "inductanța", "H"], ["R", "rezistența totală din buclă", "Ω"]]}>
+
+Henry împărțiți la ohmi dau secunde. Exemplu: 0,5 H și 100 Ω dau 5 ms.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Stabilirea curentului într-un circuit RL" kind="explain" def="La conectarea unei bobine înseriate cu un rezistor la o tensiune constantă, intensitatea curentului crește exponențial spre $V/R$, iar tensiunea la bornele bobinei scade exponențial de la $V$ la zero. Curentul are aceeași formă ca tensiunea pe condensator la încărcarea circuitului RC." tex="i(t) = \frac{V}{R}\left(1 - e^{-t/\tau}\right) \qquad v_L(t) = V\,e^{-t/\tau}" symbols={[["i(t)","curentul la momentul $t$","A"],["v_L(t)","tensiunea pe bobină","V"],["V","tensiunea sursei","V"],["R","rezistența totală din circuit","Ω"],["\\tau","constanta de timp, $L/R$","s"]]}>
+
+Curentul crește ca tensiunea pe condensator în circuitul RC, iar tensiunea pe bobină scade ca și curentul din circuitul RC.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Sunt aceleași curbe ca la circuitul RC, cu rolurile inversate. <Term id="rl-time-constant">Constanta de timp</Term> este acum $L / R$, iar tabelul rămâne același:
+
+<Columns>
+<Column>
+
+| Timpul | Curentul | Din drumul spre V / R |
+|---|---|---|
+| $1\tau$ | $0{,}632\,V/R$ | 63 % |
+| $2\tau$ | $0{,}865\,V/R$ | 86 % |
+| $3\tau$ | $0{,}950\,V/R$ | 95 % |
+| $5\tau$ | $0{,}993\,V/R$ | 99 % |
+
+Un exemplu rezolvat: $V = 12$ V, $R = 100$ Ω și $L = 0{,}5$ H. Atunci $\tau = 5$ ms, iar curentul final este 120 mA. La $t = 2$ ms curentul este $120 \cdot (1 - e^{-0{,}4}) = 39{,}6$ mA, iar pe bobină mai sunt $12 \cdot e^{-0{,}4} = 8{,}04$ V. După $5\tau = 25$ ms curentul este 119 mA.
+
+</Column>
+<Column>
+
+<Compare
+  title="RC sau RL?"
+  options={["Condensator cu R", "Bobină cu R"]}
+  rows={[["Stochează energie în", "Un câmp electric", "Un câmp magnetic"], ["Nu poate face salt", "Tensiunea", "Curentul"], ["Constanta de timp", "τ = R · C", "τ = L / R"], ["În primul moment se poartă ca", "Un fir", "Un circuit întrerupt"], ["După 5 τ se poartă ca", "Un circuit întrerupt", "Un fir"], ["Energia stocată", "1/2 · C · V²", "1/2 · L · I²"]]}
+  verdict="Cele două circuite sunt imagini în oglindă: schimbă tensiunea cu curentul și C cu L, iar formulele se potrivesc."
+/>
+
+</Column>
+</Columns>
+
+<Quiz
+  id="rl-tau"
+  question="O bobină de 0,2 H este conectată la o sursă de 10 V printr-un rezistor de 50 Ω. Care este constanta de timp și la ce curent se stabilizează?"
+  options={["4 ms și 0,2 A", "10 s și 0,2 A", "4 ms și 0,5 A", "250 ms și 2 A"]}
+  answer={0}
+  explanation="τ = L / R = 0,2 / 50 = 4 ms. Curentul final este V / R = 10 / 50 = 0,2 A, pentru că bobina stabilizată se poartă ca un fir."
+/>
+
+<InShort>Un L mai mare face bobina mai lentă. Un R mai mare o face mai rapidă, invers decât la circuitul RC: curentul pornește cu aceeași viteză V / L, dar are de atins o valoare finală V / R mai mică.</InShort>
+
+## Energia din câmpul magnetic
+
+<Columns>
+<Column>
+
+Cât timp curentul crește, sursa împinge sarcină împotriva tensiunii bobinei, deci îi furnizează energie. Într-o bobină ideală această energie nu devine căldură. Se stochează în câmpul magnetic, iar bobina o dă înapoi când curentul scade.
+
+<Term id="magnetic-energy">Energia câmpului magnetic</Term> explică de ce o bobină nu își poate opri curentul pe loc: energia trebuie mai întâi să plece undeva.
+
+</Column>
+<Column>
+
+<Analogy title="Un volant" icon="🎡" limits="Un volant își păstrează energia minute întregi. O bobină o pierde în rezistența înfășurării în câteva constante de timp, odată ce sursa a dispărut.">
+
+Ca să pui în mișcare un volant greu trebuie efort, iar efortul se stochează ca mișcare. Încearcă să-l oprești brusc și împinge înapoi cu putere. Curentul prin bobină este viteza volantului, iar $L$ este masa lui.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De unde vine formula energiei">
+<Step title="Puterea care intră în bobină">
+
+Puterea primită de orice componentă este tensiunea înmulțită cu curentul: $p = v \cdot i = L \, i \, \dfrac{di}{dt}$.
+
+</Step>
+<Step title="Aduni puterea cât timp crește curentul">
+
+Energia este puterea însumată în timp. Fiecare pas mic adaugă $L \, i \, di$, deci de la 0 la $I$ obții $W = \int_0^I L \, i \, di$.
+
+</Step>
+<Step title="Rezultatul">
+
+$W = \frac{1}{2} L I^2$. Dublează curentul și energia crește de patru ori.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Energia câmpului magnetic al bobinei" kind="explain" def="Energia înmagazinată în câmpul magnetic al unei bobine parcurse de curentul $I$ este proporțională cu pătratul intensității. La scăderea curentului, de exemplu la deconectare, bobina cedează această energie circuitului." tex="W = \frac{1}{2}\,L\,I^2" symbols={[["W", "energia stocată", "J"], ["L", "inductanța", "H"], ["I", "curentul prin bobină", "A"]]}>
+
+O bobină de 0,5 H parcursă de 120 mA înmagazinează $0{,}5 \cdot 0{,}5 \cdot 0{,}12^2 = 3{,}6$ mJ. Dacă această energie este eliberată în 1 µs, puterea medie este de 3600 W.
+
+</Formula>
+
+</Column>
+<Column>
+
+| Bobina | L | I | Energia |
+|---|---|---|---|
+| Releu de 12 V | 0,2 H | 30 mA | 0,09 mJ |
+| Electrovalvă de 12 V | 60 mH | 0,5 A | 7,5 mJ |
+| Circuitul cu bec din atelier | 10 H | 83 mA | 35 mJ |
+| Bobina de inducție, primar | 3 mH | 7 A | 74 mJ |
+
+</Column>
+</Columns>
+
+<InShort>O bobină parcursă de $I$ stochează $\frac{1}{2} L I^2$. Este puțină energie, dar iese repede când curentul este întrerupt.</InShort>
+
+## Deconectarea și dioda de descărcare
+
+Acum deschide întrerupătorul. Curentul bobinei vrea să curgă mai departe, dar drumul a dispărut.
+
+<Steps title="Ce se întâmplă la deconectare">
+<Step title="Curentul trebuie să scadă">
+
+Un tranzistor se blochează în circa o microsecundă, deci curentul ar trebui să scadă de la $I$ la zero în acest timp.
+
+</Step>
+<Step title="Tensiunea urcă enorm">
+
+În exemplul rezolvat, 120 mA opriți în 1 µs dau teoretic $0{,}5 \cdot 0{,}12 / 10^{-6} = 60\,000$ V.
+
+</Step>
+<Step title="Ceva cedează">
+
+Tensiunea crește până sare o scânteie între contacte sau se străpunge tranzistorul care comută. Această <Term id="inductive-kick">supratensiune de deconectare</Term> are polaritatea inversă față de tensiunea pe care o avea bobina cât timp o alimenta sursa.
+
+</Step>
+<Step title="Dai curentului un drum">
+
+O <Term id="flyback-diode">diodă de descărcare</Term> montată pe bobină blochează cât timp sursa o alimentează. La deconectare curentul bobinei trece prin diodă și circulă pe bucla mică. Tensiunea pe bobină rămâne la circa 0,7 V, inversată, iar comutatorul vede tensiunea de alimentare plus 0,7 V.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Supratensiunea la deconectarea bobinei" kind="explain" def="La întreruperea bruscă a curentului printr-o bobină, aceasta tinde să mențină curentul și la bornele ei apare o supratensiune de autoinducție, cu atât mai mare cu cât întreruperea este mai rapidă. Supratensiunea poate atinge sute de volți și poate distruge comutatorul, dacă o diodă de descărcare (de regim liber) nu oferă curentului un drum de închidere." tex="v \approx L\,\frac{\Delta I}{\Delta t}" symbols={[["v","supratensiunea pe bobină","V"],["L","inductanța","H"],["\\Delta I","curentul întrerupt","A"],["\\Delta t","durata întreruperii","s"]]}>
+
+Bobina unui releu de 12 V are 0,2 H și este parcursă de 30 mA. Dacă acest curent este întrerupt în 1 µs, tensiunea ar ajunge la $0{,}2 \cdot 0{,}03 / 10^{-6} = 6000$ V.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Timpul de revenire al releului" kind="explain" def="Un releu revine abia după ce curentul prin bobină scade sub curentul de revenire $I_1$. Dacă tensiunea pe bobină la deconectare este limitată la o valoare $V_c$ mai mare, de exemplu cu o diodă Zener înseriată cu dioda de descărcare, energia magnetică se disipă mai repede și releul revine mai devreme." tex="t = \tau \ln \frac{I_0 + V_c/R}{I_1 + V_c/R}" symbols={[["t","timpul de revenire","s"],["\\tau","constanta de timp a bobinei, $L/R$","s"],["R","rezistența bobinei releului","Ω"],["I_0","curentul în momentul deconectării","A"],["I_1","curentul de revenire al releului","A"],["V_c","tensiunea la care este limitată tensiunea pe bobină","V"]]}>
+
+O tensiune de limitare mai mare golește bobina mai repede, dar comutatorul trebuie să suporte alimentarea plus $V_c$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Atelierul de mai jos are o baterie de 6 V, un întrerupător, un bec de 72 Ω, o bobină de 10 H și o diodă de descărcare. Cu întrerupătorul închis, $\tau = 10 / 72 \approx 0{,}14$ s, iar curentul final este $6 / 72 \approx 83$ mA.
+
+<CircuitPlayground example="rl" />
+
+<Callout type="exercise" title="Trei experimente în atelier">
+
+1. Închide întrerupătorul. Becul se aprinde imediat sau se luminează treptat, într-o fracțiune de secundă?
+2. Deschide întrerupătorul și urmărește dioda. În ce sens trece acum curentul prin bobină și prin diodă?
+3. Scoate dioda și deschide din nou întrerupătorul. Ce arată atelierul pe bobină?
+
+</Callout>
+
+<Columns>
+<Column>
+
+<Callout type="warning" title="Orice bobină comutată are nevoie de un drum">
+
+Un releu, un electromagnet sau un motor comandat de un tranzistor are nevoie de o diodă de descărcare sau de altă limitare, de exemplu o diodă Zener. Fără ea, tranzistorul se străpunge la prima deconectare.
+
+</Callout>
+
+Dioda are un cost: curentul scade încet, deci un releu revine mai târziu. Când contează, o diodă Zener în serie cu dioda de descărcare lasă tensiunea pe bobină să urce până la o valoare stabilită, de exemplu 24 V, iar curentul scade mai repede.
+
+</Column>
+<Column>
+
+<Compare title="Trei moduri de a deconecta bobina unui releu" options={["Diodă", "Diodă și Zener", "Nimic"]} rows={[["Tensiunea pe bobină", "0,7 V", "24,7 V", "până la străpungere"], ["Revenirea", "lentă", "rapidă", "foarte rapidă"], ["Vârful pe comutator, la 12 V", "12,7 V", "36,7 V", "peste 45 V"], ["Tranzistorul", "în siguranță", "în siguranță, dacă e dimensionat", "se distruge"]]} verdict="O diodă simplă este alegerea implicită. Adaugi o Zener când contează timpul de revenire." />
+
+</Column>
+</Columns>
+
+<InShort>Întreruperea curentului unei bobine produce un vârf de tensiune. O diodă de descărcare îi dă curentului un drum, ține bobina la circa 0,7 V și lasă energia să se piardă sub formă de căldură.</InShort>
+
+<UseCases title="Unde o întâlnești" intro="Oriunde un curent trece prin spire de sârmă, bobina îi încetinește schimbările și stochează energie.">
+<UseCase sector="Industrie" icon="🔌" title="Comanda releelor și a electromagneților" impact="O diodă de descărcare protejează tranzistorul.">Orice placă cu relee are o diodă mică lângă fiecare releu. Fără ea, tranzistorul care comută bobina ar vedea sute de volți la fiecare deconectare.</UseCase>
+<UseCase sector="Auto" icon="🚗" title="Bobina de inducție" impact="Supratensiunea este folosită intenționat.">Bobina de inducție a unei mașini stochează energie cât timp trece curent, apoi un comutator îl întrerupe. Supratensiunea, multiplicată de o a doua înfășurare, ajunge la 20 până la 40 kV și aprinde bujia.</UseCase>
+<UseCase sector="Energie" icon="🔋" title="Surse în comutație" impact="O bobină mută energia în pachete mici.">Un convertor ridicător încarcă o bobină de la intrare, apoi o lasă să-și împingă energia stocată în ieșire, la o tensiune mai mare, de zeci de mii de ori pe secundă.</UseCase>
+<UseCase sector="Consum" icon="🎛️" title="Bobine de șoc și filtre" impact="O bobină netezește un curent.">O bobină în serie cu o alimentare se opune schimbărilor rapide ale curentului, deci blochează ondulația și zgomotul și lasă să treacă curentul constant.</UseCase>
+<UseCase sector="Robotică" icon="🤖" title="Comanda motoarelor" impact="Puntea H are patru diode.">Înfășurarea unui motor de curent continuu este o bobină. Fiecare tranzistor al unei punți H are lângă el o diodă care preia curentul înfășurării cât timp tranzistorul este blocat.</UseCase>
+<UseCase sector="Auto" icon="⛽" title="Injectoare" impact="Timp de deschidere de ordinul milisecundelor.">Un injector este un electromagnet mic. Raportul L / R limitează cât de repede crește curentul, deci și forța magnetică. Multe calculatoare de motor îl comandă întâi cu un curent mare, ca să se deschidă repede, apoi cu un curent de menținere mai mic, care îl încălzește mai puțin.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Toate problemele de mai jos folosesc aceeași metodă: afli $\tau$ și curentul final, apoi verifici ce trebuie să suporte dioda și comutatorul. Folosesc componente reale și valorile din foile lor de catalog, de la ușor la greu.
+
+<Problem title="Un releu de 12 V comandat de un BC547" level={1} given={["Songle SRD-12VDC: 400 Ω, circa 0,2 H", "alimentare de 12 V", "1N4148 pe bobină", "anclanșare la 75 % din tensiunea nominală"]} find={["$\\tau$", "timpul de anclanșare", "ce vede tranzistorul"]}>
+<Step title="Curentul final și constanta de timp">
+
+$I = 12 / 400 = 30$ mA și $\tau = 0{,}2 / 400 = 0{,}5$ ms.
+
+</Step>
+<Step title="Când anclanșează releul">
+
+Anclanșarea la 75 % înseamnă $0{,}75 \cdot 30 = 22{,}5$ mA. Din $1 - e^{-t/\tau} = 0{,}75$ rezultă $t = \tau \ln 4 = 0{,}69$ ms. Armătura mai are nevoie de câteva milisecunde ca să se miște: foaia de catalog dă cel mult 10 ms.
+
+</Step>
+<Step title="Verifici dioda">
+
+La deconectare dioda preia la început 30 mA. O 1N4148 suportă 150 mA în medie și 100 V în invers. Bobina stochează doar $0{,}5 \cdot 0{,}2 \cdot 0{,}03^2 = 0{,}09$ mJ.
+
+</Step>
+<Step title="Verifici tranzistorul">
+
+Colectorul urcă la $12 + 0{,}7 = 12{,}7$ V. BC547 suportă 45 V și 100 mA. Pe osciloscop colectorul arată 0,2 V cât timp releul e anclanșat, apoi o treaptă curată la 12,7 V.
+
+</Step>
+<Answer>$\tau$ = 0,5 ms, curentul bobinei ajunge la pragul de anclanșare după 0,69 ms, iar tranzistorul vede 12,7 V. [Deschide-l în atelier](/ro/playground?example=rl)</Answer>
+</Problem>
+
+<Problem title="Măsori o bobină necunoscută cu osciloscopul" level={2} given={["bobină marcată 682 (6,8 mH)", "înfășurarea: 2,2 Ω", "generator: dreptunghiular 0 la 5 V, ieșire de 50 Ω", "100 Ω spre masă"]} find={["$L$ din constanta de timp"]}>
+<Step title="Rezistența totală">
+
+$R = 50 + 100 + 2{,}2 = 152{,}2$ Ω.
+
+</Step>
+<Step title="Alegi frecvența">
+
+Constanta de timp așteptată este $6{,}8\,\text{mH} / 152{,}2\,\Omega = 45$ µs. Fiecare semiperioadă trebuie să dureze cel puțin $5\tau$, circa 225 µs, deci 1 kHz (500 µs pe semiperioadă) e potrivit.
+
+</Step>
+<Step title="Citești osciloscopul">
+
+Tensiunea pe 100 Ω urmărește curentul. Se stabilizează la $5 \cdot 100 / 152{,}2 = 3{,}29$ V, iar 63,2 % din ea înseamnă 2,08 V. Cursoarele arată că frontul crescător ajunge la 2,08 V după 47 µs.
+
+</Step>
+<Step title="Calculezi și verifici">
+
+$L = \tau \cdot R = 47\,\mu\text{s} \cdot 152{,}2\,\Omega = 7{,}15$ mH, cu 5 % peste marcaj și în toleranța de ±10 %. Dacă uiți cei 50 Ω ai generatorului, obții 4,8 mH, cu o treime prea puțin.
+
+</Step>
+<Answer>$L$ = 7,15 mH, în toleranța de ±10 % a marcajului de 6,8 mH</Answer>
+</Problem>
+
+<Problem title="Un releu care revine mai repede, cu o diodă Zener" level={2} given={["releul de mai sus: 30 mA, $\\tau$ = 0,5 ms", "revenire la 3 mA", "BZX55C24 în serie cu 1N4148"]} find={["timpul de revenire cu și fără Zener", "vârful pe colector"]}>
+<Step title="Curentul cât timp ține limitarea">
+
+Bobina respectă acum $L \, di/dt = -(iR + V_c)$, deci $i(t) = (I_0 + V_c/R)\,e^{-t/\tau} - V_c/R$.
+
+</Step>
+<Step title="Doar cu dioda">
+
+$V_c = 0{,}7$ V, $V_c / R = 1{,}75$ mA și $t = 0{,}5 \cdot \ln(31{,}75 / 4{,}75) = 0{,}95$ ms.
+
+</Step>
+<Step title="Cu dioda Zener">
+
+$V_c = 24{,}7$ V, $V_c / R = 61{,}75$ mA și $t = 0{,}5 \cdot \ln(91{,}75 / 64{,}75) = 0{,}17$ ms.
+
+</Step>
+<Step title="Verifici tranzistorul">
+
+Colectorul urcă acum la $12 + 24{,}7 = 36{,}7$ V, tot sub cei 45 V ai lui BC547. O diodă Zener de 33 V ar da 45,7 V și ar depăși limita.
+
+</Step>
+<Answer>Curentul bobinei scade la 3 mA în 0,17 ms în loc de 0,95 ms, iar colectorul are un vârf de 36,7 V</Answer>
+</Problem>
+
+<Problem title="O electrovalvă de 12 V menținută cu PWM" level={3} given={["bobina: 24 Ω, 60 mH", "MOSFET IRLZ44N", "rămâne deschisă la 0,2 A", "PWM: 50 %, 20 kHz"]} find={["timpul de deschidere", "curentul de menținere și căldura", "dioda"]}>
+<Step title="Conectarea">
+
+$I = 12 / 24 = 0{,}5$ A și $\tau = 0{,}06 / 24 = 2{,}5$ ms, deci 95 % după $3\tau = 7{,}5$ ms. Bobina se încălzește cu $12^2 / 24 = 6$ W.
+
+</Step>
+<Step title="Menținerea la jumătate din curent">
+
+Perioada PWM, 50 µs, este de 50 de ori mai scurtă decât $\tau$, deci bobina netezește curentul la valoarea medie, $0{,}5 \cdot 12 / 24 = 0{,}25$ A. Este peste curentul de menținere de 0,2 A, iar căldura scade la $0{,}25^2 \cdot 24 = 1{,}5$ W.
+
+</Step>
+<Step title="Ondulația">
+
+În fiecare interval de conducție de 25 µs bobina are circa $12 - 0{,}25 \cdot 24 = 6$ V, deci curentul crește cu $6 \cdot 25\,\mu\text{s} / 60\,\text{mH} = 2{,}5$ mA, apoi scade la loc.
+
+</Step>
+<Step title="Alegi dioda">
+
+Bobina stochează $0{,}5 \cdot 0{,}06 \cdot 0{,}5^2 = 7{,}5$ mJ, iar dioda trebuie să preia 0,5 A. O 1N4148 (150 mA) este prea mică, iar o 1N4007 își revine prea încet la 20 kHz. Folosește o diodă Schottky, de exemplu 1N5819 (1 A, 40 V).
+
+</Step>
+<Answer>Curentul ajunge la 95 % după circa 7,5 ms. Electrovalva este apoi menținută la 0,25 A cu 1,5 W în loc de 6 W, cu o 1N5819 pe bobină. Un multimetru în serie arată circa 0,25 A.</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Bobina unui contactor de 24 V are 120 Ω și 1,2 H. Află constanta de timp, curentul final, timpul în care ajunge la 90 % din el, energia stocată și tensiunea pe care ar încerca s-o producă bobina dacă curentul ar fi întrerupt în 10 µs, fără diodă.
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$\tau = 1{,}2 / 120 = 10$ ms și $I = 24 / 120 = 0{,}2$ A. Pentru 90 % trebuie $1 - e^{-t/\tau} = 0{,}9$, deci $t = \tau \ln 10 = 23$ ms. Energia este $W = 0{,}5 \cdot 1{,}2 \cdot 0{,}2^2 = 24$ mJ. Întrerupt în 10 µs: $v = 1{,}2 \cdot 0{,}2 / 10^{-5} = 24\,000$ V. O 1N4007 pe bobină (1 A, 1000 V) ține comutatorul la circa 24,7 V.
+
+</details>
+
+</Column>
+<Column>
+
+Un modul cu releu de 5 V pentru Arduino are o bobină de 70 Ω și circa 30 mH. Un pin de Arduino poate da 20 mA (40 mA maxim absolut). Poate pinul să comande direct bobina? Află $\tau$ și energia stocată.
+
+<details>
+<summary>Arată răspunsul</summary>
+
+Bobina are nevoie de $5 / 70 = 71$ mA, mult peste 40 mA, deci nu: folosește un tranzistor cu diodă de descărcare, cum fac modulele cu releu. $\tau = 0{,}03 / 70 = 0{,}43$ ms și $W = 0{,}5 \cdot 0{,}03 \cdot 0{,}071^2 = 77$ µJ.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Calculezi τ = R · L">La o bobină este $L / R$. Un R mai mare face un circuit RL mai rapid, nu mai lent.</Mistake>
+<Mistake wrong="Montezi dioda invers">Atunci scurtcircuitează sursa de fiecare dată când tranzistorul intră în conducție. Dunga, adică catodul, merge la capătul bobinei care este pozitiv cât timp bobina este alimentată. Când tranzistorul comută spre masă, acesta este capătul legat la plusul alimentării.</Mistake>
+<Mistake wrong="Pui dioda pe tranzistor">Trebuie pusă pe bobină, ca la deconectare curentul bobinei să aibă o buclă proprie.</Mistake>
+<Mistake wrong="Lași o parte din R pe dinafară">Rezistența înfășurării și cei 50 Ω ai generatorului sunt și ei în buclă. Fără ei, τ și L ies greșit.</Mistake>
+<Mistake wrong="Folosești o 1N4007 la PWM rapid">Își revine prea încet la zeci de kiloherți. Folosește o diodă Schottky sau una rapidă.</Mistake>
+<Mistake wrong="Crezi că bobina blochează curentul continuu">O bobină stabilizată este un fir: curentul este limitat doar de rezistența înfășurării.</Mistake>
+</Mistakes>
+
+## Calculează și verifică în Python
+
+Celula de mai jos calculează exemplul rezolvat: curentul care crește după conectare, tensiunea pe bobină și curentul care scade după deconectare, dacă trece printr-un drum tot de 100 Ω. Schimbă `L` sau `R` și rulează din nou.
+
+<CodeCell title="rl.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+V = 12.0     # volți
+R = 100.0    # ohmi
+L = 0.5      # henry
+tau = L / R
+I = V / R
+print(f"tau = {tau * 1000:.1f} ms, curentul final = {I * 1000:.0f} mA")
+print(f"energia stocată la curentul final = {0.5 * L * I**2 * 1000:.2f} mJ")
+for k in (1, 3, 5):
+    print(f"după {k} tau: i = {I * (1 - np.exp(-k)) * 1000:.1f} mA")
+
+t = np.linspace(0, 5 * tau, 300)
+i_on = I * (1 - np.exp(-t / tau))
+v_coil = V * np.exp(-t / tau)
+i_off = I * np.exp(-t / tau)
+
+fig, ax = plt.subplots()
+ax.plot(t * 1000, i_on * 1000, label="i după conectare (mA)")
+ax.plot(t * 1000, i_off * 1000, "--", label="i după deconectare (mA)")
+ax.set_xlabel("timp (ms)")
+ax.set_ylabel("curent (mA)")
+ax2 = ax.twinx()
+ax2.plot(t * 1000, v_coil, color="tab:green", label="v pe L (V)")
+ax2.set_ylabel("tensiune (V)")
+ax.legend(loc="center right")
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="rl-current" title="Curentul printr-o bobină după conectare">
+
+Scrie `rl_current(v, r, l, t)`, care returnează curentul în amperi printr-o bobină de `l` henry, la `t` secunde după ce a fost legată la o sursă de `v` volți printr-un rezistor de `r` ohmi. Înainte, curentul era zero. Folosește `np.exp`, ca `t` să poată fi și un tablou.
+
+<Starter>
+
+```python
+import numpy as np
+
+def rl_current(v, r, l, t):
+    # scrie codul tău aici
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(rl_current(10, 100, 1.0, 0), 0), "la t = 0 curentul este încă zero")
+check(lambda: close(rl_current(10, 100, 1.0, 0.01), 0.1 * (1 - np.exp(-1))), "după o constantă de timp este 63,2 % din V / R")
+check(lambda: rl_current(12, 100, 0.5, 1.0) > 0.1199, "după multe constante de timp este aproape V / R")
+check(lambda: close(rl_current(5, 50, 0.5, np.array([0.0, 0.01])), [0.0, 0.1 * (1 - np.exp(-1))]), "funcționează și pe tablouri de momente")
+```
+
+</Tests>
+
+<Hint>Constanta de timp a unei bobine este tau = l / r, nu r * l.</Hint>
+
+<Hint>Apoi (v / r) * (1 - np.exp(-t / tau)).</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def rl_current(v, r, l, t):
+    tau = l / r
+    return v / r * (1 - np.exp(-t / tau))
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="rl-energy" title="Energia stocată într-o bobină">
+
+Scrie `coil_energy(v, r, l)`, care returnează energia în jouli stocată într-o bobină de `l` henry după ce curentul s-a stabilizat, când este legată la `v` volți prin `r` ohmi.
+
+<Starter>
+
+```python
+def coil_energy(v, r, l):
+    i = v / r
+    # asta nu este încă energia: corecteaz-o
+    return l * i
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(coil_energy(12, 100, 0.5), 3.6e-3), "12 V, 100 ohmi și 0,5 H stochează 3,6 mJ")
+check(lambda: close(coil_energy(6, 72, 10), 0.5 * 10 * (6 / 72) ** 2), "circuitul cu bec din atelier stochează circa 35 mJ")
+check(lambda: close(coil_energy(24, 400, 0.2), 3.6e-4), "o bobină de releu de 24 V, 400 ohmi și 0,2 H stochează 0,36 mJ")
+check(lambda: close(coil_energy(24, 100, 0.5), 4 * coil_energy(12, 100, 0.5)), "un curent de două ori mai mare stochează de patru ori mai multă energie")
+```
+
+</Tests>
+
+<Hint>Curentul stabilizat este v / r. Energia este 1/2 înmulțit cu L și cu pătratul curentului.</Hint>
+
+<Solution>
+
+```python
+def coil_energy(v, r, l):
+    i = v / r
+    return 0.5 * l * i ** 2
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="rl-flyback"
+  question="Un tranzistor întrerupe bobina unui releu care are montată o diodă de descărcare. Imediat după deconectare, curentul bobinei:"
+  options={["Se oprește pe loc", "Continuă să circule pe bucla prin diodă și scade", "Își schimbă sensul prin bobină", "Trece prin tranzistor la o tensiune mare"]}
+  answer={1}
+  explanation="Curentul unei bobine nu poate face salt. Își păstrează sensul prin bobină și trece prin diodă, iar energia câmpului se pierde sub formă de căldură. Tensiunea pe bobină rămâne în jur de 0,7 V, deci tranzistorul vede doar tensiunea de alimentare plus 0,7 V."
+/>
+
+<KeyIdeas>
+
+- O bobină respectă $v = L \, di/dt$: curentul ei nu poate face salturi, iar un curent constant nu produce tensiune.
+- Conectat printr-un rezistor, curentul crește ca $(V/R)(1 - e^{-t/\tau})$, cu $\tau = L / R$. La început bobina se poartă ca un circuit întrerupt, la final ca un fir.
+- O bobină parcursă de curentul $I$ stochează $W = \frac{1}{2} L I^2$ în câmpul ei magnetic.
+- Întreruperea rapidă a curentului produce un vârf de tensiune cu polaritate inversă, $v \approx L \, \Delta I / \Delta t$, de multe ori de sute sau mii de volți.
+- O diodă de descărcare montată pe bobină îi dă curentului un drum și ține tensiunea pe bobină la circa 0,7 V. O diodă Zener în serie grăbește revenirea, cu prețul unei tensiuni mai mari pe comutator.
+
+</KeyIdeas>

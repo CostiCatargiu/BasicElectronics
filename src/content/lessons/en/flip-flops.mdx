@@ -1,0 +1,617 @@
+The gates of the last two lessons have no memory: their output depends only on the inputs at this moment. Remove the input and the answer is gone. A computer must also remember: the count so far, the next instruction, the last key pressed. This lesson shows how two gates that feed each other store one bit, and how a clock decides when that bit may change.
+
+You meet flip-flops in every digital board. The ATmega328P of an Arduino has 32 working registers of 8 flip-flops each, a 74HC595 drives 8 LEDs from three pins, and the UART that prints to your serial monitor is a shift register with a timer.
+
+<LessonMap recap={["Gates NOR, NAND, AND and XOR, and their truth tables", "A square wave: period $T$ and frequency $f = 1/T$", "Propagation delay: a gate answers about 10 ns late (74HC)", "Ohm's law, to size LED resistors: $R = V / I$"]}>
+<Stage icon="🔁" title="Memory from feedback">Two gates that hold one bit</Stage>
+<Stage icon="⏰" title="The clock and the D flip-flop">Change only at the edge</Stage>
+<Stage icon="⏱️" title="Setup and hold">How fast the clock can run</Stage>
+<Stage icon="🎛️" title="JK and T flip-flops">Toggle and divide by 2</Stage>
+<Stage icon="➡️" title="Registers">Store a byte, shift bits along</Stage>
+<Stage icon="🛠️" title="Worked problems">Debouncer, 74HC595, UART</Stage>
+<Stage icon="🐍" title="Python">Timing diagrams in code</Stage>
+</LessonMap>
+
+<Photos lesson="flip-flops" />
+
+## Memory from feedback
+
+<Columns>
+<Column>
+
+Connect the output of a gate back to its own input and the circuit can hold a value by itself. The simplest case is two inverters in a ring. If the first outputs 1, the second outputs 0, which keeps the first at 1. The ring is stable in two states and stores one bit, as long as it has power.
+
+Two inverters have no way to change the stored bit. Replace them with two NOR gates and each gate gets a second, free input. That circuit is the SR <Term id="latch">latch</Term>. S means set (make Q = 1) and R means reset (make Q = 0).
+
+</Column>
+<Column>
+
+<Analogy title="A light switch with two push buttons" icon="🔘" limits="A real switch cannot be pushed both ways at once. An SR latch can, and then it misbehaves.">
+
+One button turns the light on, the other turns it off. Let go of both and the light stays as it was. The latch is the same: S and R are short pushes, and Q remembers the last one.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+A NOR gate outputs 1 only when both inputs are 0. In the latch, the top gate gets R and $\overline{Q}$ and makes $Q$. The bottom gate gets S and $Q$ and makes $\overline{Q}$. The bar over a letter means "not": $\overline{Q}$ is always the opposite of $Q$ in normal use.
+
+<Steps title="Setting the latch, step by step">
+<Step title="Press S">S = 1, so the bottom NOR gate outputs $\overline{Q} = 0$, whatever $Q$ was.</Step>
+<Step title="The top gate answers">The top gate now sees R = 0 and $\overline{Q} = 0$. Both inputs are 0, so $Q = 1$.</Step>
+<Step title="The loop closes">$Q = 1$ goes back into the bottom gate, which keeps $\overline{Q} = 0$ on its own.</Step>
+<Step title="Release S">S returns to 0. The bottom gate still sees $Q = 1$, so $\overline{Q}$ stays 0 and $Q$ stays 1. The latch remembers.</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+| S | R | Q after | What happens |
+|---|---|---|---|
+| 0 | 0 | Q before | hold: the latch remembers |
+| 1 | 0 | 1 | set |
+| 0 | 1 | 0 | reset |
+| 1 | 1 | not allowed | both outputs go to 0. When S and R drop together, the final state is unpredictable |
+
+</Column>
+<Column>
+
+<Formula title="SR latch" kind="explain" def="The SR latch is a one-bit memory made of two NOR gates feeding each other. S sets the bit to 1, R resets it to 0, and with both at 0 it keeps its value; S and R must never be 1 at the same time." tex="Q^+ = S + \overline{R}\,Q \qquad S \cdot R = 0" symbols={[["Q", "stored bit now", "bit"], ["Q^+", "stored bit after the inputs act", "bit"], ["S, R", "set and reset inputs", "bit"]]}>
+
+With S = R = 0 the formula gives $Q^+ = Q$: the bit stays. The condition $S \cdot R = 0$ forbids pressing both.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<InShort>Feedback turns two gates into a one-bit memory. S writes a 1, R writes a 0, and with both at 0 the bit stays.</InShort>
+
+## The clock and the D flip-flop
+
+<Columns>
+<Column>
+
+Most digital circuits do not let a bit change at any moment. They wait for a <Term id="clock-signal">clock</Term>: a square wave that ticks at a fixed rate, for example 16 MHz in an Arduino Uno. All the memory in the circuit updates on the same tick, so the logic between ticks has time to settle.
+
+</Column>
+<Column>
+
+<Analogy title="A camera shutter" icon="📷" limits="A camera keeps every photo. A flip-flop keeps only the last one.">
+
+A transparent latch is a live video: it shows whatever D does while the clock is high. A flip-flop is a photo taken at the click: Q shows D as it was at the edge, and nothing D does afterwards changes the picture.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="From the SR latch to the D flip-flop">
+<Step title="Add gates in front">
+
+Put two AND gates and an inverter before an SR latch: $S = D \cdot EN$ and $R = \overline{D} \cdot EN$. S and R can never both be 1, so the forbidden case is gone. This is the gated D latch.
+
+</Step>
+<Step title="Transparent while enabled">
+
+While the clock (EN) is 1, the latch is transparent and Q copies D. While it is 0, it holds. Every glitch on D while the clock is high still reaches Q.
+
+</Step>
+<Step title="Two latches in a row">
+
+A D <Term id="flip-flop">flip-flop</Term> is two latches, called master and slave, with opposite enables. The master follows D while the clock is 0. The slave is closed.
+
+</Step>
+<Step title="The edge takes the picture">
+
+At the moment the clock rises, the master closes and the slave opens. Q takes the value D had at that instant. This is an <Term id="edge-triggered">edge-triggered</Term> circuit: only the rising edge counts.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Gated D latch" kind="explain" def="While its enable input is 1, the D latch is transparent: the output Q follows the input D. When enable goes back to 0, the latch keeps the last value of D." tex="Q^+ = \begin{cases} D & EN = 1 \\ Q & EN = 0 \end{cases}" symbols={[["D", "data input", "bit"], ["EN", "enable, often the clock", "bit"]]}>
+
+Transparent while EN is 1, so every change of D passes.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="D flip-flop" kind="explain" def="A D flip-flop copies its input D at the moment of the rising clock edge and holds it at the output for a whole clock period. Changes of D between edges do not reach the output." tex="Q^+ = D \quad \text{at each rising clock edge}" symbols={[["Q^+", "Q after the next rising edge", "bit"], ["D", "value of D at that edge", "bit"]]}>
+
+Between edges Q holds, whatever D does.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<FlipFlopLab />
+
+<Callout type="exercise" title="Three experiments with the timing diagram">
+
+1. Select the SR latch. Turn S on and off again. Does Q stay at 1? Then turn on S and R together and look at Q and Q̄.
+2. Select the D latch, pause, and toggle D while CLK is 1, then while CLK is 0. When does Q follow?
+3. Select the D flip-flop and toggle D a few times between two dashed lines. How many of those changes reach Q?
+
+</Callout>
+
+The example the demo starts with uses the same D in both D modes. Several changes of D happen while the clock is 1, among them a short dip just after the edge at sample 32. In the first 48 samples the latch output changes 7 times. The flip-flop output changes 3 times, once per edge at which D differs from Q. The Python cell at the end of the lesson counts them.
+
+<Quiz
+  id="ff-edge-only"
+  question="A D flip-flop holds Q = 0. Between two rising edges D goes from 0 to 1 and back to 0. At the next rising edge D is 0. What is Q after that edge?"
+  options={["1, because D was 1 for a while", "0", "It toggles to 1", "It cannot be known"]}
+  answer={1}
+  explanation="An edge-triggered flip-flop looks at D only at the rising edge. D is 0 there, so Q stays 0. A D latch with its enable high during the pulse would have let the 1 through."
+/>
+
+<InShort>A D latch is transparent while its enable is 1. A D flip-flop copies D only at the rising edge and holds in between.</InShort>
+
+## Timing: setup and hold
+
+<Columns>
+<Column>
+
+A flip-flop needs D to be steady for a short time around the edge. The <Term id="setup-hold-time">setup time</Term> $t_{su}$ is how long before the edge D must stop changing. The hold time $t_h$ is how long after the edge it must stay. In the demo, the yellow band on D marks this window. The flip-flop also needs a little time to answer: the clock-to-Q delay $t_{cq}$.
+
+</Column>
+<Column>
+
+<Analogy title="A relay race baton" icon="🏃" limits="Runners can slow down to wait. A clock edge never waits.">
+
+The next runner (the second flip-flop) starts at a fixed moment, the edge. The baton must already be in reach a little before (setup) and stay there until the hand closes (hold). If the first runner plus the track (the logic) is too slow, the baton is dropped.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="What one clock period must cover">
+<Step title="The first flip-flop answers">
+
+After the edge, the new Q appears $t_{cq}$ later.
+
+</Step>
+<Step title="The logic computes">
+
+Between two flip-flops there is usually some logic: an adder, a comparator, a multiplexer. Its longest path takes $t_{logic}$.
+
+</Step>
+<Step title="The second flip-flop must be ready">
+
+The result must arrive at least $t_{su}$ before the next edge. So the period is at least the sum of the three.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Maximum clock frequency" kind="explain" def="Within one clock period, the data must leave one flip-flop ($t_{cq}$), cross the slowest logic path and arrive a setup time $t_{su}$ before the next edge. The shortest period is the sum of these three delays, and the maximum clock frequency is its inverse." tex="T_{\min} = t_{cq} + t_{logic} + t_{su} \qquad f_{\max} = \frac{1}{T_{\min}}" symbols={[["t_{cq}", "clock-to-Q delay", "s"], ["t_{logic}", "longest logic path", "s"], ["t_{su}", "setup time", "s"]]}>
+
+Example: $t_{cq} = 15$ ns, $t_{logic} = 40$ ns and $t_{su} = 10$ ns give $T_{\min} = 65$ ns, so $f_{\max} \approx 15.4$ MHz.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Hold check" kind="explain" def="The new data must not arrive too early either: after a clock edge, the next flip-flop must still see the old value for its hold time. The flip-flop delay plus the shortest logic path must therefore be at least the hold time. Unlike setup, this does not depend on the clock frequency." tex="t_{cq} + t_{logic,\min} \ge t_h" symbols={[["t_{logic,\\min}", "shortest logic path", "s"], ["t_h", "hold time", "s"]]}>
+
+The new value must not arrive so fast that it overwrites the old one during the hold window. A slower clock does not help here.
+
+</Formula>
+
+</Column>
+</Columns>
+
+To clock faster, make the logic shorter or split it with another flip-flop in the middle. That is what a processor pipeline does.
+
+<Callout type="warning" title="Metastability">
+
+If D changes inside the setup and hold window, the output can hang between 0 and 1 for a while before it falls to one side. Inputs from buttons or other clock domains pass through two flip-flops in a row to give it time to settle.
+
+</Callout>
+
+<InShort>One clock period must hold $t_{cq} + t_{logic} + t_{su}$. The longest path sets the fastest clock.</InShort>
+
+## JK and T flip-flops
+
+The D flip-flop is the one chips use most, but two other types make some circuits shorter. Both are clocked on the edge, like the D flip-flop. Write $Q^+$ for the value of Q after the next edge.
+
+<Columns>
+<Column>
+
+<Formula title="JK flip-flop" kind="explain" def="A JK flip-flop works like a clocked SR latch: at the clock edge, J = 1 sets the output and K = 1 resets it. The combination J = K = 1, forbidden for the SR latch, here inverts the output at each edge." tex="Q^+ = J\,\overline{Q} + \overline{K}\,Q" symbols={[["J", "acts like S", "bit"], ["K", "acts like R", "bit"]]}>
+
+J = K = 1 is allowed: it toggles Q.
+
+</Formula>
+
+| J | K | $Q^+$ | Name |
+|---|---|---|---|
+| 0 | 0 | $Q$ | hold |
+| 0 | 1 | 0 | reset |
+| 1 | 0 | 1 | set |
+| 1 | 1 | $\overline{Q}$ | toggle |
+
+</Column>
+<Column>
+
+<Formula title="T flip-flop" kind="explain" def="A T flip-flop inverts its output at every clock edge while T is 1, and holds it while T is 0. With T held at 1, it divides the clock frequency by 2." tex="Q^+ = T \oplus Q \qquad f_{out} = \frac{f_{clk}}{2} \text{ for } T = 1" symbols={[["T", "toggle input", "bit"], ["f_{clk}", "clock frequency", "Hz"], ["f_{out}", "frequency of Q", "Hz"]]}>
+
+T = 1 toggles Q on every edge, T = 0 holds it. It is a D flip-flop with $D = T \oplus Q$.
+
+</Formula>
+
+A T flip-flop with T = 1 changes state on every rising edge, so it needs two clock periods to go through one period of its own. Its output has half the clock frequency. The next lesson chains four of them into a counter.
+
+</Column>
+</Columns>
+
+<InShort>JK adds a toggle to the SR latch. T = 1 toggles on every edge, so one T flip-flop halves the clock frequency.</InShort>
+
+## Registers and shift registers
+
+<Columns>
+<Column>
+
+A <Term id="register">register</Term> is several D flip-flops that share one clock. Eight of them store one byte, and on each rising edge all eight load their D inputs at once. The registers inside a processor hold the numbers it is working on, 32 or 64 bits each.
+
+Connect each flip-flop's Q to the D of the next one and you get a <Term id="shift-register">shift register</Term>. On each edge every bit moves one place along. A serial line brings one bit per clock. After 8 clocks the 8 bits sit side by side and can be read in parallel.
+
+</Column>
+<Column>
+
+| Clock edge | Serial in | Q0 | Q1 | Q2 | Q3 |
+|---|---|---|---|---|---|
+| before | | 0 | 0 | 0 | 0 |
+| 1 | 1 | 1 | 0 | 0 | 0 |
+| 2 | 0 | 0 | 1 | 0 | 0 |
+| 3 | 1 | 1 | 0 | 1 | 0 |
+| 4 | 1 | 1 | 1 | 0 | 1 |
+
+<Formula title="Time to load n bits" kind="explain" def="A shift register takes in one bit at each clock edge, so loading $n$ bits takes $n$ clock periods." tex="t = \frac{n}{f_{clk}}" symbols={[["n", "number of bits", ""], ["f_{clk}", "shift clock", "Hz"]]}>
+
+At 10 MHz, one byte takes $8 / 10\ \text{MHz} = 0.8$ µs.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Cards cols={3}>
+<Card title="Serial in, parallel out" icon="📥">Bits arrive one per clock and leave side by side. The 74HC595 and every UART or SPI receiver work this way.</Card>
+<Card title="Parallel in, serial out" icon="📤">A register loads 8 bits at once, then shifts them out one per clock. The 74HC165 reads 8 buttons with three pins this way.</Card>
+<Card title="Delay line" icon="⏳">An $n$-stage shift register delays a bit stream by $n$ clock periods. Digital filters use it to keep past samples.</Card>
+</Cards>
+
+<InShort>A register is flip-flops sharing a clock. A shift register moves every bit one place per clock edge, so it turns serial data into parallel data and back.</InShort>
+
+<UseCases title="Where you meet this" intro="Every digital system with a clock stores its state in flip-flops.">
+<UseCase sector="Computing" icon="🖥️" title="Processor registers and pipelines" impact="Billions of flip-flop updates per second.">Each pipeline stage of a processor ends in a row of flip-flops. The clock period must cover the slowest stage, which is why the formula for the maximum frequency matters.</UseCase>
+<UseCase sector="Consumer" icon="💡" title="LED strips and displays" impact="Three wires drive dozens of LEDs.">A shift register chip such as the 74HC595 takes 8 bits on a serial line and sets 8 outputs. Chain a few and a microcontroller drives a whole display with three pins.</UseCase>
+<UseCase sector="Telecom" icon="📡" title="Serial links" impact="Bits arrive one by one, bytes leave together.">SPI, UART and Ethernet receivers shift the incoming bits into a register, then hand over a complete byte or word.</UseCase>
+<UseCase sector="Industry" icon="🔘" title="Synchronizers" impact="Two flip-flops guard against metastability.">A button or a sensor changes at random moments. Two flip-flops in a row, clocked by the system clock, give a clean signal that changes only on a clock edge.</UseCase>
+</UseCases>
+
+## Worked problems
+
+Four circuits you can build on a breadboard with common chips. Each one shows what a latch or a flip-flop adds that gates alone cannot do. They go from easy to hard.
+
+<Problem title="Debouncing a switch with a NAND latch" level={1} given={["SPDT switch, common contact to ground", "two 10 kΩ pull-ups to 5 V", "74HC00, two gates as an SR latch", "contact bounce 1 to 10 ms"]} find={["what Q does on one press", "the current per contact"]}>
+<Step title="Wire it">
+
+Connect the two outer contacts to the inputs $\overline{S}$ and $\overline{R}$, each pulled up to 5 V with 10 kΩ. The common contact goes to ground.
+
+</Step>
+<Step title="Know the NAND latch">
+
+Two cross-coupled NAND gates form an SR latch with active-low inputs: $\overline{S} = 0$ sets Q to 1, $\overline{R} = 0$ resets it, and both at 1 hold.
+
+</Step>
+<Step title="Follow one press">
+
+The common contact leaves $\overline{R}$, which rises to 1: the latch holds Q = 0. It touches $\overline{S}$: Q becomes 1. It bounces off: both inputs are 1, so Q stays 1. Every later touch only sets Q to 1 again.
+
+</Step>
+<Step title="Current">
+
+A grounded contact draws $5 / 10\ \text{k}\Omega = 0.5$ mA through its pull-up. Tie the inputs of the two unused gates of the 74HC00 to ground.
+
+</Step>
+<Step title="Check on an oscilloscope">
+
+The switch contact shows a burst of pulses, while Q shows one clean edge. The forbidden input $\overline{S} = \overline{R} = 0$ never occurs, because the contact cannot touch both sides at once.
+
+</Step>
+<Answer>Q makes one clean edge per press. Each contact draws 0.5 mA. It works only with a changeover (SPDT) switch.</Answer>
+</Problem>
+
+<Problem title="A divide-by-2 that fixes the duty cycle" level={2} given={["NE555 astable", "$R_1 = 10$ kΩ, $R_2 = 4.7$ kΩ, $C = 100$ nF", "one 74HC74 (two D flip-flops)"]} find={["the 555 frequency and duty cycle", "the frequency and duty cycle of Q"]}>
+<Step title="The 555">
+
+$f = \dfrac{1.44}{(R_1 + 2R_2)\,C} = \dfrac{1.44}{19.4\ \text{k}\Omega \cdot 100\ \text{nF}} = 742$ Hz. It is high for $\dfrac{R_1 + R_2}{R_1 + 2R_2} = \dfrac{14.7}{19.4} = 76$ % of each period.
+
+</Step>
+<Step title="Wire a toggle">
+
+Connect $\overline{Q}$ of one D flip-flop back to its own D input. Then $D = \overline{Q}$, and Q toggles on every rising edge, like a T flip-flop with T = 1.
+
+</Step>
+<Step title="Why 50 %">
+
+Q changes only on rising edges, and they are exactly one input period apart. So Q is high for one full input period and low for the next one, whatever the 555 duty cycle is.
+
+</Step>
+<Step title="Second stage">
+
+The output runs at $742 / 2 = 371$ Hz. The second flip-flop of the chip, wired the same way and clocked from the first Q, gives 186 Hz.
+
+</Step>
+<Step title="Check">
+
+Tie the unused active-low $\overline{PRE}$ and $\overline{CLR}$ pins to $V_{CC}$. The measure function of an oscilloscope then shows 50.0 % on Q.
+
+</Step>
+<Answer>The 555 gives 742 Hz at 76 %. Q gives 371 Hz at exactly 50 %, and the second stage 186 Hz.</Answer>
+</Problem>
+
+<Problem title="Eight LEDs from three Arduino pins with a 74HC595" level={2} given={["SPI clock 4 MHz", "red LEDs, 2.0 V, 5 V supply", "74HC595: 35 mA per output, 70 mA total through VCC or GND"]} find={["the shift time for one byte", "a resistor that keeps all 8 LEDs within the limit"]}>
+<Step title="How the chip works">
+
+A 74HC595 is an 8-bit shift register followed by an 8-bit storage register. The Arduino sends 8 bits, one per SRCLK pulse, then one RCLK pulse copies all 8 to the outputs at once.
+
+</Step>
+<Step title="Shifting time">
+
+8 bits take $8 / 4\ \text{MHz} = 2$ µs. The outputs do not flicker meanwhile, because the storage register holds the old byte until the RCLK edge.
+
+</Step>
+<Step title="First try, 330 Ω">
+
+$3 / 330 = 9.1$ mA per LED. All 8 on: $8 \cdot 9.1 = 73$ mA, above the 70 mA total.
+
+</Step>
+<Step title="Fix, 470 Ω">
+
+$3 / 470 = 6.4$ mA per LED and $8 \cdot 6.4 = 51$ mA in total, inside the limit. Red LEDs are still clearly bright at 6 mA.
+
+</Step>
+<Step title="More LEDs">
+
+Chain a second 74HC595 from the serial output $Q_H'$ of the first and 16 LEDs need the same three pins. Each update then takes 16 clocks, 4 µs at 4 MHz.
+
+</Step>
+<Answer>2 µs per byte. Use 470 Ω: 6.4 mA per LED and 51 mA with all 8 on.</Answer>
+</Problem>
+
+<Problem title="Receiving a UART byte at 9600 baud" level={3} given={["9600 baud, 8 data bits, 1 start, 1 stop", "receiver clock 16 times the bit rate", "the letter A, 0x41"]} find={["bit time and frame time", "where the samples fall", "the allowed clock mismatch"]}>
+<Step title="Bit and frame time">
+
+One bit lasts $1 / 9600 = 104.2$ µs. A frame of 10 bits lasts 1.04 ms, so at most 960 bytes per second.
+
+</Step>
+<Step title="Sample in the middle">
+
+The receiver clock runs at $16 \cdot 9600 = 153.6$ kHz. When the line falls at the start bit, it waits 8 ticks, 52 µs, to reach the middle of the bit. Then it samples every 16 ticks and shifts each sample into the register.
+
+</Step>
+<Step title="Shift in the letter A">
+
+0x41 is 01000001. The least significant bit comes first, so the line carries 1, 0, 0, 0, 0, 0, 1, 0. The receiver shifts right: each new bit enters at the most significant end. After 8 shifts the first bit has reached the least significant end, and the register holds 01000001.
+
+</Step>
+<Step title="Clock mismatch">
+
+The last sample, in the middle of the stop bit, is 9.5 bit times after the start edge. The two clocks may drift apart by at most half a bit there: $0.5 / 9.5 = 5.3$ % in total.
+
+</Step>
+<Step title="Check with a real crystal">
+
+Designers keep each side within about 2 %, so the sum stays below 5.3 % with margin. A 16 MHz Arduino makes 9600 baud with an error of 0.2 %.
+
+</Step>
+<Answer>104.2 µs per bit, 1.04 ms per frame. The samples fall 52 µs into each bit, and the two clocks may differ by at most 5.3 % in total.</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+A flip-flop has $t_{cq} = 12$ ns and $t_{su} = 8$ ns, and the logic between two flip-flops takes 25 ns. What is $f_{\max}$? Does the design work at 25 MHz?
+
+<details>
+<summary>Show the answer</summary>
+
+$T_{\min} = 12 + 25 + 8 = 45$ ns, so $f_{\max} = 1 / 45\ \text{ns} = 22.2$ MHz. At 25 MHz the period is 40 ns, 5 ns too short: the second flip-flop can catch a wrong value. Shorten the logic or slow the clock.
+
+</details>
+
+</Column>
+<Column>
+
+Three 74HC595 chips are chained to drive 24 LEDs, and the SPI clock is 1 MHz. How long does one update take, and how many updates per second are possible at most?
+
+<details>
+<summary>Show the answer</summary>
+
+24 bits at 1 MHz take 24 µs, plus a short RCLK pulse. That allows about $1 / 24\ \mu\text{s} \approx 41\,700$ updates per second, far more than the eye needs.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Clocking a counter straight from a push button">The contact bounces for several milliseconds, so the counter can see 5 presses instead of one. Debounce first.</Mistake>
+<Mistake wrong="Leaving PRE and CLR of a 74HC74 open">They are active low and float to random levels. Tie them to $V_{CC}$.</Mistake>
+<Mistake wrong="Forgetting the RCLK pulse of a 74HC595">The bits sit in the shift register and the outputs never change. Pulse RCLK after the last bit.</Mistake>
+<Mistake wrong="Checking only the current per output">A chip also has a limit on the total through its supply pin: 70 mA for the 74HC595.</Mistake>
+<Mistake wrong="Writing an if without else in Verilog or VHDL">In combinational code the tool then builds a latch that nobody wanted. Give every output a value in every branch.</Mistake>
+<Mistake wrong="Reading an asynchronous input with one flip-flop">If it changes inside the setup and hold window, the output can go metastable. Use two flip-flops in a row.</Mistake>
+</Mistakes>
+
+## Simulate it in Python
+
+This cell runs the D latch and the D flip-flop on the same inputs as the demo and draws the timing diagram. Edit the list of D pulses and run it again.
+
+<CodeCell title="flip_flops.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+SPP = 8                      # samples per clock period
+n = 48
+clk = np.array([1 if i % SPP < SPP // 2 else 0 for i in range(n)])
+d = np.zeros(n, dtype=int)
+for a, b in [(6, 10), (18, 21), (29, 33), (35, 48)]:
+    d[a:b] = 1
+
+def d_latch(clk, d):
+    q, out = 0, []
+    for c, x in zip(clk, d):
+        if c == 1:           # transparent while the clock is high
+            q = x
+        out.append(q)
+    return np.array(out)
+
+def d_flip_flop(clk, d):
+    q, last, out = 0, 0, []
+    for c, x in zip(clk, d):
+        if last == 0 and c == 1:   # rising edge: sample D
+            q = x
+        last = c
+        out.append(q)
+    return np.array(out)
+
+q_latch = d_latch(clk, d)
+q_ff = d_flip_flop(clk, d)
+edges = [i for i in range(1, n) if clk[i - 1] == 0 and clk[i] == 1]
+print("rising edges at samples", edges)
+print("D at the edges         ", [int(d[i]) for i in edges])
+print("latch output changes   ", int(np.sum(np.diff(q_latch) != 0)), "times")
+print("flip-flop output changes", int(np.sum(np.diff(q_ff) != 0)), "times")
+
+signals = [("CLK", clk), ("D", d), ("Q latch", q_latch), ("Q flip-flop", q_ff)]
+fig, ax = plt.subplots(figsize=(8, 3.5))
+for k, (name, s) in enumerate(signals):
+    ax.step(range(n), s * 0.7 + 2 * (3 - k), where="post", label=name)
+for e in edges:
+    ax.axvline(e, color="gray", lw=0.5, ls="--")
+ax.set_yticks([2 * (3 - k) + 0.35 for k in range(4)])
+ax.set_yticklabels([name for name, _ in signals])
+ax.set_xlabel("sample (8 per clock period)")
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="ff-jk-next" title="The next state of a JK flip-flop">
+
+Write `jk_next(q, j, k)` that returns the value of Q (0 or 1) after the next clock edge, for the present value `q` and the inputs `j` and `k`.
+
+<Starter>
+
+```python
+def jk_next(q, j, k):
+    # your code here
+    return q
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: jk_next(0, 0, 0) == 0 and jk_next(1, 0, 0) == 1, "J = K = 0 holds Q")
+check(lambda: jk_next(0, 1, 0) == 1 and jk_next(1, 1, 0) == 1, "J = 1, K = 0 sets Q")
+check(lambda: jk_next(0, 0, 1) == 0 and jk_next(1, 0, 1) == 0, "J = 0, K = 1 resets Q")
+check(lambda: jk_next(0, 1, 1) == 1 and jk_next(1, 1, 1) == 0, "J = K = 1 toggles Q")
+```
+
+</Tests>
+
+<Hint>Go through the four rows of the table: hold, reset, set, toggle.</Hint>
+
+<Hint>Or use the equation: (j and not q) or (not k and q), then turn it into 0 or 1 with int().</Hint>
+
+<Solution>
+
+```python
+def jk_next(q, j, k):
+    return int((j and not q) or (not k and q))
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="ff-shift" title="A shift register">
+
+Write `shift_register(bits, n=4)` that simulates an `n`-bit shift register that starts with all flip-flops at 0. On each clock edge, Q0 takes the next value from `bits` and every other flip-flop takes the old value of the one before it. Return the list `[Q0, Q1, ..., Qn-1]` after all the bits have been clocked in.
+
+<Starter>
+
+```python
+def shift_register(bits, n=4):
+    q = [0] * n
+    # your code here
+    return q
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: shift_register([]) == [0, 0, 0, 0], "no clock edges: all zeros")
+check(lambda: shift_register([1]) == [1, 0, 0, 0], "one edge loads Q0")
+check(lambda: shift_register([1, 0, 1, 1]) == [1, 1, 0, 1], "the table in the lesson")
+check(lambda: shift_register([1, 0, 0, 0], n=3) == [0, 0, 0], "a bit falls off the far end")
+check(lambda: shift_register([1, 1, 1, 1, 1]) == [1, 1, 1, 1], "five ones fill four flip-flops")
+```
+
+</Tests>
+
+<Hint>For each bit, the new list is the input followed by all old values except the last one.</Hint>
+
+<Solution>
+
+```python
+def shift_register(bits, n=4):
+    q = [0] * n
+    for b in bits:
+        q = [b] + q[:-1]
+    return q
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="ff-fmax"
+  question="A flip-flop has a clock-to-Q delay of 10 ns and a setup time of 10 ns. The logic between two flip-flops takes 30 ns. What is the highest clock frequency?"
+  options={["10 MHz", "20 MHz", "25 MHz", "100 MHz"]}
+  answer={1}
+  explanation="One period must cover 10 + 30 + 10 = 50 ns, so the clock can be at most 1 / 50 ns = 20 MHz. 25 MHz is a 40 ns period: it counts only one of the two 10 ns flip-flop times."
+/>
+
+<KeyIdeas>
+
+- Feedback stores a bit: two cross-coupled NOR gates form an SR latch. S sets Q to 1, R resets it to 0, and S = R = 1 is not allowed.
+- A D latch is transparent while its enable is 1. A D flip-flop takes the value of D only at the rising edge, so changes between edges do not reach Q.
+- D must be steady for the setup time before the edge and the hold time after it. The clock period must be at least $t_{cq} + t_{logic} + t_{su}$.
+- JK: $Q^+ = J\overline{Q} + \overline{K}Q$. T: $Q^+ = T \oplus Q$, so T = 1 halves the frequency.
+- A register is flip-flops sharing a clock. A shift register moves every bit one place per clock edge and turns serial data into parallel data.
+
+</KeyIdeas>

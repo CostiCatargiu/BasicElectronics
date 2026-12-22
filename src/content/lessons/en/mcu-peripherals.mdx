@@ -1,0 +1,910 @@
+A microcontroller talks to the world through its pins, and the blocks behind the pins are its peripherals. A GPIO pin switches an LED or reads a button. The ADC turns a voltage into a number, PWM fakes an analog voltage with fast pulses, timers keep time without stopping the program, and UART, I2C and SPI carry bytes to sensors, displays and memory cards. This lesson gives the numbers you need to wire each block safely.
+
+The running examples are an Arduino Uno (ATmega328P at 5 V) and an ESP32 (3.3 V). The same blocks sit in a thermostat, a car door module, a drone flight controller and a fitness band: a few pins, an ADC, some timers and two or three serial buses.
+
+<LessonMap recap={["Ohm's law and the LED resistor: $R = (V - V_f) / I$", "A voltage divider: $V_{out} = V_{in} \\cdot R_2 / (R_1 + R_2)$", "The RC time constant: $\\tau = R \\cdot C$", "Registers, bits and the 16 MHz clock of the Uno"]}>
+<Stage icon="💡" title="GPIO output">A pin is a switch: LEDs, limits, transistors</Stage>
+<Stage icon="🔘" title="GPIO input">Thresholds, pull-ups, bounce, 5 V and 3.3 V</Stage>
+<Stage icon="📏" title="The ADC">From a voltage to a number, step by step</Stage>
+<Stage icon="〰️" title="PWM">An average voltage from fast pulses</Stage>
+<Stage icon="⏲️" title="Timers and interrupts">Keep time without stopping the program</Stage>
+<Stage icon="🔗" title="Communication buses">UART, I2C and SPI</Stage>
+<Stage icon="🛠️" title="Worked problems">Thermometer, relay, servo, weather logger</Stage>
+<Stage icon="🐍" title="Python">Debounce, filter and average</Stage>
+</LessonMap>
+
+<Photos lesson="mcu-peripherals" />
+
+## GPIO output
+
+<Columns>
+<Column>
+
+GPIO means general-purpose input/output. Set as an output, a pin is a switch to the supply or to ground: `digitalWrite(13, HIGH)` puts about 5 V on pin 13 of an Uno, `LOW` puts 0 V. An ESP32 pin gives 3.3 V.
+
+An <Term id="led">LED</Term> on a pin needs a series resistor, as in any LED circuit. A red LED takes about 2 V, so on a 5 V pin the resistor takes the other 3 V and sets the current.
+
+</Column>
+<Column>
+
+<Analogy title="A tap, not a water tower" icon="🚰" limits="A real tap only limits flow. A pin pushed past 40 mA can be damaged, and its output voltage sags long before that.">
+
+A pin is a small tap on the chip's own water supply. It can fill a glass (an LED) but not a bath (a motor). For a bath you open a big valve on a separate pipe, and the pin only turns the valve: that valve is a transistor.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="The LED resistor" kind="explain" def="An LED cannot limit its own current: a few tenths of a volt above its forward voltage, the current grows very large. The series resistor takes the supply voltage minus the LED's forward voltage $V_f$ and so fixes the current, usually 5 to 20 mA." tex="R = \frac{V_{pin} - V_f}{I}" symbols={[["V_{pin}", "pin voltage when HIGH: 5 V on the Uno, 3.3 V on the ESP32", "V"], ["V_f", "forward voltage of the LED, about 2 V for red", "V"], ["I", "the LED current you want", "A"]]}>
+
+Example: $(5 - 2) / 0.015 = 200$ Ω. The next standard value up is 220 Ω, which gives $3 / 220 = 13.6$ mA.
+
+</Formula>
+
+The demo below has four modes: blink, button, ADC and PWM. This section uses the first one; the next sections come back to the others.
+
+<McuPinLab />
+
+<Callout type="exercise" title="Three experiments in blink mode">
+
+1. Set the resistor to 100 Ω. Why does the current turn red?
+2. Find the smallest resistor that keeps the current under 20 mA. Does it match $3\ \text{V} / 20\ \text{mA}$?
+3. Change the blink period. Does the LED current depend on it?
+
+</Callout>
+
+A pin is not a power supply. Each one has a current limit, and so does a group of pins and the whole chip.
+
+<Columns>
+<Column>
+
+| Limit | ATmega328P (Uno) | ESP32 |
+|---|---|---|
+| Pin voltage when HIGH | 5 V | 3.3 V |
+| Recommended current per pin | 20 mA | 20 mA |
+| Absolute maximum per pin | 40 mA | 40 mA |
+| Group or chip total | 100 mA per group of pins, 200 mA for the chip | 1.1 A summed over all pins |
+
+</Column>
+<Column>
+
+<Compare title="Load straight on the pin or through a transistor" options={["Straight on the pin", "Through a transistor"]} rows={[["Fits", "one LED, up to about 20 mA", "relays, motors, LED strips"], ["Load supply", "the chip's 5 V or 3.3 V", "its own, for example 12 V"], ["Current from the pin", "the whole load current", "only the base or gate current"], ["Coil or motor", "never", "with a flyback diode"]]} verdict="The pin drives the transistor, and the transistor carries the load." />
+
+</Column>
+</Columns>
+
+Anything larger than an LED, such as a relay, a motor or a 12 V LED strip, goes through a <Term id="transistor">transistor</Term> or a logic-level <Term id="mosfet">MOSFET</Term>. The pin only drives the base or the gate, and the load takes its current from its own supply. A <Term id="relay">relay</Term> coil or a motor also needs a <Term id="flyback-diode">flyback diode</Term> across it: when the transistor turns off, the coil's current keeps flowing through the diode instead of making a spike that can reach hundreds of volts. The lesson [Relays, motors and loudspeakers](/en/lessons/relays-motors-speakers) works this out in full.
+
+<Callout type="warning" title="No motor on a pin">
+
+A small 5 V motor takes 100 to 300 mA and much more when it starts. Wired straight to a pin, it exceeds the 40 mA limit and can destroy the pin, and its voltage spikes can reset the chip.
+
+</Callout>
+
+<InShort>An output pin is a switch to the supply or ground, good for about 20 mA. An LED gets a series resistor, $R = (V_{pin} - V_f) / I$, and anything bigger gets a transistor.</InShort>
+
+## GPIO input
+
+<Columns>
+<Column>
+
+As an input, a pin measures a voltage and reports 1 or 0. The chip compares it with two thresholds, its <Term id="logic-level">logic levels</Term>. On a 5 V ATmega328P, anything below 1.5 V reads 0 and anything above 3 V reads 1. In between the result is not defined.
+
+An input pin draws almost no current, less than 1 µA. Left unconnected, or floating, it picks up charge from your hand and from nearby wires, and reads random values. Every input needs a defined level: a <Term id="pull-up-resistor">pull-up resistor</Term> to the supply or a pull-down resistor to ground.
+
+</Column>
+<Column>
+
+<Analogy title="A door with a spring" icon="🚪" limits="A spring has no bounce delay to speak of. Metal button contacts bounce for milliseconds, which the chip sees.">
+
+The pull-up is a spring that keeps a door shut (the pin reads 1). Pushing the button opens the door against the spring (the pin reads 0). Without the spring the door swings in every draught: that is a floating input.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Logic thresholds of the ATmega328P" kind="def" def="The logic thresholds of an input are the voltages below which it surely reads 0 ($V_{IL}$) and above which it surely reads 1 ($V_{IH}$). For the ATmega328P they are fractions of the supply; between them the result is not guaranteed." tex="V_{IL} = 0.3 \, V_{DD} \qquad V_{IH} = 0.6 \, V_{DD}" symbols={[["V_{DD}", "supply voltage", "V"], ["V_{IL}", "highest voltage still read as 0", "V"], ["V_{IH}", "lowest voltage read as 1", "V"]]}>
+
+At 5 V: 0 below 1.5 V, 1 above 3 V. The ESP32 uses $0.25\,V_{DD}$ and $0.75\,V_{DD}$: 0.83 V and 2.48 V at 3.3 V.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="A divider from 5 V down to 3.3 V" kind="explain" def="A voltage divider of two resistors gives a fixed fraction of its input. Here it lowers a 5 V logic signal to about 3.3 V, which is what an ESP32 pin can take. It suits slow signals; for fast ones, a level-shifter chip is better." tex="V_{out} = V_{in} \, \frac{R_2}{R_1 + R_2}" symbols={[["R_1", "series resistor, from the 5 V signal", "Ω"], ["R_2", "resistor to ground", "Ω"]]}>
+
+10 kΩ in series and 20 kΩ to ground give $5 \cdot 20 / 30 = 3.33$ V, under the 3.6 V limit of an ESP32 pin and above its 2.48 V threshold.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Callout type="info" title="The internal pull-up">
+
+`pinMode(2, INPUT_PULLUP)` connects a resistor of about 20 to 50 kΩ inside the ATmega328P from the pin to 5 V. A button from the pin to ground then gives 1 when released and 0 when pressed. While the button is pressed, only $5 / 35\,\text{k}\Omega \approx 0.14$ mA flows through the resistor.
+
+</Callout>
+
+```cpp
+const int BUTTON = 2;
+const int LED = 13;
+
+void setup() {
+  pinMode(BUTTON, INPUT_PULLUP);   // released = HIGH, pressed = LOW
+  pinMode(LED, OUTPUT);
+}
+
+void loop() {
+  bool pressed = digitalRead(BUTTON) == LOW;
+  digitalWrite(LED, pressed ? HIGH : LOW);
+}
+```
+
+<Quiz
+  id="mcup-pullup"
+  question="A button connects pin 2 to ground, and the pin is set with INPUT_PULLUP. What does digitalRead(2) return while the button is pressed?"
+  options={["HIGH, because the pull-up holds the pin at 5 V", "LOW, because the button joins the pin to ground", "A random value, because the pin floats", "HIGH while pressed, LOW once released"]}
+  answer={1}
+  explanation="The internal pull-up of about 20 to 50 kΩ holds the pin at 5 V only while the button is open. Pressed, the button ties the pin to ground, so it reads LOW, and the pull-up passes about 0.1 to 0.25 mA."
+/>
+
+The metal contacts of a button do not close cleanly. They hit, spring back and hit again for a few milliseconds, so one press can give 5 to 10 edges. This <Term id="contact-bounce">contact bounce</Term> is too fast for your eye but not for a chip that reads the pin a million times per second.
+
+<Steps title="Why a press counter jumps, and how debouncing fixes it">
+<Step title="The press">
+
+The button closes at $t = 0$. The pin falls from 5 V to 0 V.
+
+</Step>
+<Step title="The bounce">
+
+For about 5 ms the contacts open and close again. The pin shows several falling edges, and a counter of edges jumps by 4 or 5.
+
+</Step>
+<Step title="Debounce in software">
+
+Accept a new value only after the pin has stayed the same for 10 to 50 ms. A short bounce never lasts that long, so it is ignored.
+
+</Step>
+<Step title="Debounce in hardware">
+
+An RC filter of about 10 kΩ and 100 nF ($\tau = 1$ ms) smooths the edges, and a <Term id="schmitt-trigger">Schmitt trigger</Term> turns the slow curve back into one clean edge.
+
+</Step>
+</Steps>
+
+<Callout type="exercise" title="Back in the demo: button mode">
+
+1. Hold the button for about half a second with bounce on, then release. How many falling edges does the raw pin show, and how many presses does the debounced value count?
+2. Turn bounce off. Do the two counts now agree?
+
+</Callout>
+
+**5 V and 3.3 V together.** An ESP32 pin must never see more than 3.6 V, so a 5 V signal into it needs the divider above. The other way, a 3.3 V output into a 5 V Uno reads as 1, because 3.3 V is above the 3 V threshold, but with only 0.3 V to spare. A loaded output that sags below 3 V is no longer a sure 1. For two-way lines such as I2C, or for fast signals, use a level shifter: one MOSFET and two pull-ups per line (the BSS138 circuit), or a chip such as the TXS0108E.
+
+<InShort>An input must never float: give it a pull-up or a pull-down. Debounce every button, and never put 5 V on a 3.3 V pin.</InShort>
+
+## The ADC
+
+<Columns>
+<Column>
+
+The <Term id="adc">ADC</Term> compares the pin voltage with a reference voltage and returns a whole number. An ADC with $n$ bits has $2^n$ steps. The Uno's 10-bit ADC has 1024 steps on a 5 V reference, so one step is $5 / 1024 = 4.88$ mV. The ESP32 has a 12-bit ADC: 4096 steps on about 3.3 V, 0.81 mV each. The rounding to whole steps is <Term id="quantisation">quantisation</Term>.
+
+</Column>
+<Column>
+
+<Analogy title="A ruler with millimetre marks" icon="📏" limits="A ruler does not drift. A real ADC also adds noise and, on the ESP32, bends near the ends of its range.">
+
+The reference is the length of the ruler and the bits set how many marks it has. You read the last mark the edge has passed, not the exact length. A 10-bit ruler of 5 V has 1024 marks, 4.88 mV apart.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+The ADC of the ATmega328P finds the code by successive approximation: it tries one bit at a time, from the largest, like a guessing game with "higher" and "lower". Here it is for 1.465 V on a 5 V reference:
+
+<Steps title="Successive approximation for 1.465 V">
+<Step title="Bit 9: try 512">
+
+Code 512 is 2.5 V. The input is lower, so bit 9 is 0.
+
+</Step>
+<Step title="Bit 8: try 256">
+
+Code 256 is 1.25 V. The input is higher, so bit 8 is 1. The code is now 256.
+
+</Step>
+<Step title="Bits 7 to 0">
+
+Try 384 (1.875 V, no), 320 (1.563 V, no), 288 (1.406 V, yes), 304 (1.484 V, no), 296 (1.445 V, yes), 300 (1.465 V, yes), 302 and 301 (no).
+
+</Step>
+<Step title="The result">
+
+After 10 comparisons the code is 300. On the Uno each conversion takes 13 ADC clocks at 125 kHz, 104 µs.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="From volts to code and back" kind="explain" def="An $n$-bit ADC divides the range from 0 to the reference voltage into $2^n$ equal steps and gives the number of the step the input falls into. Multiplying the code by the step size gives back the voltage, to within one step." tex="N = \left\lfloor \frac{V_{in}}{V_{ref}} \cdot 2^{n} \right\rfloor \qquad V \approx N \cdot \frac{V_{ref}}{2^{n}}" symbols={[["N", "the code the ADC returns", ""], ["n", "number of bits", ""], ["V_{ref}", "reference voltage", "V"]]}>
+
+On the Uno, $N = 512$ means 2.5 V and $N = 300$ means 1.465 V. An ESP32 gives 1818 for the same 1.465 V.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Averaging N readings" kind="explain" def="Averaging $N$ readings reduces random noise $\sqrt{N}$ times, because random errors partly cancel each other. To halve the noise you need four times as many readings. A constant error, such as an offset, does not go away." tex="\sigma_{N} = \frac{\sigma}{\sqrt{N}}" symbols={[["\\sigma", "random noise of one reading", "V"], ["\\sigma_N", "noise of the average", "V"], ["N", "number of readings averaged", ""]]}>
+
+16 readings cut 8 mV of noise to 2 mV and take $16 \cdot 0.1 = 1.6$ ms on the Uno. Averaging does not remove an offset or a slow drift.
+
+</Formula>
+
+</Column>
+</Columns>
+
+The Uno's ADC gives at most about 10 000 readings per second: its <Term id="sampling-rate">sampling rate</Term>. That is plenty for temperature or a knob, and too slow for audio. The ESP32 reads faster, but its ADC bends near 0 V and near the top of its range, so keep important signals in the middle.
+
+```cpp
+void setup() {
+  Serial.begin(9600);
+  pinMode(9, OUTPUT);
+}
+
+void loop() {
+  int code = analogRead(A0);                  // 0 ... 1023
+  float volts = code * 5.0 / 1024;            // 4.88 mV per step
+  int level = map(code, 0, 1023, 0, 255);     // scale to 0 ... 255
+  analogWrite(9, level);                      // LED brightness follows the knob
+  Serial.println(volts);
+  delay(50);
+}
+```
+
+A <Term id="potentiometer">potentiometer</Term> between 5 V and ground with its wiper on A0 is the simplest analog input: in the middle the code is 512, and `map(512, 0, 1023, 0, 255)` gives 127 because Arduino's `map` works with whole numbers. An <Term id="ntc-thermistor">NTC thermistor</Term> of 10 kΩ in a <Term id="voltage-divider">voltage divider</Term> with a fixed 10 kΩ gives 2.5 V and the code 512 at 25 °C. The lesson [Sensors and transducers](/en/lessons/sensors-transducers) turns the code back into degrees. Real readings jump by a few codes from noise on the supply and the wires, and a 100 nF capacitor from the pin to ground helps.
+
+<Callout type="exercise" title="Back in the demo: ADC mode">
+
+1. Move the potentiometer until the code changes by one. How many millivolts did it take on the Uno, and on the ESP32?
+2. Set the input to 1.465 V on the Uno. Do you get the code 300 from the steps above?
+
+</Callout>
+
+<InShort>An $n$-bit ADC splits its reference into $2^n$ steps and returns the step the input falls in: 4.88 mV per step on the Uno, 0.81 mV on the ESP32. Average $N$ readings to cut noise by $\sqrt{N}$.</InShort>
+
+## PWM
+
+<Columns>
+<Column>
+
+A digital pin has no "half on". <Term id="pwm">PWM</Term>, pulse-width modulation, switches it on and off fast and changes the share of each period it spends at 5 V. That share is the <Term id="duty-cycle">duty cycle</Term> $D$.
+
+`analogWrite(pin, value)` takes a value from 0 to 255. On the Uno, pins 3, 9, 10 and 11 run at about 490 Hz and pins 5 and 6 at about 980 Hz.
+
+</Column>
+<Column>
+
+<Analogy title="Flicking a light switch fast" icon="💡" limits="The eye averages above about 100 Hz. A slow load averages too, but a fast one, such as an audio amplifier input, sees every edge.">
+
+Switch a lamp on for one second and off for three, again and again, and the room gets a quarter of the light on average. Do it 490 times per second and your eye no longer sees the switching, only a dimmer lamp.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="From a duty cycle to a steady voltage">
+<Step title="The pin">
+
+The pin is at 5 V for $D \cdot T$ and at 0 V for the rest of each period $T$.
+
+</Step>
+<Step title="The average">
+
+Over one period the average is $D \cdot 5$ V: 25 % gives 1.25 V.
+
+</Step>
+<Step title="A slow load averages by itself">
+
+An LED switched at 490 Hz looks steady and dimmer. A DC motor has inertia and responds to the average, so PWM sets its speed. Both go through a transistor when they need more than 20 mA.
+
+</Step>
+<Step title="An RC filter for a real voltage">
+
+A <Term id="low-pass-filter">low-pass filter</Term> keeps the average and removes most of the switching. With 10 kΩ and 1 µF, the <Term id="time-constant">time constant</Term> is 10 ms and the <Term id="cutoff-frequency">cutoff frequency</Term> is 15.9 Hz, far below 490 Hz.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Average of a PWM signal" kind="explain" def="A PWM signal switches between 0 and the supply voltage; its duty cycle $D$ is the fraction of each period spent on. Its average voltage is $D$ times the supply: a quarter of the supply at 25 %. The motor's inductance and inertia smooth the pulses, so the motor responds to this average." tex="V_{avg} = D \cdot V_{pin} = \frac{\text{value}}{255} \cdot V_{pin}" symbols={[["D", "duty cycle, the share of the period at HIGH", ""], ["\\text{value}", "the number given to analogWrite, 0 to 255", ""]]}>
+
+`analogWrite(9, 64)` gives $D = 25.1$ % and 1.25 V on average.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Ripple after an RC filter" kind="explain" def="After an RC filter, the PWM voltage is not perfectly flat: in each period it rises and falls a little around the average. This ripple is largest at a duty cycle of 50 % and falls when the time constant $RC$ is much longer than the PWM period." tex="\Delta V \approx V_{pin} \, D (1 - D) \, \frac{T}{\tau} \qquad f_c = \frac{1}{2 \pi \tau}" symbols={[["\\Delta V", "ripple, peak to peak", "V"], ["T", "PWM period, $1 / f$", "s"], ["\\tau", "$R \\cdot C$ of the filter", "s"]]}>
+
+Holds when $T$ is much shorter than $\tau$. At 50 % with 10 ms: 0.26 V at 490 Hz and 0.13 V at 980 Hz. A larger capacitor gives less <Term id="ripple">ripple</Term> but a slower response.
+
+</Formula>
+
+</Column>
+</Columns>
+
+The workshop circuit is the same idea, slowed down so you can watch it: a 25 % PWM at 50 Hz into 10 kΩ and 10 µF ($\tau = 0.1$ s).
+
+<CircuitPlayground example="pwm-duty" />
+
+<Callout type="exercise" title="Experiments with PWM">
+
+1. In the workshop, read the capacitor voltage once it has settled. Is it $0.25 \cdot 5 = 1.25$ V? How long does it take to get there?
+2. Estimate the ripple with the formula ($T = 20$ ms, $\tau = 0.1$ s) and compare it with what the scope shows.
+3. Back in the demo at the top, PWM mode: turn on the RC filter and set 50 %. Compare the ripple at 490 Hz and at 980 Hz.
+
+</Callout>
+
+<Callout type="info" title="Servo pulses">
+
+A hobby servo reads the width of a pulse that repeats every 20 ms: 1 ms for one end, 1.5 ms for the middle and 2 ms for the other end. That is a duty cycle of 5 to 10 % at 50 Hz, which the `Servo` library makes with a timer.
+
+</Callout>
+
+On an ESP32 the same ideas look like this in MicroPython. Its PWM can run at almost any frequency and its ADC returns 12 bits.
+
+```python
+from machine import Pin, ADC, PWM
+import time
+
+led = PWM(Pin(2), freq=1000)            # 1 kHz PWM on GPIO2
+pot = ADC(Pin(34))                      # ADC1 channel on GPIO34
+pot.atten(ADC.ATTN_11DB)                # read up to about 3.3 V
+
+while True:
+    code = pot.read()                   # 0 ... 4095
+    led.duty(code // 4)                 # duty from 0 to 1023
+    print(code, code * 3.3 / 4096)
+    time.sleep_ms(100)
+```
+
+<InShort>PWM sets an average voltage $D \cdot V_{pin}$ with a pin that is only ever at 0 V or 5 V. A slow load averages it by itself, and an RC filter turns it into a steady voltage with a small ripple.</InShort>
+
+## Timers and interrupts
+
+<Columns>
+<Column>
+
+`delay(500)` stops the whole program for half a second: no button is read and no received byte is processed. A timer is a counter in hardware that runs on its own, from the system <Term id="clock-signal">clock</Term>. Arduino's `millis()` reads one of them and returns the milliseconds since start.
+
+The program checks the time and does each job when it is due, so many jobs share one loop. The counter wraps after $2^{32}$ ms, 49.7 days; the subtraction `now - last` still works across the wrap.
+
+</Column>
+<Column>
+
+```cpp
+const unsigned long PERIOD = 500;   // ms
+unsigned long last = 0;
+bool ledOn = false;
+
+void setup() { pinMode(13, OUTPUT); }
+
+void loop() {
+  unsigned long now = millis();
+  if (now - last >= PERIOD) {       // blink without delay
+    last = now;
+    ledOn = !ledOn;
+    digitalWrite(13, ledOn);
+  }
+  // other work runs here every pass
+}
+```
+
+</Column>
+</Columns>
+
+A timer seldom counts the 16 MHz clock directly. A <Term id="timer-prescaler">prescaler</Term> usually divides it first, and a compare register restarts the count at a chosen value, the compare match. That gives a tick at any rate you need.
+
+<Steps title="A 1 kHz tick on the Uno">
+<Step title="Prescaler">
+
+16 MHz divided by 64 is 250 kHz: the timer counts once every 4 µs.
+
+</Step>
+<Step title="Compare match">
+
+Count from 0 to 249, which is 250 counts, then start again: $250\,\text{kHz} / 250 = 1$ kHz.
+
+</Step>
+<Step title="Register value">
+
+Write 249 into the compare register, OCR2A for timer 2 (timer 0 already runs `millis()`). The timer raises a flag every 1 ms.
+
+</Step>
+<Step title="Slower ticks">
+
+For 1 Hz, use the 16-bit timer 1 and divide by 1024: $16\,\text{MHz} / 1024 = 15\,625$ counts per second, so the compare value is 15 624.
+
+</Step>
+</Steps>
+
+<Formula title="The tick of a timer" kind="explain" def="In compare mode the timer counts from zero up to the compare value OCR, then starts again and raises an event. The prescaler and the OCR value set how many times per second this happens." tex="f_{tick} = \frac{f_{clk}}{p \cdot (\text{OCR} + 1)}" symbols={[["f_{clk}", "system clock, 16 MHz on the Uno", "Hz"], ["p", "prescaler: 1, 8, 64, 256 or 1024", ""], ["\\text{OCR}", "value in the compare register", ""], ["f_{tick}", "how often the timer restarts", "Hz"]]}>
+
+Check: $16\,000\,000 / (64 \cdot 250) = 1000$ Hz. OCR must fit the timer: 0 to 255 for an 8-bit timer, 0 to 65 535 for timer 1.
+
+</Formula>
+
+<Columns>
+<Column>
+
+An interrupt makes the chip stop what it is doing and run a short function, the <Term id="interrupt-service-routine">interrupt service routine</Term> (ISR), the moment an event happens: a timer match, a byte arriving, or a pin changing. `attachInterrupt` sets one up for a pin, so a fast pulse is never missed even while the loop is busy.
+
+Keep an ISR to a few microseconds: set a flag or count, and let `loop()` do the slow work. Inside an ISR, `delay()` does not work and `Serial.print` can hang. Mark the variables shared with an ISR `volatile`, so the compiled code reads them from memory every time instead of keeping an old copy in a register.
+
+</Column>
+<Column>
+
+<Analogy title="A doorbell instead of checking the door" icon="🔔" limits="You can ignore a doorbell. The chip always answers an enabled interrupt, within a few clock cycles.">
+
+Polling is walking to the door every minute to see if anyone is there. An interrupt is a doorbell: you get on with your work, and the bell calls you the moment a visitor arrives. You open the door, take the parcel and go back, without starting a long chat in the hall.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+```cpp
+volatile unsigned long pulses = 0;
+
+void onPulse() { pulses++; }        // ISR: short, no delay, no Serial
+
+void setup() {
+  pinMode(2, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(2), onPulse, FALLING);
+}
+```
+
+<InShort>Timers count a divided clock, $f_{clk} / (p \cdot (\text{OCR} + 1))$: 16 MHz, 64 and 250 give 1 kHz. Use `millis()` instead of `delay()`, and keep ISRs to a few microseconds.</InShort>
+
+## Communication buses
+
+Peripherals also move bytes. Three serial buses cover almost every sensor, display and module you will plug into a microcontroller.
+
+<Cards cols={3}>
+<Card title="UART" icon="📟">
+
+Two wires, TX and RX, crossed: the TX of one device goes to the RX of the other. No clock line: both sides agree on the <Term id="baud-rate">baud rate</Term> in advance. Each byte travels as a start bit, 8 data bits and a stop bit, so 9600 baud moves 960 bytes per second.
+
+</Card>
+<Card title="I2C" icon="🔗">
+
+Two wires, SDA (data) and SCL (clock), shared by many devices. Each device has a 7-bit address, such as 0x76 for a BME280 or 0x3C for an OLED. Both lines need pull-ups, typically 4.7 kΩ. Speed: 100 kHz standard, 400 kHz fast mode.
+
+</Card>
+<Card title="SPI" icon="⚡">
+
+Four wires: MOSI, MISO, SCK and CS (chip select). One master clocks data out and in at the same time, at 8 MHz on the Uno and up to 80 MHz on the ESP32. Each device needs its own CS line, pulled low to talk to it.
+
+</Card>
+</Cards>
+
+The <Term id="uart">UART</Term> sends each bit for a fixed time and the receiver samples near the middle of each bit, so both clocks must agree within about 2 %. The <Term id="i2c-bus">I2C bus</Term> pulls lines low and lets the pull-ups bring them high. No device ever drives a line high, so two devices never short a line between 5 V and ground. The <Term id="spi-bus">SPI bus</Term> is a <Term id="shift-register">shift register</Term> stretched across two chips: each clock pulse moves one bit each way.
+
+<Columns>
+<Column>
+
+<Formula title="UART: time per byte" kind="explain" def="In the usual 8N1 format each byte sent on a UART gets a start bit and a stop bit, so it takes the line for 10 bit times. At 9600 baud about 960 bytes pass each second." tex="t_{byte} = \frac{10}{\text{baud}}" symbols={[["\\text{baud}", "bits per second", "bit/s"], ["t_{byte}", "start bit, 8 data bits and stop bit", "s"]]}>
+
+At 9600 baud a bit lasts $1 / 9600 = 104$ µs and a byte 1.04 ms, so the link carries 960 bytes per second.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="I2C: rise time of a line" kind="def" def="The rise time of an I2C line is how long the pull-up resistor takes to charge the bus capacitance from 30 % to 70 % of the supply. It grows with both, and the standard limits it to 1000 ns at 100 kHz and 300 ns at 400 kHz." tex="t_r \approx 0.85 \, R_p \, C_b" symbols={[["R_p", "pull-up resistor", "Ω"], ["C_b", "capacitance of the bus wiring and pins", "F"], ["t_r", "time from 30 % to 70 % of the supply", "s"]]}>
+
+With 200 pF, 4.7 kΩ gives 0.8 µs: inside the 1 µs limit at 100 kHz, too slow for the 0.3 µs limit at 400 kHz, where 1.5 kΩ (0.25 µs) fits.
+
+</Formula>
+
+</Column>
+</Columns>
+
+| | UART | I2C | SPI |
+|---|---|---|---|
+| Wires (plus ground) | 2: TX, RX | 2: SDA, SCL | 3 + one CS per device |
+| Clock | none, agreed baud rate | from the master, on SCL | from the master, on SCK |
+| Typical speed | 9600 to 115 200 baud | 100 or 400 kHz | 1 to 80 MHz |
+| Devices on the bus | 2 | many, one address each (7 bits) | one per CS line |
+| Uno pins | 0 (RX), 1 (TX) | A4 (SDA), A5 (SCL) | 11, 12, 13, 10 (CS) |
+| Typical devices | GPS module, Bluetooth module, PC serial monitor | BME280 sensor, OLED display, real-time clock | SD card, TFT display, fast ADC |
+
+<Timeline title="From the first UART chip to the ESP32">
+<Milestone year="1971" title="UART on one chip">Western Digital sells the WD1402A, one of the first serial receiver-transmitters on a single chip.</Milestone>
+<Milestone year="1980" title="Intel 8051">Intel puts timers, a UART and I/O ports next to the processor on one chip. Versions of the 8051 are still made.</Milestone>
+<Milestone year="1982" title="I2C">Philips designs the two-wire I2C bus to connect chips inside televisions.</Milestone>
+<Milestone year="1980s" title="SPI">Motorola introduces the four-wire SPI bus with its microcontrollers.</Milestone>
+<Milestone year="2005" title="Arduino">A team at the Interaction Design Institute Ivrea in Italy starts Arduino, a cheap AVR board with a simple programming tool.</Milestone>
+<Milestone year="2016" title="ESP32">Espressif releases the ESP32: two cores, Wi-Fi, Bluetooth, a 12-bit ADC and plenty of timers for a few dollars.</Milestone>
+</Timeline>
+
+<InShort>UART uses two crossed wires and an agreed baud rate, I2C two shared wires with pull-ups and addresses, SPI four fast wires with one CS per device.</InShort>
+
+<UseCases title="Where you meet these peripherals" intro="Every embedded product mixes the same few blocks.">
+<UseCase sector="Home" icon="🌡️" title="Thermostat" impact="ADC, I2C, GPIO and PWM.">An NTC on the ADC or a sensor on I2C measures the room, buttons on GPIO set the target, and a relay or a PWM-driven valve does the heating.</UseCase>
+<UseCase sector="Automotive" icon="🚗" title="Car body module" impact="Timers, PWM and buses.">A microcontroller in the door reads switches, dims the lights with PWM and talks to the rest of the car over a CAN bus, a two-wire bus shared by dozens of modules.</UseCase>
+<UseCase sector="Drones" icon="🚁" title="Flight controller" impact="SPI at several MHz.">The gyroscope is read over SPI thousands of times per second, timers make the PWM for four motor controllers, and the GPS arrives on a UART.</UseCase>
+<UseCase sector="Wearables" icon="⌚" title="Fitness band" impact="Interrupts save the battery.">The chip sleeps until an interrupt from the motion sensor or a timer wakes it, so a small battery lasts for days.</UseCase>
+<UseCase sector="Industry" icon="🏭" title="Process sensor" impact="ADC and UART over long cables.">A pressure transmitter reads its bridge sensor with the ADC, averages the readings and sends them on a UART turned into RS-485, which carries hundreds of metres.</UseCase>
+</UseCases>
+
+## Worked problems
+
+The problems use the formulas of the lesson: divider and ADC code, transistor drive, timer counts and bus times. They go from easy to hard.
+
+<Problem title="A room thermometer on A0" level={1} given={["NTC 10 kΩ at 25 °C, B = 3950 K, from A0 to ground", "10 kΩ from 5 V to A0", "Uno: 10 bit, 5 V reference"]} find={["the codes at 20, 25 and 30 °C", "the resolution in °C"]}>
+<Step title="At 25 °C">
+
+The NTC has 10 kΩ, so $V = 5 \cdot 10 / 20 = 2.5$ V and the code is $\lfloor 2.5 / 5 \cdot 1024 \rfloor = 512$.
+
+</Step>
+<Step title="At 20 °C and 30 °C">
+
+The NTC has 12.5 kΩ and 8.04 kΩ. The voltages are 2.78 V and 2.23 V, the codes 569 and 456.
+
+</Step>
+<Step title="Resolution">
+
+$569 - 456 = 113$ codes over 10 °C is 11.3 codes per degree, so one code is about 0.09 °C. The noise of a few codes, not the ADC, limits the reading.
+
+</Step>
+<Step title="Average and check">
+
+Read 16 times and average: the noise falls 4 times and the reading takes 1.6 ms. Check: a warmer NTC has less resistance, so the voltage and the code fall, as the numbers above show.
+
+</Step>
+<Answer>Codes 569, 512 and 456 at 20, 25 and 30 °C, about 0.09 °C per code.</Answer>
+</Problem>
+
+<Problem title="A 5 V relay from a pin" level={2} given={["relay coil 5 V, 70 Ω", "NPN transistor (BC337), $V_{BE} = 0.7$ V, $V_{CE(sat)} = 0.2$ V", "Uno pin, 5 V", "saturate with $I_B = I_C / 10$"]} find={["the base resistor $R_B$", "the pin current", "what else the coil needs"]}>
+<Step title="Coil current">
+
+$5 / 70 = 71$ mA, above the 40 mA absolute maximum of a pin. A transistor is required.
+
+</Step>
+<Step title="Base current">
+
+To be sure the transistor saturates, take $I_B = 71 / 10 = 7.1$ mA.
+
+</Step>
+<Step title="Base resistor">
+
+$R_B = (5 - 0.7) / 0.0071 = 605$ Ω. The nearest E12 value below is 560 Ω, which gives $4.3 / 560 = 7.7$ mA.
+
+</Step>
+<Step title="Flyback diode">
+
+A 1N4148 or 1N4007 across the coil, cathode to +5 V. It carries the 69 mA of the coil when the transistor turns off.
+
+</Step>
+<Step title="Check">
+
+The pin gives 7.7 mA, under 20 mA. The coil gets $5 - 0.2 = 4.8$ V and 69 mA, and $69 / 7.7 = 9$ is well below the gain of a BC337 (at least 100), so it saturates.
+
+</Step>
+<Answer>$R_B$ = 560 Ω, 7.7 mA from the pin, 69 mA in the coil, and a flyback diode across the coil.</Answer>
+</Problem>
+
+<Problem title="A servo from timer 1" level={2} given={["Uno, 16 MHz, 16-bit timer 1", "one pulse every 20 ms", "1 ms for 0°, 2 ms for 180°"]} find={["prescaler and top value", "compare values", "angle per count"]}>
+<Step title="Prescaler">
+
+16 MHz divided by 8 is 2 MHz: one count every 0.5 µs.
+
+</Step>
+<Step title="Period">
+
+20 ms is $0.02 \cdot 2\,000\,000 = 40\,000$ counts, so the top value is 39 999. It fits in 16 bits (up to 65 535).
+
+</Step>
+<Step title="Pulse width">
+
+1 ms is 2000 counts, 1.5 ms is 3000 and 2 ms is 4000. The compare value moves between 2000 and 4000.
+
+</Step>
+<Step title="Angle resolution">
+
+2000 counts cover 180°, so one count is 0.09°, finer than any hobby servo can follow.
+
+</Step>
+<Step title="Check with the tick formula">
+
+$16\,000\,000 / (8 \cdot 40\,000) = 50$ Hz, one frame every 20 ms.
+
+</Step>
+<Answer>Prescaler 8, top 39 999, compare 2000 to 4000, 0.09° per count.</Answer>
+</Problem>
+
+<Problem title="An ESP32 weather logger" level={3} given={["BME280 on I2C at 100 kHz", "GPS on a UART at 9600 baud, about 350 bytes/s", "SD card on SPI at 20 MHz", "one log line per second", "I2C bus about 200 pF (assumed)"]} find={["how busy each bus is", "a pull-up for 400 kHz"]}>
+<Step title="GPS">
+
+At 9600 baud the UART carries 960 bytes per second, so $350 / 960 = 36$ % busy.
+
+</Step>
+<Step title="BME280">
+
+A reading is about 11 bytes on the bus, 9 clock pulses each with the acknowledge bit: 99 bits at 100 kHz take about 1 ms, 0.1 % of each second.
+
+</Step>
+<Step title="SD card">
+
+One block of 512 bytes is 4096 bits, which takes 205 µs at 20 MHz, 0.02 % of each second.
+
+</Step>
+<Step title="Faster I2C">
+
+At 400 kHz the rise time must stay under 0.3 µs. With 200 pF, 4.7 kΩ gives 0.8 µs, too slow. 1.5 kΩ gives $0.85 \cdot 1500 \cdot 200 \cdot 10^{-12} = 0.25$ µs.
+
+</Step>
+<Step title="Check">
+
+Every bus except the GPS link stays under 1 % busy, so one ESP32 core handles all three with room to spare.
+
+</Step>
+<Answer>UART 36 %, I2C 0.1 %, SPI 0.02 %. For 400 kHz I2C, use 1.5 kΩ pull-ups.</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+A green LED ($V_f = 2.2$ V) on an ESP32 pin should take 8 mA. Choose the E12 resistor and find the real current.
+
+<details>
+<summary>Show the answer</summary>
+
+$R = (3.3 - 2.2) / 0.008 = 137.5$ Ω. The nearest E12 values are 120 Ω and 150 Ω. 120 Ω would give 9.2 mA, above the target. 150 Ω gives $1.1 / 150 = 7.3$ mA, close to 8 mA and well under 20 mA.
+
+</details>
+
+</Column>
+<Column>
+
+You need a 50 Hz tick from the Uno's 16 MHz clock with a 16-bit timer and a prescaler of 64. What is the compare value?
+
+<details>
+<summary>Show the answer</summary>
+
+$16\,\text{MHz} / 64 = 250$ kHz, and $250\,000 / 50 = 5000$ counts, so the compare value is 4999. It fits in 16 bits but not in 8.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Leaving an input floating">Use `INPUT_PULLUP` or an external pull-up or pull-down resistor, so the pin always has a defined level.</Mistake>
+<Mistake wrong="Counting button presses without debouncing">One press bounces into 5 to 10 edges. Wait 10 to 50 ms of a stable level before you accept it.</Mistake>
+<Mistake wrong="Feeding 5 V into an ESP32 pin">Its pins take at most 3.6 V. Use a divider or a level shifter.</Mistake>
+<Mistake wrong="A motor or relay straight on a pin">Drive a transistor or MOSFET, and put a flyback diode across every coil.</Mistake>
+<Mistake wrong="delay() where the program must react">Use `millis()` in the loop. Inside an ISR, never call `delay()` or `Serial.print`.</Mistake>
+<Mistake wrong="TX to TX, or no I2C pull-ups">Cross TX and RX, give SDA and SCL pull-ups, and join the grounds of both boards.</Mistake>
+</Mistakes>
+
+## Compute and check it in Python
+
+The first cell builds a press with four bounces, sampled every 0.1 ms, and runs the same counter-based debounce as the demo.
+
+<CodeCell title="debounce.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(1)
+dt = 0.1e-3                          # one sample every 0.1 ms
+t = np.arange(0, 0.06, dt)           # 60 ms
+pin = np.ones_like(t)                # pull-up: 1 while released
+pin[t >= 0.010] = 0                  # the button is pressed at 10 ms
+
+# contact bounce: the pin flips back to 1 four times in the next 4 ms
+for start in [0.0105, 0.0118, 0.0127, 0.0139]:
+    width = rng.uniform(0.2e-3, 0.5e-3)
+    pin[(t >= start) & (t < start + width)] = 1
+
+def debounce(x, dt, stable=0.005):
+    """Follow x only after it has differed from the output for `stable` seconds."""
+    need = round(stable / dt)
+    out = np.empty_like(x)
+    state, count = x[0], 0
+    for i, v in enumerate(x):
+        if v != state:
+            count += 1
+            if count >= need:
+                state, count = v, 0
+        else:
+            count = 0
+        out[i] = state
+    return out
+
+clean = debounce(pin, dt)
+
+def falls(x):
+    return int(np.sum((x[:-1] == 1) & (x[1:] == 0)))
+
+print("falling edges on the raw pin:", falls(pin))
+print("falling edges after debounce:", falls(clean))
+
+plt.step(t * 1000, pin + 1.5, where="post", label="raw pin (shifted up)")
+plt.step(t * 1000, clean, where="post", label="debounced, 5 ms")
+plt.xlabel("time (ms)")
+plt.yticks([0, 1, 1.5, 2.5], ["0", "1", "0", "1"])
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+The second cell feeds a 25 % PWM signal at 490 Hz into 10 kΩ and 1 µF, then reads a slowly changing sensor voltage with a 10-bit ADC and averages 16 readings.
+
+<CodeCell title="pwm_adc.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+vcc, f_pwm, duty = 5.0, 490.0, 0.25
+tau = 10e3 * 1e-6                       # 10 kOhm and 1 uF: 10 ms
+dt = 4e-6
+t = np.arange(0, 0.06, dt)              # 60 ms
+pwm = np.where((t * f_pwm) % 1 < duty, vcc, 0.0)
+
+a = 1 - np.exp(-dt / tau)               # RC low-pass, one small step at a time
+v = np.zeros_like(t)
+for i in range(1, len(t)):
+    v[i] = v[i - 1] + a * (pwm[i - 1] - v[i - 1])
+
+late = t > 0.05                         # after 5 time constants
+print(f"average after the filter: {v[late].mean():.3f} V")
+print(f"ripple: {(v[late].max() - v[late].min()) * 1000:.0f} mV")
+
+rng = np.random.default_rng(0)
+ts = np.arange(200) * 0.01              # 200 readings, 10 ms apart
+true_v = 2.0 + 0.02 * np.sin(2 * np.pi * 0.5 * ts)
+noisy = true_v + rng.normal(0, 0.008, ts.size)        # 8 mV of noise
+codes = np.clip(np.floor(noisy / vcc * 1024), 0, 1023)
+volts = codes * vcc / 1024
+avg = np.convolve(volts, np.ones(16) / 16, mode="same")
+inner = slice(16, -16)
+print(f"noise of single readings: {np.std((volts - true_v)[inner]) * 1000:.1f} mV")
+print(f"noise of 16-reading averages: {np.std((avg - true_v)[inner]) * 1000:.1f} mV")
+
+fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(7, 6))
+ax1.plot(t * 1000, pwm, lw=0.8, label="PWM pin")
+ax1.plot(t * 1000, v, lw=2, label="after RC")
+ax1.set_xlabel("time (ms)")
+ax1.set_ylabel("V")
+ax1.legend()
+ax2.step(ts, volts * 1000, where="post", lw=0.8, label="10-bit readings")
+ax2.plot(ts[inner], avg[inner] * 1000, lw=2, label="average of 16")
+ax2.plot(ts, true_v * 1000, "k--", lw=1, label="true voltage")
+ax2.set_xlabel("time (s)")
+ax2.set_ylabel("mV")
+ax2.legend()
+plt.tight_layout()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="adc-to-volts" title="From ADC code to volts">
+
+Write `adc_to_volts(code, bits, vref)` that returns the voltage in volts for an ADC reading `code`, on an ADC with `bits` bits and reference `vref` volts. Use one step $= V_{ref} / 2^{n}$, as in the ATmega328P datasheet.
+
+<Starter>
+
+```python
+def adc_to_volts(code, bits, vref):
+    # your code here
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(adc_to_volts(512, 10, 5.0), 2.5), "512 on a 10-bit, 5 V ADC is 2.5 V")
+check(lambda: close(adc_to_volts(1, 10, 5.0), 0.0048828125), "one step on the Uno is 4.88 mV")
+check(lambda: close(adc_to_volts(2048, 12, 3.3), 1.65), "2048 on a 12-bit, 3.3 V ADC is 1.65 V")
+check(lambda: close(adc_to_volts(0, 12, 3.3), 0.0), "code 0 is 0 V")
+```
+
+</Tests>
+
+<Hint>An ADC with n bits has 2 ** n steps. Multiply the code by the size of one step.</Hint>
+
+<Solution>
+
+```python
+def adc_to_volts(code, bits, vref):
+    return code * vref / 2 ** bits
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="timer-ticks" title="Counts per timer period">
+
+A timer counts the clock `f_clk` (in hertz) divided by `prescaler`. Write `timer_ticks(f_clk, prescaler, f_target)` that returns how many counts make one period of `f_target`, rounded to a whole number. The value written into the compare register is one less.
+
+<Starter>
+
+```python
+def timer_ticks(f_clk, prescaler, f_target):
+    # this forgets the prescaler: fix it
+    return round(f_clk / f_target)
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: timer_ticks(16e6, 64, 1000) == 250, "16 MHz / 64 for 1 kHz is 250 counts")
+check(lambda: timer_ticks(16e6, 1024, 1) == 15625, "16 MHz / 1024 for 1 Hz is 15625 counts")
+check(lambda: timer_ticks(16e6, 8, 50) == 40000, "a 50 Hz servo frame with /8 is 40000 counts")
+check(lambda: timer_ticks(80e6, 80, 1000) == 1000, "80 MHz / 80 for 1 kHz is 1000 counts")
+```
+
+</Tests>
+
+<Hint>First find the timer's counting rate, f_clk / prescaler, then divide by the target frequency.</Hint>
+
+<Solution>
+
+```python
+def timer_ticks(f_clk, prescaler, f_target):
+    return round(f_clk / prescaler / f_target)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="mcup-pwm-average"
+  question="An Uno runs analogWrite(9, 191). What is the average voltage on pin 9?"
+  options={["1.25 V", "2.5 V", "3.75 V", "4.9 V"]}
+  answer={2}
+  explanation="The duty cycle is 191 / 255 = 74.9 %, so the average is 0.749 · 5 V = 3.75 V. The pin itself is only ever at 0 V or 5 V."
+/>
+
+<KeyIdeas>
+
+- A GPIO output is a switch good for about 20 mA. An LED needs $R = (V_{pin} - V_f) / I$, and anything larger goes through a transistor or MOSFET, with a flyback diode for coils.
+- An input must never float: use a pull-up or pull-down. Debounce buttons, and keep 5 V signals away from 3.3 V pins.
+- An $n$-bit ADC splits its reference into $2^n$ steps: 4.88 mV on the Uno, 0.81 mV on the ESP32. Averaging $N$ readings cuts noise by $\sqrt{N}$.
+- PWM sets an average $D \cdot V_{pin}$, and an RC filter turns it into a steady voltage. Timers tick at $f_{clk} / (p \cdot (\text{OCR} + 1))$, so use `millis()` instead of `delay()` and keep ISRs short.
+- UART uses two crossed wires and an agreed baud rate, I2C two shared wires with pull-ups and addresses, SPI four fast wires with one CS per device.
+
+</KeyIdeas>

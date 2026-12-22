@@ -1,0 +1,81 @@
+import type { LessonExtra } from "./types";
+
+const extra: LessonExtra = {
+  summary: {
+    en: "Where the hiss in every receiver comes from, how to compute it with kTB and the signal-to-noise ratio, and why the first amplifier and averaging decide how weak a signal you can still use.",
+    ro: "De unde vine fâșâitul din orice receptor, cum îl calculezi cu kTB și cu raportul semnal-zgomot, și de ce primul amplificator și medierea hotărăsc cât de slab poate fi un semnal pe care încă îl folosești.",
+  },
+  minutes: 45,
+  level: "intermediate",
+  emoji: "📶",
+  objectives: [
+    {
+      en: "Compute thermal noise as kTB in dBm and as the noise voltage √(4kTRB) of a resistor",
+      ro: "Calculezi zgomotul termic ca kTB în dBm și ca tensiune de zgomot √(4kTRB) a unui rezistor",
+    },
+    {
+      en: "Express a signal-to-noise ratio in decibels from powers or from rms voltages, and add independent noise sources",
+      ro: "Exprimi un raport semnal-zgomot în decibeli din puteri sau din tensiuni efective și aduni surse de zgomot independente",
+    },
+    {
+      en: "Find the sensitivity of a receiver from its bandwidth, noise figure and required SNR",
+      ro: "Afli sensibilitatea unui receptor din bandă, cifra de zgomot și SNR-ul cerut",
+    },
+    {
+      en: "Apply the Friis formula to a receiver chain and show in Python how averaging improves the SNR",
+      ro: "Aplici formula lui Friis unui lanț de recepție și arăți în Python cum medierea îmbunătățește SNR",
+    },
+  ],
+  glossary: [
+    {
+      id: "thermal-noise",
+      term: { en: "Thermal noise", ro: "Zgomot termic" },
+      definition: {
+        en: "The random voltage that the heat motion of electrons makes in every resistor. It delivers kTB to a matched load: -174 dBm per hertz at 290 K.",
+        ro: "Tensiunea aleatoare pe care mișcarea termică a electronilor o produce în orice rezistor. Dă kTB unei sarcini adaptate: -174 dBm pe hertz la 290 K.",
+      },
+    },
+    {
+      id: "noise-floor",
+      term: { en: "Noise floor", ro: "Nivel de zgomot" },
+      definition: {
+        en: "The total noise power in a receiver's bandwidth, -174 dBm/Hz + 10 log10 B + NF. Signals below it are hard to receive.",
+        ro: "Puterea totală de zgomot din banda unui receptor, -174 dBm/Hz + 10 log10 B + NF. Semnalele sub acest nivel se recepționează greu.",
+      },
+    },
+    {
+      id: "signal-to-noise-ratio",
+      term: { en: "Signal-to-noise ratio (SNR)", ro: "Raport semnal-zgomot (SNR)" },
+      definition: {
+        en: "The signal power divided by the noise power, usually in decibels: 10 log10(Ps / Pn).",
+        ro: "Puterea semnalului împărțită la puterea zgomotului, de obicei în decibeli: 10 log10(Ps / Pn).",
+      },
+    },
+    {
+      id: "decibel",
+      term: { en: "Decibel (dB)", ro: "Decibel (dB)" },
+      definition: {
+        en: "A ratio on a log scale: 10 log10 of a power ratio, or 20 log10 of a voltage ratio. dBm is a power relative to 1 mW.",
+        ro: "Un raport pe o scară logaritmică: 10 log10 dintr-un raport de puteri, sau 20 log10 dintr-un raport de tensiuni. dBm este o putere față de 1 mW.",
+      },
+    },
+    {
+      id: "noise-figure",
+      term: { en: "Noise figure (NF)", ro: "Cifră de zgomot (NF)" },
+      definition: {
+        en: "How much a stage lowers the SNR: the noise factor F = SNRin / SNRout, and NF = 10 log10 F in dB.",
+        ro: "Cât de mult scade un etaj SNR: factorul de zgomot F = SNRin / SNRout, iar NF = 10 log10 F în dB.",
+      },
+    },
+    {
+      id: "friis-formula",
+      term: { en: "Friis formula", ro: "Formula lui Friis" },
+      definition: {
+        en: "The noise factor of stages in cascade: F = F1 + (F2 - 1) / G1 + (F3 - 1) / (G1 G2) + ... The first stage dominates.",
+        ro: "Factorul de zgomot al unor etaje în cascadă: F = F1 + (F2 - 1) / G1 + (F3 - 1) / (G1 G2) + ... Primul etaj domină.",
+      },
+    },
+  ],
+};
+
+export default extra;

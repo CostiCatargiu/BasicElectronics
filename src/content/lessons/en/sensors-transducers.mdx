@@ -1,0 +1,885 @@
+A microcontroller only understands voltages. To know how warm a room is, how bright a window is or where a knob points, it needs a part that turns that quantity into an electrical signal. This lesson builds the most common chain in embedded electronics: a sensor whose resistance changes, a voltage divider that turns the resistance into a voltage, and an ADC that turns the voltage into a number.
+
+You meet this chain in every boiler, fridge and car engine, where an NTC reads the water, the air or the coolant. A photoresistor switches street lamps on at dusk, four strain gauges weigh the flour in a kitchen scale, and an electret or MEMS microphone picks up your voice in a phone.
+
+<LessonMap recap={["Ohm's law: $I = V / R$", "The voltage divider: $V_{out} = V_{in} \\cdot R_2 / (R_1 + R_2)$", "Kelvin: $T = t + 273.15$, with $t$ in °C", "The exponential $e^x$ and the natural logarithm $\\ln x$ undo each other"]}>
+<Stage icon="🌡️" title="What a sensor does">Self-generating or resistive</Stage>
+<Stage icon="🧊" title="The NTC thermistor">Resistance from temperature, the Beta equation</Stage>
+<Stage icon="🔢" title="From resistance to a number">Divider, ADC code and the way back</Stage>
+<Stage icon="🎯" title="Sensitivity and linearisation">Which fixed resistor, how straight a line</Stage>
+<Stage icon="💡" title="Light and position">Photoresistor and potentiometer</Stage>
+<Stage icon="🧲" title="More sensors">Millivolts: thermocouple, strain gauge, Hall, microphone</Stage>
+<Stage icon="🔬" title="Inside the sensors">Why each material behaves as it does</Stage>
+<Stage icon="🎤" title="Inside the microphone">A 4.7 pF capacitor that carries its own charge</Stage>
+<Stage icon="🛠️" title="Worked problems">Night light, boiler, scale, pizza oven</Stage>
+<Stage icon="🐍" title="Python">NTC curves and code to temperature</Stage>
+</LessonMap>
+
+<Photos lesson="sensors-transducers" />
+
+## What a sensor does
+
+<Columns>
+<Column>
+
+A <Term id="sensor">sensor</Term> measures a physical quantity, such as temperature, light, force or position, and gives an electrical signal that depends on it. A <Term id="transducer">transducer</Term> is any part that converts energy from one form to another. A microphone turns sound into a voltage, and a loudspeaker turns a voltage back into sound. Many sensors are transducers, and the two words are often used for the same part.
+
+</Column>
+<Column>
+
+<Analogy title="A thermometer on a ruler" icon="🌡️" limits="A real sensor also responds to things you did not want to measure, such as its own heating or the supply voltage.">
+
+The mercury in a glass thermometer expands with heat, and the scale beside it turns that length into degrees. A sensor plays the part of the mercury: something in it changes with temperature. The rest of the circuit plays the part of the scale.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Cards cols={3}>
+<Card title="Self-generating" icon="🔋">
+
+They make their own voltage. A <Term id="thermocouple">thermocouple</Term> gives about 41 µV for each degree of difference between its two ends. Microphones and solar cells belong here too.
+
+</Card>
+<Card title="Resistive" icon="〰️">
+
+They only change their resistance. They need a current from a supply and a circuit that turns the resistance into a voltage. Most simple temperature, light and position sensors work this way.
+
+</Card>
+<Card title="With a chip inside" icon="🧩">
+
+A digital sensor such as the DS18B20 holds the sensing part, an amplifier and an ADC in one package, and sends the number over a bus. It is convenient, but slower and more expensive than a bare NTC.
+
+</Card>
+</Cards>
+
+<Steps title="The measuring chain of a resistive sensor">
+<Step title="The quantity changes the sensor">
+
+The water warms from 25 °C to 50 °C, and the NTC falls from 10 kΩ to 3.59 kΩ.
+
+</Step>
+<Step title="A divider turns resistance into voltage">
+
+With a 10 kΩ resistor to 3.3 V, the output falls from 1.65 V to 0.871 V.
+
+</Step>
+<Step title="The ADC turns voltage into a code">
+
+A 10-bit ADC gives 512 at 1.65 V and 270 at 0.871 V.
+
+</Step>
+<Step title="The program turns the code back into degrees">
+
+It undoes each step in reverse order: code, voltage, resistance, temperature.
+
+</Step>
+</Steps>
+
+<Formula title="Sensitivity" kind="def" def="The sensitivity of a sensor is how much its output changes for a change of one unit in the quantity it measures, for example 10 mV per °C. A more sensitive sensor gives a larger signal for the same change." tex="S = \frac{\Delta y}{\Delta x}" symbols={[["S", "sensitivity of the sensor or circuit", "out/in"], ["\\Delta y", "change of the output", "V, Ω, code"], ["\\Delta x", "change of the measured quantity", "°C, lux, °"]]}>
+
+Examples: a type K thermocouple has 41 µV/°C. A 10 kΩ NTC in a divider with 10 kΩ at 3.3 V has 36.7 mV/°C at 25 °C.
+
+</Formula>
+
+<InShort>The sensor changes. The circuit turns that change into a voltage. The ADC turns the voltage into a number.</InShort>
+
+## The NTC thermistor
+
+<Columns>
+<Column>
+
+An <Term id="ntc-thermistor">NTC thermistor</Term> is a small bead of metal oxide whose resistance falls as it warms. NTC stands for negative temperature coefficient. A common part has 10 kΩ at 25 °C and drops by about 4.4 % for every degree near room temperature. That is about ten times more change per degree than a metal wire.
+
+The fall is not a straight line. The Beta equation describes it with two numbers from the datasheet: the resistance $R_0$ at the reference temperature $T_0$, and the constant $B$ in kelvin.
+
+</Column>
+<Column>
+
+<Analogy title="Stepping stones across a river" icon="🪨" limits="In a metal it is the other way round: the carriers are always free, and heat only makes them collide more, so the resistance rises.">
+
+In the oxide, an electron can move only by jumping from one ion to the next, like a walker crossing a river on stepping stones. When it is cold, few walkers dare to jump. A little warmth and many more jump at once. More carriers moving means less resistance, and the effect grows fast with temperature.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="The Beta equation" kind="explain" def="The Beta equation describes how the resistance of an NTC thermistor falls as the temperature rises. It needs two numbers from the datasheet: the resistance $R_0$ at the reference temperature (usually 25 °C) and the constant $B$. Temperatures are in kelvin; within about 25 °C of the reference, the error is below 1 °C." tex="R(T) = R_0 \, e^{B\left(\frac{1}{T} - \frac{1}{T_0}\right)}" symbols={[["R(T)", "resistance at temperature $T$", "Ω"], ["R_0", "resistance at the reference, often 10 kΩ", "Ω"], ["T, T_0", "temperature and reference (298.15 K)", "K"], ["B", "material constant, often 3950", "K"]]}>
+
+$T$ and $T_0$ are in kelvin: add 273.15 to degrees Celsius. Two numbers describe a whole curve well enough for 0 to 100 °C. For wider ranges the datasheet gives a table or the Steinhart-Hart equation.
+
+</Formula>
+
+</Column>
+<Column>
+
+| Temperature | Resistance | Change from 25 °C |
+|---|---|---|
+| 0 °C | 33.6 kΩ | × 3.36 |
+| 25 °C | 10.0 kΩ | reference |
+| 50 °C | 3.59 kΩ | × 0.359 |
+| 100 °C | 698 Ω | × 0.070 |
+
+Between 0 °C and 100 °C the resistance changes almost 50 times. A PTC thermistor does the opposite: its resistance rises with temperature. PTC parts are mostly used as resettable fuses and in heaters, not for measuring.
+
+</Column>
+</Columns>
+
+<Steps title="The resistance at 50 °C">
+<Step title="Convert to kelvin">$T = 50 + 273.15 = 323.15$ K and $T_0 = 298.15$ K.</Step>
+<Step title="The bracket">$\frac{1}{323.15} - \frac{1}{298.15} = 0.0030945 - 0.0033540 = -0.00025948$ per kelvin.</Step>
+<Step title="Times B">$3950 \cdot (-0.00025948) = -1.0250$.</Step>
+<Step title="The resistance">$R = 10\,000 \cdot e^{-1.0250} = 10\,000 \cdot 0.3588 = 3588$ Ω, about 3.6 kΩ.</Step>
+</Steps>
+
+<Quiz
+  id="st-ntc-warmer"
+  question="A 10 kΩ NTC thermistor (B = 3950 K) warms from 25 °C to 50 °C. Its resistance is now about:"
+  options={["20 kΩ", "10 kΩ, it does not change", "5 kΩ", "3.6 kΩ"]}
+  answer={3}
+  explanation="NTC means the resistance falls with temperature. The Beta equation gives 10 kΩ · e^(−1.025) = 3.59 kΩ. The part loses about 4 % for each degree, so 25 degrees bring it down to about a third of its value."
+/>
+
+<InShort>An NTC loses about 4.4 % of its resistance per degree near 25 °C, and the Beta equation, with $T$ in kelvin, gives the whole curve.</InShort>
+
+## From resistance to a number
+
+A microcontroller cannot measure a resistance directly. It measures a voltage. A <Term id="voltage-divider">voltage divider</Term> does the conversion: a fixed resistor $R_f$ from the 3.3 V supply to the output, and the sensor $R_s$ from the output to ground.
+
+<Columns>
+<Column>
+
+An <Term id="adc">ADC</Term>, an analog-to-digital converter, compares the input with its reference voltage and gives a whole number. A 10-bit ADC has $2^{10} = 1024$ codes, from 0 to 1023. With a 3.3 V reference, one step is $3.3 / 1023 = 3.23$ mV. Some datasheets, such as that of the ATmega328P, divide by 1024 instead of 1023. The two results differ by at most one code.
+
+</Column>
+<Column>
+
+<Analogy title="A ruler with 1024 marks" icon="📏" limits="A real ADC also has noise and small errors, so the last code or two often jumps between readings.">
+
+The ADC lays a ruler with 1024 marks between 0 V and its reference, and reports the mark nearest to the input. A voltage between two marks is rounded. A signal that moves less than one mark, 3.23 mV, does not change the number at all.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="The sensor divider" kind="explain" def="A resistive sensor and a fixed resistor in series form a voltage divider, which turns the sensor's changing resistance into a voltage an ADC can read. The output is not proportional to the resistance, and the formula holds only if the ADC input takes almost no current." tex="V_{out} = V_{cc} \cdot \frac{R_s}{R_s + R_f}" symbols={[["V_{out}", "voltage at the ADC input", "V"], ["V_{cc}", "supply of the divider, here 3.3", "V"], ["R_s", "sensor, from output to ground", "Ω"], ["R_f", "fixed resistor, from supply to output", "Ω"]]}>
+
+With $R_s = R_f$ the output is half the supply, 1.65 V. A falling $R_s$ pulls the output down.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="The ADC code" kind="explain" def="A 10-bit ADC turns the input voltage into a whole number from 0 to 1023: the input divided by the reference voltage, times 1023, rounded. Each step of the code is $V_{ref}/1024$, about 4.9 mV at 5 V." tex="N = \text{round}\left(\frac{V_{out}}{V_{ref}} \cdot 1023\right)" symbols={[["N", "code, from 0 to 1023", ""], ["V_{ref}", "reference of the ADC, here 3.3", "V"], ["1023", "largest code of 10 bits, $2^{10} - 1$", ""]]}>
+
+A 12-bit ADC, as on an ESP32, uses 4095 instead of 1023. When the divider and the ADC share the same 3.3 V, the supply cancels out.
+
+</Formula>
+
+</Column>
+</Columns>
+
+At 25 °C the NTC has 10 kΩ. With a 10 kΩ fixed resistor the output is half the supply, 1.65 V, and the code is 512. At 50 °C the NTC has 3.59 kΩ, so $V_{out} = 3.3 \cdot 3.59 / 13.59 = 0.871$ V and the code is 270.
+
+<SensorLab />
+
+<Callout type="exercise" title="Three experiments with the sensor lab">
+
+1. With the NTC and a 10 kΩ fixed resistor, move the temperature from 0 °C to 100 °C. Where is the curve steepest?
+2. Set 80 °C. Try the fixed resistors from 1 kΩ to 100 kΩ. Which one gives the largest sensitivity, and how close is it to the NTC resistance?
+3. Switch to the photoresistor. How many ADC codes do you lose between 1000 and 10 000 lux, compared with 1 and 10 lux?
+
+</Callout>
+
+The reverse route gives the temperature. The program undoes each step:
+
+<Steps title="From the code back to degrees">
+<Step title="Code to voltage">
+
+$V_{out} = N \cdot 3.3 / 1023$. Code 310 gives $V_{out} = 1.00$ V.
+
+</Step>
+<Step title="Voltage to resistance">
+
+Solve the divider for the sensor: $R_s = R_f \cdot V_{out} / (3.3 - V_{out}) = 10\,000 \cdot 1.00 / 2.30 = 4348$ Ω.
+
+</Step>
+<Step title="Resistance to temperature">
+
+Solve the Beta equation for $T$ (formula below): $1/T = 1/298.15 + \ln(0.4348) / 3950$, so $T = 318.15$ K.
+
+</Step>
+<Step title="Back to Celsius and check">
+
+$318.15 - 273.15 = 45.0$ °C. It lies between 25 °C (code 512) and 50 °C (code 270), as it should.
+
+</Step>
+</Steps>
+
+<Formula title="The Beta equation solved for temperature" kind="explain" def="The Beta equation turned around gives the temperature of the thermistor from its measured resistance. The result is in kelvin; subtract 273.15 for degrees Celsius." tex="\frac{1}{T} = \frac{1}{T_0} + \frac{1}{B} \ln\frac{R_s}{R_0}" symbols={[["T", "sensor temperature", "K"], ["R_s", "sensor resistance found from the code", "Ω"], ["\\ln", "natural logarithm", ""]]}>
+
+Take the reciprocal at the end, then subtract 273.15 for degrees Celsius. This is what a thermostat runs on every reading.
+
+</Formula>
+
+<InShort>Divider, then ADC: resistance becomes a voltage, the voltage becomes a code. The program walks the same route backwards to get degrees.</InShort>
+
+## Sensitivity and linearisation
+
+<Columns>
+<Column>
+
+The <Term id="sensor-sensitivity">sensitivity</Term> of a measurement is the change of the output for one unit of change of the input. With the NTC and a 10 kΩ fixed resistor, at 25 °C the output changes by $-36.7$ mV per °C. That is 11.4 ADC codes per degree, so one code is less than 0.1 °C. Far from 25 °C the same circuit is much less sensitive.
+
+</Column>
+<Column>
+
+<Analogy title="A magnifying glass over a ruler" icon="🔍" limits="A magnifier can be moved at any time. The fixed resistor is soldered in, so you choose its range once.">
+
+The fixed resistor is a magnifying glass: it makes one part of the temperature scale look large on the ADC, and the rest small. You place it over the part you read most often.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Why the best fixed resistor equals the sensor">
+<Step title="Differentiate the divider">
+
+$\dfrac{dV_{out}}{dT} = V_{cc} \cdot \dfrac{R_s R_f}{(R_s + R_f)^2} \cdot \dfrac{1}{R_s}\dfrac{dR_s}{dT}$
+
+</Step>
+<Step title="The NTC part">
+
+From the Beta equation, $\dfrac{1}{R_s}\dfrac{dR_s}{dT} = -\dfrac{B}{T^2}$, about $-4.4$ % per kelvin at 25 °C.
+
+</Step>
+<Step title="The divider part">
+
+$R_s R_f / (R_s + R_f)^2$ is largest, $\tfrac{1}{4}$, when $R_f = R_s$. Any other ratio gives less.
+
+</Step>
+<Step title="The maximum">
+
+$|S|_{max} = V_{cc} B / (4T^2) = 3.3 \cdot 3950 / (4 \cdot 298.15^2) = 36.7$ mV/°C at 25 °C.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Sensitivity of an NTC divider" kind="explain" def="The sensitivity of an NTC divider is how many volts its output changes per kelvin. It is largest when the fixed resistor equals the thermistor's resistance at the temperature you care about most." tex="|S| = V_{cc} \, \frac{R_s R_f}{(R_s + R_f)^2} \, \frac{B}{T^2}" symbols={[["S", "slope of the output", "V/K"], ["R_s", "NTC at the temperature of interest", "Ω"], ["T", "temperature", "K"]]}>
+
+The term with the resistors is at most $\tfrac{1}{4}$, when $R_f = R_s$.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Self-heating" kind="explain" def="The measuring current warms the thermistor itself, by the dissipated power divided by its dissipation constant $\delta$ (in mW/K, from the datasheet). The sensor then reads too high. The worst case is when the thermistor and the fixed resistor are equal, giving the maximum power $V_{cc}^2/(4R_f)$." tex="P_{max} = \frac{V_{cc}^2}{4 R_f} \qquad \Delta T = \frac{P}{\delta}" symbols={[["P_{max}", "largest power in the NTC, at $R_s = R_f$", "W"], ["\\delta", "dissipation constant of the bead", "W/°C"], ["\\Delta T", "error from self-heating", "°C"]]}>
+
+With 3.3 V and 10 kΩ: 0.27 mW. A bead with 1.5 mW/°C warms by 0.18 °C.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+| Fixed resistor | At 0 °C | At 25 °C | At 80 °C |
+|---|---|---|---|
+| 2.2 kΩ | 10.1 mV/°C | 21.7 mV/°C | 24.3 mV/°C |
+| 10 kΩ | 30.9 mV/°C | 36.7 mV/°C | 10.5 mV/°C |
+| 47 kΩ | 42.5 mV/°C | 21.2 mV/°C | 2.7 mV/°C |
+
+The rule: pick the fixed resistor equal to the sensor's resistance in the middle of the range you care about. For a room thermometer that is 10 kΩ. For an oven at 80 °C it is nearer 1.3 kΩ.
+
+</Column>
+<Column>
+
+<Compare title="Two ways to straighten the curve" options={["In the circuit", "In software"]} rows={[["How", "fixed resistor equal to the middle resistance, then a straight line", "code to resistance, then the Beta equation"], ["Error, 15 to 35 °C", "within 0.5 °C", "only the tolerance of the part"], ["Error at 50 °C", "3.8 °C off", "only the tolerance of the part"], ["Cost", "free, one resistor", "a logarithm or a lookup table"]]} verdict="Choose the fixed resistor for the range in any case. Then let the software do the rest." />
+
+</Column>
+</Columns>
+
+The curve of $V_{out}$ is not a straight line, and linearisation is how you deal with that. The divider with $R_f$ equal to the middle resistance bends the exponential of the NTC into an S-shaped curve whose middle is almost straight. A small microcontroller can also use a table of codes and temperatures and interpolate between rows instead of computing a logarithm.
+
+<InShort>The divider is most sensitive where $R_f = R_s$, with $|S| = V_{cc} B / (4T^2)$. Choose $R_f$ for the middle of the range and keep its current low to avoid self-heating.</InShort>
+
+## Light and position
+
+<Columns>
+<Column>
+
+A <Term id="photoresistor">photoresistor</Term>, or LDR (light-dependent resistor), is a track of cadmium sulphide whose resistance falls with light. Light frees electrons in the material, and more free electrons mean less resistance. A typical part has about 10 kΩ at 10 lux, a dim room, and about 400 Ω at 1000 lux, an overcast day. Ten times more light divides the resistance by about 5.
+
+An LDR is cheap and easy to read, but slow: it needs tens of milliseconds to follow a change. Cadmium is restricted in the EU, so new products often use a photodiode or a phototransistor instead.
+
+</Column>
+<Column>
+
+A <Term id="potentiometer">potentiometer</Term> used as a position sensor is a divider by itself. Its ends go to 3.3 V and to ground, and its wiper gives a voltage proportional to the angle. On a knob that turns 270°, a quarter turn of 90° gives $3.3 \cdot 90 / 270 = 1.1$ V, which is code 341.
+
+A potentiometer is linear by construction, so no maths is needed to read it. Its wiper wears as it rubs on the track. Where a part moves all day, a contact-free Hall sensor often replaces it.
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Photoresistor" kind="explain" def="The resistance of a photoresistor falls as the light grows: each doubling of the light divides the resistance by the same factor. The datasheet gives the resistance at 10 lux and the exponent $\gamma$, usually 0.6 to 0.9, which says how fast it falls." tex="R(E) = R_{10} \left(\frac{E}{10\ \text{lux}}\right)^{-\gamma}" symbols={[["R_{10}", "resistance at 10 lux, often 10 kΩ", "Ω"], ["E", "illuminance", "lux"], ["\\gamma", "slope of the part, here 0.7", ""]]}>
+
+$\gamma = 0.7$ means ten times more light divides $R$ by $10^{0.7} = 5$. At 100 lux: 2 kΩ.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Potentiometer as an angle sensor" kind="explain" def="A potentiometer connected between the supply and ground is a voltage divider, and its wiper voltage is proportional to the angle the knob is turned. The track resistance does not appear in the result, as long as no current is taken from the wiper." tex="V_{w} = V_{cc} \cdot \frac{\theta}{\theta_{max}}" symbols={[["V_w", "wiper voltage", "V"], ["\\theta", "angle of the knob", "°"], ["\\theta_{max}", "full travel, often 270", "°"]]}>
+
+Linear by construction. The resistance of the track does not appear, so a 10 kΩ and a 100 kΩ part read the same.
+
+</Formula>
+
+</Column>
+</Columns>
+
+The circuit below is a divider with meters: 12 V across a 1 kΩ resistor on top and a 2 kΩ resistor below, so the voltmeter reads 8 V. Think of the lower resistor as the sensor.
+
+<CircuitPlayground example="divider" />
+
+<Callout type="exercise" title="Three experiments in the workshop">
+
+1. Select the 2 kΩ resistor and set it to 1 kΩ, as an NTC would when it warms. What does the voltmeter read now?
+2. Set it to 10 kΩ. Why does the reading change less for each kilohm than before?
+3. Set it back to 2 kΩ and change the top resistor to 2 kΩ, then to 20 kΩ. Which top value makes a small change of the lower resistor move the voltmeter the most?
+
+</Callout>
+
+<InShort>A photoresistor goes into a divider like an NTC, with a power law instead of an exponential. A potentiometer is a divider by itself and gives a voltage proportional to its angle.</InShort>
+
+## More sensors
+
+<Cards cols={2}>
+<Card title="Thermocouple" icon="🔥">
+
+A thermocouple is two different metals welded at one end. A temperature difference between the welded end and the open ends makes a small voltage, the Seebeck effect. Type K gives about 41 µV per degree, so 100 °C of difference gives about 4.1 mV. It works up to about 1200 °C, far above any thermistor, but it needs an amplifier.
+
+</Card>
+<Card title="Strain gauge" icon="🏗️">
+
+A <Term id="strain-gauge">strain gauge</Term> is a thin metal pattern glued to a part. When the part stretches, the pattern gets longer and thinner, and its resistance rises. A 120 Ω gauge with a gauge factor of 2 stretched by 0.1 % changes by only 0.24 Ω. A <Term id="wheatstone-bridge">Wheatstone bridge</Term> turns that into about 1.65 mV on a 3.3 V supply.
+
+</Card>
+<Card title="Hall sensor" icon="🧲">
+
+A Hall sensor gives a voltage proportional to the magnetic field through it. A linear one outputs half its supply with no field, and moves up or down with the field's strength and direction. It senses the position of a magnet without touching it, the speed of a car wheel, or the current in a wire.
+
+</Card>
+<Card title="Microphone" icon="🎤">
+
+An electret microphone is a charged membrane in front of a metal plate. Sound moves the membrane, and the voltage follows the pressure. A typical capsule gives about 6 mV per pascal. Speech at 1 m is about 0.02 Pa, so the signal is about 0.1 mV and needs an amplifier before an ADC.
+
+</Card>
+</Cards>
+
+<Columns>
+<Column>
+
+<Formula title="Thermocouple" kind="explain" def="A thermocouple is a temperature sensor made of two different metals joined at one end. It produces a small voltage, roughly proportional to the temperature difference between the joined end and the free ends (the Seebeck effect). Because it measures a difference, the temperature of the free ends must be measured separately." tex="V = S \cdot (T_{hot} - T_{cold})" symbols={[["S", "Seebeck coefficient, type K about 41", "µV/°C"], ["T_{hot}", "temperature of the welded tip", "°C"], ["T_{cold}", "temperature of the open ends", "°C"]]}>
+
+It reads a difference. A tip at 125 °C and a board at 25 °C give $100 \cdot 41\,\mu\text{V} = 4.1$ mV.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Strain gauge in a quarter bridge" kind="explain" def="A strain gauge is a thin foil resistor glued on a part; when the part stretches by the relative amount $\varepsilon$, the resistance changes by $GF \cdot \varepsilon$, with the gauge factor $GF$ about 2. The change is tiny, so the gauge is placed in a bridge, whose output is about $V_{cc}\,GF\,\varepsilon / 4$." tex="\frac{\Delta R}{R} = GF \cdot \varepsilon \qquad V_{out} \approx V_{cc}\,\frac{GF \cdot \varepsilon}{4}" symbols={[["GF", "gauge factor, about 2 for foil", ""], ["\\varepsilon", "strain, the relative stretch", ""], ["V_{out}", "bridge output", "V"]]}>
+
+At $\varepsilon = 0.001$ and 3.3 V: $3.3 \cdot 2 \cdot 0.001 / 4 = 1.65$ mV.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Analogy title="Weighing a letter on a truck scale" icon="⚖️" limits="An amplifier also multiplies its own input offset and noise, so its quality sets the real limit.">
+
+A weighbridge for trucks counts in steps of 20 kg. Put a letter on it and it still shows 0. A 10-bit ADC is that weighbridge for millivolt signals: its steps are 3.23 mV, and most of these sensors give less than one step. An amplifier makes the letter heavy enough to see.
+
+</Analogy>
+
+</Column>
+<Column>
+
+<Steps title="How many ADC codes each sensor gives">
+<Step title="One code">$3.3\ \text{V} / 1023 = 3.23$ mV on a 10-bit, 3.3 V ADC.</Step>
+<Step title="Thermocouple, 100 °C of difference">$4.1\ \text{mV} / 3.23\ \text{mV} = 1.3$ codes.</Step>
+<Step title="Strain gauge bridge at 0.1 %">$1.65\ \text{mV} / 3.23\ \text{mV} = 0.5$ code.</Step>
+<Step title="Microphone, speech at 1 m">$0.12\ \text{mV} / 3.23\ \text{mV} = 0.04$ code. All three need an <Term id="op-amp">op-amp</Term> or a dedicated converter first.</Step>
+</Steps>
+
+</Column>
+</Columns>
+
+<InShort>Thermocouples, strain gauges and microphones give microvolts to millivolts, less than one or two ADC codes. They need gain before the ADC.</InShort>
+
+## Inside the sensors
+
+Each sensor in this lesson is a small piece of material with one property that follows one quantity. An NTC thermistor is a chip of manganese, nickel and cobalt oxides, pressed and sintered above 1000 °C into a ceramic of fused grains. A silver electrode is fired onto each face, two leads are soldered on, and a drop of epoxy about 2 mm across seals it. A photoresistor is a film of cadmium sulphide (CdS) on a ceramic disc about 5 mm across, between two comb-shaped metal electrodes that leave a narrow serpentine gap.
+
+A foil strain gauge is a constantan (copper-nickel) foil about 5 µm thick, etched into a grid of long thin lines and bonded to a polyimide film about 25 µm thick. A type K thermocouple is a chromel wire (nickel-chromium) and an alumel wire (nickel with aluminium, manganese and silicon) welded together at the tip. In a probe the two wires run through magnesium oxide powder inside a stainless steel tube a few millimetres thick.
+
+<SensorsInsideAnimDiagram />
+
+The behaviour you met earlier in the lesson comes straight from these structures.
+
+<Cards cols={2}>
+<Card title="NTC: hopping electrons" icon="🧊">
+
+An electron must hop from one metal ion to the next, and each hop needs about $k_B B = 8.617 \times 10^{-5} \cdot 3950 = 0.34$ eV. At 25 °C the thermal energy $k_B T$ is only 0.026 eV, so only a small share of the electrons can hop. Each extra degree makes that share about 4.4 % larger, and the resistance falls by $B / T^2 = 3950 / 298.15^2 = 4.4$ % per degree.
+
+</Card>
+<Card title="Photoresistor: one photon, one electron" icon="💡">
+
+Each photon absorbed in the CdS frees an electron. Doped CdS responds most to green light near 540 nm, close to the 555 nm peak of the eye. The comb makes the path short and wide: a gap of 0.2 mm along 40 mm of serpentine acts like 200 squares side by side, so the resistance is 200 times lower than that of one square.
+
+</Card>
+<Card title="Strain gauge: longer and thinner" icon="🏗️">
+
+Stretch the foil by 0.1 %: $L$ grows by 0.1 %, width and thickness each shrink by about 0.03 %, so $A$ shrinks by 0.06 %. That alone raises $R$ by 0.16 %. The resistivity of constantan rises a little too, bringing the total to 0.2 %, a gauge factor of 2. The wide end loops keep the gauge from measuring across its axis.
+
+</Card>
+<Card title="Thermocouple: electrons drift to the cold end" icon="🔥">
+
+At the hot end of each wire the electrons spread toward the cold end. Each metal does this by a different amount, so two different metals joined at the hot end keep a net voltage between their cold ends, about 41 µV per °C for chromel and alumel. If each wire is uniform, the length of the wires does not matter.
+
+</Card>
+</Cards>
+
+<Columns>
+<Column>
+
+<Formula title="Activation energy of an NTC" kind="explain" def="An NTC conducts better when hot because heat gives its electrons the energy they need to move. The constant $B$ measures that energy, $E_a = k_B B$. The relative change of resistance per kelvin is $-B/T^2$, so a larger $B$ means a more sensitive thermistor." tex="E_a = k_B \, B \qquad \frac{1}{R}\frac{dR}{dT} = -\frac{B}{T^2}" symbols={[["E_a", "energy of one hop", "eV"], ["k_B", "Boltzmann constant, $8.617 \\times 10^{-5}$", "eV/K"]]}>
+
+$B = 3950$ K gives 0.34 eV and $-4.4$ % per kelvin at 25 °C, $-3.2$ % at 80 °C.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Resistance of a strip" kind="explain" def="The resistance of a wire grows with its length and falls as its cross-section grows: a longer path means more obstacles, a thicker wire more paths in parallel. The material enters through its resistivity $\rho$; copper has one of the lowest. The resistivity of metals rises with temperature, so a hot wire has a larger resistance." tex="R = \rho \, \frac{L}{A}" symbols={[["\\rho", "resistivity of the material", "Ω·m"], ["L", "length of the path", "m"], ["A", "cross-section of the path", "m²"]]}>
+
+The LDR makes $L$ short and the path wide. The strain gauge changes $L$ and $A$ when it stretches.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Timeline title="From Seebeck to today's sensors">
+<Milestone year="1821" title="Seebeck effect">Thomas Johann Seebeck heats one junction of a loop made of two different metals and sees a compass needle move: the first thermocouple.</Milestone>
+<Milestone year="1833" title="Faraday and silver sulphide">Michael Faraday finds that the resistance of silver sulphide falls as it warms. It is the first NTC behaviour on record, and the first semiconductor.</Milestone>
+<Milestone year="1856" title="Stretched wires">William Thomson, later Lord Kelvin, shows that the resistance of copper and iron wires changes when they are stretched, the effect behind every strain gauge.</Milestone>
+<Milestone year="1873" title="Photoconductivity">Willoughby Smith finds that the resistance of selenium falls in light, the effect a photoresistor uses.</Milestone>
+<Milestone year="1930" title="The thermistor">Samuel Ruben invents the thermistor, a resistor made to change with temperature. Commercial production starts in the 1930s.</Milestone>
+<Milestone year="1938" title="Bonded strain gauge">Edward Simmons at Caltech and Arthur Ruge at MIT, working separately, glue fine resistance wire to a part to measure its strain.</Milestone>
+<Milestone year="Today" title="Chips and foils">An SMD NTC thermistor can be 1.0 by 0.5 mm. Foil gauges sit in every load cell, and a chip such as the MAX31855 reads a thermocouple and its cold end directly.</Milestone>
+</Timeline>
+
+<InShort>Each sensor is one material with one property that follows one quantity: hopping electrons in the NTC, photons in CdS, geometry in the gauge, electron drift in the thermocouple.</InShort>
+
+## Inside the microphone
+
+An electret capsule is a capacitor that carries its own charge. The front plate is a Teflon foil about 12 µm thick, coated with metal on the outside and charged permanently when it is made. A spacer ring holds it about 30 µm above a perforated brass back plate. Below the plate are an air chamber and a JFET on a small circuit board, all inside an aluminium can 6 mm across. The holes in the plate let the air under the foil move, so the gap can change. In many newer capsules the charged film sits on the back plate, and the diaphragm is a metal-coated plastic film only a few micrometres thick.
+
+<MicrophoneInsideAnimDiagram />
+
+<Columns>
+<Column>
+
+<Formula title="The capsule is a capacitor" kind="explain" def="An electret microphone capsule is a capacitor whose charge $Q$ stays fixed. Sound moves the thin membrane and so changes the gap $d$ between the plates; with fixed charge, the voltage follows the gap, so it reproduces the sound wave." tex="C = \frac{\varepsilon_0 A}{d} \qquad V = \frac{Q}{C} = \frac{Q\,d}{\varepsilon_0 A}" symbols={[["\\varepsilon_0", "permittivity of air, $8.85 \\times 10^{-12}$", "F/m"], ["A", "active area, 15.9 mm² for 4.5 mm", "m²"], ["d", "gap, about 30 µm", "m"], ["Q", "charge fixed by the electret", "C"]]}>
+
+$C = 8.85 \times 10^{-12} \cdot 15.9 \times 10^{-6} / 30 \times 10^{-6} = 4.7$ pF. With $Q$ fixed, $V$ follows the gap.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Impedance of the capsule" kind="explain" def="The capsule has only a few picofarads, so its reactance is tens of megohms at 1 kHz. Any cable or input would load it, which is why a JFET that converts this very high impedance to a low one sits inside the capsule." tex="|Z| = \frac{1}{2\pi f C}" symbols={[["f", "frequency of the sound", "Hz"], ["C", "capsule capacitance", "F"]]}>
+
+At 1 kHz and 4.7 pF: $1 / (2\pi \cdot 1000 \cdot 4.7 \times 10^{-12}) = 34$ MΩ. A few centimetres of cable add a few picofarads, as much as the capsule itself, and would cut the signal by half or more.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Suppose the electret acts like 100 V across the gap. A capsule that gives 6 mV per pascal then moves its foil by $30\,\mu\text{m} \cdot 6\,\text{mV} / 100\,\text{V} = 1.8$ nm at 1 Pa (94 dB), one part in 17 000 of the gap. The capacitance changes by only 0.28 fF.
+
+That is why the JFET sits inside the can: its gate takes almost no current, and its drain drives the line. The electret needs no supply, but the JFET does, typically 2 to 10 V through a resistor of about 2.2 kΩ.
+
+<Cards cols={3}>
+<Card title="Electret" icon="🎤">
+
+A charged foil and a JFET in a can of 6 to 10 mm. About 6 mV/Pa, needs 2 to 10 V. Headsets, toys, intercoms and older phones.
+
+</Card>
+<Card title="Dynamic" icon="🎙️">
+
+A copper coil on the diaphragm moves in a magnet gap, $V = B l v$. About 2 mV/Pa, needs no supply, survives loud sound. Stage vocals and drums.
+
+</Card>
+<Card title="MEMS" icon="📱">
+
+A silicon membrane about 1 µm thick over a perforated back plate, with a chip that biases it and often digitises the signal. Packages of a few millimetres, reflow-soldered. Phones, laptops and earbuds.
+
+</Card>
+</Cards>
+
+<Timeline title="From the carbon button to the MEMS chip">
+<Milestone year="1878" title="Carbon microphone">David Edward Hughes shows that loose carbon changes its resistance with sound pressure, and names his device the microphone. Carbon transmitters serve telephones for about a century.</Milestone>
+<Milestone year="1916" title="Condenser microphone">E. C. Wente at Western Electric makes the first condenser microphone: a diaphragm in front of a fixed plate, charged by an external voltage.</Milestone>
+<Milestone year="1923" title="Moving coil">H. J. Round builds the first practical moving-coil microphone, the Marconi-Sykes magnetophone, used in BBC studios.</Milestone>
+<Milestone year="1962" title="Electret microphone">Gerhard Sessler and James West at Bell Labs replace the external voltage with a permanently charged, metal-coated Teflon foil. No bias supply is needed any more.</Milestone>
+<Milestone year="2000s" title="MEMS microphones">Silicon microphones made like chips, such as the Knowles SiSonic, go into mass production and replace electrets in mobile phones.</Milestone>
+<Milestone year="Today" title="Several per phone">A smartphone carries several MEMS microphones and compares their signals to cancel noise.</Milestone>
+</Timeline>
+
+<InShort>An electret capsule is a 4.7 pF capacitor with a fixed charge, so its voltage follows the gap. Its 34 MΩ impedance at 1 kHz is why a JFET sits inside the can.</InShort>
+
+<UseCases title="Where you meet this" intro="Every measurement a device makes starts with one of these parts.">
+<UseCase sector="Home" icon="🏠" title="Thermostats and boilers" impact="An NTC in a divider gives the room temperature.">A boiler reads its water temperature with an NTC and turns the burner on and off around the set point. The same part sits in kettles, fridges and 3D printer nozzles.</UseCase>
+<UseCase sector="Automotive" icon="🚗" title="Engine sensors" impact="Coolant, air and pedal positions.">The coolant temperature sensor of a car is an NTC read by the engine controller through a divider. Wheel speed sensors and many pedal position sensors use the Hall effect.</UseCase>
+<UseCase sector="Industry" icon="⚖️" title="Scales and load cells" impact="Strain gauges weigh everything from letters to trucks.">A load cell is a metal block with four strain gauges in a bridge. Kitchen scales, crane hooks and weighbridges all use one.</UseCase>
+<UseCase sector="Consumer" icon="💡" title="Night lights and street lamps" impact="Light level switches the lamp.">A photoresistor in a divider drives a transistor that switches a lamp on at dusk. Phones do the same job for screen brightness with a photodiode.</UseCase>
+<UseCase sector="Industry" icon="🍕" title="Ovens and kilns" impact="Thermocouples read up to 1200 °C.">A type K probe with a converter chip such as the MAX31855 controls pizza ovens, kilns and reflow ovens, where no thermistor would survive.</UseCase>
+<UseCase sector="Telecom" icon="📱" title="Phones and headsets" impact="Several MEMS microphones per phone.">MEMS microphones send digital audio straight to the processor, which compares them to cancel background noise during a call.</UseCase>
+</UseCases>
+
+## Worked problems
+
+Each problem starts from a real sensor and a real converter. The method is the same each time: sensor value, divider or gain, code, then a check you could make on the bench with a multimeter.
+
+<Problem title="A night light with a photoresistor" level={1} given={["LDR: 10 kΩ at 10 lux, ten times more light divides $R$ by 5", "LDR from the ADC input to ground", "10 kΩ from 3.3 V to the input", "10-bit ADC, 3.3 V reference", "on at 8 lux, off at 15 lux"]} find={["code to switch on", "code to switch off"]}>
+<Step title="The LDR at both light levels">
+
+$R(8) = 10\ \text{kΩ} \cdot 0.8^{-0.7} = 11.69$ kΩ and $R(15) = 10\ \text{kΩ} \cdot 1.5^{-0.7} = 7.53$ kΩ.
+
+</Step>
+<Step title="The voltages">
+
+$V_{on} = 3.3 \cdot 11.69 / 21.69 = 1.78$ V and $V_{off} = 3.3 \cdot 7.53 / 17.53 = 1.42$ V.
+
+</Step>
+<Step title="The codes">
+
+The supply cancels, so $N = 1023 \cdot R_s / (R_s + R_f)$: $N_{on} = 1023 \cdot 11.69 / 21.69 = 551$ and $N_{off} = 1023 \cdot 7.53 / 17.53 = 439$.
+
+</Step>
+<Step title="Hysteresis">
+
+The gap of 112 codes is the hysteresis: a passing cloud or the lamp's own light does not make it flicker. Put the LDR where the lamp cannot shine on it.
+
+</Step>
+<Step title="Check the ends">
+
+At 1 lux (50 kΩ) the code is 853, and at 1000 lux (400 Ω) it is 39. Darker gives a higher code, so "on above 551" is the right direction.
+
+</Step>
+<Answer>Switch on above code 551 and off below code 439.</Answer>
+</Problem>
+
+<Problem title="A boiler sensor from 40 °C to 80 °C" level={2} given={["NTC: 10 kΩ at 25 °C, $B = 3950$ K", "NTC from the input to ground", "3.3 V, 10-bit ADC", "range 40 to 80 °C"]} find={["the E12 fixed resistor", "codes at 40, 60 and 80 °C", "self-heating"]}>
+<Step title="The middle of the range">
+
+At 60 °C the Beta equation gives $R = 10\,000 \cdot e^{3950(1/333.15 - 1/298.15)} = 2486$ Ω. The nearest E12 value is 2.7 kΩ.
+
+</Step>
+<Step title="Voltages and codes">
+
+At 40 °C the NTC has 5301 Ω: $V_{out} = 3.3 \cdot 5301 / 8001 = 2.19$ V, code 678. At 60 °C: 1.58 V, code 490. At 80 °C, with 1270 Ω: 1.06 V, code 327.
+
+</Step>
+<Step title="Sensitivity">
+
+Near 60 °C the output moves by 29.3 mV/°C, 9.1 codes per degree. At 80 °C it is still 7.0 codes per degree. With the 10 kΩ of a room thermometer it would be only 3.2 codes per degree at 80 °C.
+
+</Step>
+<Step title="Self-heating">
+
+The most power is at $R_s = R_f$: $3.3^2 / (4 \cdot 2700) = 1.0$ mW. A small epoxy bead has 1.5 to 3 mW/°C in still air, so it warms by 0.3 to 0.7 °C. In water the error is much smaller.
+
+</Step>
+<Step title="Bench check">
+
+At 25 °C the input should read $3.3 \cdot 10\,000 / 12\,700 = 2.60$ V, code 806. A multimeter on the ADC pin gives the voltage, and a glass thermometer in the water gives the reference.
+
+</Step>
+<Answer>2.7 kΩ. Codes 678, 490 and 327 at 40, 60 and 80 °C, at least 7 codes per degree. Self-heating stays below 1 °C.</Answer>
+</Problem>
+
+<Problem title="A kitchen scale with a load cell" level={2} given={["1 kg load cell, rated output 1 mV/V", "supply 5 V", "Arduino Uno: 10-bit ADC, 5 V reference", "HX711: gain 128, 24 bits"]} find={["signal per gram", "whether the Uno can read it", "what the HX711 changes"]}>
+<Step title="Signal per gram">
+
+Full load gives $1\ \text{mV/V} \cdot 5\ \text{V} = 5$ mV, so 1 g is $5\ \text{mV} / 1000 = 5$ µV.
+
+</Step>
+<Step title="The Arduino ADC">
+
+One code is $5 / 1023 = 4.89$ mV. The whole kilogram is about one code, and 1 g is 978 times smaller than one code.
+
+</Step>
+<Step title="The HX711">
+
+The gain of 128 makes the 5 mV into $5 \cdot 128 = 640$ mV inside the chip, and its 24-bit steps are far below 5 µV.
+
+</Step>
+<Step title="Why the supply cancels">
+
+The bridge output is a fraction of the supply, and the HX711 uses the same supply as its reference. If the supply drops by 1 %, the signal and the reference drop together, and the weight stays right.
+
+</Step>
+<Step title="Calibrate and check">
+
+Read the code empty, then with 500 g, and scale in software. A multimeter on its 200 mV range should show about 2.5 mV for 500 g.
+
+</Step>
+<Answer>5 µV per gram, invisible to the Uno. The HX711 amplifies 128 times and resolves well under one gram. [Open a Wheatstone bridge in the workshop](/en/playground?example=wheatstone)</Answer>
+</Problem>
+
+<Problem title="A thermocouple in a pizza oven" level={3} given={["type K, 41 µV/°C", "oven up to 400 °C", "cold end on the board at 25 °C", "3.3 V, 10-bit ADC"]} find={["the amplifier gain", "resolution in °C", "the error budget"]}>
+<Step title="The raw signal">
+
+At 400 °C the difference is 375 °C: $375 \cdot 41\,\mu\text{V} = 15.4$ mV. One code is 3.23 mV, so the ADC sees only 4 or 5 codes.
+
+</Step>
+<Step title="The gain">
+
+The largest gain that fits is $3.3\ \text{V} / 15.4\ \text{mV} = 214$. A non-inverting op-amp with $1 + 200\ \text{kΩ} / 1\ \text{kΩ} = 201$ gives $201 \cdot 15.4\ \text{mV} = 3.09$ V at 400 °C.
+
+</Step>
+<Step title="Resolution">
+
+One code is now $3.23\ \text{mV} / 201 = 16\ \mu\text{V}$, which is $16 / 41 = 0.39$ °C.
+
+</Step>
+<Step title="Offset check">
+
+An LM358 can have 3 mV of input offset: $3\ \text{mV} / 41\ \mu\text{V} = 73$ °C of error. Use a precision op-amp and calibrate, or a chip such as the MAX31855.
+
+</Step>
+<Step title="The cold end">
+
+The thermocouple reads a difference. If the board warms from 25 °C to 35 °C and nothing measures it, every reading is 10 °C too low. The MAX31855 measures its own temperature and adds it.
+
+</Step>
+<Answer>A gain of about 200 gives 3.09 V at 400 °C and 0.39 °C per code. Op-amp offset and the cold end set the real accuracy, so measure both or use a thermocouple chip.</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+A fridge must read between −5 °C and 10 °C, with 4 °C in the middle. Using the same 10 kΩ NTC on 3.3 V, which E12 fixed resistor do you choose, and which code does 4 °C give?
+
+<details>
+<summary>Show the answer</summary>
+
+At 4 °C: $R = 10\,000 \cdot e^{3950(1/277.15 - 1/298.15)} = 27.3$ kΩ, so choose 27 kΩ. Then $V_{out} = 3.3 \cdot 27.3 / 54.3 = 1.66$ V and the code is 514. At −5 °C (44.0 kΩ) the code is 634, and at 10 °C (20.2 kΩ) it is 437. Near 4 °C the reading moves by about 13 codes per degree.
+
+</details>
+
+</Column>
+<Column>
+
+A potentiometer on a 270° knob gives code 682 on a 3.3 V, 10-bit ADC. At which angle is the knob?
+
+<details>
+<summary>Show the answer</summary>
+
+$V = 682 \cdot 3.3 / 1023 = 2.20$ V. The angle is $2.20 / 3.3 \cdot 270^\circ = 180^\circ$, two thirds of the full turn.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Putting degrees Celsius into the Beta equation">It needs kelvin: 25 °C is 298.15 K. With Celsius the result is wildly wrong.</Mistake>
+<Mistake wrong="Swapping the NTC and the fixed resistor">The code then rises with temperature, and the formula for the sensor resistance gives nonsense. Check which one goes to ground.</Mistake>
+<Mistake wrong="Feeding the divider from a different supply than the ADC">USB 5 V varies from about 4.75 to 5.25 V. Use the same voltage for the divider and the reference, so the reading is a ratio.</Mistake>
+<Mistake wrong="Choosing a 1 kΩ fixed resistor for more signal">It heats the sensor and only helps near its own resistance. Match the sensor in the middle of the range.</Mistake>
+<Mistake wrong="Wiring a thermocouple or a load cell straight to the ADC">Millivolts are one code or less. Amplify first, or use a converter such as the HX711 or MAX31855.</Mistake>
+<Mistake wrong="Forgetting the cold end of a thermocouple">It measures a difference. A board that warms by 10 °C shifts every reading by 10 °C unless you measure it.</Mistake>
+</Mistakes>
+
+## Compute it in Python
+
+This cell draws the output for three fixed resistors and prints the sensitivity at 25 °C. Change the list of resistors and run it again.
+
+<CodeCell title="ntc_divider.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+R0, B, T0 = 10_000.0, 3950.0, 298.15   # NTC: 10 kOhm at 25 C
+VCC = 3.3
+
+def r_ntc(t_c):
+    return R0 * np.exp(B * (1 / (t_c + 273.15) - 1 / T0))
+
+def v_out(t_c, r_fixed):
+    rs = r_ntc(t_c)
+    return VCC * rs / (rs + r_fixed)
+
+t = np.linspace(-20, 120, 300)
+for rf in [2_200, 10_000, 47_000]:
+    s = (v_out(25.01, rf) - v_out(24.99, rf)) / 0.02
+    print(f"R fixed = {rf:6d} ohm: {s * 1000:6.1f} mV/C at 25 C, {s / VCC * 1023:5.1f} codes/C")
+    plt.plot(t, v_out(t, rf), label=f"{rf / 1000:g} kOhm")
+
+plt.xlabel("temperature (C)")
+plt.ylabel("Vout (V)")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="st-ntc-resistance" title="NTC resistance">
+
+Write `ntc_resistance(t_c, r0=10000, beta=3950)` that returns the resistance in ohms of an NTC thermistor at `t_c` degrees Celsius. Use the Beta equation with the reference temperature 25 °C, which is 298.15 K. Use `np.exp`.
+
+<Starter>
+
+```python
+import numpy as np
+
+def ntc_resistance(t_c, r0=10000, beta=3950):
+    # your code here
+    return r0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(ntc_resistance(25), 10000), "at 25 C it has its reference value")
+check(lambda: close(ntc_resistance(0), 33620.6, tol=1e-4), "at 0 C a 10 kOhm NTC has about 33.6 kOhm")
+check(lambda: close(ntc_resistance(100), 697.5, tol=1e-3), "at 100 C it has about 698 ohm")
+check(lambda: ntc_resistance(50) < ntc_resistance(20), "warmer means less resistance")
+check(lambda: close(ntc_resistance(25, r0=100000, beta=4250), 100000), "a 100 kOhm part has 100 kOhm at 25 C")
+```
+
+</Tests>
+
+<Hint>Convert to kelvin first: T = t_c + 273.15.</Hint>
+
+<Hint>Then r0 * np.exp(beta * (1 / T - 1 / 298.15)).</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def ntc_resistance(t_c, r0=10000, beta=3950):
+    t = t_c + 273.15
+    return r0 * np.exp(beta * (1 / t - 1 / 298.15))
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="st-code-to-temp" title="From ADC code to temperature">
+
+An NTC (10 kΩ at 25 °C, B = 3950 K) sits between the ADC input and ground. A fixed resistor `r_fixed` goes from 3.3 V to the input. The ADC has 10 bits and a 3.3 V reference. Write `temp_from_code(code, r_fixed=10000)` that returns the temperature in degrees Celsius.
+
+<Starter>
+
+```python
+import numpy as np
+
+def temp_from_code(code, r_fixed=10000):
+    v = code * 3.3 / 1023
+    r = 0  # the sensor resistance, from the divider
+    # the temperature, from the Beta equation solved for T
+    return 25
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(temp_from_code(310), 45.0, tol=1e-3), "code 310 is 1.00 V, 4348 ohm, 45.0 C")
+check(lambda: close(temp_from_code(512), 24.96, tol=1e-3), "code 512 is just below 25 C")
+check(lambda: close(temp_from_code(700), 8.55, tol=1e-3), "code 700 is about 8.6 C")
+check(lambda: temp_from_code(200) > temp_from_code(300), "a lower code means a warmer sensor")
+```
+
+</Tests>
+
+<Hint>The sensor resistance is r = r_fixed * v / (3.3 - v).</Hint>
+
+<Hint>Then 1 / T = 1 / 298.15 + np.log(r / 10000) / 3950, with T in kelvin. Subtract 273.15 at the end.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def temp_from_code(code, r_fixed=10000):
+    v = code * 3.3 / 1023
+    r = r_fixed * v / (3.3 - v)
+    t = 1 / (1 / 298.15 + np.log(r / 10000) / 3950)
+    return t - 273.15
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="st-adc-code"
+  question="A 10-bit ADC with a 3.3 V reference reads 1.00 V. Which code does it give?"
+  options={["100", "310", "512", "1000"]}
+  answer={1}
+  explanation="N = 1.00 / 3.3 · 1023 = 310. Half the reference, 1.65 V, would be about 512."
+/>
+
+<KeyIdeas>
+
+- A sensor turns a physical quantity into an electrical signal. Self-generating sensors make a voltage, resistive ones need a divider.
+- An NTC thermistor follows the Beta equation $R = R_0 \, e^{B(1/T - 1/T_0)}$, with $T$ in kelvin: a 10 kΩ part has 33.6 kΩ at 0 °C and 3.59 kΩ at 50 °C.
+- A divider turns a resistance into a voltage, $V_{out} = V_{cc} \, R_s / (R_s + R_f)$. A 10-bit ADC turns 0 to 3.3 V into the codes 0 to 1023, about 3.23 mV per code.
+- The divider is most sensitive where the fixed resistor equals the sensor resistance, $|S| = V_{cc} B / (4T^2)$. Choose it for the middle of the range.
+- Thermocouples, strain gauges and microphones give millivolts or less, about one ADC code. They need an amplifier or a dedicated converter.
+
+</KeyIdeas>

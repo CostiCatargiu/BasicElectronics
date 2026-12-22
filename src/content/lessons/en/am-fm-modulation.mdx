@@ -1,0 +1,659 @@
+A voice or a song is a slow signal: from about 30 Hz to 15 kHz. You cannot send it far by radio as it is, and two stations sending it at the same time would mix. Modulation solves both problems. It puts the message onto a fast sine, the carrier, by changing the carrier's amplitude (AM) or its frequency (FM). This lesson builds both kinds, looks at their spectra and their power, and shows why FM radio sounds cleaner than AM radio.
+
+You meet these ideas in the car radio, in the AM radio of every airliner cockpit, in walkie-talkies, and in the 433 MHz key fob of a car. The same rules (sidebands, bandwidth, deviation) also come back in the digital radios of Wi-Fi, LoRa and Bluetooth.
+
+<LessonMap recap={["A sine: $A \\cos(2\\pi f t)$, with amplitude $A$ and frequency $f$", "Wavelength: $\\lambda = c / f$, with $c = 3 \\cdot 10^8$ m/s", "Power of a sine into a resistor: $P = A^2 / (2R)$", "Decibels: $10 \\log_{10}$ of a power ratio"]}>
+<Stage icon="✉️" title="Why modulate">Antenna size and sharing the spectrum</Stage>
+<Stage icon="📈" title="Amplitude modulation">The message changes the height of the carrier</Stage>
+<Stage icon="📊" title="The AM spectrum and its power">Two sidebands, and where the power goes</Stage>
+<Stage icon="〰️" title="Frequency modulation">Deviation, Bessel lines, Carson's rule</Stage>
+<Stage icon="🔇" title="Why FM resists noise">Bandwidth traded for a clean sound</Stage>
+<Stage icon="🛠️" title="Worked problems">Oscilloscope, detector, PMR446, airband</Stage>
+<Stage icon="🐍" title="Python">AM and FM spectra with the FFT</Stage>
+</LessonMap>
+
+## Why modulate
+
+<Columns>
+<Column>
+
+The signal you want to send is the message, $x(t)$. The fast sine that carries it is the <Term id="carrier">carrier</Term>, $A \cos(2\pi f_c t)$, with a carrier frequency $f_c$ much higher than any frequency in the message. <Term id="modulation">Modulation</Term> means changing one property of the carrier in step with the message.
+
+At the receiver, the opposite step, demodulation, takes the message back off the carrier.
+
+</Column>
+<Column>
+
+<Analogy title="Letters and post vans" icon="✉️" limits="A real van does not change the letter. A carrier does: the message is written into its amplitude or its frequency.">
+
+The message is the letter. The carrier is the post van that takes it to the right town. Each town has its own road, the carrier frequency, so the vans never collide. At the other end, the receiver takes the letter out of the van and throws the van away.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Two reasons to modulate">
+<Step title="Antenna size">
+
+An antenna radiates well when it is about a quarter of a wavelength long. For a 1 kHz tone that is 75 km, which no one can build.
+
+</Step>
+<Step title="A higher carrier, a shorter antenna">
+
+Move the message to a 1 MHz AM carrier and the quarter wavelength is 75 m. At 100 MHz, for FM, it is only 75 cm.
+
+</Step>
+<Step title="Sharing the spectrum">
+
+Every station puts its message around a different carrier frequency. A receiver tunes a band-pass filter to one carrier and ignores the others.
+
+</Step>
+</Steps>
+
+<Formula title="Wavelength" kind="def" def="The wavelength is the distance a radio wave travels during one period, which is the speed of light divided by the frequency. The higher the frequency, the shorter the wavelength, and the smaller the antenna that suits it." tex="\lambda = \frac{c}{f}" symbols={[["\\lambda", "wavelength", "m"], ["c", "speed of light, $3 \\cdot 10^8$", "m/s"], ["f", "frequency", "Hz"]]}>
+
+Wi-Fi at 2.4 GHz has $\lambda = 12.5$ cm.
+
+</Formula>
+
+<Formula title="The quarter-wave antenna" kind="explain" def="A single vertical rod mounted over a metal ground plane radiates well when its length is a quarter of the signal's wavelength. Higher frequencies have shorter wavelengths, so they allow shorter antennas." tex="\ell = \frac{\lambda}{4} = \frac{c}{4f}" symbols={[["\\ell", "antenna length", "m"], ["\\lambda", "wavelength", "m"], ["c", "speed of light, $3 \\cdot 10^8$", "m/s"], ["f", "frequency radiated", "Hz"]]}>
+
+At 446 MHz (PMR446 radios) this gives 16.8 cm, which is why hand-held radios have short antennas.
+
+</Formula>
+
+<Cards cols={3}>
+<Card title="Message" icon="🎙️">Audio from about 30 Hz to 15 kHz. Too slow to radiate from a small antenna.</Card>
+<Card title="Carrier" icon="📡">A pure sine at about 0.5 to 1.6 MHz for AM radio, 88 to 108 MHz for FM radio.</Card>
+<Card title="Modulated signal" icon="📻">A narrow band of frequencies around the carrier, which the receiver can tune to.</Card>
+</Cards>
+
+<InShort>Modulation moves a slow message up to a fast carrier, so a short antenna can radiate it and many stations can share the air.</InShort>
+
+## Amplitude modulation
+
+<Columns>
+<Column>
+
+In amplitude modulation (AM), the message changes the height of the carrier. Picture a carrier drawn very fast on paper, and a slow curve that joins its tops. That slow curve is the <Term id="envelope">envelope</Term>, and in AM it has the shape of the message.
+
+How deep the envelope swings is the <Term id="modulation-index">modulation index</Term> $m$. With $m = 0$ the carrier is plain. With $m = 1$ the envelope swings from $0$ to $2A$.
+
+</Column>
+<Column>
+
+<Analogy title="A dimmer on a fast-blinking lamp" icon="💡" limits="A lamp that blinks too fast to see still blinks only about 100 times per second, slower than the voice itself. A radio carrier oscillates a million times per second, far faster than the message.">
+
+A lamp blinks very fast, too fast to see. Turn its dimmer slowly up and down while you speak, and the brightness follows your voice. The blinking is the carrier, the dimmer setting is the envelope.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="An AM signal" kind="def" def="An AM signal is a high-frequency carrier whose amplitude follows the message, so the outline of the wave (the envelope) has the shape of the message. The modulation index $m$ says how deep the amplitude varies; it must not exceed 1, or the message gets distorted." tex="s(t) = A\left[1 + m \cos(2\pi f_m t)\right] \cos(2\pi f_c t)" symbols={[["A", "carrier amplitude", "V"], ["m", "modulation index", ""], ["f_m", "message frequency", "Hz"], ["f_c", "carrier frequency", "Hz"]]}>
+
+The bracket is the envelope. It holds for a single-tone message; real audio is a sum of such tones.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="The modulation index on a scope" kind="explain" def="The AM modulation index can be read on an oscilloscope from the highest and lowest points of the envelope. At 100 % modulation the envelope just touches zero." tex="m = \frac{V_{\max} - V_{\min}}{V_{\max} + V_{\min}}" symbols={[["V_{\\max}", "highest point of the envelope", "V"], ["V_{\\min}", "lowest point of the envelope", "V"]]}>
+
+Example: $A = 10$ V and $m = 0.5$ give an envelope between 5 V and 15 V, and $(15 - 5) / (15 + 5) = 0.5$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Try it in the lab. Start in AM, move $m$, and watch the dashed envelope follow the message.
+
+<ModulationLab />
+
+<Callout type="exercise" title="Experiments in AM">
+
+1. Set $m = 1$. Where does the envelope touch zero? Then go to $m = 1.3$. What happens to the envelope, and to the efficiency?
+2. Double the message frequency. How far apart do the two sidebands move, and what is the new bandwidth?
+
+</Callout>
+
+<Callout type="warning" title="Overmodulation">
+
+If $m \gt 1$ the bracket goes negative during part of each message cycle, and there the carrier flips phase. An envelope detector follows only the size of the bracket, so the message comes out distorted, and the spectrum spreads into the neighbouring channels. Broadcast transmitters keep $m$ below 1.
+
+</Callout>
+
+<InShort>In AM the envelope is the message. Its depth, $m$, must stay between 0 and 1.</InShort>
+
+## The AM spectrum and its power
+
+An AM signal looks like one sine whose height changes. With a single-tone message, it is in fact the sum of three plain sines. You see this by multiplying out the formula:
+
+<Steps title="From the formula to three lines">
+<Step title="Use a product-to-sum rule">
+
+$\cos a \cos b = \tfrac{1}{2}[\cos(a - b) + \cos(a + b)]$, with $a = 2\pi f_c t$ and $b = 2\pi f_m t$.
+
+</Step>
+<Step title="Multiply out the bracket">
+
+The term $A\cos(2\pi f_c t)$ stays: that is the carrier. The term $mA\cos b \cos a$ splits in two halves of $mA/2$.
+
+</Step>
+<Step title="Read the frequencies">
+
+One half sits at $f_c - f_m$, the other at $f_c + f_m$. These are the two <Term id="sideband">sidebands</Term>.
+
+</Step>
+<Step title="A real message">
+
+Real audio holds many frequencies up to some highest $f_m$. Each sideband becomes a band, a mirror copy of the message spectrum, so the total width is $2 f_m$.
+
+</Step>
+</Steps>
+
+<Formula title="The AM spectrum" kind="explain" def="An AM signal modulated by one tone contains three frequencies: the carrier and two sidebands, $f_m$ above and $f_m$ below it. Each sideband has at most half the amplitude of the carrier." tex="s(t) = A \cos(2\pi f_c t) + \frac{mA}{2} \cos\big(2\pi (f_c - f_m) t\big) + \frac{mA}{2} \cos\big(2\pi (f_c + f_m) t\big)" symbols={[["f_c", "carrier line, amplitude $A$", "Hz"], ["f_c \\pm f_m", "sideband lines, amplitude $mA/2$", "Hz"]]}>
+
+On a spectrum analyser each sideband sits at $20 \log_{10}(m/2)$ dB relative to the carrier: $-6$ dB for $m = 1$, $-12$ dB for $m = 0.5$.
+
+</Formula>
+
+<Columns>
+<Column>
+
+<Formula title="AM bandwidth" kind="explain" def="The message appears on both sides of the carrier, so an AM signal occupies twice the highest frequency of the message. This sets how close neighbouring stations can be placed." tex="B_{AM} = 2 f_m" symbols={[["B_{AM}", "width of the AM signal", "Hz"], ["f_m", "highest message frequency", "Hz"]]}>
+
+European AM radio sends audio up to 4.5 kHz, so each station takes 9 kHz. The band from 531 to 1602 kHz holds $1071 / 9 + 1 = 120$ channels.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="AM power and efficiency" kind="explain" def="Most of the power of an AM signal goes into the carrier, which carries no information. The sidebands add only $m^2/2$ of the carrier power, so even at $m = 1$ only one third of the total power carries the message." tex="P = P_c\left(1 + \frac{m^2}{2}\right) \qquad \eta = \frac{m^2}{2 + m^2}" symbols={[["P_c", "carrier power, $A^2 / (2R)$", "W"], ["P", "total power", "W"], ["\\eta", "share of power in the sidebands", ""]]}>
+
+Each sideband carries $\tfrac{m^2}{4} P_c$. With $m = 1$, $\eta = 1/3$ at best.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Only the sidebands carry the message. A 10 kW carrier at $m = 1$ needs 15 kW in total, and only 5 kW carry the sound. Speech averages about $m = 0.3$, which gives $\eta = 0.09 / 2.09 = 4.3$ %. The carrier wastes most of the power, but it makes the receiver very simple.
+
+<Quiz
+  id="amfm-am-bandwidth"
+  question="An AM station sends audio with frequencies up to 4.5 kHz. How wide is its signal?"
+  options={["4.5 kHz", "9 kHz", "18 kHz", "2.25 kHz"]}
+  answer={1}
+  explanation="There is one sideband on each side of the carrier, each as wide as the message. So B = 2 · 4.5 kHz = 9 kHz."
+/>
+
+### The envelope detector
+
+<Columns>
+<Column>
+
+The <Term id="envelope-detector">envelope detector</Term> is that simple receiver: a diode, a capacitor and a resistor. The diode lets the positive peaks charge the capacitor. Between peaks the capacitor discharges slowly through $R$. The capacitor voltage follows the tops of the carrier, which is the envelope.
+
+If $RC$ is too short, the output ripples at the carrier frequency. If it is too long, the voltage cannot fall as fast as the envelope and the output lags behind the message.
+
+</Column>
+<Column>
+
+<Formula title="Choosing RC" kind="explain" def="The RC time constant of an envelope detector must be much longer than the carrier period, so it smooths out the carrier, and much shorter than the period of the highest audio tone, so it can follow the envelope." tex="\frac{1}{f_c} \ll RC \ll \frac{1}{f_m}" symbols={[["RC", "time constant of the detector", "s"], ["1/f_c", "one carrier period", "s"], ["1/f_m", "one period of the highest audio tone", "s"]]}>
+
+For $f_c = 1$ MHz and $f_m = 4.5$ kHz: 1 µs $\ll RC \ll$ 222 µs. With 10 kΩ and 2.2 nF, $RC = 22$ µs.
+
+</Formula>
+
+</Column>
+</Columns>
+
+The workshop has a detector with a slow carrier, so you can see the diode, the capacitor and the recovered message on the oscilloscope.
+
+<CircuitPlayground example="am-detector" />
+
+<InShort>AM is a carrier plus two sidebands at $f_c \pm f_m$: $B = 2 f_m$, and at most a third of the power carries the message.</InShort>
+
+## Frequency modulation
+
+<Columns>
+<Column>
+
+In frequency modulation (FM), the amplitude stays constant and the message moves the frequency. When the message is at its peak, the carrier frequency rises above $f_c$. When the message is at its lowest, it falls below $f_c$.
+
+The largest change is the <Term id="frequency-deviation">frequency deviation</Term> $\Delta f$. It is proportional to the amplitude of the message, not to its frequency. A loud tone swings the frequency far, a quiet one only a little.
+
+</Column>
+<Column>
+
+<Analogy title="A siren that follows your voice" icon="🚨" limits="A siren swings by hundreds of hertz around 1 kHz. An FM carrier swings by 75 kHz around 100 MHz, less than 0.1 %.">
+
+Imagine a whistle whose pitch rises when you speak loudly and falls when you are quiet. Its loudness never changes. A listener who only follows the pitch hears your message.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="From the frequency to the FM formula">
+<Step title="The instantaneous frequency">
+
+$f(t) = f_c + \Delta f \cos(2\pi f_m t)$: the carrier frequency swings by $\pm\Delta f$ at the rate of the message.
+
+</Step>
+<Step title="Phase is the integral of frequency">
+
+The phase is $2\pi \int f(t)\,dt = 2\pi f_c t + \dfrac{\Delta f}{f_m}\sin(2\pi f_m t)$.
+
+</Step>
+<Step title="Name the ratio">
+
+The ratio $\beta = \Delta f / f_m$ is the modulation index of FM. It can be well above 1.
+
+</Step>
+</Steps>
+
+<Formula title="An FM signal" kind="def" def="An FM signal is a carrier of constant amplitude whose frequency follows the message, moving at most $\Delta f$ away from its centre value. The modulation index $\beta$ is this deviation divided by the message frequency." tex="s(t) = A \cos\big(2\pi f_c t + \beta \sin(2\pi f_m t)\big) \qquad \beta = \frac{\Delta f}{f_m}" symbols={[["\\Delta f", "peak frequency deviation", "Hz"], ["f_m", "message frequency", "Hz"], ["\\beta", "FM modulation index", ""]]}>
+
+Broadcast FM: $\Delta f = 75$ kHz and $f_m = 15$ kHz give $\beta = 5$. The amplitude $A$ never changes.
+
+</Formula>
+
+The FM spectrum is not three lines. It has lines at $f_c \pm n f_m$ for every whole number $n$, with amplitudes $A \, |J_n(\beta)|$, where $J_n$ is the Bessel function of order $n$. You do not need these functions by heart. A few values are enough:
+
+<Columns>
+<Column>
+
+| β | Carrier $J_0$ | $J_1$ | $J_2$ | $J_3$ | $J_4$ |
+|---|---|---|---|---|---|
+| 0.2 | 0.990 | 0.100 | 0.005 | 0.000 | 0.000 |
+| 1 | 0.765 | 0.440 | 0.115 | 0.020 | 0.002 |
+| 2.405 | 0.000 | 0.519 | 0.432 | 0.199 | 0.065 |
+| 5 | -0.178 | -0.328 | 0.047 | 0.365 | 0.391 |
+
+</Column>
+<Column>
+
+<Callout type="tip" title="Reading the table">
+
+For small $\beta$ (narrowband FM) only the first pair of lines matters and the bandwidth is about $2 f_m$, as in AM. As $\beta$ grows, more lines appear. At $\beta = 2.405$ the carrier line vanishes: all the power is in the sidebands. Engineers use this null to calibrate the deviation of a transmitter.
+
+</Callout>
+
+</Column>
+</Columns>
+
+The lines never stop completely, but they fall fast beyond $n = \beta + 1$. <Term id="carsons-rule">Carson's rule</Term> gives the bandwidth that holds about 98 % of the power:
+
+<Formula title="Carson's rule" kind="explain" def="Carson's rule estimates the bandwidth of an FM signal, the band that holds about 98 % of its power. It grows with both the frequency deviation and the highest message frequency: FM radio needs about 180 kHz per station." tex="B_{FM} \approx 2(\Delta f + f_m) = 2(\beta + 1) f_m" symbols={[["B_{FM}", "bandwidth that holds about 98 % of the power", "Hz"], ["\\Delta f", "peak deviation", "Hz"], ["f_m", "highest message frequency", "Hz"]]}>
+
+Broadcast FM: $2(75 + 15) = 180$ kHz. The channels are 200 kHz apart, so the band from 88 to 108 MHz holds 100 of them. One FM station takes as much spectrum as 20 AM stations.
+
+</Formula>
+
+<Callout type="exercise" title="Experiments in FM (in the lab above)">
+
+1. Switch to FM and raise $\beta$ slowly from 0.1. How many lines appear? At about $\beta = 2.4$, what happens to the carrier line?
+2. Keep $\Delta f$ about the same by halving $f_m$ and doubling $\beta$. Does the bandwidth change much?
+
+</Callout>
+
+<InShort>FM keeps the amplitude and moves the frequency by up to $\Delta f$. Its bandwidth is about $2(\Delta f + f_m)$.</InShort>
+
+## Why FM resists noise
+
+<Columns>
+<Column>
+
+Noise and interference add to the received signal and change both its amplitude and its phase. In AM the amplitude is the message, so the amplitude noise goes straight into the sound: you hear it as hiss and as crackle from lightning or motors.
+
+An FM receiver first passes the signal through a limiter, which clips it to a constant amplitude and so removes the amplitude noise. Then it measures only the frequency, from the spacing of the zero crossings. The noise still shifts the crossings a little. With a strong signal and a wide deviation, that shift is small next to the 75 kHz swing of the message.
+
+</Column>
+<Column>
+
+<Analogy title="Reading a clock in the rain" icon="🕰️" limits="Above a certain noise level FM fails suddenly, which a clock does not do.">
+
+Rain on the glass of a clock blurs how bright the hands look, but not where they point. AM reads the brightness, so the rain gets in. FM reads only where the hands point, so a little rain changes nothing.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="The FM noise advantage (tone message)" kind="explain" def="FM gives a better signal-to-noise ratio after demodulation than sending the message directly, by a factor of $\tfrac{3}{2}\beta^2$ for a single tone. The gain grows with the square of the modulation index, but it costs bandwidth and works only when the received signal is strong enough." tex="\frac{\text{SNR}_{FM}}{\text{SNR}_{\text{direct}}} = \frac{3}{2}\beta^2" symbols={[["\\text{SNR}", "signal-to-noise ratio at the output", ""], ["\\beta", "FM modulation index", ""]]}>
+
+Holds above a carrier-to-noise ratio of about 10 dB. For $\beta = 5$: 37.5 times, or 15.7 dB. AM with $m = 1$ reaches only $1/3$ of the direct case, so broadcast FM is $37.5 \cdot 3 = 112.5$ times, or 20.5 dB, better than AM. The next lesson defines SNR and decibels.
+
+</Formula>
+
+Below that threshold FM fails quickly: clicks appear and the sound breaks up. This is why an FM station fades out abruptly at the edge of its range, while an AM station gets gradually noisier.
+
+<Compare
+  title="AM or FM?"
+  options={["AM", "FM"]}
+  rows={[["The message changes", "The amplitude", "The frequency"], ["Bandwidth", "2 fm, 9 kHz per station", "2(Δf + fm), 180 kHz per station"], ["Receiver", "A diode and an RC: very simple", "Limiter and frequency detector"], ["Noise", "Goes straight into the sound", "Amplitude noise removed by the limiter"], ["Range", "Medium wave bends around the Earth: hundreds of km", "VHF travels in line of sight: about 50 to 100 km"]]}
+  verdict="AM is simple and reaches far with little bandwidth. FM sounds cleaner and pays for it with 20 times the bandwidth."
+/>
+
+<InShort>FM buys a cleaner sound with bandwidth: the wider the deviation, the smaller the noise after the demodulator.</InShort>
+
+## Worked problems
+
+These problems use the numbers you meet on a bench: an oscilloscope screen, a detector built from E12 parts, a PMR446 hand-held radio and an airband transmitter. They go from easy to hard.
+
+<Problem title="Reading the modulation index on an oscilloscope" level={1} given={["AM signal into 50 Ω", "envelope peak 3.0 V", "envelope lowest point 1.0 V"]} find={["$m$", "carrier and sideband power"]}>
+<Step title="The modulation index">
+
+$m = \dfrac{3.0 - 1.0}{3.0 + 1.0} = 0.5$. Reading both values peak to peak (6.0 V and 2.0 V) gives the same ratio, as long as you do not mix the two.
+
+</Step>
+<Step title="The carrier amplitude">
+
+The envelope swings between $A(1 - m)$ and $A(1 + m)$, so $A = (3.0 + 1.0)/2 = 2.0$ V.
+
+</Step>
+<Step title="The powers">
+
+$P_c = A^2/(2R) = 4/100 = 40$ mW, or 16.0 dBm. Each sideband has $\tfrac{m^2}{4} P_c = 2.5$ mW, or 4.0 dBm. The total is $40 \cdot 1.125 = 45$ mW.
+
+</Step>
+<Step title="Check on a spectrum analyser">
+
+Each sideband should sit at $20 \log_{10}(0.5/2) = -12.0$ dB relative to the carrier, and indeed $4.0 - 16.0 = -12.0$ dB.
+
+</Step>
+<Answer>$m = 0.5$, carrier 40 mW (16 dBm), each sideband 2.5 mW (4 dBm), total 45 mW</Answer>
+</Problem>
+
+<Problem title="An envelope detector for a 455 kHz IF" level={2} given={["IF = 455 kHz", "audio up to 4.5 kHz", "deepest modulation $m = 0.8$", "1N4148 diode"]} find={["$R$ and $C$"]}>
+<Step title="The two limits">
+
+One carrier period is $1/455\ \text{kHz} = 2.2$ µs. One audio period is $1/4.5\ \text{kHz} = 222$ µs. $RC$ must lie well between them.
+
+</Step>
+<Step title="The tighter upper limit">
+
+To follow the falling envelope without cutting the troughs (diagonal clipping): $RC \le \dfrac{\sqrt{1 - m^2}}{2\pi f_m m} = \dfrac{0.6}{2\pi \cdot 4500 \cdot 0.8} = 26.5$ µs.
+
+</Step>
+<Step title="Standard parts">
+
+Take $R = 10$ kΩ and $C = 2.2$ nF, both E12 values: $RC = 22$ µs. That is 10 carrier periods and below 26.5 µs.
+
+</Step>
+<Step title="Check the ripple and the diode">
+
+Between peaks the capacitor loses about $T/RC = 2.2/22 = 10$ % of its voltage. This ripple is at 455 kHz, far above hearing. A 1N4148 drops about 0.5 to 0.6 V. At $m = 0.8$ the troughs of the envelope are only $0.2A$, and they must stay well above that drop. With 1 V of carrier they are 0.2 V and come out flattened. The IF stage must therefore deliver a few volts peak, or the design uses a germanium or Schottky diode with a lower drop.
+
+</Step>
+<Answer>R = 10 kΩ and C = 2.2 nF (RC = 22 µs). The detector is a half-wave rectifier followed by an RC. [Open it in the workshop](/en/playground?example=half-wave)</Answer>
+</Problem>
+
+<Problem title="Setting the deviation of a PMR446 radio" level={2} given={["FM near 446 MHz", "12.5 kHz channels", "$\\Delta f = 2.5$ kHz", "voice up to 3 kHz"]} find={["test tone $f_m$", "bandwidth $B$", "antenna length"]}>
+<Step title="Choose the tone">
+
+The carrier line vanishes at $\beta = 2.405$. For $\Delta f = 2.5$ kHz the tone must be $f_m = 2500 / 2.405 = 1040$ Hz.
+
+</Step>
+<Step title="Adjust the level">
+
+Feed a 1040 Hz tone into the microphone input and raise its level from zero. At the first point where the carrier line disappears on the analyser, the deviation is exactly 2.5 kHz.
+
+</Step>
+<Step title="Check the bandwidth">
+
+With voice up to 3 kHz, Carson's rule gives $B = 2(2.5 + 3) = 11$ kHz. That fits in the 12.5 kHz channel with 1.5 kHz to spare.
+
+</Step>
+<Step title="The antenna">
+
+A quarter wavelength at 446 MHz is $c/(4f) = 3 \cdot 10^8 / (4 \cdot 446 \cdot 10^6) = 16.8$ cm.
+
+</Step>
+<Answer>Tone 1040 Hz, bandwidth 11 kHz (fits in 12.5 kHz), antenna about 17 cm</Answer>
+</Problem>
+
+<Problem title="The power amplifier of an airband transmitter" level={3} given={["AM, carrier 25 W into 50 Ω", "voice peaks at $m = 0.9$"]} find={["total power $P$", "efficiency $\\eta$", "peak envelope power"]}>
+<Step title="The carrier amplitude">
+
+$P_c = A^2/(2R)$, so $A = \sqrt{2 \cdot 50 \cdot 25} = 50$ V.
+
+</Step>
+<Step title="Sidebands and total power">
+
+Each sideband: $\tfrac{0.81}{4} \cdot 25 = 5.06$ W. Total: $25 + 2 \cdot 5.06 = 35.1$ W, so $\eta = 10.1 / 35.1 = 28.8$ %.
+
+</Step>
+<Step title="Peak envelope power">
+
+At the top of the envelope the amplitude is $A(1 + m) = 95$ V. The power at that instant is $95^2 / 100 = 90.3$ W, which is $(1 + m)^2 = 3.61$ times the carrier.
+
+</Step>
+<Step title="Check">
+
+The formula gives the same total: $25 \cdot (1 + 0.81/2) = 35.1$ W. The amplifier must be linear up to 90 W peak, even though it delivers only 35 W on average.
+
+</Step>
+<Answer>35.1 W in total, 28.8 % in the sidebands, and 90 W of peak envelope power that the amplifier must handle without clipping</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+An oscilloscope shows an AM envelope between 0.4 V and 3.6 V peak. Find $m$ and the share of the power that carries the message.
+
+<details>
+<summary>Show the answer</summary>
+
+$m = (3.6 - 0.4)/(3.6 + 0.4) = 3.2/4.0 = 0.8$. The efficiency is $\eta = m^2/(2 + m^2) = 0.64/2.64 = 24.2$ %. Three quarters of the power still goes into the carrier.
+
+</details>
+
+</Column>
+<Column>
+
+An older taxi radio used FM with a 5 kHz deviation and voice up to 3 kHz. Does it fit in a 12.5 kHz channel?
+
+<details>
+<summary>Show the answer</summary>
+
+Carson's rule gives $B = 2(5 + 3) = 16$ kHz. That is 3.5 kHz wider than the channel, so it spills into the neighbours. This is why 12.5 kHz channels use a deviation of 2.5 kHz, which gives 11 kHz.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Mixing peak and peak-to-peak values in the formula for m">Read both the highest and the lowest point of the envelope the same way, both peak or both peak to peak.</Mistake>
+<Mistake wrong="Taking the FM bandwidth as 2Δf">Carson's rule adds the message frequency: $2(\Delta f + f_m)$. For PMR446 that is 11 kHz, not 5 kHz.</Mistake>
+<Mistake wrong="Treating β like m">$\beta = 5$ is normal in broadcast FM. In AM, $m \gt 1$ makes the bracket cross zero and distorts the sound.</Mistake>
+<Mistake wrong="Choosing RC from the carrier only">The detector must also follow the fastest fall of the envelope. Check $RC$ against the highest audio frequency and the deepest $m$.</Mistake>
+<Mistake wrong="Thinking the sidebands get half the AM power">Even at $m = 1$ they get one third. With speech at $m = 0.3$, only about 4 %.</Mistake>
+<Mistake wrong="Sizing an AM amplifier for the average power">The peaks of the envelope reach $(1 + m)^2$ times the carrier power: 4 times at $m = 1$.</Mistake>
+</Mistakes>
+
+<UseCases title="Where you meet this" intro="Analog AM and FM still carry sound, and their ideas live on in digital radio.">
+<UseCase sector="Broadcast" icon="📻" title="AM and FM radio" impact="531 to 1602 kHz and 88 to 108 MHz.">Medium-wave AM uses 9 kHz channels and reaches hundreds of kilometres at night. FM uses 200 kHz channels for hi-fi stereo sound.</UseCase>
+<UseCase sector="Aviation" icon="✈️" title="Air traffic radio" impact="AM between 118 and 137 MHz.">Pilots and controllers still use AM. When two stations transmit at once, both are heard, so a blocked call is noticed at once.</UseCase>
+<UseCase sector="Telecom" icon="📟" title="Two-way radios" impact="Narrowband FM, about 12.5 kHz per channel.">Walkie-talkies, taxi and emergency radios use FM with a small deviation of 2.5 to 5 kHz.</UseCase>
+<UseCase sector="Automotive" icon="🔑" title="Car key fobs and sensors" impact="Simple AM and FM on 433 MHz.">Remote keys and tyre pressure sensors switch a carrier on and off, or shift its frequency between two values, to send their codes.</UseCase>
+</UseCases>
+
+## Compute the spectra in Python
+
+This cell builds an AM signal with $f_c = 100$ kHz, $f_m = 5$ kHz and $m = 0.5$, then measures its lines with the FFT. It should find the carrier at 1.0 and two sidebands at $m/2 = 0.25$.
+
+<CodeCell title="am_spectrum.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+fs = 1_000_000      # samples per second
+fc = 100_000        # carrier, Hz
+fm = 5_000          # message, Hz
+m = 0.5             # AM modulation index
+N = 10_000          # 10 ms of signal, 100 Hz per FFT bin
+t = np.arange(N) / fs
+
+am = (1 + m * np.cos(2 * np.pi * fm * t)) * np.cos(2 * np.pi * fc * t)
+spec = np.abs(np.fft.rfft(am)) * 2 / N      # amplitude of each line
+f = np.fft.rfftfreq(N, 1 / fs)
+
+for freq in (fc - fm, fc, fc + fm):
+    k = int(round(freq / (fs / N)))
+    print(f"{freq / 1000:6.1f} kHz: amplitude {spec[k]:.3f}")
+
+eta = m**2 / (2 + m**2)
+print(f"bandwidth = {2 * fm / 1000:.0f} kHz, efficiency = {eta * 100:.1f} %")
+
+band = (f > 80_000) & (f < 120_000)
+plt.stem(f[band] / 1000, spec[band], markerfmt=" ", basefmt=" ")
+plt.xlabel("frequency (kHz)")
+plt.ylabel("line amplitude")
+plt.title("AM, m = 0.5")
+plt.show()
+```
+
+</CodeCell>
+
+The second cell makes an FM signal with $\beta = 2$ from the same time axis. It compares the FFT lines with the Bessel functions, computed from their integral $J_n(\beta) = \frac{1}{2\pi}\int_0^{2\pi} \cos(n\tau - \beta \sin\tau)\, d\tau$, and marks the Carson band.
+
+<CodeCell title="fm_spectrum.py">
+
+```python
+beta = 2.0
+fm_sig = np.cos(2 * np.pi * fc * t + beta * np.sin(2 * np.pi * fm * t))
+spec_fm = np.abs(np.fft.rfft(fm_sig)) * 2 / N
+
+def bessel_j(n, x):
+    tau = np.linspace(0, 2 * np.pi, 512, endpoint=False)
+    return np.mean(np.cos(n * tau - x * np.sin(tau)))
+
+for n in range(5):
+    k = int(round((fc + n * fm) / (fs / N)))
+    print(f"n = {n}: FFT {spec_fm[k]:.4f}   |J_n(beta)| {abs(bessel_j(n, beta)):.4f}")
+
+B = 2 * (beta * fm + fm)
+print(f"Carson bandwidth = {B / 1000:.0f} kHz")
+
+band = (f > 60_000) & (f < 140_000)
+plt.stem(f[band] / 1000, spec_fm[band], markerfmt=" ", basefmt=" ")
+plt.axvspan((fc - B / 2) / 1000, (fc + B / 2) / 1000, alpha=0.15, color="orange")
+plt.xlabel("frequency (kHz)")
+plt.ylabel("line amplitude")
+plt.title("FM, beta = 2, Carson band shaded")
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="amfm-efficiency" title="AM power efficiency">
+
+Write `am_efficiency(m)` that returns the share of the power of a tone-modulated AM signal that is in the two sidebands, as a number between 0 and 1. Use $\eta = m^2 / (2 + m^2)$.
+
+<Starter>
+
+```python
+def am_efficiency(m):
+    # your code here
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(am_efficiency(1), 1 / 3), "with m = 1 a third of the power is in the sidebands")
+check(lambda: close(am_efficiency(0.5), 0.25 / 2.25), "with m = 0.5 the efficiency is 11.1 %")
+check(lambda: close(am_efficiency(0), 0), "an unmodulated carrier sends no message power")
+check(lambda: close(am_efficiency(0.3), 0.09 / 2.09), "average speech, m = 0.3, gives 4.3 %")
+```
+
+</Tests>
+
+<Hint>Square m first: m ** 2.</Hint>
+
+<Solution>
+
+```python
+def am_efficiency(m):
+    return m ** 2 / (2 + m ** 2)
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="amfm-carson" title="FM bandwidth by Carson's rule">
+
+Write `carson_bandwidth(beta, f_m)` that returns the bandwidth in hertz of an FM signal with modulation index `beta` and message frequency `f_m` in hertz. The starter returns the AM bandwidth, which is right only when there is no deviation.
+
+<Starter>
+
+```python
+def carson_bandwidth(beta, f_m):
+    # this is the AM bandwidth: add the deviation
+    return 2 * f_m
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(carson_bandwidth(5, 15e3), 180e3), "broadcast FM: beta = 5, 15 kHz audio needs 180 kHz")
+check(lambda: close(carson_bandwidth(0, 5e3), 10e3), "with no deviation it is the AM bandwidth")
+check(lambda: close(carson_bandwidth(1, 1000), 4000), "beta = 1 and 1 kHz give 4 kHz")
+check(lambda: close(carson_bandwidth(0.2, 3000), 7200), "narrowband FM is a bit wider than AM")
+```
+
+</Tests>
+
+<Hint>The deviation is delta_f = beta * f_m.</Hint>
+
+<Hint>Then B = 2 * (delta_f + f_m).</Hint>
+
+<Solution>
+
+```python
+def carson_bandwidth(beta, f_m):
+    delta_f = beta * f_m
+    return 2 * (delta_f + f_m)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="amfm-fm-carson"
+  question="An FM transmitter has a frequency deviation of 75 kHz and a highest audio frequency of 15 kHz. What bandwidth does Carson's rule give?"
+  options={["30 kHz", "90 kHz", "150 kHz", "180 kHz"]}
+  answer={3}
+  explanation="B = 2(Δf + fm) = 2(75 kHz + 15 kHz) = 180 kHz. 150 kHz would count only the deviation, and 30 kHz is the AM bandwidth for 15 kHz audio."
+/>
+
+<KeyIdeas>
+
+- Modulation puts a slow message onto a fast carrier, so a short antenna ($\lambda/4$) can radiate it and many stations can share the spectrum.
+- AM: $s(t) = A[1 + m\cos(2\pi f_m t)]\cos(2\pi f_c t)$. Keep $m \le 1$, or the bracket crosses zero and the sound distorts.
+- The AM spectrum is the carrier plus two sidebands at $f_c \pm f_m$, so $B = 2 f_m$. Only $m^2 / (2 + m^2)$ of the power, at most a third, carries the message. An envelope detector recovers it when $1/f_c \ll RC \ll 1/f_m$.
+- FM: the message moves the frequency by up to $\Delta f$, with $\beta = \Delta f / f_m$. The spectrum has Bessel lines every $f_m$, and Carson's rule gives $B \approx 2(\Delta f + f_m)$: 180 kHz for broadcast FM.
+- FM resists noise because the information is in the frequency, not the amplitude. It trades bandwidth for a better signal-to-noise ratio, by $\tfrac{3}{2}\beta^2$ above threshold.
+
+</KeyIdeas>

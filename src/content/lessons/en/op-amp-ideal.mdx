@@ -1,0 +1,733 @@
+An operational amplifier, or op-amp, is a chip that multiplies the difference between its two inputs by a huge number. On its own it is almost useless as an amplifier, because the smallest difference drives its output to one of the supply voltages. Connect part of the output back to the inverting input, and the same chip becomes an amplifier whose gain is set by two resistors. This lesson explains why, and gives you two rules that solve almost every op-amp circuit in a few lines.
+
+Op-amps are in the thermostat that switches a fan, in the buffer between a sensor and the ADC of an Arduino, in every microphone preamplifier and in most audio mixers. A 25-cent LM358 does all of these jobs once you know its rules and its limits.
+
+<LessonMap recap={["Voltage divider: $V_{out} = V \\cdot R_2 / (R_1 + R_2)$", "Thevenin equivalent: a source behind a resistor", "Kirchhoff's current law: the currents into a node add up to zero", "Transistors as amplifiers: a small input controls a large output"]}>
+<Stage icon="🔺" title="What an op-amp is">Two inputs, one output, a huge gain</Stage>
+<Stage icon="🔬" title="Inside the op-amp">Three stages and one capacitor</Stage>
+<Stage icon="⚡" title="The comparator">No feedback: the output jumps to a rail</Stage>
+<Stage icon="🔁" title="Negative feedback">Why the gain becomes 1/β</Stage>
+<Stage icon="🟰" title="The two golden rules">Virtual short and no input current</Stage>
+<Stage icon="🧲" title="The voltage follower">Gain 1, and why it is useful</Stage>
+<Stage icon="🧱" title="Real limits">Rails, bandwidth, slew rate</Stage>
+<Stage icon="🛠️" title="Worked problems">Fan switch, Arduino, audio</Stage>
+<Stage icon="🐍" title="Python">Closed loop and slew rate</Stage>
+</LessonMap>
+
+<Photos lesson="op-amp-ideal" />
+
+## What an op-amp is
+
+<Columns>
+<Column>
+
+An <Term id="op-amp">op-amp</Term> has two inputs and one output. The non-inverting input is marked $+$ and its voltage is $v_+$. The inverting input is marked $-$ and its voltage is $v_-$. Two more pins connect the supply, often $+12$ V and $-12$ V, and the output can only move between those two voltages, the supply rails.
+
+The output follows the difference between the inputs, multiplied by the <Term id="open-loop-gain">open-loop gain</Term> $A$. For a typical op-amp $A$ is between 100 000 and 1 000 000.
+
+</Column>
+<Column>
+
+<Analogy title="A very sensitive balance" icon="⚖️" limits="A real balance settles at a tilt. The op-amp output only has a narrow range in which it is not pinned to one rail.">
+
+Put a few more grains on one pan of a balance that is a thousand times too sensitive, and it slams fully to that side. The op-amp output does the same: a difference of a millivolt between the inputs is already far more than it needs to hit a rail.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="The op-amp equation" kind="explain" def="An op-amp amplifies the voltage difference between its non-inverting (+) and inverting (−) inputs hundreds of thousands of times. The output cannot go beyond the supply voltages, so it stops at one of these limits." tex="v_{out} = A \,(v_+ - v_-)" symbols={[["v_+", "voltage at the non-inverting input", "V"], ["v_-", "voltage at the inverting input", "V"], ["A", "open-loop gain, 100 000 to 1 000 000", ""], ["v_{out}", "output voltage, between the rails", "V"]]}>
+
+It holds only while the result lies between the supply rails. Past them, the output stops at the rail.
+
+</Formula>
+
+<Steps title="How small a difference is enough">
+<Step title="50 microvolts">
+
+With $A = 100\,000$, a difference of $50$ µV gives $v_{out} = 100\,000 \cdot 50 \cdot 10^{-6} = 5$ V.
+
+</Step>
+<Step title="One millivolt">
+
+A difference of $1$ mV would ask for $100$ V.
+
+</Step>
+<Step title="The rail stops it">
+
+The output cannot go past the rails, so it stops at about $+12$ V. Any difference above about 120 µV pins the output there.
+
+</Step>
+</Steps>
+
+<InShort>An op-amp multiplies $v_+ - v_-$ by a gain of about 100 000, and its output stays between the supply rails.</InShort>
+
+## Inside the op-amp
+
+An LM741 or an LM358 usually comes in an 8-pin DIP: a black epoxy body about 10 mm by 6.4 mm, with pins 2.54 mm apart. Inside, a copper lead frame holds a silicon die on a central pad, and gold wires about 25 µm thick join the pads on the die to the pins. The die of a 741 holds about 20 bipolar transistors, a dozen resistors and one 30 pF capacitor, all made in the top few micrometres of the silicon. An LM358 puts two op-amps on one die and shares the supply pins 8 and 4 between them.
+
+The capacitor takes more area than any transistor. From $C = \varepsilon S / d$, a capacitor made on an oxide layer 100 nm thick needs an area $S = C d / \varepsilon = 30\text{ pF} \cdot 100\text{ nm} / (3.9\,\varepsilon_0) = 0.087$ mm², a square about 0.3 mm on a side. That is why on-chip capacitors stay in the picofarad range.
+
+<OpAmpInsideAnimDiagram />
+
+Each of the three stages does one job, and together they explain the numbers you met above.
+
+<Cards cols={3}>
+<Card title="Input pair" icon="⚖️">Turns a voltage difference into a current difference. Its gain is a transconductance $g_m$: about 0.19 mA per volt in a 741, where each input transistor carries about 10 µA. A 50 µV difference moves only about 0.01 µA from one side to the other.</Card>
+<Card title="Voltage stage" icon="📈">Turns that current into volts. Its load is a current source, a very high resistance, so a tiny current gives a large swing. Most of the gain $A$ comes from here.</Card>
+<Card title="Output stage" icon="💪">Has a voltage gain of 1. Its job is current: one transistor pushes current into the load, the other pulls it out, and the output stops 1 to 2 V short of the rails.</Card>
+</Cards>
+
+<Columns>
+<Column>
+
+<Formula title="Where the bandwidth comes from" kind="explain" def="The gain-bandwidth product is the frequency at which the op-amp's gain without feedback falls to 1. It grows with the transconductance of the input stage and falls when the internal compensation capacitor $C_c$ is larger." tex="f_T = \frac{g_m}{2\pi C_c}" symbols={[["f_T", "frequency where the gain falls to 1", "Hz"], ["g_m", "transconductance of the input pair", "A/V"], ["C_c", "compensation capacitor", "F"]]}>
+
+The input stage pushes its current into $C_c$, so the gain falls as frequency rises. For a 741: $0.19\text{ mA/V} / (2\pi \cdot 30\text{ pF}) = 1.0$ MHz, its gain-bandwidth product.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Where the slew rate comes from" kind="def" def="The slew rate is the fastest the output voltage of an op-amp can change, in volts per microsecond. It is reached when all the bias current of the input stage charges the compensation capacitor, so it cannot exceed $I_{bias}/C_c$." tex="SR = \frac{I_{bias}}{C_c}" symbols={[["SR", "fastest change of the output", "V/s"], ["I_{bias}", "total bias current of the input pair", "A"]]}>
+
+With a large input difference, the whole 19 µA goes into $C_c$: $19\ \mu\text{A} / 30\text{ pF} = 0.63$ V/µs. The datasheet gives 0.5 V/µs.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Rule 2, later in this lesson, treats the input current as zero. In a 741 this current is the base current of the input pair: 10 µA divided by a current gain of 200 is 50 nA, close to the 80 nA typical of a 741.
+
+<Timeline title="From vacuum tubes to rail-to-rail CMOS">
+<Milestone year="1941" title="A vacuum-tube amplifier at Bell Labs">Karl Swartzel Jr. files a patent for a summing amplifier with three vacuum tubes, a gain of 90 dB and supply rails of ±350 V. Bell Labs uses it in the M9 gun director of World War II.</Milestone>
+<Milestone year="1947" title="The name">John Ragazzini and his colleagues at Columbia University call it an operational amplifier, because in analog computers it performs operations: adding, scaling, integrating.</Milestone>
+<Milestone year="1953" title="The first op-amp for sale">George A. Philbrick Researches sells the K2-W, a plug-in module built around two 12AX7 twin triodes. Engineers can now buy the op-amp as one block.</Milestone>
+<Milestone year="1963" title="The first op-amp on one chip">Bob Widlar at Fairchild designs the μA702, the first monolithic op-amp. Its awkward supplies keep it from wide use.</Milestone>
+<Milestone year="1968" title="The μA741">Dave Fullagar at Fairchild puts the 30 pF compensation capacitor on the die, so the op-amp is stable with no external parts. Versions of the 741 are still made.</Milestone>
+<Milestone year="1972" title="Single supply">The LM324 holds four op-amps whose inputs and output reach down to the negative rail, so they run from one supply such as 5 V.</Milestone>
+<Milestone year="Today" title="Rail-to-rail CMOS">CMOS op-amps such as the MCP6002 run from 1.8 V, take picoamperes at the inputs, and swing to within about 25 mV of both rails.</Milestone>
+</Timeline>
+
+<InShort>An input pair, a high-gain voltage stage and a push-pull output give the huge $A$. One 30 pF capacitor sets both the bandwidth and the slew rate.</InShort>
+
+## Without feedback: the comparator
+
+<Columns>
+<Column>
+
+With no connection from the output back to an input, the op-amp works open-loop. Its linear range is tiny. With $A = 100\,000$ and rails at $\pm 12$ V, the output leaves the rails only while the input difference stays within $12 / 100\,000 = 120$ µV. For any larger difference the output sits on a rail.
+
+This is a <Term id="voltage-comparator">comparator</Term>: it answers the question "which input is higher?" by putting its output at one rail or the other.
+
+</Column>
+<Column>
+
+<Analogy title="A light switch, not a dimmer" icon="💡" limits="A wall switch has a spring that snaps it. A plain op-amp has no snap, so near the threshold it can flicker: see the note below.">
+
+A dimmer gives every brightness in between. A switch gives only on or off. Without feedback the op-amp is a switch: its output is one rail or the other, and the inputs decide which.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="Open-loop output" kind="explain" def="Without feedback, the gain is so large that the output always sits at one of its limits: the op-amp works as a comparator. The output is at the positive limit when the + input is higher, and at the negative limit when the − input is higher." tex="v_{out} = \begin{cases} +V_s & \text{if } v_+ \gt v_- \\ -V_s & \text{if } v_+ \lt v_- \end{cases}" symbols={[["V_s", "the rail the output can reach", "V"]]}>
+
+Between the two cases the output is linear, but only while the input difference stays within $\pm V_s / A$: $\pm 120$ µV for $\pm 12$ V and $A = 100\,000$.
+
+</Formula>
+
+<Steps title="A fan switch from a comparator">
+<Step title="Reference">
+
+Put a reference voltage from a <Term id="voltage-divider">voltage divider</Term> on the inverting input.
+
+</Step>
+<Step title="Sensor">
+
+Put a temperature sensor on the non-inverting input. Its voltage rises with the temperature.
+
+</Step>
+<Step title="The jump">
+
+When the sensor voltage passes the reference, the output jumps from $-12$ V to $+12$ V and can switch on a fan through a transistor.
+
+</Step>
+</Steps>
+
+<Callout type="warning" title="Noise near the threshold">
+
+A sensor voltage often carries a few millivolts of noise, far more than the 120 µV linear range. While it crosses the reference, the noise makes the output jump between the rails many times. Real comparator circuits add a little positive feedback. It creates hysteresis: the threshold going up is higher than the threshold going down, so the output switches once.
+
+</Callout>
+
+<InShort>Without feedback, an op-amp compares: the output goes to the rail on the side of the higher input.</InShort>
+
+<Quiz
+  id="oai-saturate"
+  question="An op-amp has an open-loop gain of 200 000 and its output can swing to ±10 V. With no feedback, what difference between the inputs already drives the output to a rail?"
+  options={["50 µV", "5 mV", "0.5 V", "10 V"]}
+  answer={0}
+  explanation="The output reaches 10 V when A · (v+ − v−) = 10 V, so the difference is 10 / 200 000 = 50 µV. Any larger difference leaves the output on the rail."
+/>
+
+## Negative feedback
+
+<Columns>
+<Column>
+
+To use the op-amp as an amplifier, feed a fraction $\beta$ of the output back to the inverting input. This is <Term id="negative-feedback">negative feedback</Term>. If the output rises too far, the inverting input rises with it, the difference $v_+ - v_-$ shrinks, and the output comes back down. If the output falls too far, the opposite happens. The output settles at the one value where the loop is in balance.
+
+</Column>
+<Column>
+
+<Analogy title="Steering a car" icon="🚗" limits="A driver reacts in a fraction of a second. An op-amp reacts in microseconds, and its speed has a limit too, as the last section shows.">
+
+You do not hold the steering wheel at a fixed angle. You look at the road, see how far the car is from the middle of the lane, and turn the wheel to cut that error. Whether the engine is strong or weak, the car stays in the lane. The feedback, not the engine, decides where the car goes.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Deriving the closed-loop gain">
+<Step title="Feed part of the output back">
+
+A divider of two resistors puts $v_- = \beta \, v_{out}$ on the inverting input, with $0 \lt \beta \le 1$. The input signal goes to the non-inverting input: $v_+ = v_{in}$.
+
+</Step>
+<Step title="Write the op-amp equation">
+
+$v_{out} = A \,(v_{in} - \beta \, v_{out})$
+
+</Step>
+<Step title="Solve for the output">
+
+$v_{out}\,(1 + A\beta) = A\, v_{in}$, so $G = \dfrac{v_{out}}{v_{in}} = \dfrac{A}{1 + A\beta}$
+
+</Step>
+<Step title="Let A be large">
+
+When $A\beta \gg 1$, the 1 in the denominator does not matter and $G \approx 1/\beta$. The gain depends only on the divider, not on the op-amp.
+
+</Step>
+</Steps>
+
+<Formula title="Closed-loop gain" kind="explain" def="With negative feedback, a fraction $\beta$ of the output goes back to the inverting input, and the gain becomes $A/(1 + A\beta)$. Because $A$ is huge, this is almost exactly $1/\beta$: the gain depends only on the feedback resistors, not on the op-amp." tex="G = \frac{A}{1 + A\beta} \approx \frac{1}{\beta} \quad \text{when } A\beta \gg 1" symbols={[["G", "closed-loop gain", ""], ["\\beta", "fraction of the output fed back", ""], ["A\\beta", "loop gain", ""]]}>
+
+The relative error is about $1/(A\beta)$. With $\beta = 0.1$ and $A = 100\,000$ the gain is 9.9990 instead of 10, an error of 0.01 %.
+
+</Formula>
+
+The <Term id="closed-loop-gain">closed-loop gain</Term> $G$ is what you get once the loop is closed. Take $\beta = 0.1$, so the ideal gain is $1/\beta = 10$, and look at what happens when the op-amp gets worse:
+
+<Columns>
+<Column>
+
+| Open-loop gain A | Loop gain Aβ | Closed-loop gain G | Error from 10 |
+|---|---|---|---|
+| 1 000 | 100 | 9.901 | 0.99 % |
+| 10 000 | 1 000 | 9.990 | 0.10 % |
+| 100 000 | 10 000 | 9.9990 | 0.01 % |
+| 1 000 000 | 100 000 | 9.99990 | 0.001 % |
+
+$A$ changes by a factor of 1000 across the table, and $G$ changes by less than 1 %.
+
+</Column>
+<Column>
+
+<Compare title="Open loop and closed loop" options={["No feedback", "Negative feedback"]} rows={[["Gain", "A, about 100 000", "1/β, for example 10"], ["Set by", "the transistors on the die", "two resistors"], ["Spread between parts", "2 times or more", "the resistor tolerance, 1 %"], ["Use", "comparator", "amplifier"]]} best={[0, 1, 1, -1]} verdict="Feedback throws away most of the gain and keeps the part you can trust." />
+
+</Column>
+</Columns>
+
+<InShort>Negative feedback trades most of the huge, unreliable gain A for a smaller gain 1/β set by resistors that you can buy to 1 %.</InShort>
+
+## The two golden rules
+
+<Columns>
+<Column>
+
+The large $A$ gives two simple rules for any op-amp with negative feedback whose output is not at a rail. They replace the op-amp equation in almost every calculation.
+
+</Column>
+<Column>
+
+<Analogy title="A very precise thermostat" icon="🌡️" limits="A thermostat lets the room drift a degree. The op-amp holds its inputs together to within microvolts.">
+
+A thermostat keeps switching the heater until the room equals the set point. With feedback, the op-amp keeps moving its output until $v_-$ equals $v_+$. You do not need to know the heater, only the set point.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Cards cols={2}>
+<Card title="Rule 1: no voltage between the inputs" icon="🟰">
+
+The output does whatever it must to make $v_- = v_+$. The difference is $v_{out} / A$: for $5$ V out and $A = 100\,000$ it is $50$ µV, small enough to call zero. This is the <Term id="virtual-short">virtual short</Term>: the inputs have the same voltage, but no wire connects them.
+
+</Card>
+<Card title="Rule 2: no current into the inputs" icon="🚫">
+
+The inputs take almost no current: nanoamperes for an op-amp with bipolar transistors at the input, picoamperes for JFET or CMOS inputs. In a circuit calculation, set the input currents to zero. The current that reaches an input node through one resistor leaves through the other resistors at that node, not into the op-amp.
+
+</Card>
+</Cards>
+
+<Steps title="Solving any op-amp circuit">
+<Step title="Check the feedback">
+
+The output must connect back to the − input, and the output must be inside the rails. Otherwise the rules do not apply.
+
+</Step>
+<Step title="Rule 1">
+
+Write $v_- = v_+$. Often $v_+$ is the input or ground.
+
+</Step>
+<Step title="Rule 2 and Kirchhoff">
+
+At the − input, the currents in the resistors add up to zero, because none goes into the op-amp.
+
+</Step>
+<Step title="Solve and check">
+
+Solve for $v_{out}$, then check that it lies inside the rails. The next lesson does this for the inverting and non-inverting amplifiers.
+
+</Step>
+</Steps>
+
+<Callout type="warning" title="When the rules break">
+
+Rule 1 holds only with negative feedback and with the output inside the rails. In the comparator there is no feedback, so the inputs can differ by volts. Rule 2 always holds in the ideal model.
+
+</Callout>
+
+<InShort>With negative feedback: the inputs have the same voltage, and no current flows into them.</InShort>
+
+## The voltage follower
+
+<Columns>
+<Column>
+
+Wire the output straight to the inverting input and feed the signal to the non-inverting input. All of the output comes back, so $\beta = 1$. Rule 1 says the same in one step: $v_{out} = v_- = v_+ = v_{in}$.
+
+This <Term id="voltage-follower">voltage follower</Term> has a gain of 1, so why use it? Because of rule 2. It draws no current from the source, yet its output can supply tens of milliamperes. It is a buffer between a weak source and a heavy load.
+
+</Column>
+<Column>
+
+<Formula title="The voltage follower" kind="explain" def="A voltage follower is an op-amp with its output wired straight to its inverting input, so $\beta = 1$ and the gain is practically 1. It copies the input voltage while taking almost no current from the source, so it separates a weak source from a heavy load." tex="G = \frac{A}{1 + A} = \frac{100\,000}{100\,001} = 0.99999" symbols={[["\\beta", "1, the whole output is fed back", ""]]}>
+
+The input draws nanoamperes, the output gives up to tens of milliamperes.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Analogy title="A power steering pump" icon="🛞" limits="The pump adds force. The follower adds current, never voltage.">
+
+Your hands set the angle of the wheels and feel almost no force. The pump does the heavy work and copies exactly what your hands ask. The follower copies the voltage and supplies the current itself.
+
+</Analogy>
+
+</Column>
+<Column>
+
+Take a sensor with a Thevenin equivalent of $1$ V behind $100$ kΩ, and connect it to a $1$ kΩ load. The divider gives the load only $1 \cdot 1 / 101 = 9.9$ mV. Put a follower between them: the sensor sees an open circuit and keeps its $1$ V, and the op-amp drives $1$ V into the load, $1$ mA.
+
+</Column>
+</Columns>
+
+The lab below starts in non-inverting mode. Press "Voltage follower" to set $R_f = 0$, then raise $R_f$ again and watch the gain grow as $1 + R_f / R_g$.
+
+<OpAmpLab mode="non-inverting" />
+
+<Callout type="exercise" title="Experiments">
+
+1. In follower mode, change the input amplitude. Does the output ever differ from the input?
+2. Set $R_f = 47$ kΩ and $R_g = 10$ kΩ. What is $\beta$, and does the gain match $1/\beta$?
+3. Raise the gain until the output clips. What input amplitude is the most you can use on a $\pm 12$ V supply with a gain of 10?
+
+</Callout>
+
+<InShort>The follower copies a voltage without loading it: gain 1, input current near zero, output current up to tens of milliamperes.</InShort>
+
+## Real limits
+
+The golden rules describe an ideal op-amp. A real one follows them closely only inside three limits.
+
+<Cards cols={3}>
+<Card title="Supply rails" icon="🧱">
+
+The output cannot pass the supply. A 741 on $\pm 15$ V swings to about $\pm 13$ V. A rail-to-rail op-amp gets within tens of millivolts of each rail. When the output reaches a rail, rule 1 stops working and the waveform is clipped.
+
+</Card>
+<Card title="Gain-bandwidth product" icon="📉">
+
+$A$ is huge only at low frequencies. Above a corner of a few hertz (about 5 Hz for a 741) it falls as frequency rises, so that $A \cdot f$ stays about constant: the <Term id="gain-bandwidth">gain-bandwidth product</Term>.
+
+</Card>
+<Card title="Slew rate" icon="⏱️">
+
+The output voltage can change only so fast: the <Term id="slew-rate">slew rate</Term>, in volts per microsecond. A large, fast sine turns into a triangle.
+
+</Card>
+</Cards>
+
+<Columns>
+<Column>
+
+<Formula title="Bandwidth at a given gain" kind="explain" def="For a given op-amp, gain times bandwidth stays constant. A stage with a gain of 10 therefore has a tenth of the bandwidth of a voltage follower." tex="f_{max} \approx \frac{GBW}{G}" symbols={[["GBW", "gain-bandwidth product", "Hz"], ["G", "closed-loop gain", ""]]}>
+
+With 1 MHz, a closed-loop gain of 10 works up to about $1\text{ MHz} / 10 = 100$ kHz.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Largest clean sine" kind="explain" def="The steepest slope of a sine wave is $2\pi f V_p$. The output stays clean only if this slope does not exceed the slew rate, so the larger the amplitude, the lower the highest frequency the op-amp can deliver." tex="2\pi f V_p \le SR \quad\Rightarrow\quad f_{max} = \frac{SR}{2\pi V_p}" symbols={[["V_p", "output peak", "V"], ["SR", "slew rate", "V/s"]]}>
+
+With $0.5$ V/µs and $V_p = 10$ V, the limit is $0.5 \cdot 10^6 / (2\pi \cdot 10) = 8$ kHz.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+| Op-amp | Open-loop gain A | Gain-bandwidth | Slew rate |
+|---|---|---|---|
+| LM741 (1968, bipolar) | about 200 000 | about 1 MHz | 0.5 V/µs |
+| LM358 (dual, single supply) | about 100 000 | about 1 MHz | 0.3 V/µs |
+| TL071 (JFET input) | about 200 000 | about 3 MHz | 13 V/µs |
+
+</Column>
+<Column>
+
+<Steps title="Checking a design">
+<Step title="Rails">Is the largest output inside the swing the datasheet gives?</Step>
+<Step title="Bandwidth">Is GBW / G well above the highest signal frequency?</Step>
+<Step title="Slew rate">Is $2\pi f V_p$ below the slew rate at the highest frequency and peak?</Step>
+</Steps>
+
+</Column>
+</Columns>
+
+A 741 cannot play a 10 V peak tone at 20 kHz: it would need $2\pi \cdot 20\,000 \cdot 10 = 1.26$ V/µs. A TL071 can: its 13 V/µs allows a 10 V peak up to about $207$ kHz.
+
+<InShort>A real op-amp stops at its rails, loses gain as frequency rises, and cannot change its output faster than its slew rate.</InShort>
+
+<UseCases title="Where you meet this" intro="Op-amps are among the most used chips. Most of their jobs start from the circuits in this lesson.">
+<UseCase sector="Home" icon="🌡️" title="Thermostats and alarms" impact="A comparator turns a slow sensor voltage into on or off.">The sensor voltage goes to one input and a set point from a potentiometer to the other. When the room passes the set point, the output swings to the other rail and switches the heater.</UseCase>
+<UseCase sector="Industry" icon="🔧" title="Sensor buffers" impact="A follower keeps a weak sensor from being loaded.">A pH probe has an internal resistance of hundreds of megaohms. Only a follower whose input takes picoamperes, such as one with a CMOS input, can read its voltage without pulling it down.</UseCase>
+<UseCase sector="Computing" icon="💾" title="Driving an ADC" impact="A follower charges the ADC's sampling capacitor.">The input of an analog-to-digital converter takes a pulse of current at each sample. A follower in front of it supplies that current, so the source voltage does not dip.</UseCase>
+<UseCase sector="Audio" icon="🎧" title="Preamplifiers" impact="Feedback fixes the gain to the resistor ratio.">A microphone preamp needs the same gain in every unit off the line. Negative feedback makes the gain depend on two resistors, not on the spread of the op-amp's open-loop gain.</UseCase>
+</UseCases>
+
+## Worked problems
+
+The golden rules give the first answer in each problem below. The datasheet limits then decide whether the circuit really works.
+
+<Problem title="How exact is the gain of the lab amplifier?" level={1} given={["$R_f = 47$ kΩ, $R_g = 10$ kΩ", "LM358: $A = 100\\,000$ at low frequency", "GBW = 1 MHz"]} find={["$\\beta$ and $1/\\beta$", "$G$ at low frequency", "$G$ at 10 kHz"]}>
+<Step title="Feedback fraction">
+
+The divider feeds back $\beta = R_g/(R_f + R_g) = 10/57 = 0.1754$, so the ideal gain is $1/\beta = 5.70$.
+
+</Step>
+<Step title="Exact gain at low frequency">
+
+$G = \dfrac{100\,000}{1 + 100\,000 \cdot 0.1754} = 5.6997$, only 0.006 % below 5.70.
+
+</Step>
+<Step title="Open-loop gain at 10 kHz">
+
+The gain-bandwidth product gives $|A| \approx 1\text{ MHz} / 10\text{ kHz} = 100$. At this frequency $A$ also lags by 90°, so $A \approx -j\,100$.
+
+</Step>
+<Step title="Exact gain at 10 kHz">
+
+$1 + A\beta = 1 - j\,17.54$, whose magnitude is $\sqrt{1 + 17.54^2} = 17.57$. So $|G| = 100 / 17.57 = 5.69$, only 0.16 % low, and the output lags the input by 3.3°. If you treated $A$ as a real 100, you would wrongly get $100 / 18.54 = 5.39$.
+
+</Step>
+<Answer>$G = 5.70$ at low frequency and $|G| = 5.69$ at 10 kHz. The loop gain has fallen to 17.5, but because $A$ lags by 90°, the error shows mostly as a 3.3° phase lag, not as a loss of gain.</Answer>
+</Problem>
+
+<Problem title="A fan switch at about 55 °C" level={2} given={["LM35: 10 mV/°C", "LM358 on USB 5 V", "fan: 5 V, 100 mA", "BC547, $h_{FE} \\ge 110$"]} find={["the reference divider", "the base resistor", "the threshold range"]}>
+<Step title="Pick the reference">
+
+55 °C is 0.55 V. A divider of 82 kΩ on top and 10 kΩ at the bottom gives $5 \cdot 10 / 92 = 0.543$ V, so the threshold is 54.3 °C. The divider takes $5\text{ V} / 92\text{ kΩ} = 54$ µA.
+
+</Step>
+<Step title="Wire the inputs">
+
+The sensor goes to the + input (pin 3) and the reference to the − input (pin 2). Above 54.3 °C, $v_+ \gt v_-$ and the output (pin 1) goes high. Both inputs stay inside the input range of an LM358 on 5 V, which is 0 V to $5 - 1.5 = 3.5$ V.
+
+</Step>
+<Step title="Drive the transistor">
+
+The output high of an LM358 on 5 V is about 3.5 V, not 5 V. Through a 2.2 kΩ base resistor the base current is $(3.5 - 0.7) / 2200 = 1.27$ mA. With $h_{FE} = 110$ the transistor can carry $1.27 \cdot 110 = 140$ mA, more than the fan's 100 mA. A 1N4148 across the fan takes the spike at turn-off.
+
+</Step>
+<Step title="Check the tolerance">
+
+The reference follows the supply. USB allows 4.75 V to 5.25 V, so the threshold moves from 51.6 °C to 57.1 °C, good enough for a fan. With a multimeter you should read 0.54 V on pin 2, and on pin 1 about 0 V when cold and 3.5 V when hot.
+
+</Step>
+<Answer>82 kΩ and 10 kΩ for the reference, 2.2 kΩ to the base; the fan starts between 51.6 °C and 57.1 °C. Without hysteresis it can chatter near the threshold.</Answer>
+</Problem>
+
+<Problem title="A battery monitor for an Arduino" level={2} given={["car battery up to 14.4 V", "Arduino Uno ADC: 0 to 5 V, 1024 steps", "source resistance at most 10 kΩ", "LM358 on 5 V, offset 2 mV typical, 7 mV max"]} find={["the divider", "why a follower is needed", "the error at the battery"]}>
+<Step title="Scale the voltage">
+
+A divider of 100 kΩ and 27 kΩ has the ratio $27 / 127 = 0.2126$. 14.4 V becomes 3.06 V and a full battery at rest, 12.6 V, becomes 2.68 V. The divider draws $14.4 / 127\,000 = 113$ µA, small enough to leave connected.
+
+</Step>
+<Step title="See the problem">
+
+Seen from the ADC, the divider is a source of $100 \parallel 27 = 21.3$ kΩ, twice what the converter wants. Its sampling capacitor does not charge fully, and the reading comes out low. Ten times smaller resistors would drain 1.1 mA from the battery all the time.
+
+</Step>
+<Step title="Add a follower">
+
+An LM358 wired as a follower takes no current from the divider (rule 2) and drives the ADC from its low-resistance output. Its gain error is $3.06\text{ V} / 100\,000 = 31$ µV, nothing next to one ADC step of $5 / 1024 = 4.88$ mV.
+
+</Step>
+<Step title="Check the datasheet">
+
+The input range ends at 3.5 V, so 3.06 V passes with 0.44 V to spare. At the battery, one ADC step is $4.88 / 0.2126 = 23$ mV and the offset adds 9 mV typical, 33 mV worst case. Measure the battery once with a multimeter and correct the factor in software.
+
+</Step>
+<Answer>100 kΩ over 27 kΩ, then an LM358 follower; about 23 mV per step at the battery, plus up to 33 mV of offset. [Open the divider in the workshop](/en/playground?example=divider)</Answer>
+</Problem>
+
+<Problem title="Choosing the op-amp for an audio stage" level={3} given={["non-inverting, $G = 20$", "0.25 V peak in, 5 V peak out", "up to 20 kHz, $\\pm 12$ V", "LM358: 1 MHz, 0.3 V/µs", "TL071: 3 MHz, 13 V/µs"]} find={["which op-amp passes"]}>
+<Step title="Bandwidth">
+
+LM358: $1\text{ MHz} / 20 = 50$ kHz. TL071: $3\text{ MHz} / 20 = 150$ kHz. Both are above 20 kHz.
+
+</Step>
+<Step title="Gain loss at 20 kHz">
+
+LM358: $1/\sqrt{1 + 0.4^2} = 0.928$, that is $-0.65$ dB. TL071: $-0.08$ dB.
+
+</Step>
+<Step title="Slew rate needed">
+
+$2\pi \cdot 20\,000 \cdot 5 = 0.63$ V/µs. The LM358 has 0.3 V/µs, the TL071 has 13 V/µs.
+
+</Step>
+<Step title="Highest clean frequency at 5 V peak">
+
+LM358: $0.3 \cdot 10^6 / (2\pi \cdot 5) = 9.5$ kHz. TL071: 414 kHz.
+
+</Step>
+<Step title="What you would see">
+
+Above 9.5 kHz the LM358's output starts to turn into triangles, and you hear it on cymbals. On an oscilloscope a slew-limited sine has straight sloping sides, and it turns back into a sine when you lower the amplitude or the frequency.
+
+</Step>
+<Answer>The LM358 fails on slew rate, not on bandwidth. The TL071 passes both checks with a wide margin.</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+An LM358 on 5 V, wired as a follower, buffers the wiper of a 10 kΩ potentiometer that sweeps from 0 V to 5 V. Over what part of the rotation does the output follow the wiper?
+
+<details>
+<summary>Show the answer</summary>
+
+The input range and the output swing both end near $5 - 1.5 = 3.5$ V. The output follows the wiper from 0 V to 3.5 V, which is $3.5 / 5 = 70$ % of the rotation. Above that it stays at about 3.5 V. A rail-to-rail op-amp such as the MCP6002 follows the whole range.
+
+</details>
+
+</Column>
+<Column>
+
+An LM358 on $\pm 12$ V is used as a comparator for a 1 kHz signal, and its output swings by 20 V at each edge. How long does one edge take?
+
+<details>
+<summary>Show the answer</summary>
+
+At 0.3 V/µs, the edge takes $20 / 0.3 = 67$ µs. A half period at 1 kHz is 500 µs, so each edge eats $67 / 500 = 13$ % of it. A real comparator such as the LM393 switches in about 1 µs.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Using the virtual short in a comparator">With no feedback, the inputs can differ by volts. Rule 1 needs negative feedback.</Mistake>
+<Mistake wrong="Expecting an LM358 on 5 V to reach 5 V">Its output and its inputs stop near 3.5 V. Use a rail-to-rail part if you need the whole range.</Mistake>
+<Mistake wrong="Swapping the + and − inputs">The feedback turns positive and the output sticks at a rail.</Mistake>
+<Mistake wrong="Leaving the unused half of a dual op-amp open">Wire it as a follower with its + input at a fixed voltage, or it can oscillate.</Mistake>
+<Mistake wrong="Checking only the bandwidth">A large output can hit the slew-rate limit long before the gain-bandwidth limit. Check $2\pi f V_p$ too.</Mistake>
+</Mistakes>
+
+## Compute it in Python
+
+The first cell computes the closed-loop gain for open-loop gains from 100 to 10 million, for three values of $\beta$. Each curve flattens at $1/\beta$ once $A\beta$ is large.
+
+<CodeCell title="closed_loop.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+A = np.logspace(2, 7, 200)
+for beta in (1.0, 0.1, 0.01):
+    G = A / (1 + A * beta)
+    plt.semilogx(A, G, label=f"beta = {beta}, 1/beta = {1 / beta:.0f}")
+    print(f"beta = {beta:5}: G at A = 1e5 is {1e5 / (1 + 1e5 * beta):.4f}")
+
+plt.xlabel("open-loop gain A")
+plt.ylabel("closed-loop gain G")
+plt.yscale("log")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+The second cell drives a follower with a 20 kHz, 10 V peak sine. Each time step the output moves towards the input, but never faster than the slew rate. With 0.5 V/µs the sine turns into a triangle, and the cell prints an output peak of about 6.45 V instead of 10 V.
+
+<CodeCell title="slew.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+f, vp, sr = 20e3, 10.0, 0.5e6      # Hz, V peak, V per second (0.5 V/us)
+dt = 0.02e-6
+t = np.arange(0, 2 / f, dt)
+vin = vp * np.sin(2 * np.pi * f * t)
+
+vout = np.zeros_like(t)
+for k in range(1, len(t)):
+    step = min(max(vin[k] - vout[k - 1], -sr * dt), sr * dt)
+    vout[k] = vout[k - 1] + step
+
+print(f"needed slope: {2 * np.pi * f * vp / 1e6:.2f} V/us, available: {sr / 1e6:.2f} V/us")
+print(f"output peak in the second period: {vout[len(t) // 2:].max():.2f} V")
+plt.plot(t * 1e6, vin, label="input")
+plt.plot(t * 1e6, vout, label="follower output")
+plt.xlabel("time (us)")
+plt.ylabel("V")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="oai-closed-loop" title="Closed-loop gain">
+
+Write `closed_loop_gain(a, beta)` that returns the exact closed-loop gain $G = A / (1 + A\beta)$ of an op-amp with open-loop gain `a` and feedback fraction `beta`. With `beta = 0` there is no feedback and the gain is `a`.
+
+<Starter>
+
+```python
+def closed_loop_gain(a, beta):
+    # this is the ideal approximation: make it exact
+    return 1 / beta
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(closed_loop_gain(1e5, 0.1), 1e5 / 10001), "A = 100 000 and beta = 0.1 give 9.9990, not exactly 10")
+check(lambda: close(closed_loop_gain(10, 0.1), 5), "with A = 10 and beta = 0.1 the gain is only 5")
+check(lambda: close(closed_loop_gain(1e5, 1), 1e5 / 100001), "a follower gives 0.99999")
+check(lambda: close(closed_loop_gain(1e5, 0), 1e5), "with no feedback the gain is A")
+```
+
+</Tests>
+
+<Hint>Divide a by one plus the loop gain a * beta.</Hint>
+
+<Solution>
+
+```python
+def closed_loop_gain(a, beta):
+    return a / (1 + a * beta)
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="oai-comparator" title="An open-loop comparator">
+
+Write `comparator(v_plus, v_minus, a, rail)` that returns the output of an op-amp with no feedback: $A(v_+ - v_-)$, limited to the range from `-rail` to `+rail`. It must also work when `v_plus` is a numpy array. Use `np.clip`.
+
+<Starter>
+
+```python
+import numpy as np
+
+def comparator(v_plus, v_minus, a, rail):
+    # the output cannot pass the rails: fix this
+    return a * (v_plus - v_minus)
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(comparator(1.0, 0.5, 1e5, 12), 12), "+ input higher by 0.5 V: output at the positive rail")
+check(lambda: close(comparator(0.5, 1.0, 1e5, 12), -12), "+ input lower: output at the negative rail")
+check(lambda: close(comparator(2.00005, 2.0, 1e5, 12), 5.0), "a 50 µV difference is inside the linear range: 5 V")
+check(lambda: close(comparator(np.array([0.0, 1.0, 2.0]), 1.0, 1e5, 5), [-5, 0, 5]), "it works on arrays")
+```
+
+</Tests>
+
+<Hint>np.clip(x, low, high) limits x to the range from low to high.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def comparator(v_plus, v_minus, a, rail):
+    return np.clip(a * (v_plus - v_minus), -rail, rail)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="oai-virtual-short"
+  question="An op-amp with negative feedback works with its output inside the rails. Its + input is at 2 V. The voltage of its − input is about:"
+  options={["0 V", "2 V", "The same as the output", "Half the supply voltage"]}
+  answer={1}
+  explanation="With negative feedback the output moves until the two inputs are equal, to within v_out / A, which is at most about 100 µV. This is the virtual short, so the − input is at 2 V."
+/>
+
+<KeyIdeas>
+
+- An op-amp amplifies the difference between its inputs by a huge open-loop gain, $v_{out} = A(v_+ - v_-)$ with $A$ from 100 000 to 1 000 000, and its output stays between the rails. Without feedback that makes a comparator.
+- Negative feedback of a fraction $\beta$ gives $G = A / (1 + A\beta) \approx 1/\beta$. The resistors set the gain, and the spread of $A$ hardly matters.
+- With negative feedback and the output inside the rails, the inputs have the same voltage (virtual short) and take no current.
+- The voltage follower has $\beta = 1$ and gain 1. It buffers a weak source from a heavy load.
+- Real op-amps are limited by the supply rails, the gain-bandwidth product ($f_{max} \approx GBW/G$) and the slew rate ($2\pi f V_p \le SR$).
+
+</KeyIdeas>

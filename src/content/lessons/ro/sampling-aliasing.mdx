@@ -1,0 +1,640 @@
+Un microfon dă o tensiune care se schimbă lin în timp. Un calculator poate stoca doar o listă de numere. <Term id="adc">Convertorul analog-numeric</Term> (ADC) face legătura: măsoară tensiunea de $f_s$ ori pe secundă și rotunjește fiecare măsurătoare la unul dintre $2^N$ niveluri. Lecția răspunde la cele două întrebări cu care începe proiectarea oricărui convertor: cât de des măsori și cât de fin.
+
+Faci aceste două alegeri de fiecare dată când apelezi `analogRead()` pe un Arduino, reglezi baza de timp a unui osciloscop digital sau alegi frecvența de eșantionare pentru microfonul unui ESP32. Dacă greșești frecvența, un ceas de 1,2 MHz apare ca o undă de 200 kHz care nu există. Dacă greșești numărul de biți, o citire de temperatură sare în trepte de o jumătate de grad.
+
+<LessonMap recap={["O sinusoidă de frecvență $f$ are perioada $T = 1/f$", "Orice semnal periodic este o sumă de sinusoide (seria Fourier)", "Filtrul RC trece-jos: $f_c = 1 / (2\\pi R C)$ și câștigul $1/\\sqrt{1 + (f/f_c)^2}$", "Decibeli: $20 \\log_{10}$ dintr-un raport de tensiuni"]}>
+<Stage icon="🎞️" title="De la o curbă la numere">Ce păstrează un eșantionator și ce pierde</Stage>
+<Stage icon="📏" title="Teorema eșantionării">Cât de des trebuie să eșantionezi</Stage>
+<Stage icon="🎡" title="Aliasing-ul">Unde ajunge o sinusoidă prea rapidă</Stage>
+<Stage icon="🧹" title="Filtrul anti-aliasing">Cum oprești aliasing-ul înainte de ADC</Stage>
+<Stage icon="🪜" title="Cuantizarea și biții">Cât de fin și ce aduce fiecare bit</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">LM35, osciloscop, brum de rețea, voce pe ESP32</Stage>
+<Stage icon="🐍" title="Python">Alias-uri și cuantizare în cod</Stage>
+</LessonMap>
+
+## De la o curbă la numere
+
+<Columns>
+<Column>
+
+Eșantionarea păstrează valoarea semnalului în momente egal distanțate și aruncă tot ce este între ele. <Term id="sampling-rate">Frecvența de eșantionare</Term> $f_s$ este numărul de eșantioane pe secundă. Timpul dintre două eșantioane este perioada de eșantionare $T_s = 1 / f_s$.
+
+Eșantioanele sunt valori exacte ale semnalului. Încă nu s-a rotunjit nimic. Întrebarea este dacă aceste valori sunt de ajuns ca să refaci curba.
+
+</Column>
+<Column>
+
+<Analogy title="O cameră de filmat" icon="🎞️" limits="O cameră de filmat și estompează mișcarea în timpul fiecărui cadru. Un eșantionator ideal ia fiecare valoare într-o clipă.">
+
+Un film arată 24 de cadre fixe pe secundă. Un om care merge pare că se mișcă lin, pentru că între cadre se schimbă puțin. Un ventilator rapid sau o roată care se învârte nu: între două cadre se rotește atât de mult încât ochiul alege mișcarea greșită. Eșantionarea unui semnal are aceeași limită.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Eșantionarea" kind="def" def="Eșantionarea transformă un semnal continuu în timp într-un șir de valori, numite eșantioane, prelevate la intervale egale de timp $T_s$. Frecvența de eșantionare $f_s = 1/T_s$ este numărul de eșantioane prelevate într-o secundă." tex="x[n] = x(n\,T_s) \qquad T_s = \frac{1}{f_s}" symbols={[["x[n]", "eșantionul numărul $n$", "V"], ["T_s", "timpul dintre eșantioane", "s"], ["f_s", "frecvența de eșantionare", "Hz"]]}>
+
+Sunetul de pe un CD folosește $f_s = 44{,}1$ kHz, deci $T_s = 22{,}7$ µs. Un termometru digital poate lua un eșantion pe secundă.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Cards cols={2}>
+<Card title="Eșantionarea" icon="⏱️">Alege când măsori. Stabilește cea mai mare frecvență pe care o poți păstra.</Card>
+<Card title="Cuantizarea" icon="🪜">Rotunjește fiecare valoare la un nivel. Stabilește cât de sus stă semnalul deasupra zgomotului de rotunjire.</Card>
+</Cards>
+
+</Column>
+</Columns>
+
+<InShort>Un eșantionator păstrează valoarea exactă a semnalului la fiecare Ts = 1/fs secunde și pierde restul. Rotunjirea vine abia după aceea.</InShort>
+
+## Teorema eșantionării
+
+<Columns>
+<Column>
+
+O sinusoidă are nevoie de mai mult de două eșantioane pe perioadă, ca eșantioanele să prindă și semiperioada pozitivă, și pe cea negativă. De aici vine regula. Jumătate din frecvența de eșantionare este <Term id="nyquist-frequency">frecvența Nyquist</Term> $f_s / 2$, iar semnalul trebuie să rămână sub ea.
+
+Aceasta este <Term id="sampling-theorem">teorema eșantionării Nyquist-Shannon</Term>. Inegalitatea este strictă. La exact $f_s = 2f$, eșantioanele pot cădea în fiecare trecere prin zero a sinusoidei și pot citi doar zerouri.
+
+</Column>
+<Column>
+
+<Analogy title="Un prieten care îți face cu mâna în întuneric" icon="👋" limits="O mișcare reală nu este o sinusoidă perfectă, deci are nevoie de mai mult de două sclipiri pe mișcare ca să arate corect.">
+
+Un stroboscop sclipește în timp ce prietenul îți face cu mâna. Cu două sclipiri pe mișcare, una prinde mâna sus și una jos, și îi poți urmări ritmul. Cu o sclipire pe mișcare, mâna pare înghețată în același loc.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De ce eșantioanele ajung sub fs / 2">
+<Step title="O bandă limitată">Semnalul nu are nicio componentă la $B$ herți sau peste, deci nu se poate schimba mai repede decât o sinusoidă de $B$.</Step>
+<Step title="Două eșantioane pe perioadă">Cu $f_s \gt 2B$, chiar și cea mai rapidă sinusoidă din el primește mai mult de două eșantioane pe perioadă, deci amplitudinea și faza ei sunt fixate.</Step>
+<Step title="O singură curbă se potrivește">Dintre toate curbele fără componente peste $f_s / 2$, exact una trece prin aceste eșantioane.</Step>
+<Step title="Refaci curba">Un filtru trece-jos ideal la $f_s / 2$ desenează acea curbă: adună câte un impuls sinc pentru fiecare eșantion.</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Teorema eșantionării" kind="explain" def="Teorema eșantionării (Nyquist–Shannon): un semnal al cărui spectru nu conține frecvențe mai mari decât $B$ poate fi reconstituit exact din eșantioanele sale dacă frecvența de eșantionare este mai mare decât $2B$. Jumătate din frecvența de eșantionare, numită frecvență Nyquist, este cea mai mare frecvență reprezentată corect de eșantioane." tex="f_s \gt 2B \qquad f_N = \frac{f_s}{2}" symbols={[["B", "cea mai mare frecvență din semnal", "Hz"], ["f_N", "frecvența Nyquist", "Hz"]]}>
+
+Exemplu: vocea, cu frecvențe până la 3,4 kHz, cere o frecvență de eșantionare mai mare de 6,8 kHz. Telefonia folosește 8 kHz, ceea ce lasă o zonă de tranziție pentru filtrul anti-aliere.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Reconstituirea semnalului din eșantioane" kind="explain" def="Un semnal eșantionat cu respectarea teoremei eșantionării poate fi reconstituit exact: pe fiecare eșantion se centrează o funcție sinc, cu amplitudinea egală cu valoarea eșantionului, iar suma acestor funcții este semnalul original (formula de interpolare Whittaker–Shannon)." tex="x(t) = \sum_{n} x[n]\, \mathrm{sinc}\!\left(\frac{t - n T_s}{T_s}\right)" symbols={[["\\mathrm{sinc}(u)", "$\\sin(\\pi u) / (\\pi u)$: 1 în 0, zero în orice alt număr întreg", ""]]}>
+
+Fiecare sinc este 1 la eșantionul lui și 0 la toate celelalte, deci suma trece prin fiecare eșantion.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Demonstrația folosește frecvențe mici, de câțiva herți, ca să vezi fiecare eșantion. Regulile sunt aceleași la kiloherți și la gigaherți. Începe cu varianta „Sigur”, apoi crește frecvența semnalului peste $f_s / 2$.
+
+<SamplingLab />
+
+<Callout type="exercise" title="Experimente cu demonstrația">
+
+1. Pune fs = 20 Hz și crește f de la 3 Hz. La ce valoare a lui f curba reconstruită nu mai coincide cu semnalul?
+2. Pune f = 12 Hz și fs = 20 Hz. Ce frecvență reconstruiește convertorul? Verifică cu |f − k fs|.
+3. Pune f = 10 Hz și fs = 20 Hz, adică exact 2f. Ce arată eșantioanele? Acum pune fs = 21 Hz. Apoi apasă „Roata căruței”: roata face 23 de rotații pe secundă. În ce sens pare să se rotească?
+
+</Callout>
+
+<InShort>Eșantionează mai repede decât dublul celei mai mari frecvențe din semnal, iar eșantioanele conțin toată curba.</InShort>
+
+## Aliasing-ul
+
+<Columns>
+<Column>
+
+Când $f$ este peste $f_s / 2$, eșantioanele există în continuare, dar se potrivesc și cu o sinusoidă mai lentă. Acesta este <Term id="aliasing">aliasing-ul</Term>: două frecvențe diferite dau exact aceleași eșantioane.
+
+Motivul este că un număr întreg de ture în plus nu mută un punct pe un cerc. Între două eșantioane, o sinusoidă de $f$ face $f / f_s$ dintr-o tură. Una de $f - k f_s$ face cu $k$ ture întregi mai puțin, deci ajunge în același punct.
+
+</Column>
+<Column>
+
+<Analogy title="Efectul roții de căruță" icon="🎡" limits="O roată arată și sensul în care se rotește. O sinusoidă eșantionată arată doar o frecvență între 0 și fs/2. Rotirea înapoi apare ca un semn inversat.">
+
+O roată cu un singur semn, filmată cu 24 de cadre pe secundă, care face 23 de rotații pe secundă, avansează $23/24$ de tură între cadre. Asta arată ca $1/24$ de tură înapoi, deci roata pare să se rotească înapoi cu o tură pe secundă. La 24 de rotații pe secundă pare să stea pe loc.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="De ce coincid eșantioanele a două sinusoide" kind="explain" def="Două sinusoide ale căror frecvențe diferă printr-un multiplu întreg al frecvenței de eșantionare au exact aceleași eșantioane: în fiecare moment de eșantionare, fazele lor diferă printr-un multiplu întreg de $2\pi$. Aceasta este cauza fenomenului de aliere (aliasing)." tex="\sin\!\left(2\pi f \frac{n}{f_s}\right) = \sin\!\left(2\pi (f - k f_s) \frac{n}{f_s} + 2\pi k n\right) = \sin\!\left(2\pi (f - k f_s) \frac{n}{f_s}\right)" symbols={[["f","frecvența sinusoidei","Hz"],["f_s","frecvența de eșantionare","Hz"],["n","numărul eșantionului",""],["k","orice număr întreg",""],["2\\pi k n","un multiplu întreg de $2\\pi$, care nu schimbă valoarea sinusului","rad"]]}>
+
+Deci $f$ și $f - k f_s$ nu pot fi deosebite în momentele de eșantionare, pentru orice număr întreg $k$.
+
+</Formula>
+
+<Steps title="Un eșantionator de 1 kHz">
+<Step title="Sub Nyquist">$f_s = 1000$ Hz, deci $f_s / 2 = 500$ Hz. O sinusoidă de 300 Hz are $k = 0$ și rămâne la 300 Hz.</Step>
+<Step title="Puțin peste">O sinusoidă de 700 Hz are $f / f_s = 0{,}7$, deci $k = 1$: $|700 - 1000| = 300$ Hz. Eșantioanele ei sunt egale cu ale unei sinusoide de 300 Hz cu semn inversat.</Step>
+<Step title="Peste fs">1100 Hz dă $k = 1$ și $|1100 - 1000| = 100$ Hz. 1300 Hz dă din nou 300 Hz.</Step>
+<Step title="Mult peste">2450 Hz dă $f / f_s = 2{,}45$, deci $k = 2$ și $|2450 - 2000| = 450$ Hz.</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Frecvența alias" kind="def" def="Frecvența alias este frecvența aparentă, cuprinsă între 0 și $f_s/2$, pe care o are după eșantionare o componentă cu frecvența mai mare decât $f_s/2$. Ea se obține scăzând din frecvența reală cel mai apropiat multiplu întreg al frecvenței de eșantionare și luând valoarea absolută." tex="f_{\text{alias}} = |f - k f_s|" symbols={[["f","frecvența reală a componentei","Hz"],["f_s","frecvența de eșantionare","Hz"],["k","întregul cel mai apropiat de $f / f_s$",""],["f_{\\text{alias}}","frecvența pe care o arată eșantioanele, între 0 și $f_s / 2$","Hz"]]}>
+
+Exemplu: 25 kHz eșantionat cu 44,1 kHz are $k = 1$ și ajunge la 19,1 kHz, în banda audio.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Callout type="info" title="Axa frecvențelor pliată">
+
+Axa frecvențelor se pliază la fiecare multiplu al lui $f_s / 2$, ca o fâșie de hârtie împăturită în zigzag. Orice frecvență de pe fâșie ajunge undeva între 0 și $f_s / 2$. Frecvențele care ajung în același punct au aceleași eșantioane.
+
+</Callout>
+
+</Column>
+</Columns>
+
+<Quiz
+  id="sampling-alias-700"
+  question="O sinusoidă de 700 Hz ajunge la un eșantionator de 1 kHz fără niciun filtru în față. Ce frecvență arată eșantioanele?"
+  options={["700 Hz", "300 Hz", "1700 Hz", "350 Hz"]}
+  answer={1}
+  explanation="700 Hz este peste frecvența Nyquist de 500 Hz. Cel mai apropiat multiplu al lui fs este 1000 Hz, deci alias-ul este |700 − 1000| = 300 Hz."
+/>
+
+<InShort>Peste fs/2, o sinusoidă apare la |f − k fs|, cu k întregul cel mai apropiat de f/fs. Eșantioanele ei sunt identice cu ale alias-ului.</InShort>
+
+## Filtrul anti-aliasing
+
+<Columns>
+<Column>
+
+Odată ce o componentă a suferit aliasing, ea stă peste semnalul real, la aceeași frecvență. Nicio prelucrare ulterioară nu le mai poate separa. Așa că frecvențele nedorite trebuie eliminate înainte de convertor. Un <Term id="anti-aliasing-filter">filtru anti-aliasing</Term> este un <Term id="low-pass-filter">filtru trece-jos</Term> pus în fața ADC-ului, care elimină tot ce este peste banda dorită.
+
+</Column>
+<Column>
+
+<Analogy title="O sită înaintea pâlniei" icon="🫙" limits="O sită oprește complet boabele mari. Un filtru real doar atenuează frecvențele înalte, cu un anumit număr de decibeli.">
+
+Toarnă nisip și pietriș într-o pâlnie cu gâtul îngust și pietrișul o blochează. Cerne amestecul întâi și doar nisipul fin ajunge în pâlnie. Odată ajuns pietrișul în sticlă, nu-l mai poți separa uitându-te la nisip.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Dimensionarea filtrului">
+<Step title="Unde începe plierea">Prima frecvență care se pliază într-o bandă de la 0 la $B$ este $f_s - B$. Tot ce e deasupra trebuie să ajungă slab la ADC.</Step>
+<Step title="Cât trebuie atenuat">Ca să ascunzi un semnal la scară completă sub zgomotul de rotunjire, filtrul trebuie să-l reducă cu circa SNR-ul de cuantizare, $6{,}02 N + 1{,}76$ dB.</Step>
+<Step title="Ce dă un RC">Peste frecvența de tăiere, un RC de ordinul întâi scade doar cu 6 dB pe octavă, adică tensiunea se înjumătățește la fiecare dublare a frecvenței.</Step>
+<Step title="Fă loc">Eșantionează mai repede decât minimul. Un spațiu mai larg între $B$ și $f_s - B$ permite unui filtru blând să facă treaba.</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Filtrul RC anti-aliere" kind="explain" def="Filtrul RC trece-jos plasat înaintea convertorului analog-numeric atenuează componentele cu frecvența mai mare decât frecvența de tăiere, pentru ca acestea să nu se plieze în banda utilă. Un singur circuit RC atenuează doar 20 dB pe decadă, de aceea se combină de obicei cu o frecvență de eșantionare mult mai mare decât minimul necesar." tex="f_c = \frac{1}{2\pi R C} \qquad |H(f)| = \frac{1}{\sqrt{1 + (f / f_c)^2}}" symbols={[["f_c","frecvența de tăiere, la $-3$ dB","Hz"],["R","rezistența","Ω"],["C","capacitatea","F"],["f","frecvența semnalului","Hz"],["|H(f)|","modulul amplificării în tensiune la frecvența $f$",""]]}>
+
+Mult peste $f_c$, câștigul este aproape $f_c / f$. Exemplu: 10 kΩ și 10 µF dau 1,59 Hz, iar 50 Hz este redus de 31 de ori.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Prima frecvență care se pliază în banda utilă" kind="explain" def="Dacă se păstrează banda de la 0 la $B$, cea mai joasă frecvență care după eșantionare se pliază peste această bandă este $f_s - B$. Filtrul anti-aliere trebuie să o atenueze suficient; cu cât ea este mai apropiată de $B$, cu atât filtrul trebuie să fie mai abrupt." tex="f_{\text{pliere}} = f_s - B" symbols={[["f_s","frecvența de eșantionare","Hz"],["B","marginea de sus a benzii păstrate","Hz"],["f_{\\text{pliere}}","cea mai mică frecvență care ajunge prin aliere în banda de la 0 la $B$","Hz"]]}>
+
+CD: $44{,}1 - 20 = 24{,}1$ kHz. Între 20 și 24,1 kHz, cam un sfert de octavă, atenuarea filtrului trebuie să crească de la aproape 0 dB la circa 90 dB.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Atelierul are un filtru RC trece-jos cu 1 kΩ și 220 µF, deci frecvența lui de tăiere este $1 / (2\pi R C) = 0{,}72$ Hz. Sursa lui lucrează la 2 Hz, aproape de trei ori frecvența de tăiere, iar condensatorul primește încă 1,7 V din vârful de 5 V:
+
+<CircuitPlayground example="lowpass" />
+
+<Callout type="exercise" title="Două experimente în atelier">
+
+1. Crește frecvența sursei la 10 Hz. Cât din vârful de 5 V ajunge acum pe condensator? Compară cu $5 \cdot 0{,}72 / 10 = 0{,}36$ V.
+2. Fă condensatorul de zece ori mai mic. Unde este acum frecvența de tăiere și cum arată 2 Hz?
+
+</Callout>
+
+<Columns>
+<Column>
+
+<Callout type="tip" title="Supraeșantionarea">
+
+Convertoarele audio moderne eșantionează mult mai repede, de exemplu cu 64 × 44,1 kHz = 2,8224 MHz. Atunci ajunge un filtru analogic simplu, iar un filtru digital din cip face tăierea abruptă înainte de reducerea frecvenței.
+
+</Callout>
+
+</Column>
+<Column>
+
+<Compare title="Două feluri de a înregistra audio de 20 kHz" options={["Eșantionare la 44,1 kHz", "Supraeșantionare la 2,8 MHz"]} rows={[["Prima frecvență de pliere", "24,1 kHz", "2,8 MHz"], ["Filtrul analogic", "abrupt, cu mulți poli", "unul sau două etaje RC"], ["Lucrul digital", "puțin", "un filtru digital abrupt, apoi păstrezi 1 din 64"]]} verdict="Supraeșantionarea mută partea grea a filtrării în domeniul digital, unde e ieftină și exactă." />
+
+</Column>
+</Columns>
+
+<InShort>Filtrezi înainte de ADC, niciodată după. Cu cât eșantionezi mai repede, cu atât filtrul poate fi mai blând.</InShort>
+
+## Cuantizarea și biții
+
+<Columns>
+<Column>
+
+După eșantionare, ADC-ul rotunjește fiecare eșantion la unul dintre $2^N$ niveluri. Aceasta este <Term id="quantisation">cuantizarea</Term>. Eroarea de rotunjire este între $-\Delta/2$ și $+\Delta/2$, unde $\Delta$ este pasul. Pentru un semnal care variază mult, ea se comportă ca un zgomot mic, cu valoarea efectivă $\Delta / \sqrt{12}$.
+
+</Column>
+<Column>
+
+<Analogy title="O scară în loc de o rampă" icon="🪜" limits="O scară are trepte fixe. Unele convertoare adaugă intenționat puțin zgomot (dither), ca medierea să recupereze valori dintre trepte.">
+
+Pe o rampă poți sta la orice înălțime. Pe o scară, doar pe trepte. Cu cât sunt mai multe trepte pe aceeași înălțime, cu atât fiecare e mai mică și poți sta mai aproape de unde vrei.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De unde vine 6,02 N + 1,76 dB">
+<Step title="Semnalul">O sinusoidă la scară completă are amplitudinea $V_{FS}/2$ și valoarea efectivă $V_{FS} / (2\sqrt{2})$.</Step>
+<Step title="Zgomotul">Eroarea de rotunjire are valoarea efectivă $\Delta / \sqrt{12}$, cu $\Delta = V_{FS} / 2^N$.</Step>
+<Step title="Raportul">Împarți: $\frac{V_{FS} / (2\sqrt{2})}{V_{FS} / (2^N \sqrt{12})} = 2^N \sqrt{3/2}$.</Step>
+<Step title="În decibeli">$20 \log_{10}(2^N) + 20 \log_{10}\sqrt{1{,}5} = 6{,}02\,N + 1{,}76$ dB.</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Pasul de cuantizare" kind="def" def="Pasul de cuantizare este cea mai mică variație de tensiune pe care un convertor analog-numeric o poate distinge și corespunde unei unități a codului (1 LSB). Domeniul de intrare este împărțit în $2^N$ pași egali, deci fiecare bit suplimentar înjumătățește pasul." tex="\Delta = \frac{V_{FS}}{2^N}" symbols={[["V_{FS}","domeniul de intrare al convertorului (scara completă)","V"],["N","numărul de biți",""],["\\Delta","pasul de cuantizare, 1 LSB","V"]]}>
+
+Un convertor analog-numeric de 12 biți cu domeniul de 3,3 V are $\Delta = 3{,}3 / 4096 = 0{,}806$ mV.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Raportul semnal-zgomot de cuantizare" kind="explain" def="Rotunjirea la cel mai apropiat nivel introduce o eroare, numită zgomot de cuantizare. Pentru un convertor ideal pe $N$ biți și o sinusoidă care ocupă întregul domeniu de intrare, raportul semnal-zgomot maxim este aproximativ $6{,}02N + 1{,}76$ dB, deci fiecare bit suplimentar aduce circa 6 dB." tex="\mathrm{SNR} \approx 6{,}02\,N + 1{,}76\ \text{dB}" symbols={[["\\mathrm{SNR}","raportul semnal-zgomot de cuantizare","dB"],["N","numărul de biți ai convertorului",""]]}>
+
+<Term id="signal-to-noise-ratio">Raportul semnal-zgomot</Term> crește cu numărul de biți. Fiecare bit în plus înjumătățește pasul și adaugă circa 6 dB. Un semnal la o zecime din scara completă pierde 20 dB din această valoare.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+| Biți N | Niveluri | SNR pentru o sinusoidă la scară completă | Utilizare tipică |
+|---|---|---|---|
+| 8 | 256 | 49,9 dB | senzori simpli, codecuri telefonice vechi |
+| 12 | 4096 | 74,0 dB | ADC-urile microcontrolerelor |
+| 16 | 65 536 | 98,1 dB | audio CD |
+| 24 | 16 777 216 | 146,2 dB | audio de studio (convertoarele reale ajung la circa 120 dB) |
+
+</Column>
+<Column>
+
+<Formula title="Debitul binar" kind="def" def="Debitul binar al unui semnal eșantionat este numărul de biți produși într-o secundă: frecvența de eșantionare înmulțită cu numărul de biți pe eșantion și cu numărul de canale. El determină spațiul de stocare și capacitatea canalului de transmisie necesare în absența compresiei." tex="R = f_s \cdot N \cdot \text{canale}" symbols={[["R","debitul binar","bit/s"],["f_s","frecvența de eșantionare","Hz"],["N","numărul de biți pe eșantion","bit"],["\\text{canale}","numărul de canale (2 pentru stereo)",""]]}>
+
+CD: $44\,100 \cdot 16 \cdot 2 = 1\,411\,200$ bit/s, circa 1,41 Mbit/s, sau 10,6 MB pentru un minut de muzică.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<InShort>Frecvența de eșantionare stabilește cea mai mare frecvență pe care o poți păstra. Numărul de biți stabilește cât de sus stă semnalul deasupra zgomotului de rotunjire: circa 6 dB pe bit.</InShort>
+
+<UseCases title="Unde o întâlnești" intro="Orice sistem digital care ascultă lumea analogică face aceste două alegeri.">
+<UseCase sector="Audio" icon="💿" title="CD și audio în streaming" impact="44,1 kHz și 16 biți pentru o bandă de 20 kHz.">Auzul se oprește pe la 20 kHz, deci frecvența de eșantionare trebuie să fie peste 40 kHz, cu loc pentru filtru. 16 biți dau circa 98 dB între cea mai puternică sinusoidă și zgomotul de rotunjire.</UseCase>
+<UseCase sector="Telecom" icon="☎️" title="Telefonia digitală" impact="8 kHz ori 8 biți înseamnă 64 kbit/s.">Vocea este filtrată la 300 ... 3400 Hz și eșantionată cu 8 kHz. Cu 8 biți pe eșantion, un canal vocal ocupă 64 kbit/s, debitul de bază al rețelelor telefonice.</UseCase>
+<UseCase sector="Măsurări" icon="📈" title="Osciloscoape digitale" impact="O bază de timp lentă poate desena o undă falsă.">Pe o bază de timp lungă, osciloscopul eșantionează rar. Un semnal rapid poate apărea atunci prin aliasing ca o undă lentă care nu există. O verificare rapidă: schimbă baza de timp și vezi dacă frecvența afișată se schimbă odată cu ea.</UseCase>
+<UseCase sector="Radio" icon="📡" title="Subeșantionarea în receptoarele radio" impact="Aliasing folosit intenționat.">Un semnal radio îngust de 70 MHz, eșantionat cu 80 MHz, ajunge la |70 − 80| = 10 MHz. Receptorul folosește alias-ul ca pe o translație de frecvență gratuită, cu un filtru trece-bandă în față în loc de unul trece-jos.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Cele patru probleme de mai jos apar ori de câte ori legi un senzor real la un convertor real: rezoluția unui senzor de temperatură, un osciloscop care minte, brumul pe un înregistrator lent și o intrare de voce.
+
+<Problem title="Rezoluția unui LM35 pe un ADC de 10 biți" level={1} given={["LM35: 0 ... 1 V pentru 0 ... 100 °C", "Arduino Uno, ADC pe 10 biți", "referință de 5 V sau internă de 1,1 V"]} find={["pasul în mV și în °C pentru fiecare referință"]}>
+<Step title="Referința de 5 V">
+
+$\Delta = 5 / 1024 = 4{,}88$ mV, adică 0,49 °C. Senzorul folosește doar circa 205 din cele 1024 de coduri.
+
+</Step>
+<Step title="Referința internă de 1,1 V">
+
+`analogReference(INTERNAL)` dă $\Delta = 1{,}1 / 1024 = 1{,}07$ mV, adică 0,11 °C. Domeniul se termină la $1{,}1 / 0{,}01 = 110$ °C, suficient pentru senzor.
+
+</Step>
+<Step title="Toleranța">
+
+Foaia de catalog a ATmega328P permite ca referința internă să fie oriunde între 1,0 și 1,2 V. Măsoar-o cu multimetrul pe pinul AREF și pune valoarea măsurată în cod.
+
+</Step>
+<Step title="Verificare: rezoluția nu e precizie">
+
+LM35 are o precizie de circa ±0,5 °C la 25 °C, deci un pas de 0,11 °C este mai fin decât senzorul. Ultima cifră de pe afișaj nu este de încredere.
+
+</Step>
+<Answer>0,49 °C pe pas cu 5 V, 0,11 °C cu referința de 1,1 V (după ce o măsori pe AREF)</Answer>
+</Problem>
+
+<Problem title="Osciloscopul arată o frecvență greșită" level={2} given={["10 000 de puncte pe ecran", "1 ms pe diviziune, 10 diviziuni", "semnalul măsurat: ceas de 1,2 MHz"]} find={["frecvența de eșantionare", "frecvența de pe ecran", "o bază de timp care o arată corect"]}>
+<Step title="Frecvența de eșantionare">
+
+Ecranul acoperă 10 ms, deci $f_s = 10\,000 / 10\,\text{ms} = 1$ MS/s, iar frecvența Nyquist este 500 kHz.
+
+</Step>
+<Step title="Alias-ul">
+
+$1{,}2 / 1 = 1{,}2$, deci $k = 1$ și $f_{alias} = |1{,}2 - 1| = 0{,}2$ MHz. Ecranul arată o undă curată de 200 kHz, care nu există.
+
+</Step>
+<Step title="Remedierea">
+
+La 100 µs pe diviziune ecranul acoperă 1 ms, deci $f_s = 10$ MS/s, iar frecvența Nyquist este 5 MHz. 1,2 MHz apare corect.
+
+</Step>
+<Step title="Verificare pe masa de lucru">
+
+Dacă frecvența afișată se schimbă când rotești butonul bazei de timp, te uiți la un alias. Un frecvențmetru sau măsurarea automată a osciloscopului pe o bază de timp rapidă dă valoarea reală.
+
+</Step>
+<Answer>1 MS/s, o undă falsă de 200 kHz; la 100 µs pe diviziune osciloscopul eșantionează cu 10 MS/s și arată 1,2 MHz</Answer>
+</Problem>
+
+<Problem title="Brumul rețelei pe un înregistrator lent de temperatură" level={2} given={["Arduino Uno înregistrează un LM35 pe A0", "20 mV de vârf de brum de 50 Hz pe cablu", "10 mV pe °C", "eșantionare cu 10 Hz sau cu 9 Hz"]} find={["cum arată brumul în citiri", "un filtru RC care îl ascunde"]}>
+<Step title="La 10 Hz">
+
+$50 / 10 = 5$, deci $k = 5$ și $f_{alias} = |50 - 50| = 0$ Hz. Fiecare eșantion prinde brumul în aceeași fază: un decalaj constant, oriunde între −20 și +20 mV, adică o eroare de până la ±2 °C care nu se mișcă deloc.
+
+</Step>
+<Step title="La 9 Hz">
+
+$50 / 9 = 5{,}56$, deci $k = 6$ și $f_{alias} = |50 - 54| = 4$ Hz. Acum citirile oscilează cu ±2 °C de patru ori pe secundă.
+
+</Step>
+<Step title="Filtrezi înainte">
+
+Pui $R = 10$ kΩ și $C = 10$ µF înainte de A0: $f_c = 1/(2\pi R C) = 1{,}59$ Hz. La 50 Hz câștigul este $1/\sqrt{1 + (50/1{,}59)^2} = 1/31{,}4$, adică −30 dB.
+
+</Step>
+<Step title="Verificare">
+
+Brumul scade de la 20 mV la 0,64 mV, sub un pas al ADC-ului, de 4,88 mV. Filtrul are $\tau = 0{,}1$ s, deci urmărește fără probleme temperatura unei camere, care se schimbă în minute.
+
+</Step>
+<Answer>Fără filtru: o eroare fixă de până la ±2 °C la 10 Hz sau o oscilație de 4 Hz la 9 Hz. Cu 10 kΩ și 10 µF brumul scade la 0,64 mV, sub un pas. [Deschide-l în atelier](/ro/playground?example=lowpass)</Answer>
+</Problem>
+
+<Problem title="O intrare de voce pe un ESP32" level={3} given={["banda vocală 300 ... 3400 Hz", "ADC pe 12 biți", "filtru RC: $R = 10$ kΩ, $C = 4{,}7$ nF", "un fluierat de 5 kHz în cameră"]} find={["alias-ul la 8 kHz", "ce aduce eșantionarea cu 32 kHz"]}>
+<Step title="Alias-ul la 8 kHz">
+
+$f_c = 1/(2\pi \cdot 10\,000 \cdot 4{,}7\,\text{nF}) = 3{,}39$ kHz. Fluieratul ajunge prin aliasing la $|5 - 8| = 3$ kHz, chiar în mijlocul benzii vocale.
+
+</Step>
+<Step title="Ce face RC-ul">
+
+La 5 kHz câștigul este $1/\sqrt{1 + (5/3{,}39)^2} = 0{,}56$, doar −5 dB. Fluieratul ajunge tot la 3 kHz, cam la jumătate din amplitudine.
+
+</Step>
+<Step title="Eșantionezi cu 32 kHz">
+
+Acum frecvența Nyquist este 16 kHz, deci fluieratul de 5 kHz este eșantionat corect, iar un filtru trece-jos digital din ESP32 îl elimină. Prima frecvență care se poate plia în 0 ... 3,4 kHz este $32 - 3{,}4 = 28{,}6$ kHz.
+
+</Step>
+<Step title="Ce face RC-ul acum">
+
+La 28,6 kHz câștigul este $1/8{,}5$, adică −18,6 dB. După filtrul digital, programul păstrează fiecare al 4-lea eșantion și stochează 8 kHz.
+
+</Step>
+<Step title="Verificare față de ADC">
+
+Ca să cobori un semnal la scară completă de pe la 28,6 kHz sub zgomotul de rotunjire al unui ADC pe 12 biți, ar trebui 74 dB. Două etaje RC cu un repetor cu TL071 dau $2 \cdot 18{,}6 = 37$ dB, ceea ce ajunge când în acea zonă sunt doar semnale slabe.
+
+</Step>
+<Answer>La 8 kHz fluieratul ajunge la 3 kHz, atenuat doar cu 5 dB. La 32 kHz este eliminat digital, iar RC-ul atenuează prima frecvență de pliere, 28,6 kHz, cu 18,6 dB.</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Un driver de motor comută la 20 kHz. Un ESP32 eșantionează curentul motorului cu 1,5 kHz, fără filtru. La ce frecvență apare ondulația de comutație?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$20\,000 / 1500 = 13{,}33$, deci $k = 13$ și $f_{alias} = |20\,000 - 13 \cdot 1500| = 500$ Hz. Ondulația apare ca o undă de 500 Hz pe citirea curentului. Un filtru RC înaintea ADC-ului, sau eșantionarea sincronizată cu comutația, îl elimină.
+
+</details>
+
+</Column>
+<Column>
+
+Vrei pași de cel mult 10 mV pe un domeniu de 3,3 V. Câți biți îți trebuie și cât este SNR-ul de cuantizare?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$3{,}3 / 0{,}01 = 330$ de niveluri. $2^8 = 256$ sunt prea puține, $2^9 = 512$ ajung, cu pasul $3{,}3 / 512 = 6{,}4$ mV. Deci 9 biți, cu $\mathrm{SNR} = 6{,}02 \cdot 9 + 1{,}76 = 55{,}9$ dB. ADC-ul de 12 biți al unui ESP32 este, pe hârtie, mai mult decât suficient.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Crezi că fs = 2f este de ajuns">Inegalitatea este strictă, iar un filtru real are nevoie de spațiu între bandă și $f_s / 2$. Telefonia eșantionează vocea de 3,4 kHz cu 8 kHz, nu cu 6,8 kHz.</Mistake>
+<Mistake wrong="Filtrezi după ADC ca să scapi de un alias">Odată pliată, o frecvență stă peste semnalul real. Filtrează înainte de convertor.</Mistake>
+<Mistake wrong="Eșantionezi la un divizor exact al frecvenței rețelei">La 10 Hz sau 25 Hz, brumul de 50 Hz ajunge la 0 Hz și arată ca un decalaj constant, ușor de ratat.</Mistake>
+<Mistake wrong="Iei tensiunea de alimentare drept domeniu complet">Multe ADC-uri folosesc o referință separată. Pasul este $V_{ref} / 2^N$, nu $V_{CC} / 2^N$.</Mistake>
+<Mistake wrong="Confunzi rezoluția cu precizia">Mai mulți biți nu repară toleranța referinței sau eroarea senzorului.</Mistake>
+<Mistake wrong="Ai încredere într-o urmă de osciloscop pe o bază de timp lentă">O bază de timp lungă scade frecvența de eșantionare. Schimbă baza de timp: dacă frecvența se mută, este un alias.</Mistake>
+</Mistakes>
+
+## Calculează în Python
+
+Prima celulă eșantionează o sinusoidă de 700 Hz cu 1 kHz și arată că eșantioanele se potrivesc la fel de bine cu o sinusoidă de 300 Hz.
+
+<CodeCell title="alias.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+fs = 1000.0                     # eșantioane pe secundă
+f = 700.0                       # Hz, peste fs / 2 = 500 Hz
+k = round(f / fs)
+fa = f - k * fs                 # -300 Hz: o sinusoidă de 300 Hz cu semn inversat
+print(f"alias: |{f:.0f} - {k} * {fs:.0f}| = {abs(fa):.0f} Hz")
+
+tn = np.arange(20) / fs         # 20 de momente de eșantionare
+t = np.linspace(0, tn[-1], 2000)
+xn = np.sin(2 * np.pi * f * tn)
+print(f"cea mai mare diferență în eșantioane: {np.max(np.abs(xn - np.sin(2 * np.pi * fa * tn))):.1e}")
+
+fig, ax = plt.subplots()
+ax.plot(t * 1000, np.sin(2 * np.pi * f * t), lw=0.8, label="semnal de 700 Hz")
+ax.plot(t * 1000, np.sin(2 * np.pi * fa * t), lw=2, label="alias de 300 Hz")
+ax.plot(tn * 1000, xn, "o", color="orange", label="eșantioane")
+ax.set_xlabel("timp (ms)")
+ax.legend()
+plt.show()
+```
+
+</CodeCell>
+
+A doua celulă cuantizează o sinusoidă la scară completă cu 4 până la 16 biți și măsoară raportul semnal-zgomot. Valorile măsurate urmează $6{,}02N + 1{,}76$ dB cu o abatere de circa o jumătate de decibel.
+
+<CodeCell title="quantise.py">
+
+```python
+import numpy as np
+
+fs = 48000
+t = np.arange(fs) / fs
+x = np.sin(2 * np.pi * 997 * t)     # 997 Hz: niciun raport simplu cu fs, deci eroarea arată ca un zgomot
+
+for bits in (4, 8, 12, 16):
+    step = 2 / 2**bits                          # domeniul complet -1 .. +1
+    q = (np.floor(x / step) + 0.5) * step       # mijlocul fiecărui interval
+    q = np.clip(q, -1 + step / 2, 1 - step / 2)
+    err = q - x
+    snr = 10 * np.log10(np.mean(x**2) / np.mean(err**2))
+    print(f"{bits:2d} biți: măsurat {snr:6.2f} dB   formulă {6.02 * bits + 1.76:6.2f} dB")
+```
+
+</CodeCell>
+
+<Exercise id="sampling-alias-freq" title="Frecvența alias">
+
+Scrie `alias_frequency(f, fs)`, care returnează frecvența în herți pe care o arată eșantioanele unei sinusoide de `f` herți, eșantionată cu `fs` eșantioane pe secundă. Rezultatul trebuie să fie între 0 și `fs / 2`.
+
+<Starter>
+
+```python
+def alias_frequency(f, fs):
+    # merge doar când f este între fs / 2 și 3 fs / 2
+    return abs(f - fs)
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(alias_frequency(300, 1000), 300), "300 Hz este sub Nyquist și rămâne 300 Hz")
+check(lambda: close(alias_frequency(700, 1000), 300), "700 Hz la 1 kHz apare ca 300 Hz")
+check(lambda: close(alias_frequency(1100, 1000), 100), "1100 Hz la 1 kHz apare ca 100 Hz")
+check(lambda: close(alias_frequency(2450, 1000), 450), "2450 Hz la 1 kHz apare ca 450 Hz")
+check(lambda: close(alias_frequency(25000, 44100), 19100), "25 kHz la 44,1 kHz ajunge la 19,1 kHz, în banda audio")
+```
+
+</Tests>
+
+<Hint>Găsește multiplul lui fs cel mai apropiat de f: `k = round(f / fs)`.</Hint>
+
+<Solution>
+
+```python
+def alias_frequency(f, fs):
+    k = round(f / fs)
+    return abs(f - k * fs)
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="sampling-quantise" title="Un cuantizor pe N biți">
+
+Scrie `quantise(x, bits, vmax)` pentru un tablou numpy `x`. Domeniul de la $-v_{max}$ la $+v_{max}$ se împarte în $2^N$ intervale egale, de lățime `step = 2 * vmax / 2**bits`, iar fiecare valoare ajunge în mijlocul intervalului ei: `(np.floor(x / step) + 0.5) * step`. Limitează rezultatul la domeniul de la `-vmax + step / 2` la `vmax - step / 2`, ca să existe exact $2^N$ niveluri.
+
+<Starter>
+
+```python
+import numpy as np
+
+def quantise(x, bits, vmax):
+    step = 2 * vmax / 2**bits
+    # rotunjirea la cel mai apropiat multiplu al pasului dă 2**bits + 1 niveluri
+    return np.round(x / step) * step
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(quantise(np.array([0.3, 0.0, -0.1]), 3, 1.0), [0.375, 0.125, -0.125]), "3 biți pe ±1 V: nivelurile sunt ±0,125, ±0,375, ±0,625, ±0,875")
+check(lambda: close(quantise(np.array([1.0, -1.0]), 3, 1.0), [0.875, -0.875]), "capetele sunt limitate la nivelurile extreme")
+check(lambda: len(np.unique(quantise(np.linspace(-1, 1, 10001), 4, 1.0))) == 16, "4 biți dau exact 16 niveluri")
+check(lambda: np.max(np.abs(quantise(np.linspace(-2.5, 2.5, 7777), 6, 2.5) - np.linspace(-2.5, 2.5, 7777))) <= 2 * 2.5 / 2**6 / 2 + 1e-12, "eroarea nu depășește niciodată o jumătate de pas")
+check(lambda: abs(10 * np.log10(np.mean(np.sin(2 * np.pi * 997 * np.arange(48000) / 48000)**2) / np.mean((quantise(np.sin(2 * np.pi * 997 * np.arange(48000) / 48000), 10, 1.0) - np.sin(2 * np.pi * 997 * np.arange(48000) / 48000))**2)) - 61.96) < 1, "10 biți dau circa 62 dB")
+```
+
+</Tests>
+
+<Hint>`np.clip(q, low, high)` limitează fiecare valoare din tablou.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def quantise(x, bits, vmax):
+    step = 2 * vmax / 2**bits
+    q = (np.floor(x / step) + 0.5) * step
+    return np.clip(q, -vmax + step / 2, vmax - step / 2)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="sampling-snr-bits"
+  question="Un ADC primește încă un bit. Raportul semnal-zgomot de cuantizare al unei sinusoide la scară completă crește cu circa:"
+  options={["1,76 dB", "3 dB", "6 dB", "20 dB"]}
+  answer={2}
+  explanation="Un bit în plus înjumătățește pasul și valoarea efectivă a erorii de rotunjire. O eroare de două ori mai mică înseamnă 20 log10(2) = 6,02 dB în plus, ca în 6,02 N + 1,76 dB."
+/>
+
+<KeyIdeas>
+
+- Eșantionarea păstrează valorile $x(n T_s)$, cu frecvența $f_s = 1 / T_s$.
+- Un semnal fără componente la $B$ sau peste se reface exact din eșantioane dacă $f_s \gt 2B$. Frecvența Nyquist este $f_s / 2$.
+- Peste $f_s / 2$, o sinusoidă apare ca alias la $|f - k f_s|$, cu $k$ întregul cel mai apropiat de $f / f_s$. După eșantionare nu mai poate fi eliminată.
+- Un filtru trece-jos anti-aliasing înaintea ADC-ului elimină frecvențele care s-ar plia în bandă. Supraeșantionarea face acest filtru simplu.
+- Un convertor pe $N$ biți are $2^N$ niveluri, pasul $V_{FS} / 2^N$ și un SNR pentru o sinusoidă la scară completă de circa $6{,}02 N + 1{,}76$ dB: 98 dB pentru audio CD pe 16 biți la 44,1 kHz.
+
+</KeyIdeas>

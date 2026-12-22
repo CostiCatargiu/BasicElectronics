@@ -1,0 +1,862 @@
+A sensor turns the world into a signal. An actuator does the opposite: it turns a current into movement, force or sound. Relays, motors and loudspeakers look very different, but all three turn a current into a force through a magnetic field. This lesson shows how each one does it, how to drive it from a small transistor, and the numbers that size it.
+
+You meet these parts wherever electronics moves something. A smart plug clicks a relay to switch a 2 kW heater from an ESP32. A car has tens of small DC motors for windows, mirrors, wipers and the fuel pump, and many of them run with PWM. Every phone, headset and Bluetooth speaker pushes air with a voice coil.
+
+<LessonMap recap={["Ohm's law and power: $I = V / R$, $P = V \\cdot I$", "An inductor resists changes of current: $v = L \\, di/dt$", "An NPN transistor as a switch: $I_C \\le \\beta \\cdot I_B$", "RMS values: $P = V_{rms}^2 / R$"]}>
+<Stage icon="🧲" title="Current makes force">One rule, F = B · I · l</Stage>
+<Stage icon="🔌" title="The relay">Transistor driver and flyback diode</Stage>
+<Stage icon="🔬" title="Inside the relay">Why the armature snaps shut</Stage>
+<Stage icon="⚙️" title="The DC motor">Back-EMF, stall current, torque</Stage>
+<Stage icon="🌀" title="Inside the DC motor">Where k comes from</Stage>
+<Stage icon="〰️" title="Speed control with PWM">Average voltage, ripple, 20 kHz</Stage>
+<Stage icon="🔊" title="The loudspeaker">Impedance and power</Stage>
+<Stage icon="🎵" title="Inside the loudspeaker">A coil in a radial gap</Stage>
+<Stage icon="🛠️" title="Worked problems">Smart plug, beeper, pump, PWM</Stage>
+<Stage icon="🐍" title="Python">Motor curves and PWM current</Stage>
+</LessonMap>
+
+<Photos lesson="relays-motors-speakers" />
+
+## Current makes force
+
+<Columns>
+<Column>
+
+An <Term id="actuator">actuator</Term> is the part of a system that acts: it moves a contact, turns a shaft or pushes air. Most small electrical actuators use magnetism.
+
+A wire carrying a current is surrounded by a magnetic field. Wind the wire into a coil around an iron core and you get an <Term id="electromagnet">electromagnet</Term>, which pulls iron while the current flows and lets go when it stops.
+
+A wire carrying a current inside the field of a permanent magnet feels a sideways force. This is the Lorentz force, and it turns motors and moves the cone of a loudspeaker.
+
+</Column>
+<Column>
+
+<Analogy title="A garden hose that kicks" icon="🚿" limits="The hose pushes back because of the water's momentum. The wire is pushed by the field, and the push is at right angles to both the wire and the field.">
+
+Hold a garden hose loosely and open the tap: it jerks sideways. The flow inside is what moves it. A wire in a magnet does the same: no current, no force; more current, a harder push. Reverse the current and the push reverses.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="Force on a wire in a magnetic field" kind="explain" def="A wire carrying a current inside a magnetic field is pushed sideways, at right angles to both the field and the current (the Laplace force). For a wire across the field, the force is the flux density times the current times the length of wire in the field. Motors and loudspeakers work on this principle." tex="F = B \cdot I \cdot l" symbols={[["F", "force on the wire", "N"], ["B", "magnetic flux density", "T"], ["I", "current in the wire", "A"], ["l", "length of wire inside the field", "m"]]}>
+
+Holds when the wire is at right angles to the field. With 1 T, 1 A and 1 m of wire, the force is 1 N. Double the current and the force doubles.
+
+</Formula>
+
+<Cards cols={3}>
+<Card title="Relay" icon="🔌">An electromagnet pulls an iron armature, which moves a switch contact. The contact is either open or closed, nothing in between.</Card>
+<Card title="DC motor" icon="⚙️">Coils on a rotor feel the Lorentz force in a magnet and turn the shaft. Torque follows the current.</Card>
+<Card title="Loudspeaker" icon="🔊">A coil in a magnet gap pushes a cone back and forth, which moves the air. Force follows the audio signal.</Card>
+</Cards>
+
+<InShort>All three actuators turn current into force with a magnetic field: $F = B \cdot I \cdot l$, or the pull of an electromagnet on iron.</InShort>
+
+## The relay
+
+<Columns>
+<Column>
+
+A <Term id="relay">relay</Term> is a switch moved by an electromagnet. When current flows in the coil, the core pulls a hinged iron armature, and the armature moves a contact. A spring pulls it back when the current stops.
+
+The moving contact is the common terminal, COM. With the coil off, COM touches the normally closed contact, NC. With the coil on, COM touches the normally open contact, NO. A relay keeps the two circuits apart: a 3.3 V microcontroller can switch a 230 V lamp, with no wire between them.
+
+</Column>
+<Column>
+
+<Analogy title="A doorbell button pressed by a magnet" icon="🚪" limits="A relay has no memory: it lets go as soon as the coil current falls low enough. A latching relay is the exception.">
+
+The coil is a hand, the armature is a finger and the contacts are a big wall switch. A weak signal is enough to move the hand, and the switch it presses can carry a heater current that would melt the wires of the signal circuit.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+A typical 5 V relay coil has about 70 Ω, so it takes $5 / 70 = 71$ mA and $5 \cdot 0.071 = 0.36$ W. Its contacts can carry 10 A at 250 V AC, and it needs about 5 to 10 ms to close. A microcontroller pin can give 20 to 40 mA at most, well short of 71 mA. An NPN <Term id="transistor">transistor</Term> does the switching: the coil sits between the 5 V supply and the collector, and the pin drives the base through a resistor.
+
+<Steps title="Choosing the base resistor">
+<Step title="The base current needed">With a current gain β of at least 100, the transistor needs $71 / 100 = 0.71$ mA of base current to carry 71 mA.</Step>
+<Step title="Add a margin">To be sure it saturates, give it 3 to 4 times more, about 2.5 mA.</Step>
+<Step title="The resistor">From a 3.3 V pin, minus 0.7 V for the base: $R_B = (3.3 - 0.7) / 0.0025 = 1.04$ kΩ. With the E12 value 1 kΩ the base current is 2.6 mA.</Step>
+<Step title="Check the pin">2.6 mA is well below the 20 to 40 mA a GPIO pin can give, and the transistor carries the 71 mA.</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Coil current" kind="explain" def="Once the current has settled, a relay coil is just the resistance of its copper wire, so Ohm's law gives its current. All the power it takes while the relay is held on turns into heat." tex="I_{coil} = \frac{V_{coil}}{R_{coil}} \qquad P = V_{coil} \cdot I_{coil}" symbols={[["V_{coil}", "rated coil voltage", "V"], ["R_{coil}", "coil resistance, from the datasheet", "Ω"]]}>
+
+A 5 V, 70 Ω coil: 71 mA and 0.36 W. A 12 V, 400 Ω coil: 30 mA and 0.36 W.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Base resistor" kind="explain" def="The base resistor limits the current that the logic pin sends into the base of the transistor driving the relay. The minimum base current is the coil current divided by $\beta$; the resistor is chosen for $m$ times more, usually 2 to 5, so the transistor is surely saturated." tex="R_B = \frac{V_{pin} - V_{BE}}{m \cdot I_{coil} / \beta}" symbols={[["V_{BE}", "base-emitter drop, about 0.7", "V"], ["\\beta", "smallest current gain in the datasheet", ""], ["m", "saturation margin, 3 to 4", ""]]}>
+
+Round down to the E12 value below, so the base gets a little more current, not less.
+
+</Formula>
+
+</Column>
+</Columns>
+
+The coil is an <Term id="inductor">inductor</Term>, and an inductor keeps its current going. When the transistor turns off, the current has nowhere to go, and $v = L \, di/dt$ becomes very large. With a 0.1 H coil and 71 mA stopping in 1 µs, the formula gives 7100 V. A small transistor such as the 2N2222A stands only 40 V, so in practice the voltage rises until the transistor breaks down.
+
+<Steps title="What the flyback diode does at switch-off">
+<Step title="Before">
+
+The transistor is on and 71 mA flows from +5 V through the coil into the collector. The diode across the coil is reverse-biased and carries nothing.
+
+</Step>
+<Step title="The transistor opens">
+
+The coil keeps pushing 71 mA. Its lower end, the collector, rises until the diode starts to conduct, at $5 + 0.7 = 5.7$ V.
+
+</Step>
+<Step title="The current circulates">
+
+The current now flows round the loop of the coil and the diode. The loop holds the 70 Ω of the coil and the 0.7 V of the diode, so the current decays with the time constant $\tau = L / R = 0.1 / 70 = 1.4$ ms.
+
+</Step>
+<Step title="The relay releases">
+
+The armature lets go when the current falls to about 7 mA (0.5 V across 70 Ω), about 2.2 ms later. That delay is the price of the diode.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Voltage of an inductor" kind="explain" def="The voltage across a coil is proportional to how fast its current changes; the factor is the inductance $L$, in henries. A coil therefore opposes sudden changes of current, and an ideal coil carrying a steady current has no voltage across it." tex="v_L = L \, \frac{di}{dt}" symbols={[["L", "inductance of the coil", "H"], ["\\dfrac{di}{dt}", "how fast the current changes", "A/s"]]}>
+
+A fast stop means a huge voltage: 0.1 H and 71 mA in 1 µs give 7100 V. The diode limits it to one diode drop above the supply.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Compare title="How to catch the coil current" options={["No diode", "Diode", "Diode plus 12 V Zener"]} rows={[["Collector peak", "up to the transistor breakdown", "5.7 V", "about 18 V"], ["Transistor", "breaks down", "safe", "safe if rated above 18 V"], ["Release delay", "fast, but the transistor may fail", "about 2.2 ms", "about 0.4 ms"]]} verdict="A plain diode is the default. Add a Zener only when the relay must open fast." />
+
+</Column>
+</Columns>
+
+A <Term id="flyback-diode">flyback diode</Term> across the coil, with its cathode to the positive supply, prevents this. The circuit below is that situation, slowed down: a switch in place of the transistor, a lamp, a 10 H coil and a diode across the coil.
+
+<CircuitPlayground example="rl" />
+
+<Callout type="exercise" title="Three experiments in the workshop">
+
+1. Close the switch, wait for the lamp to reach full brightness, then open it. Where does the coil current go?
+2. Delete the diode and repeat. What happens to the voltage across the coil when the switch opens?
+3. Put the diode back the other way round and close the switch. Why is that worse than no diode at all?
+
+</Callout>
+
+<InShort>Drive a relay coil with a transistor, size the base resistor with a margin of 3 to 4, and always put a flyback diode across the coil.</InShort>
+
+## Inside the relay
+
+A small PCB relay is a plastic cube about 19 × 15 × 15 mm. Under the cover, two parts share one base. The electromagnet is a coil of enamelled copper wire, a fraction of a millimetre thick, wound on a plastic bobbin around a soft iron core. An L-shaped iron yoke runs from the bottom of the core up to a hinge.
+
+The switch is a springy bronze blade, the COM contact, riveted to a hinged iron armature that lies less than 1 mm above the core. A return spring holds the armature up, so the blade rests on the NC contact. The contact tips are silver alloy, which conducts well and resists the sparks of switching.
+
+<RelayInsideAnimDiagram />
+
+The iron carries the magnetic field easily, so almost all the reluctance of the magnetic loop, its magnetic "resistance", is in the small air gap $g$ between the core and the armature.
+
+<Columns>
+<Column>
+
+<Formula title="Field in the gap" kind="explain" def="The current in the relay coil creates a magnetic field in the air gap between the core and the armature. The flux density there grows with the ampere-turns $NI$ and falls as the gap widens, because air carries the field far worse than iron." tex="B = \frac{\mu_0 \, N \, I}{g}" symbols={[["\\mu_0", "permeability of air, $4\\pi \\cdot 10^{-7}$", "H/m"], ["N", "number of turns", ""], ["N I", "ampere-turns of the coil", "A"], ["g", "air gap", "m"]]}>
+
+1000 turns at 71 mA and a 0.5 mm gap: $B = 4\pi \cdot 10^{-7} \cdot 1000 \cdot 0.071 / 0.0005 = 0.18$ T.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Pull on the armature" kind="explain" def="The magnetised core pulls the iron armature with a force proportional to the square of the flux density in the gap and to the pole area. As the gap closes the flux density rises, so the force grows quickly and the relay snaps shut." tex="F = \frac{B^2 A}{2 \mu_0}" symbols={[["A", "area of the pole face", "m²"], ["B", "flux density in the gap", "T"]]}>
+
+A core 5 mm across has 19.6 mm²: $F = 0.18^2 \cdot 19.6 \cdot 10^{-6} / (2 \cdot 4\pi \cdot 10^{-7}) = 0.25$ N, the weight of about 25 g.
+
+</Formula>
+
+</Column>
+</Columns>
+
+The force grows as $1/g^2$: halve the gap to 0.25 mm and the pull is 4 times larger, 1.0 N. So the armature speeds up as the gap closes and snaps shut. Once it is closed, a much smaller current holds it. This is why a typical 5 V relay datasheet gives a must-operate voltage of 3.75 V but a must-release voltage of only 0.5 V.
+
+<Cards cols={3}>
+<Card title="Electromechanical relay" icon="🔌">A coil moves metal contacts. It switches AC or DC with almost no voltage drop, but the contacts wear: a small relay is typically rated for about 100 000 operations at full load.</Card>
+<Card title="Reed relay" icon="🧲">Two magnetic metal reeds sealed in a glass tube touch when a coil around the tube is energised. It is small and fast, for small signals.</Card>
+<Card title="Solid-state relay" icon="⚡">An LED inside shines on a light-sensitive switch that drives a triac or MOSFETs. Nothing moves and nothing wears, but a triac drops about 1 V and needs a heatsink at high current.</Card>
+</Cards>
+
+<Timeline title="From the telegraph to the PCB relay">
+<Milestone year="1824" title="The electromagnet">William Sturgeon winds copper wire round a varnished iron horseshoe. It lifts iron only while the current flows.</Milestone>
+<Milestone year="1835" title="The relay">Joseph Henry uses a weak current to work an electromagnet that opens and closes a second, stronger circuit.</Milestone>
+<Milestone year="1844" title="Telegraph lines">Samuel Morse opens the line from Washington to Baltimore. Relays let a weak current at the end of a long line switch a strong local circuit.</Milestone>
+<Milestone year="1937" title="Relays that add">George Stibitz at Bell Labs builds a binary adder from relays on his kitchen table, the "Model K".</Milestone>
+<Milestone year="1941" title="A relay computer">Konrad Zuse completes the Z3, a programmable computer built from about 2600 relays.</Milestone>
+<Milestone year="Today" title="PCB and solid-state relays">A 19 mm PCB relay switches 10 A at 250 V AC with 0.36 W in its coil. Solid-state relays do the same job with a triac or MOSFETs and no moving parts.</Milestone>
+</Timeline>
+
+<InShort>Almost all the magnetic resistance is in the air gap, and the pull grows as $1/g^2$. That is why a relay snaps shut and then holds with a fraction of its pull-in voltage.</InShort>
+
+## The DC motor
+
+<Columns>
+<Column>
+
+A brushed DC motor has coils on a rotor between permanent magnets. The Lorentz force on the coils makes a torque, and a commutator of copper segments and carbon brushes swaps the current in each coil every half turn, so the torque keeps the same direction.
+
+Two facts describe the motor. The torque is proportional to the current: $\tau = k \cdot I$. And a turning motor is also a generator: it makes a voltage against the supply, the <Term id="back-emf">back-EMF</Term> $E = k \cdot \omega$, proportional to the speed $\omega$ in radians per second.
+
+</Column>
+<Column>
+
+<Analogy title="A cyclist on a hill" icon="🚴" limits="A cyclist gets tired. A motor only heats up, and the heat is $I^2 R$, largest when it is stalled.">
+
+Starting from rest, the cyclist pushes the pedals hard: high force, no speed. Once rolling, the pedals spin away under the feet and each push is lighter. The motor current is the push. The back-EMF plays the part of the pedals running away: the faster the shaft, the less current the supply can force in.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="From the circuit to the motor equations">
+<Step title="Kirchhoff round the loop">
+
+The supply sees the winding resistance and the back-EMF in series: $V = I R + E$.
+
+</Step>
+<Step title="Put in the speed">
+
+$E = k \omega$, so $V = I R + k \omega$ and $I = (V - k\omega) / R$.
+
+</Step>
+<Step title="Torque from current">
+
+$\tau = k I = k (V - k\omega) / R$: torque falls in a straight line from stall to no-load speed.
+
+</Step>
+<Step title="Power out">
+
+The mechanical power is $E \cdot I = k\omega \cdot I$. It is zero at stall (no speed) and at no load (no current), and largest at half the no-load speed.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="The DC motor" kind="explain" def="Two equations describe a brushed DC motor. The supply voltage covers the drop on the winding resistance plus the back-EMF $k\omega$, a voltage the spinning motor generates against the supply. The torque is proportional to the current." tex="V = I R + k \omega \qquad \tau = k I" symbols={[["R", "winding resistance", "Ω"], ["k", "motor constant", "V·s/rad = N·m/A"], ["\\omega", "speed, rpm times $2\\pi / 60$", "rad/s"], ["\\tau", "torque", "N·m"]]}>
+
+The same $k$ links voltage to speed and current to torque, in SI units.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Stall current and no-load speed" kind="explain" def="With the shaft held still, the motor generates no back-EMF, so only the winding resistance limits the current: this is the largest current, the stall current. With no load, the motor speeds up until its back-EMF almost equals the supply voltage: this is the no-load speed." tex="I_{stall} = \frac{V}{R} \qquad \omega_0 = \frac{V}{k}" symbols={[["I_{stall}", "current with the shaft held", "A"], ["\\omega_0", "speed with no load", "rad/s"]]}>
+
+Maximum mechanical power is at $\omega_0 / 2$ and $I_{stall} / 2$: $P_{max} = V^2 / (4R)$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Take a small 12 V motor with $R = 2$ Ω and $k = 0.02$ V·s/rad:
+
+<Columns>
+<Column>
+
+| Speed | Back-EMF | Current | Torque | Power out |
+|---|---|---|---|---|
+| 0, stalled | 0 V | 6.00 A | 0.120 N·m | 0 W |
+| 1500 rpm | 3.14 V | 4.43 A | 0.089 N·m | 13.9 W |
+| 3000 rpm | 6.28 V | 2.86 A | 0.057 N·m | 18.0 W |
+| 4500 rpm | 9.42 V | 1.29 A | 0.026 N·m | 12.1 W |
+| 5730 rpm, no load | 12.0 V | 0 A | 0 | 0 W |
+
+</Column>
+<Column>
+
+The <Term id="stall-current">stall current</Term> is $12 / 2 = 6$ A. With no load the motor speeds up until the back-EMF almost equals the supply: $\omega_0 = 12 / 0.02 = 600$ rad/s, about 5730 rpm. A real motor still takes a little current against friction.
+
+At 3000 rpm the power out is 18 W out of $12 \cdot 2.86 = 34$ W in, 52 % efficiency. At 4500 rpm the efficiency is 79 %. Half the input is lost as heat near maximum power, which is why motors are run nearer their no-load speed.
+
+<Callout type="warning" title="Size for the stall current">
+
+At start-up the motor is still, so it takes the full stall current for a moment. The transistor, the supply and the fuse must handle 6 A, even if the motor runs at 1 A.
+
+</Callout>
+
+</Column>
+</Columns>
+
+<Quiz
+  id="rms-stall-current"
+  question="A 12 V DC motor with 2 Ω winding resistance is held so it cannot turn. What current does it take?"
+  options={["Almost zero, because it is not moving", "1 A", "6 A", "24 A"]}
+  answer={2}
+  explanation="A motor that does not turn makes no back-EMF, so only the winding resistance limits the current: 12 / 2 = 6 A. This is the stall current, the largest current the motor takes in normal use."
+/>
+
+<InShort>A motor takes the most current when it is stalled. The faster it turns, the more back-EMF it makes and the less current it takes.</InShort>
+
+## Inside the DC motor
+
+A small brushed motor, such as the 130-size motor in toys, is a steel can about 25 mm long and 20 mm wide. Two curved ferrite magnets are glued to the inside wall. The can itself is part of the magnetic path: it carries the field from one magnet round to the other.
+
+The rotor is a stack of iron sheets about 0.5 mm thick, insulated from each other so that the changing field cannot drive large currents round the iron. Copper windings sit in slots in the stack, less than 1 mm from the magnets. At the back end, the commutator, a ring of copper segments, turns with the shaft. Two brushes press on it: carbon blocks in larger motors, springy metal strips in the smallest ones.
+
+<MotorInsideAnimDiagram />
+
+<Columns>
+<Column>
+
+Each wire in a slot feels $F = B \cdot I \cdot l$, where $l$ is the length of the rotor. A coil of $N$ turns has two sides at radius $r$, pushed in opposite directions, so the torque is $\tau = (2 N B l r) \cdot I$. The same wires, moving through the field, make the back-EMF $E = k \cdot \omega$.
+
+Take 125 turns, a rotor 20 mm long and 20 mm across ($r = 10$ mm), and $B = 0.4$ T. Then $k = 2 \cdot 125 \cdot 0.4 \cdot 0.02 \cdot 0.01 = 0.02$ N·m/A, the constant of the 12 V motor above.
+
+</Column>
+<Column>
+
+<Formula title="The motor constant" kind="def" def="The motor constant $k$ depends only on how the motor is built: the number of turns, the magnet's field and the rotor size. The same number gives both the torque per ampere (N·m/A) and the back-EMF per unit of speed (V·s/rad)." tex="k = 2 N B l r" symbols={[["N", "turns per coil", ""], ["B", "field at the rotor", "T"], ["l", "length of the rotor", "m"], ["r", "radius of the rotor", "m"]]}>
+
+More turns or a stronger magnet give more torque per ampere and a lower no-load speed $V / k$. Motor makers trade one for the other.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Without the commutator, the torque would reverse every half turn and the rotor would only rock. The commutator swaps the current in the coil every half turn: at 3000 rpm, 50 turns a second, it does so 100 times a second. Each swap draws a small spark at the brushes, and the brushes wear down. Motors with 3 or more rotor poles always have a coil in a good position, so they start from any angle.
+
+<Cards cols={3}>
+<Card title="Brushed DC motor" icon="⚙️">The commutator and the brushes swap the current. It runs from a plain DC supply and a single transistor, but the brushes wear and spark.</Card>
+<Card title="Brushless DC motor" icon="🌀">The magnets are on the rotor and the coils on the stator. Transistors swap the current, so it needs a driver, but it lasts longer and runs quieter.</Card>
+<Card title="Stepper motor" icon="🎯">The driver energises the coils in sequence and the shaft moves in fixed steps, often 200 per turn (1.8° each). 3D printers use them.</Card>
+</Cards>
+
+<Timeline title="From Faraday's wire to today's motors">
+<Milestone year="1821" title="Electromagnetic rotation">Michael Faraday makes a wire carrying a current circle round a magnet standing in a cup of mercury. It is the first continuous motion from a current.</Milestone>
+<Milestone year="1834" title="A working rotary motor">Moritz Jacobi builds a rotating electric motor in Königsberg. In 1838 a larger one drives a boat with passengers on the Neva.</Milestone>
+<Milestone year="1837" title="The first motor patent">Thomas Davenport, a Vermont blacksmith, receives a US patent for an electric motor.</Milestone>
+<Milestone year="1873" title="Motor and generator are one machine">At the Vienna exhibition, a Gramme dynamo fed from a second dynamo runs as a motor.</Milestone>
+<Milestone year="1888" title="Electric streetcars">Frank Sprague's DC motors run a streetcar network in Richmond, Virginia.</Milestone>
+<Milestone year="Today" title="Brushed and brushless">A car has tens of small brushed DC motors. Brushless motors replace the commutator with transistors that switch the coils according to the rotor position, and run fans, drones and hard disks.</Milestone>
+</Timeline>
+
+<InShort>The motor constant is geometry and magnet: $k = 2NBlr$. The same $k$ gives torque per ampere and back-EMF per rad/s.</InShort>
+
+## Speed control with PWM
+
+<Columns>
+<Column>
+
+A resistor in series could lower the motor voltage, but it would waste power as heat. <Term id="pwm">PWM</Term>, pulse-width modulation, switches the full supply on and off fast instead. The transistor, often a logic-level <Term id="mosfet">MOSFET</Term>, is either fully on or fully off, so it wastes little power.
+
+The fraction of each period that the switch is on is the <Term id="duty-cycle">duty cycle</Term> $D$. The winding inductance smooths the current, so the motor responds to the average voltage.
+
+</Column>
+<Column>
+
+<Analogy title="A tap opened and closed fast" icon="🚰" limits="Water has no inductance to keep it flowing. In a motor the coil keeps the current going during the off time, through the flyback diode.">
+
+Fill a bucket by opening a tap fully for 1 s out of every 4. On average you get a quarter of the flow, and the tap never wastes anything in a half-open position. The bucket does not care about the pulses as long as they are short compared with how fast it fills.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Average voltage" kind="explain" def="A PWM signal switches between 0 and the supply voltage; its duty cycle $D$ is the fraction of each period spent on. Its average voltage is $D$ times the supply: a quarter of the supply at 25 %. The motor's inductance and inertia smooth the pulses, so the motor responds to this average." tex="V_{avg} = D \cdot V_{supply}" symbols={[["D", "duty cycle, on time over period", "0 to 1"], ["V_{supply}", "supply voltage", "V"]]}>
+
+At 25 % on 12 V, the average is 3 V. With no load the motor turns at about a quarter of its full speed.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Current ripple" kind="explain" def="Under PWM, the motor current rises while the switch is on and falls while it is off. The ripple is the difference between the highest and lowest current in one period; it falls when the winding inductance or the PWM frequency is larger." tex="\Delta I \approx \frac{(V - E - I R) \cdot D}{L \cdot f}" symbols={[["L", "winding inductance", "H"], ["f", "PWM frequency", "Hz"], ["E", "back-EMF", "V"]]}>
+
+Small when the period $1/f$ is short compared with $L / R$. A stalled 2 Ω, 1 mH motor on 12 V at 25 % and 20 kHz takes 1.5 A on average: $\Delta I = (12 - 1.5 \cdot 2) \cdot 0.25 / (0.001 \cdot 20\,000) = 0.11$ A.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Callout type="info" title="Why 20 kHz">
+
+At 20 kHz one period is 50 µs. The winding, for example 1 mH with 2 Ω, has a time constant of 0.5 ms, ten periods, so the current hardly changes within one period. Above 20 kHz people also stop hearing the whine of the switching.
+
+</Callout>
+
+The motor needs a flyback diode for the same reason as the relay: it is a coil. To run a motor in both directions, an H-bridge of four transistors swaps the polarity. There, the body diodes of the MOSFETs, or diodes added across each transistor, carry the coil current at switch-off. The workshop circuit below is a 12 V supply, a "motor" of 22 Ω and 0.1 H, a MOSFET switched at 200 Hz and a Schottky flyback diode.
+
+<CircuitPlayground example="pwm-motor" />
+
+<Callout type="exercise" title="Three experiments with the PWM motor">
+
+1. Watch the motor current on the oscilloscope. Does it fall to zero during the off time, or keep flowing through the diode?
+2. Compare $L / R = 0.1 / 22 = 4.5$ ms with the 5 ms period. What would the current look like with a period ten times shorter?
+3. Delete the diode. What happens to the drain voltage at each switch-off?
+
+</Callout>
+
+<InShort>PWM sets the average voltage $D \cdot V$ with a switch that is fully on or fully off. Pick a frequency whose period is much shorter than $L/R$, and keep the flyback diode.</InShort>
+
+## The loudspeaker
+
+<Columns>
+<Column>
+
+A dynamic loudspeaker has a <Term id="voice-coil">voice coil</Term> wound on a tube, fixed to a paper or plastic cone and placed in the narrow gap of a ring magnet. The audio current flows back and forth in the coil, the Lorentz force pushes the coil and the cone back and forth with it, and the cone pushes the air.
+
+With $B \cdot l = 5$ T·m, a typical value for a small woofer, a current of 0.35 A gives a force of $5 \cdot 0.35 = 1.75$ N. The same part works backwards: moved by sound, it makes a voltage. A dynamic microphone is built this way.
+
+</Column>
+<Column>
+
+<Analogy title="A piston driven by a spring and a coil" icon="🥁" limits="Real air is a load that changes with frequency, and the cone stops moving as one piece at high frequencies.">
+
+The cone is a light piston held by soft springs. The coil pushes it in time with the music. At one frequency, the resonance, the springs and the moving mass swing easily, and the coil needs little current. That is where the impedance peaks.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Power into a loudspeaker" kind="explain" def="Treating the loudspeaker as a resistor equal to its nominal impedance $Z$, its power grows with the square of the RMS voltage from the amplifier. At the same voltage, a 4 Ω speaker takes twice the power of an 8 Ω one. The real impedance changes with frequency." tex="P = \frac{V_{rms}^2}{Z} \qquad I_{rms} = \frac{V_{rms}}{Z}" symbols={[["Z", "nominal impedance, 4 or 8", "Ω"], ["V_{rms}", "RMS voltage from the amplifier", "V"]]}>
+
+One watt into 8 Ω needs $\sqrt{8} = 2.83$ V rms and 0.35 A rms. 10 W into 4 Ω needs 6.32 V and 1.58 A.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Force on the voice coil" kind="explain" def="The audio current in the voice coil, which sits in the magnet's field, produces a force that pushes the coil and the cone back and forth. The force is proportional to the current; the force factor $Bl$ in the datasheet says how many newtons each ampere gives." tex="F = (B l) \cdot I" symbols={[["B l", "force factor from the datasheet", "T·m = N/A"], ["I", "coil current", "A"]]}>
+
+A woofer with $Bl = 5$ T·m at 0.35 A pushes with 1.75 N. Only about 0.3 % of the electrical power becomes sound.
+
+</Formula>
+
+</Column>
+</Columns>
+
+The <Term id="impedance">impedance</Term> is not a fixed resistance. An "8 Ω" loudspeaker has about 6 Ω of DC resistance in its coil. At its resonance, often between 40 and 100 Hz for a woofer, the impedance rises several times. At high frequencies the inductance of the coil makes it rise again. The nominal value is close to the lowest impedance above the resonance, and the standard lets the minimum dip to 80 % of it. The amplifier must handle that lowest value.
+
+<Columns>
+<Column>
+
+| Amplifier output | Into 8 Ω | Into 4 Ω |
+|---|---|---|
+| 2.83 V rms | 1 W, 0.35 A | 2 W, 0.71 A |
+| 4 V rms | 2 W, 0.5 A | 4 W, 1 A |
+| 6.32 V rms | 5 W, 0.79 A | 10 W, 1.58 A |
+
+</Column>
+<Column>
+
+The same amplifier voltage on a 4 Ω loudspeaker drives twice the current, so it gives twice the power. Loudspeakers are inefficient: a typical one turns only about 0.3 % of the electrical power into sound. The rest heats the voice coil, which is why loudspeakers have power ratings.
+
+</Column>
+</Columns>
+
+<InShort>A loudspeaker is a voice coil in a magnet gap: force $Bl \cdot I$, power $V_{rms}^2 / Z$. Halving the impedance doubles the power from the same voltage.</InShort>
+
+## Inside the loudspeaker
+
+A loudspeaker has a ring magnet, usually ferrite, clamped between two steel plates. Many small speakers use a neodymium magnet instead, often a disc inside the voice coil. The back plate carries a steel pole piece that pokes through the hole in the ring. The pole piece and the front plate leave a ring-shaped air gap about 1 mm wide between them.
+
+The voice coil hangs in that gap: a few layers of copper or aluminium wire on a light tube of paper or Kapton, the former. The former is glued to the cone. A corrugated fabric ring at the back, the spider, and a rubber or foam ring at the front, the surround, let the cone move a few millimetres along its axis but keep the coil centred so it does not rub.
+
+<SpeakerInsideAnimDiagram />
+
+<Columns>
+<Column>
+
+The shape of the gap makes the field radial, so every turn of the coil is at right angles to it. The force on each turn points along the axis, and the forces of all the turns add up: $F = B \cdot l \cdot I$, where $l$ is the total length of wire in the gap.
+
+Almost all the magnetic "push" of the magnet is spent on the air in the gap, so a wider gap would give a much weaker field. The gap is made just wide enough for the coil to move freely.
+
+</Column>
+<Column>
+
+<Formula title="Wire length in the gap" kind="explain" def="The length of wire in the magnet gap is the number of turns times the circumference of one turn. Multiplied by the flux density in the gap, it gives the force factor $Bl$." tex="l = N \cdot \pi \cdot d" symbols={[["N", "turns in the gap", ""], ["d", "diameter of the voice coil", "m"]]}>
+
+64 turns on 25 mm: $l = 64 \cdot \pi \cdot 0.025 = 5.0$ m. With 1 T in the gap, $Bl = 5$ T·m, the woofer value used above.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Cards cols={3}>
+<Card title="Dynamic speaker" icon="🔊">The moving-coil design shown above. Woofers, mid-range units and tweeters share the audio range of 20 Hz to 20 kHz between them.</Card>
+<Card title="Piezo buzzer" icon="🔔">A ceramic disc bends when a voltage is applied across it. It is loud near its resonance, often 2 to 4 kHz, and poor for music.</Card>
+<Card title="Balanced armature" icon="🎧">A tiny iron armature between magnets drives a diaphragm through a thin rod. Hearing aids and in-ear monitors use it.</Card>
+</Cards>
+
+<Timeline title="From the telephone receiver to the phone speaker">
+<Milestone year="1876" title="The telephone">Alexander Graham Bell patents the telephone. Its receiver is an iron diaphragm in front of an electromagnet, loud enough for one ear.</Milestone>
+<Milestone year="1925" title="The moving-coil cone speaker">Chester Rice and Edward Kellogg at General Electric publish the design still used today: a voice coil in a radial gap, driving a light cone on a soft suspension.</Milestone>
+<Milestone year="1954" title="The sealed box">Edgar Villchur's acoustic suspension uses the air in a sealed box as the spring, so a small box gives deep bass.</Milestone>
+<Milestone year="1984" title="Neodymium magnets">General Motors and Sumitomo develop NdFeB magnets. They are much stronger than ferrite, so a speaker of the same force can be smaller and lighter.</Milestone>
+<Milestone year="Today" title="Micro speakers">A phone speaker, a few millimetres thick, has a voice coil of a few ohms and a neodymium magnet, and takes less than 1 W.</Milestone>
+</Timeline>
+
+<InShort>A radial gap puts every turn at right angles to the field, so the force of all the turns adds up along the axis.</InShort>
+
+<UseCases title="Where you meet this" intro="Whenever electronics must move something, one of these parts does the work.">
+<UseCase sector="Home" icon="🏠" title="Washing machines and heating" impact="Relays switch the mains loads.">The controller of a washing machine switches the heater, the pump and the door lock with relays. A smart plug is a relay with a radio and a microcontroller.</UseCase>
+<UseCase sector="Automotive" icon="🚗" title="Car body electronics" impact="Tens of small DC motors in one car.">Windows, mirrors, seats, wipers and the fuel pump are DC motors, many of them driven with PWM. The starter motor takes hundreds of amperes, switched through a relay.</UseCase>
+<UseCase sector="Industry" icon="🏭" title="Conveyors and robots" impact="PWM sets speed and torque.">A motor driver measures the current, which gives the torque, and adjusts the duty cycle thousands of times per second.</UseCase>
+<UseCase sector="Consumer" icon="🎧" title="Phones, headphones and speakers" impact="A voice coil in every one.">A phone speaker is a voice coil of a few ohms and less than 1 W. Headphones use the same principle with 16 to 300 Ω coils.</UseCase>
+<UseCase sector="Consumer" icon="🖨️" title="3D printers and drones" impact="Steppers and brushless motors.">A 3D printer moves its head with stepper motors of 200 steps per turn. A drone spins four brushless motors, each driven by three half-bridges.</UseCase>
+<UseCase sector="Safety" icon="🚨" title="Alarms and buzzers" impact="A transistor and a speaker or piezo disc.">Smoke alarms and car parking sensors beep through a piezo disc or a small speaker driven by one transistor from a microcontroller pin.</UseCase>
+</UseCases>
+
+## Worked problems
+
+Each problem sizes a real driver circuit from datasheet numbers. The method is the same: find the load current, choose the switch and its drive, protect it from the coil, then say what you would measure on the bench.
+
+<Problem title="A smart plug for a 2 kW heater" level={1} given={["ESP32 pin: 3.3 V", "heater: 2 kW at 230 V", "relay coil: 12 V, about 400 Ω", "BC547: $\\beta \\ge 110$, $V_{CE,max} = 45$ V"]} find={["relay rating", "coil current", "base resistor", "collector voltage at switch-off"]}>
+<Step title="Contact current">
+
+$I = P / V = 2000 / 230 = 8.7$ A. A 10 A relay would run at 87 % of its rating for hours. Choose a 16 A, 250 V AC relay with a 12 V coil: 54 % of its rating.
+
+</Step>
+<Step title="Coil current">
+
+$I_C = 12 / 400 = 30$ mA and $P = 12 \cdot 0.03 = 0.36$ W. The ESP32 pin gives only 3.3 V and cannot drive a 12 V coil, so a BC547 switches the coil.
+
+</Step>
+<Step title="Base resistor">
+
+Minimum $30 / 110 = 0.27$ mA. Aim for about 1 mA: $R_B = (3.3 - 0.7) / 0.001 = 2.6$ kΩ. The E12 value 2.7 kΩ gives 0.96 mA.
+
+</Step>
+<Step title="Flyback diode">
+
+A 1N4148 across the coil, cathode to +12 V, carries the 30 mA at switch-off. The collector rises to $12 + 0.7 = 12.7$ V, well below 45 V.
+
+</Step>
+<Step title="Bench check">
+
+With the power off the ohmmeter reads about 400 Ω across the coil. With the relay on, the collector sits at 0.2 V or less. Join the 12 V ground and the ESP32 ground.
+
+</Step>
+<Answer>A 16 A relay, 30 mA coil current, 2.7 kΩ base resistor and a 1N4148 flyback diode. The collector peaks at 12.7 V. [Open a coil with a flyback diode in the workshop](/en/playground?example=rl)</Answer>
+</Problem>
+
+<Problem title="A beeper on an Arduino pin" level={2} given={["speaker: 8 Ω, 0.5 W", "tone: 1 kHz square wave, 50 % duty", "Arduino pin: 5 V, 40 mA absolute maximum", "2N2222, $V_{CE,sat} = 0.2$ V"]} find={["series resistor", "speaker power", "base resistor"]}>
+<Step title="Why not straight on the pin">
+
+$5 / 8 = 0.63$ A, sixteen times the 40 mA maximum of the pin. A transistor must switch it.
+
+</Step>
+<Step title="Limit the current">
+
+With 22 Ω in series: $I = (5 - 0.2) / (8 + 22) = 0.16$ A in each pulse.
+
+</Step>
+<Step title="Power in each part">
+
+At 50 % duty, $I_{rms} = 0.16 / \sqrt{2} = 0.113$ A. The speaker takes $0.113^2 \cdot 8 = 0.10$ W, a fifth of its rating. The resistor takes $0.113^2 \cdot 22 = 0.28$ W, so use a ½ W part.
+
+</Step>
+<Step title="Base resistor">
+
+With a forced gain of 20, the base needs $0.16 / 20 = 8$ mA: $R_B = (5 - 0.7) / 0.008 = 538$ Ω. The E12 value 470 Ω gives 9.1 mA, below the 20 mA recommended per pin.
+
+</Step>
+<Step title="Check">
+
+A smaller series resistor is louder: with 10 Ω the speaker takes 0.28 W, still under 0.5 W. A 1N4148 across the speaker catches the spike from the voice coil inductance.
+
+</Step>
+<Answer>22 Ω (½ W) in series, 470 Ω on the base. The speaker gets 0.10 W at 1 kHz.</Answer>
+</Problem>
+
+<Problem title="A 12 V pump motor on a MOSFET" level={2} given={["pump: 12 V, 0.8 A running", "winding: 3 Ω measured with the power off", "Arduino Uno: 5 V gate drive", "IRLZ44N: about 0.025 Ω at 5 V, 62 °C/W without heatsink"]} find={["stall current", "back-EMF", "MOSFET heating", "diode and fuse"]}>
+<Step title="Stall current">
+
+At start-up the motor is still and makes no back-EMF: $I = 12 / 3 = 4$ A, five times the running current.
+
+</Step>
+<Step title="Back-EMF while running">
+
+$E = 12 - 0.8 \cdot 3 = 9.6$ V. Of the 9.6 W taken, $0.8^2 \cdot 3 = 1.9$ W heats the winding.
+
+</Step>
+<Step title="The MOSFET">
+
+Running: $0.8^2 \cdot 0.025 = 16$ mW. Stalled: $4^2 \cdot 0.025 = 0.4$ W, which warms the TO-220 by $0.4 \cdot 62 = 25$ °C without a heatsink. Add 100 Ω in series with the gate and 10 kΩ from gate to ground, so the pump stays off while the Arduino boots.
+
+</Step>
+<Step title="Diode and fuse">
+
+A Schottky 1N5822 (3 A, 40 V) across the motor carries the current at switch-off. A 2 A slow-blow fuse lets the 4 A start pass for a moment but blows if the pump stays jammed.
+
+</Step>
+<Step title="Bench check">
+
+A multimeter on its 10 A range reads 0.8 A while the pump runs. The 4 A start pulse lasts only a fraction of a second, too short for a multimeter: see it on an oscilloscope across a 0.1 Ω shunt.
+
+</Step>
+<Answer>4 A stall, 9.6 V back-EMF, at most 0.4 W in the MOSFET, a 1N5822 and a 2 A slow-blow fuse. [Open a PWM motor in the workshop](/en/playground?example=pwm-motor)</Answer>
+</Problem>
+
+<Problem title="Half speed with PWM" level={3} given={["the pump above: 3 Ω, 0.8 A, 9.6 V back-EMF at full speed", "same load torque at half speed", "winding inductance 1 mH", "Arduino Uno PWM on pin 9: 490 Hz"]} find={["duty cycle", "analogWrite value", "whether 490 Hz is fast enough"]}>
+<Step title="The current stays">
+
+The load sets the torque and $\tau = k I$, so the current stays at 0.8 A.
+
+</Step>
+<Step title="The average voltage">
+
+Half speed means half the back-EMF, 4.8 V. Add the winding: $V_{avg} = 4.8 + 0.8 \cdot 3 = 7.2$ V.
+
+</Step>
+<Step title="Duty cycle">
+
+$D = 7.2 / 12 = 60$ %, not 50 %. `analogWrite(9, 153)` gives $153 / 255 = 60$ %.
+
+</Step>
+<Step title="Frequency">
+
+$L / R = 1\ \text{mH} / 3\ \Omega = 0.33$ ms, six times shorter than the 2 ms period at 490 Hz. The current falls to zero in each off time, and the motor whines. While no current flows, the motor terminals show the back-EMF instead of 0 V, so the average voltage is higher than $D \cdot V$ and the pump runs faster than half speed.
+
+</Step>
+<Step title="At 20 kHz">
+
+$\Delta I = (12 - 4.8 - 2.4) \cdot 0.6 / (0.001 \cdot 20\,000) = 0.14$ A, 18 % of 0.8 A, and silent. An ESP32 can make 20 kHz, but its 3.3 V does not turn the IRLZ44N fully on: use a gate driver or a MOSFET whose on-resistance is specified at 2.5 V of gate voltage.
+
+</Step>
+<Answer>60 % duty, analogWrite value 153. At 490 Hz it works, a little faster than planned, and whines. At 20 kHz the ripple drops to 0.14 A.</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+A 24 V industrial relay has a 1.2 kΩ coil. A 3.3 V pin drives it through a BC547 with a gain of at least 110. Find the coil current and power, an E12 base resistor with a margin of about 3, and the collector voltage at switch-off with a flyback diode.
+
+<details>
+<summary>Show the answer</summary>
+
+$I_C = 24 / 1200 = 20$ mA and $P = 24 \cdot 0.02 = 0.48$ W. The minimum base current is $20 / 110 = 0.18$ mA, so aim for about 0.55 mA: $R_B = 2.6 / 0.00055 = 4.73$ kΩ. Choose 4.7 kΩ, which gives 0.55 mA. At switch-off the collector rises to $24 + 0.7 = 24.7$ V, below the 45 V of the BC547.
+
+</details>
+
+</Column>
+<Column>
+
+A car amplifier runs from 14.4 V. Can one output give 10 W into an 8 Ω speaker?
+
+<details>
+<summary>Show the answer</summary>
+
+No. 10 W into 8 Ω needs $\sqrt{10 \cdot 8} = 8.94$ V rms, which is $8.94 \cdot \sqrt{2} = 12.6$ V peak. One output swings around the middle of 14.4 V. With about 2 V lost in the output transistors, it can swing 12.4 V peak to peak, so only about 6.2 V peak: $6.2^2 / (2 \cdot 8) = 2.4$ W. A bridged output drives both ends of the speaker in opposite directions and reaches about 12.4 V peak: 9.6 W into 8 Ω, and 19 W into 4 Ω. That is why car speakers are 4 Ω.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Leaving out the flyback diode, or fitting it the wrong way round">Without it the transistor breaks down at switch-off. Reversed, it shorts the supply each time the transistor turns on. Cathode goes to the positive supply.</Mistake>
+<Mistake wrong="Sizing for the running current of a motor">The transistor, the supply and the fuse must handle the stall current, $V / R$, which flows at every start.</Mistake>
+<Mistake wrong="Driving a relay coil or a speaker straight from a pin">A pin gives 20 to 40 mA. A 5 V relay takes 71 mA and an 8 Ω speaker 0.63 A. Use a transistor.</Mistake>
+<Mistake wrong="Forgetting to join the grounds">The base or gate voltage is measured from ground. Without a common ground the transistor never turns on properly.</Mistake>
+<Mistake wrong="Choosing a relay by its coil voltage only">Check the contact current and voltage for the load too, with a margin for loads that stay on for hours.</Mistake>
+<Mistake wrong="Driving a logic-level MOSFET from 3.3 V without checking">Many have their on-resistance specified only at 4 or 5 V of gate voltage. Check the on-resistance at your gate voltage.</Mistake>
+</Mistakes>
+
+## Compute it in Python
+
+The first cell takes the motor from the example and computes the current, the torque and the mechanical power at every speed from stall to no load.
+
+<CodeCell title="dc_motor.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+V, R, k = 12.0, 2.0, 0.02          # supply (V), winding (ohm), motor constant (V*s/rad)
+w = np.linspace(0, V / k, 200)     # from stall to no-load speed (rad/s)
+i = (V - k * w) / R                # current (A)
+torque = k * i                     # N*m
+p_mech = k * w * i                 # W
+
+for rpm in [0, 1500, 3000, 4500]:
+    wi = rpm * 2 * np.pi / 60
+    ii = (V - k * wi) / R
+    print(f"{rpm:5d} rpm: I = {ii:.2f} A, torque = {k * ii * 1000:.0f} mN*m, P = {k * wi * ii:.1f} W")
+
+fig, ax = plt.subplots()
+ax.plot(w * 60 / (2 * np.pi), i, label="current (A)")
+ax.plot(w * 60 / (2 * np.pi), p_mech, label="mechanical power (W)")
+ax.set_xlabel("speed (rpm)")
+ax.legend()
+plt.show()
+```
+
+</CodeCell>
+
+The second cell drives a stalled motor, 2 Ω and 1 mH, with 12 V PWM at 25 % and 20 kHz. It steps the current with $di/dt = (v - R\,i) / L$. During the off time the flyback diode keeps the current flowing.
+
+<CodeCell title="pwm.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+V, D, f = 12.0, 0.25, 20_000       # supply, duty cycle, PWM frequency
+R, L = 2.0, 1e-3                    # winding resistance and inductance
+dt = 0.5e-6
+t = np.arange(0, 3e-3, dt)
+v = np.where((t * f) % 1 < D, V, 0.0)
+
+i = np.zeros_like(t)
+for n in range(1, len(t)):
+    i[n] = i[n - 1] + (v[n - 1] - R * i[n - 1]) / L * dt
+
+last = t > 2e-3
+print(f"average voltage: {v.mean():.2f} V  (D * V = {D * V:.2f} V)")
+print(f"average current: {i[last].mean():.2f} A, ripple {i[last].max() - i[last].min():.2f} A")
+
+plt.plot(t * 1000, i)
+plt.xlabel("time (ms)")
+plt.ylabel("motor current (A)")
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="rms-motor-current" title="Motor current at a given speed">
+
+Write `motor_current(v, r, k, rpm)` that returns the current in amperes of a DC motor with supply `v` volts, winding resistance `r` ohms and motor constant `k` in V·s/rad, turning at `rpm` revolutions per minute.
+
+<Starter>
+
+```python
+import math
+
+def motor_current(v, r, k, rpm):
+    # this forgets the back-EMF: fix it
+    return v / r
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(motor_current(12, 2, 0.02, 0), 6), "stalled, the current is V / R = 6 A")
+check(lambda: close(motor_current(12, 2, 0.02, 3000), 2.858407, tol=1e-5), "at 3000 rpm the back-EMF is 6.28 V, so 2.86 A")
+check(lambda: close(motor_current(12, 2, 0.02, 5729.5779513), 0, tol=1e-6), "at the no-load speed the back-EMF equals the supply")
+check(lambda: close(motor_current(24, 1, 0.05, 1000), 18.764012, tol=1e-5), "24 V, 1 ohm, k = 0.05, 1000 rpm gives 18.76 A")
+```
+
+</Tests>
+
+<Hint>Convert to radians per second: omega = rpm * 2 * math.pi / 60.</Hint>
+
+<Hint>The back-EMF k * omega subtracts from the supply before you divide by r.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def motor_current(v, r, k, rpm):
+    omega = rpm * 2 * math.pi / 60
+    return (v - k * omega) / r
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="rms-pwm-speed" title="Motor speed with PWM and a load">
+
+A motor with winding resistance `r` and constant `k` runs from PWM with duty cycle `duty` (0 to 1) on a supply of `v_supply` volts, and drives a load of `torque` N·m. Write `pwm_motor_speed(duty, v_supply, r, k, torque)` that returns the steady speed in rad/s. The load sets the current, $I = \tau / k$, and the average voltage must cover $I \cdot R$ plus the back-EMF. If the average voltage is too small to make that current, the motor does not turn: return 0.
+
+<Starter>
+
+```python
+def pwm_motor_speed(duty, v_supply, r, k, torque):
+    # this ignores the load
+    return duty * v_supply / k
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(pwm_motor_speed(0.5, 12, 2, 0.02, 0.02), 200), "50 % with a 0.02 N*m load: (6 - 2) / 0.02 = 200 rad/s")
+check(lambda: close(pwm_motor_speed(1.0, 12, 2, 0.02, 0.02), 500), "full duty with the same load gives 500 rad/s")
+check(lambda: close(pwm_motor_speed(0.1, 12, 2, 0.02, 0.02), 0), "at 10 % the motor cannot start against the load")
+check(lambda: close(pwm_motor_speed(0.5, 12, 2, 0.02, 0), 300), "with no load, half the duty gives half of 600 rad/s")
+```
+
+</Tests>
+
+<Hint>The current is i = torque / k. The voltage left for the back-EMF is duty * v_supply - i * r.</Hint>
+
+<Hint>Divide that by k, and use max(0, ...) so it never goes negative.</Hint>
+
+<Solution>
+
+```python
+def pwm_motor_speed(duty, v_supply, r, k, torque):
+    i = torque / k
+    return max(0, (duty * v_supply - i * r) / k)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="rms-speaker-power"
+  question="An amplifier gives 4 V rms. How much power goes into an 8 Ω loudspeaker, and into a 4 Ω one?"
+  options={["2 W into 8 Ω and 4 W into 4 Ω", "2 W into both", "4 W into 8 Ω and 2 W into 4 Ω", "0.5 W into 8 Ω and 1 W into 4 Ω"]}
+  answer={0}
+  explanation="P = V² / Z: 16 / 8 = 2 W and 16 / 4 = 4 W. The same voltage on half the impedance drives twice the current and twice the power."
+/>
+
+<KeyIdeas>
+
+- An actuator turns a current into movement, force or sound. All three get their force from a magnetic field: the relay from the pull of an electromagnet on iron, the motor and the loudspeaker from the force on a current, $F = B \cdot I \cdot l$.
+- A relay is a switch moved by an electromagnet, with COM, NO and NC contacts. Drive its coil with a transistor and always put a flyback diode across it.
+- A DC motor follows $V = I R + k \omega$ and $\tau = k I$. Stalled, it takes the full $V / R$. At no load, the back-EMF nearly equals the supply.
+- PWM sets the average voltage $D \cdot V$ with a switch that is either fully on or fully off. Its period must be short compared with $L / R$.
+- A loudspeaker's voice coil has a nominal impedance of 4 or 8 Ω, and $P = V_{rms}^2 / Z$. Only about 0.3 % of the power becomes sound.
+
+</KeyIdeas>

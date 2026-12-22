@@ -1,0 +1,617 @@
+Porțile din ultimele două lecții nu au memorie: ieșirea lor depinde doar de intrările din acest moment. Scoți intrarea și răspunsul dispare. Un calculator trebuie însă să și țină minte: numărul de până acum, instrucțiunea următoare, ultima tastă apăsată. Lecția arată cum două porți legate în reacție, fiecare comandând intrarea celeilalte, stochează un bit și cum un semnal de ceas hotărăște când are voie să se schimbe acel bit.
+
+Bistabilele apar pe orice placă digitală. ATmega328P de pe un Arduino are 32 de registre de lucru, fiecare din 8 bistabile, un 74HC595 comandă 8 LED-uri din trei pini, iar UART-ul care scrie în monitorul serial este un registru de deplasare cu un temporizator.
+
+<LessonMap recap={["Porțile NOR, NAND, AND și XOR și tabelele lor de adevăr", "Semnalul dreptunghiular: perioada $T$ și frecvența $f = 1/T$", "Timpul de propagare: o poartă răspunde cu circa 10 ns întârziere (74HC)", "Legea lui Ohm, pentru rezistoarele LED-urilor: $R = V / I$"]}>
+<Stage icon="🔁" title="Memorie din reacție">Două porți care țin un bit</Stage>
+<Stage icon="⏰" title="Ceasul și bistabilul D">Schimbare doar pe front</Stage>
+<Stage icon="⏱️" title="Setup și hold">Cât de repede poate merge ceasul</Stage>
+<Stage icon="🎛️" title="Bistabilele JK și T">Comutare și divizare cu 2</Stage>
+<Stage icon="➡️" title="Registre">Memorezi un octet, deplasezi biți</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">Antivibrații, 74HC595, UART</Stage>
+<Stage icon="🐍" title="Python">Diagrame de timp în cod</Stage>
+</LessonMap>
+
+<Photos lesson="flip-flops" />
+
+## Memorie din reacție
+
+<Columns>
+<Column>
+
+Leagă ieșirea unei porți înapoi la propria intrare și circuitul poate păstra singur o valoare. Cel mai simplu caz sunt două inversoare legate în inel. Dacă primul dă 1, al doilea dă 0, iar acest 0 îl ține pe primul la 1. Inelul are două stări stabile și stochează un bit, cât timp are alimentare.
+
+Cu două inversoare nu ai cum să schimbi bitul stocat. Înlocuiește-le cu două porți NOR și fiecare poartă primește o a doua intrare, liberă. Acest circuit este <Term id="latch">latch-ul</Term> SR. S vine de la set (pune Q = 1), iar R de la reset (pune Q = 0).
+
+</Column>
+<Column>
+
+<Analogy title="Un întrerupător cu două butoane" icon="🔘" limits="Un întrerupător real nu poate fi apăsat în ambele sensuri deodată. Un latch SR poate, și atunci se comportă greșit.">
+
+Un buton aprinde lumina, celălalt o stinge. Dacă nu apeși niciunul, lumina rămâne cum era. Latch-ul face la fel: S și R sunt apăsări scurte, iar Q ține minte ultima dintre ele.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+O poartă NOR dă 1 doar când ambele intrări sunt 0. În latch, poarta de sus primește R și $\overline{Q}$ și produce $Q$. Poarta de jos primește S și $Q$ și produce $\overline{Q}$. Bara de deasupra unei litere înseamnă negație: în funcționare normală, $\overline{Q}$ este mereu opusul lui $Q$.
+
+<Steps title="Setarea latch-ului, pas cu pas">
+<Step title="Apeși S">S = 1, deci poarta NOR de jos dă $\overline{Q} = 0$, oricare ar fi fost $Q$.</Step>
+<Step title="Răspunde poarta de sus">Poarta de sus vede acum R = 0 și $\overline{Q} = 0$. Ambele intrări sunt 0, deci $Q = 1$.</Step>
+<Step title="Bucla se închide">$Q = 1$ se întoarce în poarta de jos, care ține singură $\overline{Q} = 0$.</Step>
+<Step title="Eliberezi S">S revine la 0. Poarta de jos vede în continuare $Q = 1$, deci $\overline{Q}$ rămâne 0, iar $Q$ rămâne 1. Latch-ul ține minte.</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+| S | R | Q după | Ce se întâmplă |
+|---|---|---|---|
+| 0 | 0 | Q dinainte | memorare: latch-ul păstrează bitul |
+| 1 | 0 | 1 | setare |
+| 0 | 1 | 0 | resetare |
+| 1 | 1 | interzis | ambele ieșiri trec la 0. Când S și R revin împreună la 0, starea finală nu poate fi prevăzută |
+
+</Column>
+<Column>
+
+<Formula title="Latch-ul SR" kind="explain" def="Circuitul basculant bistabil SR asincron (latch-ul SR) este o celulă de memorie de un bit realizată cu două porți SAU-NU conectate în reacție. Intrarea S înscrie 1, intrarea R înscrie 0, iar cu ambele intrări pe 0 starea se păstrează; combinația S = R = 1 este interzisă." tex="Q^+ = S + \overline{R}\,Q \qquad S \cdot R = 0" symbols={[["Q", "bitul memorat acum", "bit"], ["Q^+", "bitul memorat după ce acționează intrările", "bit"], ["S, R", "intrările de setare și resetare", "bit"]]}>
+
+Cu S = R = 0 formula dă $Q^+ = Q$: starea se păstrează. Condiția $S \cdot R = 0$ interzice activarea simultană a celor două intrări.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<InShort>Reacția transformă două porți într-o memorie de un bit. S scrie un 1, R scrie un 0, iar cu ambele pe 0 bitul rămâne.</InShort>
+
+## Ceasul și bistabilul D
+
+<Columns>
+<Column>
+
+Majoritatea circuitelor digitale nu lasă un bit să se schimbe în orice moment. Ele așteaptă un <Term id="clock-signal">semnal de ceas</Term>: un semnal dreptunghiular cu frecvență fixă, de exemplu 16 MHz pe un Arduino Uno. Toată memoria circuitului se actualizează la același tact, așa că logica dintre două tacte are timp să se stabilizeze.
+
+</Column>
+<Column>
+
+<Analogy title="Declanșatorul unui aparat foto" icon="📷" limits="Aparatul păstrează toate pozele. Un bistabil o păstrează doar pe ultima.">
+
+Un latch transparent este o transmisie în direct: arată tot ce face D cât timp ceasul este 1. Un bistabil este o poză făcută la declanșare: Q arată D așa cum era pe front, iar ce face D după aceea nu mai schimbă poza.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De la latch-ul SR la bistabilul D">
+<Step title="Adaugi porți în față">
+
+Pui două porți AND și un inversor înaintea unui latch SR: $S = D \cdot EN$ și $R = \overline{D} \cdot EN$. S și R nu pot fi niciodată 1 amândouă, deci combinația interzisă dispare. Acesta este latch-ul D cu validare.
+
+</Step>
+<Step title="Transparent cât timp e validat">
+
+Cât timp ceasul (EN) este 1, latch-ul este transparent și Q copiază D. Cât timp este 0, păstrează valoarea. Orice impuls parazit de pe D cât timp ceasul este 1 ajunge totuși la Q.
+
+</Step>
+<Step title="Două latch-uri la rând">
+
+Un <Term id="flip-flop">bistabil</Term> D este format din două latch-uri, numite master și slave, cu validări opuse. Master-ul urmărește D cât timp ceasul este 0. Slave-ul este închis.
+
+</Step>
+<Step title="Frontul face poza">
+
+În momentul în care ceasul trece din 0 în 1, master-ul se închide și slave-ul se deschide. Q ia valoarea pe care D o avea exact atunci. Este un circuit <Term id="edge-triggered">comandat pe front</Term>: contează doar frontul crescător.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Latch-ul D cu validare" kind="explain" def="Latch-ul D cu validare este sensibil la nivel: cât timp intrarea de validare este 1, el este transparent, iar ieșirea Q urmărește intrarea D. Când validarea revine la 0, latch-ul memorează ultima valoare a lui D." tex="Q^+ = \begin{cases} D & EN = 1 \\ Q & EN = 0 \end{cases}" symbols={[["Q","starea memorată acum","bit"],["Q^+","starea următoare","bit"],["D","intrarea de date","bit"],["EN","intrarea de validare, adesea ceasul","bit"]]}>
+
+Cât timp EN = 1 latch-ul este transparent, deci orice schimbare a lui D ajunge la ieșire.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Bistabilul D" kind="explain" def="Bistabilul D este sensibil la front: el preia valoarea intrării D în momentul frontului crescător al semnalului de ceas și o păstrează la ieșire până la frontul crescător următor. Modificările lui D dintre două fronturi nu se transmit la ieșire." tex="Q^+ = D \quad \text{la fiecare front crescător}" symbols={[["Q^+","starea ieșirii după frontul crescător","bit"],["D","valoarea intrării de date în momentul frontului","bit"]]}>
+
+Între fronturi Q păstrează valoarea, orice ar face D.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<FlipFlopLab />
+
+<Callout type="exercise" title="Trei experimente cu diagrama de timp">
+
+1. Alege latch-ul SR. Pornește S și oprește-l din nou. Rămâne Q la 1? Apoi pornește S și R împreună și urmărește Q și Q̄.
+2. Alege latch-ul D, pune pauză și comută D cât timp CLK este 1, apoi cât timp CLK este 0. Când îl urmează Q?
+3. Alege bistabilul D și comută D de câteva ori între două linii punctate. Câte dintre aceste schimbări ajung la Q?
+
+</Callout>
+
+Exemplul cu care pornește demonstrația folosește același semnal D în ambele moduri D. Mai multe schimbări ale lui D au loc cât timp ceasul este 1, printre ele o coborâre scurtă imediat după frontul de la eșantionul 32. În primele 48 de eșantioane, ieșirea latch-ului se schimbă de 7 ori. Ieșirea bistabilului se schimbă de 3 ori, câte o dată la fiecare front la care D diferă de Q. Celula Python de la finalul lecției le numără.
+
+<Quiz
+  id="ff-edge-only"
+  question="Un bistabil D are Q = 0. Între două fronturi crescătoare, D trece de la 0 la 1 și înapoi la 0. La frontul crescător următor D este 0. Cât este Q după acel front?"
+  options={["1, pentru că D a fost 1 o vreme", "0", "Comută la 1", "Nu se poate ști"]}
+  answer={1}
+  explanation="Un bistabil comandat pe front se uită la D doar pe frontul crescător. Acolo D este 0, deci Q rămâne 0. Un latch D cu validarea activă în timpul impulsului l-ar fi lăsat pe 1 să treacă."
+/>
+
+<InShort>Un latch D este transparent cât timp validarea este 1. Un bistabil D copiază D doar pe frontul crescător și păstrează valoarea între fronturi.</InShort>
+
+## Temporizare: setup și hold
+
+<Columns>
+<Column>
+
+Un bistabil are nevoie ca D să fie stabil un timp scurt în jurul frontului. <Term id="setup-hold-time">Timpul de setup</Term> $t_{su}$ este cât timp înainte de front D nu mai are voie să se schimbe. Timpul de hold $t_h$ este cât timp după front trebuie să rămână la fel. În demonstrație, banda galbenă de pe D marchează această fereastră. Bistabilul are nevoie și de puțin timp ca să răspundă: întârzierea de la ceas la ieșire, $t_{cq}$.
+
+</Column>
+<Column>
+
+<Analogy title="Ștafeta la alergare" icon="🏃" limits="Alergătorii pot încetini ca să aștepte. Un front de ceas nu așteaptă niciodată.">
+
+Următorul alergător (al doilea bistabil) pornește la un moment fix, frontul. Ștafeta trebuie să fie la îndemână puțin înainte (setup) și să rămână acolo până se închide mâna (hold). Dacă primul alergător plus pista (logica) sunt prea lenți, ștafeta cade.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Ce trebuie să cuprindă o perioadă de ceas">
+<Step title="Răspunde primul bistabil">
+
+După front, noul Q apare cu $t_{cq}$ mai târziu.
+
+</Step>
+<Step title="Logica calculează">
+
+Între două bistabile există de obicei logică: un sumator, un comparator, un multiplexor. Cel mai lung drum prin ea durează $t_{logic}$.
+
+</Step>
+<Step title="Al doilea bistabil trebuie să fie gata">
+
+Rezultatul trebuie să ajungă cu cel puțin $t_{su}$ înainte de frontul următor. Deci perioada este cel puțin suma celor trei.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Frecvența maximă a ceasului" kind="explain" def="Într-o perioadă de ceas, datele trebuie să părăsească bistabilul sursă (întârzierea ceas-ieșire $t_{cq}$), să traverseze cel mai lent drum logic și să ajungă la bistabilul destinație cu cel puțin un timp de prestabilire $t_{su}$ înaintea frontului următor. Perioada minimă este suma acestor întârzieri, iar frecvența maximă de ceas este inversul ei." tex="T_{\min} = t_{cq} + t_{logic} + t_{su} \qquad f_{\max} = \frac{1}{T_{\min}}" symbols={[["T_{\\min}","perioada minimă a ceasului","s"],["f_{\\max}","frecvența maximă a ceasului","Hz"],["t_{cq}","întârzierea ceas-ieșire a bistabilului sursă","s"],["t_{logic}","întârzierea pe cel mai lent drum logic","s"],["t_{su}","timpul de prestabilire (setup) al bistabilului destinație","s"]]}>
+
+Exemplu: $t_{cq} = 15$ ns, $t_{logic} = 40$ ns și $t_{su} = 10$ ns dau $T_{\min} = 65$ ns, deci $f_{\max} \approx 15{,}4$ MHz.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Condiția de menținere (hold)" kind="explain" def="După frontul de ceas, intrarea bistabilului destinație trebuie să rămână stabilă pe durata timpului de menținere $t_h$, deci datele noi nu au voie să sosească prea devreme. Suma dintre întârzierea ceas-ieșire și cel mai scurt drum logic trebuie să fie cel puțin egală cu $t_h$. Spre deosebire de condiția de prestabilire, aceasta nu depinde de frecvența ceasului." tex="t_{cq} + t_{logic,\min} \ge t_h" symbols={[["t_{cq}","întârzierea ceas-ieșire a bistabilului sursă","s"],["t_{logic,\\min}","întârzierea pe cel mai scurt drum logic","s"],["t_h","timpul de menținere (hold) al bistabilului destinație","s"]]}>
+
+Valoarea nouă nu are voie să ajungă la intrare înainte de sfârșitul ferestrei de menținere, altfel o înlocuiește pe cea care trebuia memorată. Micșorarea frecvenței ceasului nu rezolvă o încălcare a acestei condiții.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Ca să mergi mai repede, scurtează logica sau împarte-o cu încă un bistabil la mijloc. Exact asta face pipeline-ul unui procesor.
+
+<Callout type="warning" title="Metastabilitate">
+
+Dacă D se schimbă în fereastra de setup și hold, ieșirea poate rămâne o vreme între 0 și 1 până cade într-o parte. Intrările de la butoane sau din alte domenii de ceas trec prin două bistabile la rând, ca să aibă timp să se stabilizeze.
+
+</Callout>
+
+<InShort>O perioadă de ceas trebuie să cuprindă $t_{cq} + t_{logic} + t_{su}$. Cel mai lung drum stabilește cel mai rapid ceas.</InShort>
+
+## Bistabilele JK și T
+
+Bistabilul D este cel mai folosit în circuitele integrate, dar alte două tipuri scurtează unele scheme. Ambele sunt comandate pe front, ca bistabilul D. Notăm cu $Q^+$ valoarea lui Q după frontul următor.
+
+<Columns>
+<Column>
+
+<Formula title="Bistabilul JK" kind="explain" def="Bistabilul JK funcționează ca un latch SR sincronizat cu ceasul: la front, J = 1 înscrie 1, iar K = 1 înscrie 0. Combinația J = K = 1, interzisă la latch-ul SR, produce aici basculare, adică inversarea stării la fiecare front." tex="Q^+ = J\,\overline{Q} + \overline{K}\,Q" symbols={[["Q","starea actuală","bit"],["Q^+","starea după front","bit"],["J","intrarea care înscrie 1, ca S","bit"],["K","intrarea care înscrie 0, ca R","bit"]]}>
+
+Combinația J = K = 1 este permisă: la fiecare front, Q se inversează.
+
+</Formula>
+
+| J | K | $Q^+$ | Denumire |
+|---|---|---|---|
+| 0 | 0 | $Q$ | memorare |
+| 0 | 1 | 0 | resetare |
+| 1 | 0 | 1 | setare |
+| 1 | 1 | $\overline{Q}$ | comutare |
+
+</Column>
+<Column>
+
+<Formula title="Bistabilul T" kind="explain" def="Bistabilul T își inversează starea la fiecare front al ceasului cât timp T = 1 și o păstrează cât timp T = 0. Cu intrarea T menținută la 1, el divizează frecvența ceasului cu 2." tex="Q^+ = T \oplus Q \qquad f_{out} = \frac{f_{clk}}{2} \text{ pentru } T = 1" symbols={[["Q, Q^+","starea actuală și starea după front","bit"],["T","intrarea de basculare","bit"],["f_{clk}","frecvența ceasului","Hz"],["f_{out}","frecvența semnalului de la ieșirea Q","Hz"]]}>
+
+Un bistabil T se poate obține dintr-un bistabil D cu $D = T \oplus Q$.
+
+</Formula>
+
+Un bistabil T cu T = 1 își schimbă starea la fiecare front crescător, deci îi trebuie două perioade de ceas pentru o perioadă a ieșirii sale. Ieșirea are jumătate din frecvența ceasului. Lecția următoare leagă patru astfel de bistabile într-un numărător.
+
+</Column>
+</Columns>
+
+<InShort>JK adaugă comutarea la latch-ul SR. T = 1 comută la fiecare front, deci un singur bistabil T înjumătățește frecvența ceasului.</InShort>
+
+## Registre și registre de deplasare
+
+<Columns>
+<Column>
+
+Un <Term id="register">registru</Term> este un grup de bistabile D cu același ceas. Opt bistabile stochează un octet, iar la fiecare front crescător toate opt își încarcă intrările D deodată. Registrele dintr-un procesor păstrează numerele cu care lucrează, de 32 sau 64 de biți fiecare.
+
+Leagă ieșirea Q a fiecărui bistabil la intrarea D a următorului și obții un <Term id="shift-register">registru de deplasare</Term>. La fiecare front, fiecare bit se mută cu o poziție. O linie serială aduce un bit pe tact. După 8 tacte cei 8 biți stau unul lângă altul și pot fi citiți în paralel.
+
+</Column>
+<Column>
+
+| Frontul de ceas | Intrare serială | Q0 | Q1 | Q2 | Q3 |
+|---|---|---|---|---|---|
+| înainte | | 0 | 0 | 0 | 0 |
+| 1 | 1 | 1 | 0 | 0 | 0 |
+| 2 | 0 | 0 | 1 | 0 | 0 |
+| 3 | 1 | 1 | 0 | 1 | 0 |
+| 4 | 1 | 1 | 1 | 0 | 1 |
+
+<Formula title="Timpul de încărcare serie a n biți" kind="explain" def="Un registru de deplasare cu intrare serie preia un singur bit la fiecare front de ceas, deci încărcarea a $n$ biți durează $n$ perioade de ceas." tex="t = \frac{n}{f_{clk}}" symbols={[["t","durata încărcării","s"],["n","numărul de biți",""],["f_{clk}","frecvența ceasului de deplasare","Hz"]]}>
+
+La 10 MHz, un octet durează $8 / 10\ \text{MHz} = 0{,}8$ µs.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Cards cols={3}>
+<Card title="Intrare serială, ieșire paralelă" icon="📥">Biții vin câte unul pe tact și pleacă unul lângă altul. Așa lucrează 74HC595 și orice receptor UART sau SPI.</Card>
+<Card title="Intrare paralelă, ieșire serială" icon="📤">Registrul încarcă 8 biți deodată, apoi îi scoate câte unul pe tact. Așa citește 74HC165 opt butoane cu trei pini.</Card>
+<Card title="Linie de întârziere" icon="⏳">Un registru de deplasare cu $n$ etaje întârzie un șir de biți cu $n$ perioade de ceas. Filtrele digitale îl folosesc ca să păstreze eșantioanele trecute.</Card>
+</Cards>
+
+<InShort>Un registru este un grup de bistabile cu același ceas. Un registru de deplasare mută fiecare bit cu o poziție la fiecare front, deci transformă datele seriale în paralele și invers.</InShort>
+
+<UseCases title="Unde le întâlnești" intro="Orice sistem digital cu ceas își păstrează starea în bistabile.">
+<UseCase sector="Calculatoare" icon="🖥️" title="Registrele și etajele pipeline ale procesorului" impact="Miliarde de actualizări de bistabile pe secundă.">Fiecare etaj pipeline al unui procesor se termină cu un rând de bistabile. Perioada ceasului trebuie să acopere cel mai lent etaj, de aceea contează formula frecvenței maxime.</UseCase>
+<UseCase sector="Consum" icon="💡" title="Benzi LED și afișaje" impact="Trei fire comandă zeci de LED-uri.">Un registru de deplasare precum 74HC595 primește 8 biți pe o linie serială și comandă 8 ieșiri. Leagă câteva în lanț și un microcontroler comandă un afișaj întreg cu trei pini.</UseCase>
+<UseCase sector="Telecom" icon="📡" title="Legături seriale" impact="Biții vin unul câte unul, octeții pleacă împreună.">Receptoarele SPI, UART și Ethernet deplasează biții primiți într-un registru, apoi predau un octet sau un cuvânt complet.</UseCase>
+<UseCase sector="Industrie" icon="🔘" title="Sincronizatoare" impact="Două bistabile protejează împotriva metastabilității.">Un buton sau un senzor se schimbă în momente aleatoare. Două bistabile la rând, cu ceasul sistemului, dau un semnal curat care se schimbă doar pe un front de ceas.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Patru circuite pe care le poți monta pe o placă de test cu circuite integrate obișnuite. Fiecare arată un lucru pe care îl face un latch sau un bistabil și pe care porțile singure nu îl pot face. Sunt ordonate de la ușor la greu.
+
+<Problem title="Eliminarea vibrațiilor unui contact cu un latch NAND" level={1} given={["comutator SPDT, contactul comun la masă", "două rezistoare de 10 kΩ la 5 V", "74HC00, două porți ca latch SR", "vibrații de 1 până la 10 ms"]} find={["ce face Q la o apăsare", "curentul pe contact"]}>
+<Step title="Legarea">
+
+Leagă cele două contacte laterale la intrările $\overline{S}$ și $\overline{R}$, fiecare ridicată la 5 V cu 10 kΩ. Contactul comun merge la masă.
+
+</Step>
+<Step title="Latch-ul cu NAND">
+
+Două porți NAND legate în cruce formează un latch SR cu intrări active pe 0: $\overline{S} = 0$ pune Q pe 1, $\overline{R} = 0$ îl readuce la 0, iar cu ambele pe 1 starea se păstrează.
+
+</Step>
+<Step title="Urmărește o apăsare">
+
+Contactul comun părăsește $\overline{R}$, care urcă la 1: latch-ul păstrează Q = 0. Atinge $\overline{S}$: Q devine 1. Contactul vibrează și se desprinde: ambele intrări sunt 1, deci Q rămâne 1. Fiecare atingere următoare doar pune din nou Q pe 1.
+
+</Step>
+<Step title="Curentul">
+
+Un contact legat la masă consumă $5 / 10\ \text{k}\Omega = 0{,}5$ mA prin rezistorul lui. Leagă la masă intrările celor două porți nefolosite ale lui 74HC00.
+
+</Step>
+<Step title="Verificare pe osciloscop">
+
+Contactul comutatorului arată o rafală de impulsuri, iar Q arată un singur front curat. Intrarea interzisă $\overline{S} = \overline{R} = 0$ nu apare niciodată, pentru că un contact nu poate atinge ambele părți deodată.
+
+</Step>
+<Answer>Q face un singur front curat la fiecare apăsare. Fiecare contact consumă 0,5 mA. Merge doar cu un comutator cu două poziții (SPDT).</Answer>
+</Problem>
+
+<Problem title="Un divizor cu 2 care corectează factorul de umplere" level={2} given={["NE555 astabil", "$R_1 = 10$ kΩ, $R_2 = 4{,}7$ kΩ, $C = 100$ nF", "un 74HC74 (două bistabile D)"]} find={["frecvența și factorul de umplere ale lui 555", "frecvența și factorul de umplere ale lui Q"]}>
+<Step title="NE555">
+
+$f = \dfrac{1{,}44}{(R_1 + 2R_2)\,C} = \dfrac{1{,}44}{19{,}4\ \text{k}\Omega \cdot 100\ \text{nF}} = 742$ Hz. Ieșirea stă pe 1 în $\dfrac{R_1 + R_2}{R_1 + 2R_2} = \dfrac{14{,}7}{19{,}4} = 76$ % din fiecare perioadă.
+
+</Step>
+<Step title="Legi bistabilul să comute">
+
+Leagă $\overline{Q}$ al unui bistabil D înapoi la propria intrare D. Atunci $D = \overline{Q}$, iar Q comută la fiecare front crescător, ca un bistabil T cu T = 1.
+
+</Step>
+<Step title="De ce 50 %">
+
+Q se schimbă doar pe fronturile crescătoare, care sunt la exact o perioadă de intrare unul de altul. Deci Q stă pe 1 o perioadă întreagă și pe 0 perioada următoare, oricare ar fi factorul de umplere al lui 555.
+
+</Step>
+<Step title="Al doilea etaj">
+
+Ieșirea are $742 / 2 = 371$ Hz. Al doilea bistabil din cip, legat la fel și cu ceasul luat de la primul Q, dă 186 Hz.
+
+</Step>
+<Step title="Verificare">
+
+Leagă pinii nefolosiți $\overline{PRE}$ și $\overline{CLR}$, activi pe 0, la $V_{CC}$. Funcția de măsură a osciloscopului arată atunci 50,0 % pe Q.
+
+</Step>
+<Answer>555 dă 742 Hz cu 76 %. Q dă 371 Hz cu exact 50 %, iar al doilea etaj 186 Hz.</Answer>
+</Problem>
+
+<Problem title="Opt LED-uri din trei pini de Arduino cu 74HC595" level={2} given={["ceas SPI de 4 MHz", "LED-uri roșii, 2,0 V, alimentare 5 V", "74HC595: 35 mA pe ieșire, 70 mA în total prin VCC sau GND"]} find={["timpul de deplasare pentru un octet", "un rezistor care ține toate cele 8 LED-uri sub limită"]}>
+<Step title="Cum lucrează cipul">
+
+Un 74HC595 este un registru de deplasare de 8 biți urmat de un registru de memorare de 8 biți. Arduino trimite 8 biți, câte unul la fiecare impuls SRCLK, apoi un impuls RCLK copiază toți cei 8 biți la ieșiri deodată.
+
+</Step>
+<Step title="Timpul de deplasare">
+
+8 biți durează $8 / 4\ \text{MHz} = 2$ µs. Între timp ieșirile nu pâlpâie, pentru că registrul de memorare ține octetul vechi până la frontul lui RCLK.
+
+</Step>
+<Step title="Prima încercare, 330 Ω">
+
+$3 / 330 = 9{,}1$ mA pe LED. Toate 8 aprinse: $8 \cdot 9{,}1 = 73$ mA, peste limita totală de 70 mA.
+
+</Step>
+<Step title="Soluția, 470 Ω">
+
+$3 / 470 = 6{,}4$ mA pe LED și $8 \cdot 6{,}4 = 51$ mA în total, sub limită. LED-urile roșii luminează încă clar la 6 mA.
+
+</Step>
+<Step title="Mai multe LED-uri">
+
+Leagă un al doilea 74HC595 la ieșirea serială $Q_H'$ a primului și 16 LED-uri folosesc aceiași trei pini. Fiecare actualizare durează atunci 16 tacte, adică 4 µs la 4 MHz.
+
+</Step>
+<Answer>2 µs pe octet. Folosește 470 Ω: 6,4 mA pe LED și 51 mA cu toate 8 aprinse.</Answer>
+</Problem>
+
+<Problem title="Recepția unui octet UART la 9600 baud" level={3} given={["9600 baud, 8 biți de date, 1 start, 1 stop", "ceasul receptorului de 16 ori debitul", "litera A, 0x41"]} find={["durata bitului și a cadrului", "unde cad eșantioanele", "decalajul permis între ceasuri"]}>
+<Step title="Durata bitului și a cadrului">
+
+Un bit durează $1 / 9600 = 104{,}2$ µs. Un cadru de 10 biți durează 1,04 ms, deci cel mult 960 de octeți pe secundă.
+
+</Step>
+<Step title="Eșantionezi la mijloc">
+
+Ceasul receptorului are $16 \cdot 9600 = 153{,}6$ kHz. Când linia coboară la bitul de start, așteaptă 8 tacte, 52 µs, ca să ajungă la mijlocul bitului. Apoi eșantionează la fiecare 16 tacte și deplasează fiecare eșantion în registru.
+
+</Step>
+<Step title="Deplasezi litera A">
+
+0x41 este 01000001. Bitul cel mai puțin semnificativ vine primul, deci pe linie trec 1, 0, 0, 0, 0, 0, 1, 0. Receptorul deplasează spre dreapta: fiecare bit nou intră pe poziția cea mai semnificativă. După 8 deplasări primul bit a ajuns pe poziția cea mai puțin semnificativă, iar registrul conține 01000001.
+
+</Step>
+<Step title="Decalajul ceasurilor">
+
+Ultimul eșantion, la mijlocul bitului de stop, vine la 9,5 durate de bit după frontul de start. Acolo ceasurile se pot decala cu cel mult jumătate de bit: $0{,}5 / 9{,}5 = 5{,}3$ % în total.
+
+</Step>
+<Step title="Verificare cu un cuarț real">
+
+Proiectanții țin fiecare parte în circa 2 %, deci suma rămâne sub 5,3 % cu rezervă. Un Arduino de 16 MHz face 9600 baud cu o eroare de 0,2 %.
+
+</Step>
+<Answer>104,2 µs pe bit, 1,04 ms pe cadru. Eșantioanele cad la 52 µs în fiecare bit, iar cele două ceasuri pot diferi cu cel mult 5,3 % în total.</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Un bistabil are $t_{cq} = 12$ ns și $t_{su} = 8$ ns, iar logica dintre două bistabile durează 25 ns. Cât este $f_{\max}$? Merge circuitul la 25 MHz?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$T_{\min} = 12 + 25 + 8 = 45$ ns, deci $f_{\max} = 1 / 45\ \text{ns} = 22{,}2$ MHz. La 25 MHz perioada este de 40 ns, cu 5 ns prea scurtă: al doilea bistabil poate prinde o valoare greșită. Scurtează logica sau încetinește ceasul.
+
+</details>
+
+</Column>
+<Column>
+
+Trei cipuri 74HC595 sunt legate în lanț și comandă 24 de LED-uri, iar ceasul SPI are 1 MHz. Cât durează o actualizare și câte actualizări pe secundă sunt posibile cel mult?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+24 de biți la 1 MHz durează 24 µs, plus un impuls scurt pe RCLK. Asta permite circa $1 / 24\ \mu\text{s} \approx 41\,700$ de actualizări pe secundă, mult peste ce are nevoie ochiul.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Iei ceasul unui numărător direct de la un buton">Contactul vibrează câteva milisecunde, așa că numărătorul poate vedea 5 apăsări în loc de una. Elimină întâi vibrațiile.</Mistake>
+<Mistake wrong="Lași în aer PRE și CLR la 74HC74">Sunt active pe 0 și plutesc la niveluri aleatoare. Leagă-i la $V_{CC}$.</Mistake>
+<Mistake wrong="Uiți impulsul RCLK la 74HC595">Biții stau în registrul de deplasare, iar ieșirile nu se schimbă niciodată. Dă un impuls pe RCLK după ultimul bit.</Mistake>
+<Mistake wrong="Verifici doar curentul pe ieșire">Cipul are și o limită pentru curentul total prin pinul de alimentare: 70 mA la 74HC595.</Mistake>
+<Mistake wrong="Scrii un if fără else în Verilog sau VHDL">În codul combinațional sinteza construiește atunci un latch pe care nu l-a vrut nimeni. Dă fiecărei ieșiri o valoare pe fiecare ramură.</Mistake>
+<Mistake wrong="Citești o intrare asincronă cu un singur bistabil">Dacă se schimbă în fereastra de setup și hold, ieșirea poate deveni metastabilă. Folosește două bistabile la rând.</Mistake>
+</Mistakes>
+
+## Simulează în Python
+
+Celula rulează latch-ul D și bistabilul D cu aceleași intrări ca în demonstrație și desenează diagrama de timp. Modifică lista de impulsuri ale lui D și rulează din nou.
+
+<CodeCell title="flip_flops.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+SPP = 8                      # samples per clock period
+n = 48
+clk = np.array([1 if i % SPP < SPP // 2 else 0 for i in range(n)])
+d = np.zeros(n, dtype=int)
+for a, b in [(6, 10), (18, 21), (29, 33), (35, 48)]:
+    d[a:b] = 1
+
+def d_latch(clk, d):
+    q, out = 0, []
+    for c, x in zip(clk, d):
+        if c == 1:           # transparent while the clock is high
+            q = x
+        out.append(q)
+    return np.array(out)
+
+def d_flip_flop(clk, d):
+    q, last, out = 0, 0, []
+    for c, x in zip(clk, d):
+        if last == 0 and c == 1:   # rising edge: sample D
+            q = x
+        last = c
+        out.append(q)
+    return np.array(out)
+
+q_latch = d_latch(clk, d)
+q_ff = d_flip_flop(clk, d)
+edges = [i for i in range(1, n) if clk[i - 1] == 0 and clk[i] == 1]
+print("rising edges at samples", edges)
+print("D at the edges         ", [int(d[i]) for i in edges])
+print("latch output changes   ", int(np.sum(np.diff(q_latch) != 0)), "times")
+print("flip-flop output changes", int(np.sum(np.diff(q_ff) != 0)), "times")
+
+signals = [("CLK", clk), ("D", d), ("Q latch", q_latch), ("Q flip-flop", q_ff)]
+fig, ax = plt.subplots(figsize=(8, 3.5))
+for k, (name, s) in enumerate(signals):
+    ax.step(range(n), s * 0.7 + 2 * (3 - k), where="post", label=name)
+for e in edges:
+    ax.axvline(e, color="gray", lw=0.5, ls="--")
+ax.set_yticks([2 * (3 - k) + 0.35 for k in range(4)])
+ax.set_yticklabels([name for name, _ in signals])
+ax.set_xlabel("sample (8 per clock period)")
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="ff-jk-next" title="Starea următoare a unui bistabil JK">
+
+Scrie `jk_next(q, j, k)` care întoarce valoarea lui Q (0 sau 1) după următorul front de ceas, pentru valoarea actuală `q` și intrările `j` și `k`.
+
+<Starter>
+
+```python
+def jk_next(q, j, k):
+    # scrie codul tău aici
+    return q
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: jk_next(0, 0, 0) == 0 and jk_next(1, 0, 0) == 1, "J = K = 0 păstrează Q")
+check(lambda: jk_next(0, 1, 0) == 1 and jk_next(1, 1, 0) == 1, "J = 1, K = 0 setează Q")
+check(lambda: jk_next(0, 0, 1) == 0 and jk_next(1, 0, 1) == 0, "J = 0, K = 1 resetează Q")
+check(lambda: jk_next(0, 1, 1) == 1 and jk_next(1, 1, 1) == 0, "J = K = 1 comută Q")
+```
+
+</Tests>
+
+<Hint>Parcurge cele patru rânduri ale tabelului: memorare, resetare, setare, comutare.</Hint>
+
+<Hint>Sau folosește ecuația: (j and not q) or (not k and q), apoi transform-o în 0 sau 1 cu int().</Hint>
+
+<Solution>
+
+```python
+def jk_next(q, j, k):
+    return int((j and not q) or (not k and q))
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="ff-shift" title="Un registru de deplasare">
+
+Scrie `shift_register(bits, n=4)` care simulează un registru de deplasare pe `n` biți, cu toate bistabilele pornind de la 0. La fiecare front de ceas, Q0 ia următoarea valoare din `bits`, iar fiecare alt bistabil ia vechea valoare a celui dinaintea lui. Întoarce lista `[Q0, Q1, ..., Qn-1]` după ce toți biții au fost introduși.
+
+<Starter>
+
+```python
+def shift_register(bits, n=4):
+    q = [0] * n
+    # scrie codul tău aici
+    return q
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: shift_register([]) == [0, 0, 0, 0], "fără fronturi de ceas: numai zerouri")
+check(lambda: shift_register([1]) == [1, 0, 0, 0], "un front încarcă Q0")
+check(lambda: shift_register([1, 0, 1, 1]) == [1, 1, 0, 1], "tabelul din lecție")
+check(lambda: shift_register([1, 0, 0, 0], n=3) == [0, 0, 0], "un bit iese pe la capătul celălalt")
+check(lambda: shift_register([1, 1, 1, 1, 1]) == [1, 1, 1, 1], "cinci de 1 umplu patru bistabile")
+```
+
+</Tests>
+
+<Hint>Pentru fiecare bit, lista nouă este intrarea urmată de toate valorile vechi, fără ultima.</Hint>
+
+<Solution>
+
+```python
+def shift_register(bits, n=4):
+    q = [0] * n
+    for b in bits:
+        q = [b] + q[:-1]
+    return q
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="ff-fmax"
+  question="Un bistabil are o întârziere de la ceas la ieșire de 10 ns și un timp de setup de 10 ns. Logica dintre două bistabile durează 30 ns. Care este frecvența maximă a ceasului?"
+  options={["10 MHz", "20 MHz", "25 MHz", "100 MHz"]}
+  answer={1}
+  explanation="O perioadă trebuie să acopere 10 + 30 + 10 = 50 ns, deci ceasul poate fi cel mult 1 / 50 ns = 20 MHz. 25 MHz înseamnă o perioadă de 40 ns: socotește doar unul dintre cei doi timpi de 10 ns ai bistabilelor."
+/>
+
+<KeyIdeas>
+
+- Reacția stochează un bit: două porți NOR legate în cruce formează un latch SR. S pune Q pe 1, R îl readuce la 0, iar S = R = 1 este interzis.
+- Un latch D este transparent cât timp validarea este 1. Un bistabil D ia valoarea lui D doar pe frontul crescător, deci schimbările dintre fronturi nu ajung la Q.
+- D trebuie să fie stabil cu timpul de setup înainte de front și cu timpul de hold după el. Perioada ceasului trebuie să fie cel puțin $t_{cq} + t_{logic} + t_{su}$.
+- JK: $Q^+ = J\overline{Q} + \overline{K}Q$. T: $Q^+ = T \oplus Q$, deci T = 1 înjumătățește frecvența.
+- Un registru este un grup de bistabile cu același ceas. Un registru de deplasare mută fiecare bit cu o poziție la fiecare front și transformă datele seriale în paralele.
+
+</KeyIdeas>

@@ -1,0 +1,719 @@
+Tensiunea de la un microfon, temperatura dintr-o cameră și biții de pe un cablu sunt toate semnale: mărimi care se schimbă în timp. Un sistem primește un semnal la intrare și dă alt semnal la ieșire. Lecția îți dă vocabularul întregului modul și două teste care decid dacă un sistem este liniar și invariant în timp, adică genul de sistem pe care îl descrie o singură curbă.
+
+Un amplificator, un filtru și circuitul RC pe care îl cunoști deja sunt sisteme. La fel sunt filtrul anti-zgomot din fața ADC-ului unui Arduino, codul care face media citirilor în firmware-ul unui senzor și canalul radio dintre un telefon și o antenă. Inginerii le modelează ca sisteme liniare invariante în timp ori de câte ori pot, pentru că atunci o singură curbă măsurată prezice orice ieșire.
+
+<LessonMap recap={["Circuitul RC: $\\tau = R C$ și $v_C = V(1 - e^{-t/\\tau})$", "Puterea pe un rezistor: $P = V^2 / R$", "Exponențiala $e^{-x}$ și logaritmul natural", "Sume și integrale: aria de sub o curbă"]}>
+<Stage icon="📈" title="Semnale continue și discrete">x(t), x[n], semnalele de bază, energie și putere</Stage>
+<Stage icon="↔️" title="Operații cu semnale">Deplasezi, scalezi și inversezi axa timpului</Stage>
+<Stage icon="🧪" title="Sistemele și proprietățile lor">Liniar, invariant în timp, cauzal, stabil</Stage>
+<Stage icon="👏" title="Răspunsul la impuls">O singură curbă descrie un sistem LTI</Stage>
+<Stage icon="🔋" title="Circuitul RC ca sistem LTI">h(t), răspunsul la treaptă și varianta eșantionată</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">Transformator, AO, rezistor de descărcare, filtru ADC</Stage>
+<Stage icon="🐍" title="Python">Testezi cinci sisteme și RC-ul eșantionat</Stage>
+</LessonMap>
+
+<Photos lesson="signals-lti" />
+
+## Semnale în timp continuu și în timp discret
+
+<Columns>
+<Column>
+
+Un semnal în timp continuu $x(t)$ are o valoare în fiecare moment $t$. Tensiunea pe un condensator este un astfel de semnal: între 0 s și 1 s trece prin toate valorile intermediare.
+
+Un <Term id="discrete-time-signal">semnal în timp discret</Term> $x[n]$ are valori doar pentru numere întregi $n$. De obicei provine din eșantionare: un convertor citește $x(t)$ la fiecare $T_s$ secunde. Parantezele rotunde înseamnă timp continuu, cele drepte înseamnă timp discret.
+
+</Column>
+<Column>
+
+<Analogy title="Un termometru și un registru" icon="🌡️" limits="Registrul poate rata ce se întâmplă între două citiri. Lecția despre eșantionare arată cât de des trebuie să citești ca să nu ratezi nimic.">
+
+Mercurul dintr-un termometru se mișcă tot timpul: acesta este $x(t)$. Un paznic care notează temperatura într-un registru la fiecare oră păstrează doar $x[0], x[1], x[2], \ldots$: acesta este $x[n]$, cu $T_s = 1$ h.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="Eșantionarea unui semnal continuu" kind="def" def="Eșantionarea transformă un semnal continuu în timp într-un șir de valori, numite eșantioane, prelevate la intervale egale de timp $T_s$. Frecvența de eșantionare $f_s = 1/T_s$ este numărul de eșantioane prelevate într-o secundă." tex="x[n] = x(n T_s) \qquad f_s = \frac{1}{T_s}" symbols={[["x[n]","eșantionul cu numărul $n$, adică valoarea semnalului $x(t)$ la momentul $n T_s$","V"],["T_s","timpul dintre două eșantioane","s"],["f_s","frecvența de eșantionare","Hz"],["n","numărul eșantionului, un număr întreg",""]]}>
+
+La 1 kHz, $T_s = 1$ ms, iar $x[3]$ este valoarea de la 3 ms. O sinusoidă de rețea de 50 Hz eșantionată la 1 kHz dă 20 de eșantioane pe perioadă.
+
+</Formula>
+
+Patru semnale revin în fiecare capitol. Fiecare este o piesă de construcție sau un semnal de test.
+
+<Cards cols={4}>
+<Card title="Treapta unitate" icon="📶"><Term id="unit-step">Treapta unitate</Term> $u(t)$ este 0 înainte de $t = 0$ și 1 după. Modelează un întrerupător care se închide la $t = 0$. În timp discret, $u[n] = 1$ pentru $n \ge 0$.</Card>
+<Card title="Impulsul unitate" icon="⚡"><Term id="unit-impulse">Impulsul unitate</Term> discret $\delta[n]$ este 1 la $n = 0$ și 0 în rest. Varianta continuă $\delta(t)$ este un impuls atât de scurt și de înalt încât contează doar aria lui, egală cu 1.</Card>
+<Card title="Sinusoida" icon="〰️">$x(t) = A \sin(2\pi f t + \varphi)$, cu amplitudinea $A$, frecvența $f$ în herți și faza $\varphi$ în radiani. Tensiunea rețelei este o sinusoidă de 50 Hz.</Card>
+<Card title="Exponențiala" icon="📉">$x(t) = A\, e^{-t/\tau}\, u(t)$ pornește de la $A$ și scade la 37 % din această valoare după $\tau$. Un condensator care se descarcă printr-un rezistor dă exact această curbă.</Card>
+</Cards>
+
+<Formula title="Relația dintre treapta unitate și impulsul unitate" kind="explain" def="Treapta unitate și impulsul unitate se pot exprima unul prin celălalt: treapta este suma cumulată a impulsului, iar impulsul este diferența de ordinul întâi a treptei. În timp continuu, relațiile corespunzătoare sunt integrala și derivata." tex="u[n] = \sum_{k \le n} \delta[k] \qquad \delta[n] = u[n] - u[n-1]" symbols={[["u[n]", "treapta unitate", ""], ["\\delta[n]", "impulsul unitate", ""]]}>
+
+Treapta este suma cumulată a impulsului, iar impulsul este variația treptei. În timp continuu suma devine integrală, iar diferența devine derivată.
+
+</Formula>
+
+### Energie și putere
+
+Dacă $x(t)$ este tensiunea pe un rezistor de 1 Ω, atunci $x^2(t)$ este puterea disipată pe el. De aici vin două moduri de a măsura cât de „mare” este un semnal.
+
+<Columns>
+<Column>
+
+<Formula title="Energia unui semnal" kind="def" def="Energia unui semnal este integrala (în timp discret, suma) pătratului modulului său pe întreaga axă a timpului. Ea corespunde energiei disipate de semnal, considerat tensiune, pe un rezistor de 1 Ω. Semnalele care se sting, cum sunt impulsurile, au energie finită." tex="E = \int_{-\infty}^{\infty} |x(t)|^2 \, dt \qquad E = \sum_n |x[n]|^2" symbols={[["E", "energia pe 1 Ω", "V²·s"]]}>
+
+Exponențiala descrescătoare $A e^{-t/\tau} u(t)$ are $E = A^2 \tau / 2$, pentru că pătratul ei scade cu constanta de timp $\tau / 2$. Pentru $A = 2$ V și $\tau = 1$ ms, $E = 0{,}002$ V²·s. Secvența $[1, 2, 2, 1]$ are $E = 10$.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Puterea medie a unui semnal" kind="def" def="Puterea medie a unui semnal este limita raportului dintre energia lui pe un interval și durata acestuia, când intervalul devine infinit, tot raportată la 1 Ω. Ea caracterizează semnalele care nu se sting, cum sunt cele periodice, a căror energie totală este infinită." tex="P = \lim_{T \to \infty} \frac{1}{T} \int_{-T/2}^{T/2} |x(t)|^2 \, dt" symbols={[["P", "puterea medie pe 1 Ω", "V²"], ["T", "lungimea ferestrei de timp", "s"]]}>
+
+O sinusoidă de amplitudine $A$ durează la nesfârșit, deci energia ei este infinită, dar $P = A^2 / 2$. Pentru $A = 2$ V, $P = 2$ V². Împarte la $R$ ca să obții wați pe un rezistor real.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Compare title="Semnal de energie sau semnal de putere" options={["Semnal de energie", "Semnal de putere"]} rows={[["Energia E", "finită", "infinită"], ["Puterea medie P", "zero", "finită, nenulă"], ["Exemple", "un impuls, o exponențială descrescătoare", "o sinusoidă, o treaptă, tensiunea rețelei"], ["Îl măsori prin", "E în V²·s sau jouli pe R", "P în V² sau wați pe R"]]} verdict="Un semnal care se stinge are energie finită. Un semnal care durează la nesfârșit are putere finită." />
+
+<InShort>$x(t)$ are o valoare în fiecare moment, $x[n] = x(nT_s)$ una pe eșantion. Un semnal care se stinge se măsoară prin energie, unul care durează la nesfârșit prin putere: $A^2/2$ pentru o sinusoidă.</InShort>
+
+## Operații cu semnale
+
+<Columns>
+<Column>
+
+Trei operații schimbă axa timpului. Fiecare acționează asupra lui $t$, niciodată asupra valorii semnalului.
+
+| Operația | Formula | Ce se întâmplă |
+|---|---|---|
+| Deplasare | $x(t - t_0)$ | Semnalul se mută cu $t_0$ spre dreapta, deci este întârziat cu $t_0$ |
+| Scalare | $x(a t)$ | Cu $a = 2$ se derulează de două ori mai repede, deci durează jumătate |
+| Inversare | $x(-t)$ | Semnalul este oglindit față de $t = 0$ |
+
+</Column>
+<Column>
+
+<Analogy title="Un player video" icon="🎬" limits="Un player nu poate arăta o înregistrare înainte să fie făcută. Nici un sistem în timp real nu poate rula un semnal înapoi sau înainte.">
+
+Deplasarea înseamnă să apeși play cu 3 secunde mai târziu: totul se întâmplă cu 3 s mai târziu. Scalarea înseamnă redare la viteză 2×: clipul durează jumătate. Inversarea înseamnă redarea clipului de la coadă la cap.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+Semnul minus din $x(t - 3)$ înseamnă o întârziere: valoarea pe care semnalul o avea la $t = 0$ apare acum la $t = 3$. În timp discret, $x[n - 3]$ este $x[n]$ cu trei eșantioane mai târziu.
+
+<Steps title="Găsește x(2t − 4) pentru un impuls egal cu 1 de la t = 0 la t = 2">
+<Step title="Scrie condiția">
+
+Impulsul este 1 acolo unde argumentul lui este între 0 și 2: $0 \le 2t - 4 \le 2$.
+
+</Step>
+<Step title="Rezolvă pentru t">
+
+Adună 4 și împarte la 2: $2 \le t \le 3$.
+
+</Step>
+<Step title="Citește rezultatul">
+
+Noul impuls începe la $t = 2$ și durează 1 s în loc de 2 s. Este comprimat de 2 ori și întârziat cu 2, pentru că $x(2t - 4) = x(2(t - 2))$.
+
+</Step>
+</Steps>
+
+<Formula title="Scalarea și deplasarea simultană în timp" kind="explain" def="Când un semnal este simultan comprimat în timp cu factorul $a$ și deplasat, ordinea operațiilor contează: comprimarea afectează și deplasarea. Semnalul $x(at - b)$ este semnalul $x(at)$ întârziat cu $b/a$, nu cu $b$." tex="x(a t - b) = x\big(a (t - b / a)\big)" symbols={[["a", "factorul de scalare: peste 1 comprimă, sub 1 întinde", ""], ["b / a", "întârzierea rezultatului", "s"]]}>
+
+Scoate mai întâi factor comun pe $a$, ca să citești întârzierea. Exemplu: $x(2t - 4)$ este $x$ comprimat de 2 ori și întârziat cu $4 / 2 = 2$ s, nu cu 4 s.
+
+</Formula>
+
+<InShort>Deplasarea, scalarea și inversarea acționează asupra timpului. Rezolvă pentru $t$ ca să vezi unde ajunge semnalul și scoate scalarea factor comun înainte să citești întârzierea.</InShort>
+
+## Sistemele și proprietățile lor
+
+<Columns>
+<Column>
+
+Un sistem transformă un semnal de intrare $x$ într-un semnal de ieșire $y$. Scriem $y = \mathcal{T}\lbrace x \rbrace$.
+
+Exemplele de mai jos sunt un amplificator $3x$, un amplificator cu decalaj $3x + 2$, un sistem care ridică la pătrat $x^2$, o medie mobilă pe trei eșantioane $y[n] = \frac{1}{3}(x[n] + x[n-1] + x[n-2])$ și un câștig variabil în timp $y[n] = n \cdot x[n]$.
+
+</Column>
+<Column>
+
+<Analogy title="O cutie sigilată cu două mufe" icon="📦" limits="O cutie reală are și alimentare și temperatură. Aici contează doar intrarea și ieșirea.">
+
+Nu poți deschide cutia. Poți doar să-i dai semnale și să înregistrezi ce iese. Testele de mai jos sunt întrebări puse cutiei: o intrare dublă dă o ieșire dublă? Aceeași intrare mâine dă aceeași ieșire mâine?
+
+</Analogy>
+
+</Column>
+</Columns>
+
+### Liniaritatea și invarianța în timp
+
+Un sistem este liniar când respectă principiul superpoziției: dacă scalezi intrarea, ieșirea se scalează cu același factor, iar dacă aduni două intrări, ieșirile se adună. Este invariant în timp când o intrare întârziată dă aceeași ieșire, doar întârziată. Sistemul se comportă azi la fel ca ieri.
+
+<Columns>
+<Column>
+
+<Formula title="Liniaritatea unui sistem" kind="def" def="Un sistem este liniar dacă respectă principiul superpoziției: răspunsul la o combinație liniară de semnale de intrare este aceeași combinație liniară a răspunsurilor la fiecare semnal în parte." tex="\mathcal{T}\lbrace a\,x_1 + b\,x_2 \rbrace = a\,\mathcal{T}\lbrace x_1 \rbrace + b\,\mathcal{T}\lbrace x_2 \rbrace" symbols={[["x_1, x_2", "oricare două intrări", ""], ["a, b", "oricare două numere", ""]]}>
+
+Trebuie să fie adevărat pentru orice pereche de intrări și de numere. O verificare rapidă: cu $a = b = 0$, intrarea zero trebuie să dea ieșire zero.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Invarianța în timp a unui sistem" kind="def" def="Un sistem este invariant în timp dacă o întârziere a semnalului de intrare produce aceeași întârziere a semnalului de ieșire, fără alte modificări ale acestuia: comportarea sistemului nu depinde de momentul aplicării intrării." tex="x[n] \to y[n] \;\Rightarrow\; x[n - n_0] \to y[n - n_0]" symbols={[["n_0", "orice întârziere, în eșantioane", ""], ["\\to", "trece prin sistem și dă", ""]]}>
+
+Trebuie să fie adevărat pentru orice întârziere $n_0$. În timp continuu, înlocuiește $n - n_0$ cu $t - t_0$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Steps title="Aplică ambele teste lui y = 3x + 2 și lui y[n] = n · x[n]">
+<Step title="Liniaritatea lui 3x + 2">
+
+Intrarea 1 dă 5, iar intrarea 2 dă 8. Intrarea $1 + 2 = 3$ dă 11, nu $5 + 8 = 13$. Decalajul strică liniaritatea, iar intrarea zero dă 2 în loc de 0.
+
+</Step>
+<Step title="Invarianța lui 3x + 2">
+
+Decalajul este același în orice moment, deci o intrare întârziată dă aceeași ieșire, întârziată. Trece testul.
+
+</Step>
+<Step title="Liniaritatea lui n · x[n]">
+
+Scalezi sau aduni intrările și ieșirea se scalează sau se adună, pentru că $n$ înmulțește orice sosește. Trece testul.
+
+</Step>
+<Step title="Invarianța lui n · x[n]">
+
+Intrarea $\delta[n]$ dă $0 \cdot \delta[n] = 0$. Intrarea întârziată $\delta[n - 1]$ dă $1 \cdot \delta[n - 1]$, care nu este zero. Aceeași intrare, sosită mai târziu, primește alt câștig, deci nu trece.
+
+</Step>
+</Steps>
+
+Nici sistemul care ridică la pătrat nu este liniar: dacă dublezi intrarea, ieșirea crește de 4 ori. Amplificatorul și media mobilă trec ambele teste. Un sistem care le trece pe amândouă este un <Term id="lti-system">sistem liniar invariant în timp (LTI)</Term>. Restul modulului se ocupă de sistemele LTI, pentru că un singur semnal le descrie complet.
+
+<Quiz
+  id="lti-offset"
+  question="Sistemul y(t) = 3x(t) + 2 este:"
+  options={["Liniar și invariant în timp", "Invariant în timp, dar nu liniar", "Liniar, dar nu invariant în timp", "Nici liniar, nici invariant în timp"]}
+  answer={1}
+  explanation="Superpoziția nu se respectă: intrările 1 și 2 dau 5 și 8, dar suma lor, 3, dă 11, nu 13. Intrarea zero dă 2 în loc de 0. Decalajul este același în orice moment, deci o intrare întârziată dă o ieșire întârziată: sistemul este invariant în timp."
+/>
+
+### Cauzalitatea și stabilitatea
+
+<Cards cols={2}>
+<Card title="Cauzal" icon="⏩">Un <Term id="causal-system">sistem cauzal</Term> folosește doar intrarea prezentă și cea trecută. Media mobilă este cauzală. $y[n] = x[n + 1]$ nu este: are nevoie de eșantionul următor înainte ca el să sosească. Un circuit în timp real este întotdeauna cauzal; un program care prelucrează un fișier înregistrat poate „vedea” înainte.</Card>
+<Card title="Stabil" icon="⚖️">Un sistem are <Term id="bibo-stability">stabilitate BIBO</Term> (intrare mărginită, ieșire mărginită) când orice intrare a cărei valoare absolută rămâne sub o limită dă o ieșire a cărei valoare absolută rămâne și ea sub o limită. Acumulatorul $y[n] = \sum_{k \le n} x[k]$ este instabil: o treaptă de înălțime 1 dă $n + 1$, care crește fără sfârșit.</Card>
+</Cards>
+
+| Sistemul | Liniar | Invariant în timp | Cauzal | Stabil |
+|---|---|---|---|---|
+| $3x$ | da | da | da | da |
+| $3x + 2$ | nu | da | da | da |
+| $x^2$ | nu | da | da | da |
+| medie mobilă pe 3 | da | da | da | da |
+| $n \cdot x[n]$ | da | nu | da | nu |
+| $x[n + 1]$ | da | da | nu | da |
+| acumulator | da | da | da | nu |
+
+<InShort>Liniar înseamnă că superpoziția se respectă, deci zero la intrare dă zero la ieșire. Invariant în timp înseamnă că o intrare întârziată dă aceeași ieșire, întârziată. Sistemele cauzale nu privesc înainte, iar cele stabile țin mărginită o intrare mărginită.</InShort>
+
+## Răspunsul la impuls
+
+<Columns>
+<Column>
+
+Aplică unui sistem LTI impulsul unitate $\delta[n]$ și înregistrează ieșirea. Acea ieșire este <Term id="impulse-response">răspunsul la impuls</Term> $h[n]$. El descrie sistemul complet: dacă știi $h[n]$, poți calcula ieșirea pentru orice intrare. Lecția următoare, [Convoluția](/ro/lessons/convolution), arată cum.
+
+</Column>
+<Column>
+
+<Analogy title="O bătaie din palme într-o biserică goală" icon="👏" limits="O biserică plină absoarbe mai mult sunet decât una goală, deci ecoul se schimbă pe măsură ce intră oamenii. Un model LTI presupune că sala rămâne la fel.">
+
+Bați o dată din palme și înregistrezi ecoul: înregistrarea este răspunsul la impuls al bisericii. Un cor înseamnă multe bătăi din palme, de intensități diferite, la momente diferite. Aduni câte un ecou pentru fiecare și obții ce aude publicul.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De ce ajunge o singură curbă">
+<Step title="Desfaci intrarea în impulsuri">
+
+Orice intrare este un șir de impulsuri scalate și deplasate: $x[n] = x[0]\,\delta[n] + x[1]\,\delta[n - 1] + \ldots$
+
+</Step>
+<Step title="Invarianța în timp">
+
+Fiecare impuls deplasat $\delta[n - k]$ dă același răspuns, deplasat: $h[n - k]$.
+
+</Step>
+<Step title="Liniaritatea">
+
+Fiecare impuls scalat $x[k]\,\delta[n - k]$ dă $x[k]\,h[n - k]$, iar răspunsurile se adună.
+
+</Step>
+<Step title="Rezultatul">
+
+$y[n] = \sum_k x[k]\,h[n - k]$. Apar doar $h$ și intrarea. Această sumă este convoluția din lecția următoare.
+
+</Step>
+</Steps>
+
+| Sistemul | Răspunsul la impuls | $\sum \lvert h[n] \rvert$ |
+|---|---|---|
+| amplificator $3x$ | $3\,\delta[n]$ | 3 |
+| întârziere cu 2 | $\delta[n - 2]$ | 1 |
+| medie mobilă pe 3 | $\frac{1}{3}, \frac{1}{3}, \frac{1}{3}$ la $n = 0, 1, 2$ | 1 |
+| acumulator | $u[n]$ | infinită |
+
+<Columns>
+<Column>
+
+<Formula title="Cauzalitatea și stabilitatea din răspunsul la impuls" kind="explain" def="Un sistem liniar invariant în timp (LTI) este cauzal dacă răspunsul lui la impuls este nul înaintea momentului aplicării impulsului, adică ieșirea nu precede intrarea. El este stabil, în sensul că orice intrare mărginită produce o ieșire mărginită, dacă suma valorilor absolute ale răspunsului la impuls este finită." tex="h[n] = 0 \text{ pentru } n \lt 0 \qquad \sum_n |h[n]| \lt \infty" symbols={[["h[n]", "răspunsul la impuls", ""]]}>
+
+Stânga: cauzal, nu poate răspunde înainte să sosească impulsul. Dreapta: stabil. Acumulatorul nu trece testul din dreapta, ceea ce se potrivește cu răspunsul lui la treaptă, care crește fără sfârșit.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Răspunsul indicial" kind="def" def="Răspunsul indicial este semnalul de ieșire al unui sistem LTI când la intrare se aplică treapta unitate. Pentru un sistem cauzal, aflat inițial în repaus, el se obține însumând (în timp continuu, integrând) răspunsul la impuls de la momentul zero până la momentul curent." tex="s[n] = \sum_{k = 0}^{n} h[k] \qquad s(t) = \int_0^t h(\theta)\, d\theta" symbols={[["s", "ieșirea pentru treapta unitate", ""], ["\\theta", "variabila de integrare", "s"]]}>
+
+<Term id="step-response">Răspunsul la treaptă</Term> este suma cumulată (sau integrala) răspunsului la impuls, pentru un sistem LTI cauzal care pornește din repaus.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<InShort>Răspunsul la impuls $h$ descrie complet un sistem LTI. Sistemul este cauzal când $h = 0$ înainte de 0 și stabil când $\sum |h|$ este finită. Răspunsul la treaptă este suma lui cumulată.</InShort>
+
+## Circuitul RC ca sistem LTI
+
+<Columns>
+<Column>
+
+Ia [circuitul RC](/ro/lessons/rc-circuit), cu tensiunea sursei $x(t)$ ca intrare și tensiunea pe condensator $y(t)$ ca ieșire. A doua lege a lui Kirchhoff și $i = C\,dy/dt$ dau o singură ecuație:
+
+$$
+\tau \frac{dy}{dt} + y = x \qquad \tau = R C
+$$
+
+Ecuația este liniară în $x$ și $y$, iar $R$ și $C$ nu se schimbă în timp. Deci circuitul este LTI, cu condiția ca condensatorul să pornească descărcat. Un condensator încărcat dă o ieșire chiar și cu intrare zero, iar un sistem liniar trebuie să dea zero la ieșire pentru zero la intrare.
+
+</Column>
+<Column>
+
+<Formula title="Răspunsul la impuls și răspunsul indicial al circuitului RC" kind="explain" def="Răspunsul la impuls al circuitului RC trece-jos este o exponențială descrescătoare cu aria egală cu 1. Răspunsul indicial, integrala acestuia, crește exponențial spre valoarea finală și atinge 63 % din ea după o constantă de timp." tex="h(t) = \frac{1}{\tau}\, e^{-t/\tau}\, u(t) \qquad s(t) = \left(1 - e^{-t/\tau}\right) u(t)" symbols={[["h(t)", "răspunsul la impuls", "1/s"], ["s(t)", "răspunsul la treaptă", ""], ["\\tau", "$R C$", "s"]]}>
+
+$s(t)$ este integrala lui $h(t)$. Aria de sub $h(t)$ este 1, deci circuitul este stabil, iar $h(t) = 0$ înainte de $t = 0$, deci este cauzal.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Închiderea întrerupătorului pe o baterie de 9 V este o treaptă de înălțime 9 V la intrare. Circuitul de mai jos are 1 kΩ și 1 mF, deci $\tau = 1$ s. Din liniaritate, ieșirea este $9\,s(t)$: 5,69 V după 1 s și 8,94 V după 5 s.
+
+<CircuitPlayground example="rc" />
+
+Un semnal dreptunghiular este un șir de trepte, în sus și în jos. Invarianța în timp spune că fiecare front crescător dă aceeași curbă de încărcare, doar deplasată, iar liniaritatea spune că fiecare front descrescător dă aceeași curbă, întoarsă.
+
+<CircuitPlayground example="square-rc" />
+
+<Callout type="exercise" title="Trei experimente în atelier">
+
+1. În primul circuit, închide întrerupătorul și citește tensiunea pe condensator după 1 s și după 5 s. Obții 5,69 V și 8,94 V?
+2. Schimbă bateria de la 9 V la 4,5 V. Se înjumătățește fiecare punct al curbei? Aceasta este liniaritatea.
+3. În circuitul cu semnal dreptunghiular ($\tau = 0{,}1$ s), compară două fronturi crescătoare pe osciloscop. Este a doua curbă prima, deplasată? Aceasta este invarianța în timp.
+
+</Callout>
+
+### Circuitul RC eșantionat
+
+Un calculator care simulează circuitul, sau un filtru digital care îl imită, lucrează cu eșantioane.
+
+<Steps title="De la ecuație la o linie de cod">
+<Step title="Înlocuiești derivata">
+
+Scrii $dy/dt \approx (y[n] - y[n-1]) / T_s$ și folosești ieșirea anterioară în dreapta: $\tau\,(y[n] - y[n-1]) / T_s = x[n] - y[n-1]$.
+
+</Step>
+<Step title="Înmulțești cu Ts supra tau">
+
+Cu $\alpha = T_s / \tau$: $y[n] = y[n-1] + \alpha\,\bigl(x[n] - y[n-1]\bigr)$.
+
+</Step>
+<Step title="Îi aplici un impuls">
+
+Din repaus, $y[0] = \alpha$, apoi fiecare eșantion păstrează o fracțiune $1 - \alpha$ din cel dinainte: $h[n] = \alpha (1 - \alpha)^n$.
+
+</Step>
+<Step title="Verifici suma">
+
+$\sum h[n] = \alpha \cdot \dfrac{1}{1 - (1 - \alpha)} = 1$, la fel ca aria de sub $h(t)$. Amândouă lasă curentul continuu să treacă neschimbat.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Filtrul RC în timp discret" kind="explain" def="Filtrul RC trece-jos în timp discret este un filtru recursiv de ordinul întâi: la fiecare eșantion, ieșirea se apropie de intrare cu o fracțiune fixă $\alpha$ din diferența dintre ele, la fel cum tensiunea condensatorului se apropie de tensiunea sursei. O valoare mai mică a lui $\alpha$ înseamnă o netezire mai puternică." tex="y[n] = y[n-1] + \alpha\,(x[n] - y[n-1]) \qquad h[n] = \alpha (1 - \alpha)^{n}\, u[n]" symbols={[["\\alpha","fracțiunea cu care ieșirea se apropie de intrare la fiecare pas, între 0 și 1; aproximativ $T_s / \\tau$ când $T_s \\ll \\tau$",""],["T_s","pasul de eșantionare","s"],["\\tau","constanta de timp $RC$ a circuitului modelat","s"],["u[n]","treapta unitate discretă",""]]}>
+
+Funcționează bine când $T_s$ este mult mai mic decât $\tau$. Răspunsul la treaptă este $s[n] = 1 - (1 - \alpha)^{n+1}$.
+
+</Formula>
+
+</Column>
+<Column>
+
+| $\tau = 1$ ms | $T_s$ | $\alpha$ | răspunsul la treaptă la $t = \tau$ |
+|---|---|---|---|
+| eșantionat | 0,1 ms | 0,1 | $1 - 0{,}9^{10} = 0{,}651$ |
+| eșantionat | 0,01 ms | 0,01 | $1 - 0{,}99^{100} = 0{,}634$ |
+| circuitul | | | $1 - e^{-1} = 0{,}632$ |
+
+Cu $\alpha = 0{,}1$, $h = 0{,}1;\ 0{,}09;\ 0{,}081;\ 0{,}0729; \ldots$ Un pas mai fin apropie valoarea eșantionată de cea a circuitului.
+
+</Column>
+</Columns>
+
+<InShort>Circuitul RC pornit cu condensatorul descărcat este LTI, cu $h(t) = \frac{1}{\tau} e^{-t/\tau} u(t)$ și $s(t) = 1 - e^{-t/\tau}$. Eșantionat, devine o singură linie de cod cu $h[n] = \alpha (1 - \alpha)^n$.</InShort>
+
+<UseCases title="Unde o întâlnești" intro="Inginerii modelează o componentă ca sistem LTI ori de câte ori pot, pentru că atunci o singură curbă prezice orice ieșire.">
+<UseCase sector="Audio" icon="🎚️" title="Amplificatoare" impact="Liniar până când limitează.">Un amplificator audio cu câștigul 20 este liniar cât timp ieșirea rămâne între tensiunile de alimentare. Când limitează, superpoziția nu mai funcționează și auzi distorsiuni.</UseCase>
+<UseCase sector="Industrie" icon="🌡️" title="Filtre pentru senzori" impact="Un RC în fața convertorului.">Un rezistor și un condensator în fața unui convertor analog-numeric elimină zgomotul rapid. Răspunsul lor la impuls arată cât durează până se stabilizează o citire.</UseCase>
+<UseCase sector="Telecom" icon="📡" title="Canale radio" impact="Ecourile formează un răspuns la impuls.">Un semnal radio ajunge la receptor pe mai multe drumuri, cu întârzieri diferite. Canalul se modelează ca sistem LTI al cărui răspuns la impuls conține acele ecouri.</UseCase>
+<UseCase sector="Automatizări" icon="⚙️" title="Controlul motoarelor" impact="Răspunsul la treaptă stabilește acordarea.">Un inginer de automatizări aplică o treaptă de tensiune unui motor și înregistrează turația. Răspunsul la treaptă dă constanta de timp folosită la acordarea regulatorului.</UseCase>
+<UseCase sector="Embedded" icon="🔢" title="Filtre în firmware" impact="O linie pe eșantion.">Un microcontroler netezește un senzor zgomotos cu $y = y + \alpha(x - y)$, filtrul RC eșantionat din lecție, cu costul unei înmulțiri pe eșantion.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Fiecare problemă aplică o idee din lecție pe un circuit real, cu piese pe care le poți cumpăra și valori pe care le poți măsura. Sunt ordonate de la ușor la greu.
+
+<Problem title="Puterea unei sinusoide: un transformator de 12 V pe 10 Ω" level={1} given={["transformator 230 V la 12 V efectivi", "sarcina $R = 10$ Ω"]} find={["amplitudinea $A$", "puterea $P$", "valorile nominale ale pieselor"]}>
+<Step title="Amplitudinea">
+
+$A = 12\sqrt{2} = 16{,}97$ V. Pe partea de rețea, vârful este $230\sqrt{2} = 325$ V.
+
+</Step>
+<Step title="Puterea pe ohm">
+
+$P = A^2 / 2 = 16{,}97^2 / 2 = 144$ V², la fel ca $V_{ef}^2 = 12^2$.
+
+</Step>
+<Step title="Împarte la R">
+
+$P = 144 / 10 = 14{,}4$ W. Curentul este $12 / 10 = 1{,}2$ A efectivi.
+
+</Step>
+<Step title="Alegi piesele">
+
+Un rezistor de 0,25 W s-ar arde. Un rezistor de putere de 25 W lucrează la 58 % din puterea nominală. Transformatorul trebuie să dea $12 \cdot 1{,}2 = 14{,}4$ VA, deci următoarea mărime standard este 20 VA.
+
+</Step>
+<Step title="Verificare">
+
+Un multimetru true-RMS pe domeniul de c.a. arată 12 V pe rezistor, iar $12^2 / 10 = 14{,}4$ W din nou.
+
+</Step>
+<Answer>14,4 W pe rezistor: un rezistor de 25 W și un transformator de 20 VA. [Deschide-l în atelier](/ro/playground?example=ac-resistor)</Answer>
+</Problem>
+
+<Problem title="Unde nu mai este liniar un amplificator cu LM358" level={2} given={["LM358 alimentat din 5 V de la USB", "neinversor, $R_f = 47$ kΩ, $R_g = 4{,}7$ kΩ", "ieșirea urcă până la circa 1,5 V sub alimentare"]} find={["câștigul $G$", "domeniul liniar al intrării"]}>
+<Step title="Câștigul">
+
+$G = 1 + R_f / R_g = 1 + 47 / 4{,}7 = 11$. O intrare de 0,1 V dă 1,1 V, iar 0,2 V dă 2,2 V.
+
+</Step>
+<Step title="Aduni intrările">
+
+$0{,}1 + 0{,}2 = 0{,}3$ V dă 3,3 V, iar $1{,}1 + 2{,}2 = 3{,}3$ V. Superpoziția se respectă.
+
+</Step>
+<Step title="Mergi mai departe">
+
+$0{,}2 + 0{,}2 = 0{,}4$ V ar trebui să dea 4,4 V. Ieșirea urcă doar până la circa $5 - 1{,}5 = 3{,}5$ V, deci se limitează la 3,5 V, iar $3{,}5 \ne 2{,}2 + 2{,}2$.
+
+</Step>
+<Step title="Domeniul liniar">
+
+Amplificatorul este liniar doar cât timp intrarea rămâne sub $3{,}5 / 11 = 0{,}32$ V.
+
+</Step>
+<Step title="Verificare pe banc">
+
+Crește intrarea în pași de 0,05 V și urmărește cum ieșirea nu mai crește pe la 3,5 V. Pe osciloscop, o sinusoidă cu vârful peste 0,32 V iese cu vârfurile retezate.
+
+</Step>
+<Answer>$G = 11$, liniar pentru intrări sub circa 0,32 V.</Answer>
+</Problem>
+
+<Problem title="Energia unei exponențiale: descărcarea unui condensator de 1000 µF" level={2} given={["$C = 1000$ µF încărcat la 12 V de la un acumulator auto", "rezistor de descărcare $R = 100$ Ω"]} find={["energia $E$ pe rezistor", "puterea de vârf și cea medie"]}>
+<Step title="Semnalul">
+
+$v(t) = 12\, e^{-t/\tau}\, u(t)$, cu $\tau = R C = 100 \cdot 1000\,\mu\text{F} = 0{,}1$ s.
+
+</Step>
+<Step title="Energia">
+
+Cu formula din lecție, împărțită la $R$: $E = \dfrac{A^2 \tau}{2 R} = \dfrac{144 \cdot 0{,}1}{200} = 0{,}072$ J.
+
+</Step>
+<Step title="Verificare cu condensatorul">
+
+Condensatorul stoca $\frac{1}{2} C V^2 = 0{,}5 \cdot 0{,}001 \cdot 144 = 0{,}072$ J. Toată energia ajunge în rezistor.
+
+</Step>
+<Step title="Puterea">
+
+Vârful este $12^2 / 100 = 1{,}44$ W la $t = 0$ și scade cu constanta de timp $\tau / 2 = 50$ ms. Cu o descărcare pe secundă, media este 0,072 W, deci ajunge un rezistor de 0,25 W.
+
+</Step>
+<Answer>0,072 J pe descărcare, 1,44 W la vârf, 0,072 W în medie la o descărcare pe secundă. Pe osciloscop, 4,41 V după 0,1 s.</Answer>
+</Problem>
+
+<Problem title="Timpul de stabilizare al filtrului RC din fața ADC-ului de pe Arduino" level={3} given={["$R = 10$ kΩ, $C = 100$ nF în fața lui A0", "ADC-ul lui Uno: 10 biți, 5 V", "senzorul sare de la 0 la 5 V"]} find={["timpul până când citirea este la mai puțin de un pas"]}>
+<Step title="Constanta de timp">
+
+$\tau = R C = 10\,\text{k}\Omega \cdot 100\,\text{nF} = 1$ ms.
+
+</Step>
+<Step title="Liniaritatea">
+
+Intrarea este 5 V înmulțit cu treapta unitate, deci ieșirea este $5\,s(t) = 5\,(1 - e^{-t/\tau})$.
+
+</Step>
+<Step title="Un pas al convertorului">
+
+Un pas este $5 / 1024 = 4{,}88$ mV, adică $1/1024$ din saltul întreg. Rezolvă $e^{-t/\tau} = 1/1024$: $t = \tau \ln 1024 = 6{,}93$ ms.
+
+</Step>
+<Step title="Ținte mai largi">
+
+Până la 1 % durează doar $\tau \ln 100 = 4{,}6$ ms. Pe osciloscop, condensatorul arată 3,16 V la 1 ms.
+
+</Step>
+<Step title="Verifici sursa">
+
+Foaia de catalog a lui ATmega328P cere o impedanță a sursei de cel mult 10 kΩ, deci rezistorul este chiar la limită. Unul mai mare ar face fiecare citire mai lentă și mai puțin precisă.
+
+</Step>
+<Answer>Circa 7 ms după un salt, până când citirea ajunge la mai puțin de un pas. [Deschide-l în atelier](/ro/playground?example=rc)</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Un program de microcontroler face media a patru citiri ADC cu numere întregi: `y = (x0 + x1 + x2 + x3) >> 2`, unde `>> 2` împarte la 4 și aruncă restul. Este sistemul liniar? Este invariant în timp?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+Aplică-i o singură citire egală cu 2 și zero în rest. Fiecare ieșire este $2 / 4 = 0{,}5$, trunchiată la 0. Dublează intrarea la o singură citire de 4: fiecare ieșire este $4 / 4 = 1$. Un sistem liniar ar da de două ori 0, adică 0. Acesta dă 1, deci nu este liniar. Eroarea este sub o unitate, așa că pentru semnale mari se comportă aproape liniar. Aceeași regulă se aplică la fiecare eșantion, deci este invariant în timp. Este și cauzal, și stabil.
+
+</details>
+
+</Column>
+<Column>
+
+Un filtru RC are $R = 4{,}7$ kΩ și $C = 1$ µF. O treaptă de 5 V sosește la $t = 0$. Când ajunge ieșirea la 3 V?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$\tau = 4{,}7$ ms. Rezolvă $5\,(1 - e^{-t/\tau}) = 3$: $e^{-t/\tau} = 0{,}4$, deci $t = \tau \ln(5/2) = 4{,}7 \cdot 0{,}916 = 4{,}31$ ms.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Consideri 3x + 2 liniar pentru că graficul e o dreaptă">Zero la intrare trebuie să dea zero la ieșire. Un decalaj strică superpoziția.</Mistake>
+<Mistake wrong="Testezi liniaritatea doar cu intrări mici">Amplificatoarele reale se limitează la tensiunile de alimentare. Testează până la cel mai mare semnal așteptat.</Mistake>
+<Mistake wrong="Uiți sarcina inițială a condensatorului">Un circuit încărcat dă ieșire și cu intrare zero, deci nu este liniar față de intrare. Pornește din repaus.</Mistake>
+<Mistake wrong="Folosești valoarea de vârf ca pe cea efectivă">O sinusoidă de amplitudine $A$ dă $A^2 / 2$ pe ohm, nu $A^2$.</Mistake>
+<Mistake wrong="Citești x(t − 3) ca o avansare">Semnul minus înseamnă întârziere: semnalul se mută cu 3 spre dreapta.</Mistake>
+<Mistake wrong="Citești x[3] ca valoarea de la 3 secunde">Parantezele drepte numără eșantioane. $x[3]$ este valoarea de la $3\,T_s$, adică 3 ms la 1 kHz.</Mistake>
+</Mistakes>
+
+## Verifică în Python
+
+Celula aplică ambele teste celor cinci sisteme. Folosește intrări aleatoare, combinația $2 x_1 - 0{,}5 x_2$ pentru liniaritate și o întârziere de 5 eșantioane pentru invarianța în timp. Apoi rulează circuitul RC eșantionat cu $\alpha = 0{,}1$ și desenează răspunsul lui la treaptă lângă curba exactă.
+
+<CodeCell title="lti_tests.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(1)
+x1 = rng.normal(size=50)
+x2 = rng.normal(size=50)
+
+def delay(x, d):
+    return np.concatenate([np.zeros(d), x[:-d]])
+
+systems = {
+    "3x": lambda x: 3 * x,
+    "3x + 2": lambda x: 3 * x + 2,
+    "x^2": lambda x: x ** 2,
+    "medie mobilă": lambda x: (x + delay(x, 1) + delay(x, 2)) / 3,
+    "n * x[n]": lambda x: np.arange(len(x)) * x,
+}
+
+for name, T in systems.items():
+    linear = np.allclose(T(2 * x1 - 0.5 * x2), 2 * T(x1) - 0.5 * T(x2))
+    # întârzie intrarea și compară cu ieșirea întârziată (fără primele 5 eșantioane)
+    invariant = np.allclose(T(delay(x1, 5))[5:], delay(T(x1), 5)[5:])
+    print(f"{name:15s} liniar: {linear!s:5s}  invariant în timp: {invariant}")
+
+# circuitul RC eșantionat, alpha = Ts / tau = 0.1, cu o treaptă unitate la intrare
+alpha, N = 0.1, 50
+y, prev = np.zeros(N), 0.0
+for n in range(N):
+    prev = prev + alpha * (1.0 - prev)
+    y[n] = prev
+print("y[9] =", round(y[9], 3), "  circuitul RC la t = tau:", round(1 - np.exp(-1), 3))
+
+t = np.linspace(0, N, 200)
+plt.stem(np.arange(N) + 1, y, basefmt=" ", label="eșantionat, y[n] după n + 1 eșantioane")
+plt.plot(t, 1 - np.exp(-t * alpha), label="circuitul RC")
+plt.xlabel("timp, în eșantioane Ts")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="lti-superposition" title="Testează liniaritatea unui sistem">
+
+Scrie `is_linear(system, x1, x2, a, b)`. `system` este o funcție care primește un tablou numpy și returnează altul. Returnează `True` când $\mathcal{T}\lbrace a x_1 + b x_2 \rbrace$ este egal cu $a\,\mathcal{T}\lbrace x_1 \rbrace + b\,\mathcal{T}\lbrace x_2 \rbrace$ până la erorile de rotunjire, și `False` altfel. Folosește `np.allclose` pentru comparație.
+
+<Starter>
+
+```python
+import numpy as np
+
+def is_linear(system, x1, x2, a, b):
+    # scrie codul tău aici
+    return True
+```
+
+</Starter>
+
+<Tests>
+
+```python
+X1 = np.array([1.0, 2.0, 3.0])
+X2 = np.array([0.0, -1.0, 4.0])
+check(lambda: is_linear(lambda x: 3 * x, X1, X2, 2, -3), "un amplificator 3x este liniar")
+check(lambda: not is_linear(lambda x: 3 * x + 2, X1, X2, 2, -3), "3x + 2 nu este liniar")
+check(lambda: not is_linear(lambda x: x ** 2, X1, X2, 2, -3), "ridicarea la pătrat nu este liniară")
+check(lambda: is_linear(lambda x: x[::-1], X1, X2, 2, -3), "inversarea unui tablou este liniară")
+```
+
+</Tests>
+
+<Hint>Calculează partea stângă ca system(a * x1 + b * x2) și partea dreaptă ca a * system(x1) + b * system(x2).</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def is_linear(system, x1, x2, a, b):
+    left = system(a * x1 + b * x2)
+    right = a * system(x1) + b * system(x2)
+    return bool(np.allclose(left, right))
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="lti-rc-impulse" title="Răspunsul la impuls al circuitului RC eșantionat">
+
+Scrie `rc_impulse_response(alpha, n)`, care returnează un tablou numpy cu primele `n` eșantioane din $h[k] = \alpha (1 - \alpha)^k$, pentru $k = 0, 1, \ldots, n - 1$.
+
+<Starter>
+
+```python
+import numpy as np
+
+def rc_impulse_response(alpha, n):
+    # scrie codul tău aici
+    return np.zeros(n)
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: len(rc_impulse_response(0.1, 20)) == 20, "returnează n eșantioane")
+check(lambda: close(rc_impulse_response(0.1, 20)[0], 0.1), "h[0] este alpha")
+check(lambda: close(rc_impulse_response(0.1, 20)[3], 0.0729), "h[3] = 0,1 · 0,9³ = 0,0729")
+check(lambda: close(rc_impulse_response(0.05, 2000).sum(), 1.0), "eșantioanele au suma 1, deci circuitul lasă curentul continuu să treacă neschimbat")
+```
+
+</Tests>
+
+<Hint>np.arange(n) dă indicii de la 0 la n - 1. Ridică (1 - alpha) la puterea acestui tablou.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def rc_impulse_response(alpha, n):
+    k = np.arange(n)
+    return alpha * (1 - alpha) ** k
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="lti-stable"
+  question="Care răspuns la impuls aparține unui sistem stabil BIBO?"
+  options={["h[n] = u[n], acumulatorul", "h[n] = 0,5ⁿ u[n]", "h[n] = 2ⁿ u[n]", "h[n] = n · u[n]"]}
+  answer={1}
+  explanation="Un sistem LTI este stabil când suma valorilor |h[n]| este finită. 1 + 0,5 + 0,25 + … = 2. Celelalte trei sume cresc fără sfârșit."
+/>
+
+<KeyIdeas>
+
+- Un semnal continuu $x(t)$ are o valoare în fiecare moment; un semnal discret are una pe eșantion, $x[n] = x(n T_s)$. O sinusoidă are putere finită $A^2/2$, o exponențială descrescătoare energie finită $A^2\tau/2$.
+- $x(t - t_0)$ întârzie un semnal, $x(at)$ cu $a \gt 1$ îl comprimă, $x(-t)$ îl oglindește.
+- Liniar înseamnă că superpoziția se respectă, deci zero la intrare dă zero la ieșire. Invariant în timp înseamnă că o intrare întârziată dă aceeași ieșire, întârziată.
+- Un sistem LTI este descris de răspunsul la impuls $h$. Este cauzal când $h = 0$ înainte de 0 și stabil când $\sum |h|$ este finită.
+- Circuitul RC pornit cu condensatorul descărcat este LTI, cu $h(t) = \frac{1}{\tau} e^{-t/\tau} u(t)$. Eșantionat, devine $h[n] = \alpha (1 - \alpha)^n$, cu $\alpha = T_s / \tau$.
+
+</KeyIdeas>

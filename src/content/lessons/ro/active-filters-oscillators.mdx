@@ -1,0 +1,609 @@
+Un filtru RC este ieftin, dar poate doar să piardă semnal, se schimbă când îl încarci și scade cu doar 20 dB pe decadă. Un amplificator operațional rezolvă toate trei: adaugă amplificare, izolează sarcina și, cu două condensatoare, formează un filtru de ordinul 2 care scade de două ori mai repede. Fă reacția pozitivă, astfel încât circuitul să-și întrețină singur semnalul, și aceleași componente formează un oscilator, un circuit care produce o sinusoidă sau un semnal dreptunghiular dintr-o sursă de tensiune continuă.
+
+Întâlnești aceste circuite în filtrul anti-aliasing din fața ADC-ului unui sistem de achiziție, în filtrul unui subwoofer, în semnalul de test de 1 kHz al unui analizor audio, în semnalul dinte de fierăstrău dintr-o sursă în comutație și în NE555-ul care face un LED să clipească sau comandă un buzzer.
+
+<LessonMap recap={["Filtrul RC: $f_c = 1/(2\\pi RC)$, $-3$ dB și 20 dB pe decadă", "Amplificatorul inversor: amplificarea $-R_f/R_{in}$; neinversor: $1 + R_f/R_g$", "Încărcarea condensatorului: $v = V(1 - e^{-t/RC})$", "Decibeli: $G = 20\\log_{10}|H|$"]}>
+<Stage icon="🔧" title="De ce un AO într-un filtru">Amplificare, impedanță de ieșire mică, fără bobine</Stage>
+<Stage icon="📐" title="Filtrul Sallen-Key">Ordinul 2, f₀ și Q</Stage>
+<Stage icon="🔁" title="De la filtru la oscilator">Barkhausen și puntea Wien</Stage>
+<Stage icon="⏱️" title="Relaxare și 555">Semnal dreptunghiular din RC și două praguri</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">LED care clipește, subwoofer, semnal de test</Stage>
+<Stage icon="🐍" title="Python">Curbe Bode și o simulare în timp</Stage>
+</LessonMap>
+
+<Photos lesson="active-filters-oscillators" />
+
+## De ce un amplificator operațional într-un filtru
+
+<Columns>
+<Column>
+
+Un filtru RC pasiv are trei limite. Un <Term id="active-filter">filtru activ</Term> folosește un <Term id="op-amp">amplificator operațional</Term> împreună cu rezistoare și condensatoare ca să le elimine pe toate trei. Nu are nevoie de bobine, care la frecvențe audio ar fi mari și grele.
+
+</Column>
+<Column>
+
+<Analogy title="Un castel de apă cu pompă" icon="🗼" limits="O pompă poate urca apa peste nivelul sursei. Și un AO poate da o amplificare peste 1, dar doar până la tensiunea de alimentare.">
+
+O conductă alimentată prin cădere poate doar să piardă presiune, iar fiecare robinet deschis o scade pentru celelalte. Adaugă o pompă și un castel de apă: presiunea la robinete nu mai depinde de câte sunt deschise.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Cards cols={3}>
+<Card title="Amplificare de cel mult 1" icon="📉">Un filtru RC pasiv poate doar să piardă semnal: în cel mai bun caz 0 dB. Un etaj cu AO poate da 10 sau 100 în banda de trecere.</Card>
+<Card title="Sarcina îl schimbă" icon="🔌">O sarcină în paralel cu ieșirea schimbă amplificarea și frecvența de tăiere. Ieșirea unui AO are o impedanță aproape nulă, deci o sarcină nu schimbă răspunsul.</Card>
+<Card title="Un cot moale" icon="〰️">Două etaje RC separate printr-un repetor dau 40 dB pe decadă departe de tăiere, dar fiecare e deja la $-3$ dB la $f_c$, deci perechea e la $-6$ dB acolo.</Card>
+</Cards>
+
+<Steps title="Un amplificator inversor care devine trece-jos">
+<Step title="Pornești de la amplificatorul inversor">
+
+Cu rezistorul de intrare $R_{in}$ și rezistorul de reacție $R_f$, amplificarea este $-R_f/R_{in}$ la orice frecvență.
+
+</Step>
+<Step title="Adaugi C pe R_f">
+
+La frecvențe joase $C$ este un circuit deschis, iar etajul este un amplificator inversor obișnuit.
+
+</Step>
+<Step title="Frecvențele înalte">
+
+La frecvențe înalte $C$ scurtcircuitează $R_f$, impedanța de reacție scade și odată cu ea amplificarea. Frecvența de tăiere este cea la care reactanța lui $C$ este egală cu $R_f$.
+
+</Step>
+</Steps>
+
+<Formula title="Filtrul activ trece-jos inversor" kind="explain" def="Filtrul activ trece-jos inversor este un amplificator inversor cu un condensator conectat în paralel pe rezistorul de reacție $R_f$. Sub frecvența de tăiere amplificarea este $-R_f/R_{in}$; peste ea, impedanța condensatorului devine mai mică decât $R_f$, iar câștigul scade cu 20 dB pe decadă." tex="H(j\omega) = -\frac{R_f}{R_{in}} \cdot \frac{1}{1 + j\omega R_f C} \qquad f_c = \frac{1}{2\pi R_f C}" symbols={[["H(j\\omega)","funcția de transfer",""],["\\omega","pulsația","rad/s"],["R_{in}","rezistorul de intrare","Ω"],["R_f","rezistorul de reacție","Ω"],["C","condensatorul în paralel pe $R_f$","F"],["f_c","frecvența de tăiere","Hz"]]}>
+
+Exemplu: $R_{in} = 10$ kΩ, $R_f = 100$ kΩ și $C = 1{,}6$ nF dau o amplificare de 10, adică un câștig de 20 dB, până la $f_c = 995$ Hz. Peste această frecvență câștigul scade cu 20 dB pe decadă, deci la 10 kHz amplificarea a revenit la circa 1. Rezistența de ieșire a AO este foarte mică, deci o sarcină la ieșire nu modifică răspunsul.
+
+</Formula>
+
+<InShort>Amplificatorul operațional dă filtrului amplificare și o impedanță de ieșire mică. Grupul RC hotărăște în continuare frecvența.</InShort>
+
+## Filtrul Sallen-Key
+
+<Columns>
+<Column>
+
+R. P. Sallen și E. L. Key, de la MIT Lincoln Laboratory, au publicat <Term id="sallen-key-filter">filtrul Sallen-Key</Term> în 1955. Este și astăzi cel mai folosit filtru activ de ordinul 2. Varianta trece-jos cu amplificare unitară are două rezistoare, două condensatoare și un amplificator operațional conectat ca <Term id="voltage-follower">repetor de tensiune</Term>.
+
+</Column>
+<Column>
+
+<Analogy title="Un leagăn împins la momentul potrivit" icon="🛝" limits="Un leagăn are o singură frecvență proprie și o amortizare mică. Q-ul unui filtru este stabilit de componente și de obicei e ținut sub 1.">
+
+O împingere mică, în ritmul leagănului, îl face să urce mai sus în jurul frecvenței lui proprii. Condensatorul legat la ieșire împinge nodul din mijloc în ritmul semnalului în jurul lui $f_0$, ceea ce ridică acolo câștigul și ascute cotul.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Filtrul Sallen-Key trece-jos cu amplificare unitară">
+<Step title="Două rezistoare în serie">Intrarea trece prin $R_1$ până la un nod din mijloc, apoi prin $R_2$ până la intrarea + a amplificatorului operațional.</Step>
+<Step title="Un condensator la masă">$C_2$ este legat între intrarea + și masă. Numai cu aceste componente ar fi două etaje RC unul după altul.</Step>
+<Step title="Un condensator la ieșire">$C_1$ este legat între nodul din mijloc și ieșirea amplificatorului. Ieșirea este legată la intrarea −, deci urmărește intrarea + cu amplificarea 1.</Step>
+<Step title="De ce este mai abrupt">În jurul frecvenței de tăiere, $C_1$ aduce o parte din ieșire înapoi în nodul din mijloc. Această reacție pozitivă ridică câștigul în jurul lui $f_0$ și face cotul mai ascuțit decât pot face două etaje RC separate.</Step>
+</Steps>
+
+<Formula title="Filtrul Sallen-Key trece-jos cu amplificare unitară" kind="explain" def="Filtrul Sallen-Key este un filtru activ trece-jos de ordinul al doilea, realizat cu un amplificator operațional, două rezistoare și două condensatoare. Frecvența proprie $f_0$ indică unde începe să scadă câștigul, factorul de calitate $Q$ determină forma curbei în jurul lui $f_0$, iar peste $f_0$ câștigul scade cu 40 dB pe decadă." tex="H(j\omega) = \frac{1}{1 - (f/f_0)^2 + j\,(f/f_0)/Q} \qquad f_0 = \frac{1}{2\pi\sqrt{R_1 R_2 C_1 C_2}} \qquad Q = \frac{\sqrt{R_1 R_2 C_1 C_2}}{C_2\,(R_1 + R_2)}" symbols={[["H(j\\omega)","funcția de transfer",""],["f","frecvența semnalului","Hz"],["f_0","frecvența proprie","Hz"],["Q","factorul de calitate, egal cu câștigul la $f_0$",""],["R_1, R_2","rezistoarele serie, dinspre intrare spre intrarea +","Ω"],["C_1","condensatorul de la nodul dintre $R_1$ și $R_2$ la ieșire","F"],["C_2","condensatorul de la intrarea + la masă","F"]]}>
+
+Cu rezistoare egale, $R_1 = R_2 = R$: $f_0 = 1/(2\pi R\sqrt{C_1 C_2})$ și $Q = \tfrac{1}{2}\sqrt{C_1/C_2}$. Mult peste $f_0$ câștigul scade cu 40 dB pe decadă, iar faza ajunge la $-180°$.
+
+</Formula>
+
+$f_0$ este frecvența naturală, iar $Q$ este <Term id="quality-factor">factorul de calitate</Term>. La $f_0$ amplificarea este exact $Q$. <Term id="butterworth-response">Răspunsul Butterworth</Term>, cu $Q = 1/\sqrt{2} = 0{,}707$, are banda de trecere cea mai plată posibilă: la $f_0$ este la $-3$ dB, ca filtrul RC.
+
+<Steps title="Un proiect pentru 1 kHz">
+<Step title="Alegi C2">
+
+Ia $C_2 = 10$ nF.
+
+</Step>
+<Step title="Fixezi Q prin raportul condensatoarelor">
+
+Pentru $Q = 0{,}707$ cu rezistoare egale, $\sqrt{C_1/C_2} = 1{,}414$, deci $C_1 = 2C_2 = 20$ nF.
+
+</Step>
+<Step title="Calculezi R">
+
+$R = 1/(2\pi \cdot 1000 \cdot \sqrt{20\,\text{nF} \cdot 10\,\text{nF}}) = 11{,}25$ kΩ.
+
+</Step>
+<Step title="Verifici cu o valoare standard">
+
+Cea mai apropiată valoare E96, 11,3 kΩ, dă $f_0 = 996$ Hz.
+
+</Step>
+</Steps>
+
+<BodePlotLab order={2} />
+
+<Callout type="exercise" title="Experimente">
+
+1. Apasă butonul Butterworth și pune frecvența de test la $f_0$. Câștigul este $-3$ dB? Cât este faza?
+2. Crește frecvența de test cu o decadă peste $f_0$. Cu câți dB scade acum câștigul, față de 20 dB pentru un singur RC?
+3. Ridică Q la 2, apoi coboară-l la 0,5. Cât de înalt este vârful și unde este punctul de $-3$ dB în fiecare caz?
+
+</Callout>
+
+<Columns>
+<Column>
+
+| Trece-jos de ordinul 2 | Q | Câștigul la $f_0$ | Câștigul maxim |
+|---|---|---|---|
+| Două etaje RC cu repetor | 0,5 | $-6{,}0$ dB | 0 dB, în curent continuu |
+| Butterworth | 0,707 | $-3{,}0$ dB | 0 dB, plat |
+| Cu vârf | 1 | 0 dB | $+1{,}2$ dB |
+| Cu vârf pronunțat | 2 | $+6{,}0$ dB | $+6{,}3$ dB |
+
+</Column>
+<Column>
+
+| Ordinul Butterworth | Panta | Câștigul la $2 f_c$ | Câștigul la $10 f_c$ |
+|---|---|---|---|
+| 1 | 20 dB/decadă | $-7{,}0$ dB | $-20{,}0$ dB |
+| 2 | 40 dB/decadă | $-12{,}3$ dB | $-40{,}0$ dB |
+| 3 | 60 dB/decadă | $-18{,}1$ dB | $-60{,}0$ dB |
+| 4 | 80 dB/decadă | $-24{,}1$ dB | $-80{,}0$ dB |
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Filtrul Butterworth de ordinul n" kind="explain" def="Dintre filtrele de același ordin, filtrul Butterworth are caracteristica cea mai plată în banda de trecere, fără ondulații, iar la frecvența de tăiere câștigul lui este întotdeauna $-3$ dB. Mult peste frecvența de tăiere, câștigul scade cu $20n$ dB pe decadă, unde $n$ este ordinul filtrului." tex="|H| = \frac{1}{\sqrt{1 + (f/f_c)^{2n}}}" symbols={[["|H|","câștigul, raportul amplitudinilor ieșire pe intrare",""],["f","frecvența semnalului","Hz"],["n","ordinul filtrului, egal cu numărul de condensatoare care determină răspunsul",""],["f_c","frecvența de tăiere, la $-3$ dB","Hz"]]}>
+
+Filtrele de ordin 3 și mai mare se realizează prin conectarea în cascadă a unor etaje de ordinul 1 și 2, fiecare cu propriul factor de calitate Q. Exemplu: la $f = 2 f_c$, un filtru de ordinul 4 are $|H| = 1/\sqrt{1 + 2^8} = 0{,}062$, adică $-24$ dB.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Filtrul Sallen-Key cu componente egale" kind="explain" def="Cu rezistoare egale și condensatoare egale, frecvența proprie a filtrului Sallen-Key depinde numai de produsul $RC$, iar amplificarea $K$ a etajului determină factorul de calitate, $Q = 1/(3 - K)$. Pentru $K \approx 1{,}59$ se obține un răspuns Butterworth, iar pentru $K = 3$ circuitul devine oscilator." tex="f_0 = \frac{1}{2\pi R C} \qquad Q = \frac{1}{3 - K}" symbols={[["f_0","frecvența proprie","Hz"],["R","rezistența fiecăruia dintre cele două rezistoare","Ω"],["C","capacitatea fiecăruia dintre cele două condensatoare","F"],["Q","factorul de calitate",""],["K","amplificarea etajului neinversor",""]]}>
+
+Aici $R_1 = R_2 = R$ și $C_1 = C_2 = C$. Răspunsul Butterworth ($Q = 0{,}707$) cere $K = 3 - 1/0{,}707 = 1{,}586$. La $K = 3$, $Q$ devine infinit și circuitul oscilează la nesfârșit după orice perturbație; pentru $K \gt 3$ amplitudinea oscilației crește.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Cards cols={3}>
+<Card title="Butterworth" icon="📏">Q = 0,707 la ordinul 2. Banda de trecere cea mai plată, cu o mică supracreștere la un semnal treaptă. Alegerea obișnuită pentru filtrele anti-aliasing.</Card>
+<Card title="Bessel" icon="🎯">Q = 0,577 la ordinul 2. Întârzierea cea mai constantă în banda de trecere, deci un semnal dreptunghiular își păstrează forma. Trecerea spre banda de oprire este mai lentă.</Card>
+<Card title="Cebîșev" icon="🪚">Q peste 0,707, circa 0,96 pentru 1 dB de ondulație. O trecere mai abruptă spre banda de oprire, plătită cu ondulații în banda de trecere.</Card>
+</Cards>
+
+<Quiz
+  id="afo-order-slope"
+  question="Un filtru trece-jos Butterworth de ordinul 2 are frecvența de tăiere la 1 kHz. Cu cât atenuează un semnal de 10 kHz?"
+  options={["3 dB", "20 dB", "40 dB", "60 dB"]}
+  answer={2}
+  explanation="Un filtru de ordinul 2 scade cu 40 dB pe decadă. 10 kHz este cu o decadă peste frecvența de tăiere, deci câștigul este -40 dB, adică un factor de 0,01. Un filtru RC de ordinul 1 ar da doar -20 dB."
+/>
+
+<InShort>Un etaj Sallen-Key dă un filtru de ordinul 2: 40 dB pe decadă, cu $f_0$ stabilit de produsul RC și Q stabilit de raportul condensatoarelor. Q = 0,707 înseamnă Butterworth.</InShort>
+
+## De la filtru la oscilator
+
+<Columns>
+<Column>
+
+Un amplificator cu amplificarea $A$ trimite o parte din ieșire înapoi la intrare printr-o rețea cu factorul de transfer $\beta$. Dacă reacția se adună la intrare în loc să se scadă, este reacție pozitivă. Când semnalul se întoarce cu aceeași amplitudine și în fază cu el însuși, se întreține singur, fără nicio intrare. Aceasta este <Term id="barkhausen-criterion">condiția Barkhausen</Term>, formulată de Heinrich Barkhausen în 1921.
+
+</Column>
+<Column>
+
+<Analogy title="Microfonul care țiuie" icon="🎤" limits="Țiuitul alege frecvența pe care o favorizează întâmplător sala. Rețeaua unui oscilator alege o singură frecvență exactă.">
+
+Ține un microfon lângă propriul difuzor și un țiuit pornește din nimic. Sunetul face bucla, se întoarce mai tare și crește până când amplificatorul se limitează. Un oscilator este aceeași buclă, îmblânzită.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="Criteriul Barkhausen" kind="explain" def="Criteriul Barkhausen: un circuit cu reacție întreține oscilații sinusoidale la frecvența la care amplificarea pe buclă are modulul egal cu 1 și defazajul total egal cu zero (sau un multiplu de 360°). Pentru pornirea oscilațiilor, modulul amplificării pe buclă se alege puțin mai mare decât 1, iar amplitudinea este apoi limitată." tex="A\,\beta(j\omega_0) = 1 \quad\Longleftrightarrow\quad |A\beta| = 1 \;\text{ și }\; \angle A\beta = 0^\circ \text{ (sau } 360^\circ\text{)}" symbols={[["A","amplificarea amplificatorului",""],["\\beta","factorul de transfer al rețelei de reacție",""],["\\omega_0","pulsația de oscilație, la care defazajul pe buclă este 0°","rad/s"]]}>
+
+Circuitul oscilează la frecvența la care bucla defazează exact 0°. Ca să pornească, $|A\beta|$ trebuie să fie puțin peste 1.
+
+</Formula>
+
+<Steps title="Cum pornește un oscilator">
+<Step title="Zgomotul">La alimentare, zgomotul termic conține toate frecvențele, cu amplitudini de microvolți.</Step>
+<Step title="Creșterea">Rețeaua lasă să treacă $f_0$ cu defazaj 0°. Dacă $|A\beta|$ este puțin peste 1, acea frecvență crește, iar celelalte se sting. Creșterea este rapidă: la puntea Wien de mai jos, o amplificare pe buclă de 1,05 mărește amplitudinea cu circa 60 % pe perioadă.</Step>
+<Step title="Limitarea">Amplitudinea crește până când un element neliniar scade amplificarea: ieșirea amplificatorului care atinge tensiunea de alimentare, o pereche de diode sau un bec care se încălzește.</Step>
+<Step title="Regimul permanent">Amplificarea pe buclă se stabilizează la exact 1, iar amplitudinea rămâne constantă.</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Term id="wien-bridge-oscillator">Oscilatorul cu punte Wien</Term> folosește ca rețea $\beta$ un grup RC serie și un grup RC paralel. Grupul serie este legat între ieșirea amplificatorului și intrarea +, iar grupul paralel între intrarea + și masă. La frecvențe joase condensatorul serie blochează semnalul. La frecvențe înalte condensatorul paralel îl scurtcircuitează. Între ele există o singură frecvență la care rețeaua lasă să treacă exact o treime din semnal, cu defazaj 0°.
+
+</Column>
+<Column>
+
+<Formula title="Rețeaua Wien" kind="explain" def="Rețeaua Wien, formată dintr-un circuit RC serie urmat de un circuit RC paralel, readuce la intrarea amplificatorului o parte din tensiunea de ieșire. La frecvența $f_0 = 1/(2\pi RC)$ ea transmite exact o treime din semnal, fără defazaj; cu un amplificator neinversor de amplificare 3, circuitul oscilează la această frecvență." tex="\beta(j\omega) = \frac{1}{3 + j\left(\omega R C - \dfrac{1}{\omega R C}\right)} \qquad f_0 = \frac{1}{2\pi R C}" symbols={[["\\beta(j\\omega)","factorul de transfer al rețelei; la $f_0$ este exact 1/3, cu defazaj 0°",""],["\\omega","pulsația","rad/s"],["R, C","rezistența și capacitatea, egale în ambele brațe","Ω, F"],["f_0","frecvența de oscilație","Hz"]]}>
+
+Deci amplificatorul are nevoie de amplificarea 3: un etaj neinversor cu $R_f = 2R_g$. Cu $R = 10$ kΩ și $C = 16$ nF, $f_0 = 995$ Hz.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Compare title="Amplificarea etajului unei punți Wien" options={["Amplificare 2,9", "Amplificare 3,0", "Amplificare 3,1"]} rows={[["Amplificarea pe buclă", "0,97", "1,00", "1,03"], ["După alimentare", "zgomotul se stinge", "poate să nu pornească", "crește o sinusoidă"], ["La final", "nicio ieșire", "amplitudine instabilă", "se limitează la alimentare"]]} verdict="Circuitele reale pornesc cu amplificarea puțin peste 3 și adaugă diode sau un bec care o aduc la 3 când amplitudinea crește." />
+
+<Callout type="info" title="Primul produs HP">
+
+Primul produs Hewlett-Packard, în 1939, a fost oscilatorul audio 200A: o punte Wien cu un mic bec cu incandescență în locul lui $R_g$. Când amplitudinea crește, becul se încălzește, rezistența lui crește, iar amplificarea revine la 3.
+
+</Callout>
+
+<InShort>Un oscilator este un amplificator a cărui amplificare pe buclă este 1, cu defazaj 0°, la o singură frecvență. Rețeaua Wien lasă să treacă 1/3 la $f_0 = 1/(2\pi RC)$, deci amplificatorul ei are nevoie de amplificarea 3.</InShort>
+
+## Oscilatoare de relaxare și circuitul 555
+
+<Columns>
+<Column>
+
+Un <Term id="relaxation-oscillator">oscilator de relaxare</Term> încarcă un condensator până atinge un prag, apoi comută și îl descarcă. Ieșirea este un semnal dreptunghiular, nu o sinusoidă.
+
+Cu un amplificator operațional, comutatorul este un <Term id="schmitt-trigger">trigger Schmitt</Term>: un comparator cu reacție pozitivă prin $R_1$ (de la ieșire la intrarea +) și $R_2$ (de la intrarea + la masă). Ieșirea lui stă la $+V_{sat}$ sau la $-V_{sat}$. Intrarea + este atunci la $\pm\beta V_{sat}$, cu $\beta = R_2/(R_1 + R_2)$, iar acestea sunt cele două praguri. Un rezistor $R$ de la ieșire încarcă un condensator $C$ legat la intrarea −.
+
+</Column>
+<Column>
+
+<Analogy title="Rezervorul unui WC" icon="🚽" limits="Rezervorul se golește mult mai repede decât se umple. Varianta cu AO încarcă și descarcă prin același R, deci cele două jumătăți sunt egale.">
+
+Apa umple rezervorul încet până când plutitorul ajunge sus, apoi supapa basculează și rezervorul se golește. Cât de repede se umple și cât de departe sunt cele două niveluri stabilesc cât de des se repetă ciclul.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De unde vine perioada">
+<Step title="Încărcarea în sus">Ieșirea este la $+V_{sat}$. Condensatorul pornește de la $-\beta V_{sat}$ și se încarcă prin $R$ spre $+V_{sat}$: $v(t) = V_{sat} - (1 + \beta)V_{sat}\,e^{-t/RC}$.</Step>
+<Step title="Comutarea">Când $v$ ajunge la $+\beta V_{sat}$, comparatorul basculează. Asta se întâmplă când $e^{-t/RC} = (1 - \beta)/(1 + \beta)$, deci o jumătate de perioadă este $RC\ln\frac{1+\beta}{1-\beta}$.</Step>
+<Step title="Încărcarea în jos">Ieșirea este acum la $-V_{sat}$ și același lucru se petrece în jos. Cele două jumătăți sunt egale, deci $T$ este dublul semiperioadei.</Step>
+<Step title="Alimentarea dispare din formulă">$V_{sat}$ apare și în praguri, și în valoarea spre care se încarcă condensatorul, deci se simplifică. Perioada depinde doar de R, C și β.</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Oscilatorul de relaxare cu amplificator operațional" kind="explain" def="Oscilatorul de relaxare cu amplificator operațional este un trigger Schmitt care încarcă și descarcă un condensator prin rezistorul $R$, între cele două praguri de basculare. Perioada semnalului dreptunghiular depinde numai de $R$, $C$ și de raportul divizorului de reacție, nu și de tensiunea de alimentare, dacă ieșirea basculează simetric." tex="T = 2 R C \ln\frac{1 + \beta}{1 - \beta} \qquad \beta = \frac{R_2}{R_1 + R_2}" symbols={[["T","perioada","s"],["R","rezistorul prin care se încarcă condensatorul","Ω"],["C","condensatorul de temporizare","F"],["\\beta","raportul divizorului de reacție al triggerului Schmitt",""],["R_1","rezistorul divizorului dintre ieșire și intrarea +","Ω"],["R_2","rezistorul divizorului dintre intrarea + și masă","Ω"]]}>
+
+Cu $R_1 = R_2$, $\beta = 0{,}5$ și $T = 2RC\ln 3 = 2{,}197\,RC$. Exemplu: 10 kΩ și 100 nF dau 2,197 ms, adică 455 Hz, oricare ar fi alimentarea.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Circuitul 555 în regim astabil" kind="explain" def="În regim astabil, circuitul 555 produce un semnal dreptunghiular încărcând condensatorul prin $R_A$ și $R_B$, între $V_{CC}/3$ și $2V_{CC}/3$, și descărcându-l numai prin $R_B$. De aceea durata stării sus este întotdeauna mai mare decât a stării jos. Coeficientul 0,693 este $\ln 2$, iar frecvența nu depinde de tensiunea de alimentare." tex="t_{sus} = 0{,}693\,(R_A + R_B)\,C \qquad t_{jos} = 0{,}693\,R_B\,C \qquad f = \frac{1{,}44}{(R_A + 2R_B)\,C}" symbols={[["t_{sus}","durata stării sus a ieșirii","s"],["t_{jos}","durata stării jos a ieșirii","s"],["f","frecvența semnalului","Hz"],["R_A","rezistorul de la alimentare la pinul de descărcare","Ω"],["R_B","rezistorul de la pinul de descărcare la condensator","Ω"],["C","condensatorul de temporizare","F"],["0{,}693","$\\ln 2$, încărcare sau descărcare între 1/3 și 2/3 din alimentare; $1{,}44 = 1/0{,}693$",""]]}>
+
+Exemplu: $R_A = 1$ kΩ, $R_B = 10$ kΩ, $C = 10$ µF dau 76 ms sus, 69 ms jos și 6,9 Hz.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Circuitul temporizator 555, fabricat din 1972, pune aceeași idee într-un singur cip. În modul astabil, condensatorul se încarcă prin $R_A + R_B$ și se descarcă prin $R_B$, între $\tfrac{1}{3}$ și $\tfrac{2}{3}$ din tensiunea de alimentare. În acest montaj de bază, încărcarea folosește ambele rezistoare, iar descărcarea doar unul, deci starea sus durează mereu mai mult decât starea jos.
+
+<InShort>Un oscilator de relaxare încarcă un condensator între două praguri, deci perioada lui este RC înmulțit cu un logaritm stabilit de praguri. Circuitul 555 face asta între 1/3 și 2/3 din alimentare.</InShort>
+
+<UseCases title="Unde le întâlnești" intro="Orice receptor filtrează și orice sistem digital are nevoie de un semnal de ceas.">
+<UseCase sector="Măsurări" icon="📈" title="Filtre anti-aliasing" impact="Între 40 și 80 dB pe decadă înaintea ADC-ului.">Un sistem de achiziție pune un filtru Sallen-Key Butterworth de ordinul 2 sau 4 înaintea convertorului, ca să elimine frecvențele pe care altfel le-ar eșantiona greșit.</UseCase>
+<UseCase sector="Audio" icon="🎛️" title="Egalizatoare și semnale de test" impact="Q stabilește cât de îngustă este o bandă.">Un egalizator grafic este un șir de filtre active trece-bandă. Un oscilator cu punte Wien poate da un semnal de test curat de 1 kHz, cu distorsiuni sub 0,01 %.</UseCase>
+<UseCase sector="Digital" icon="⏱️" title="Semnale de ceas" impact="Condiția Barkhausen la o frecvență fixă.">Ceasul unui microcontroler este un oscilator a cărui rețea este un cristal de cuarț, așa că condiția de fază este îndeplinită la o frecvență foarte precisă, de exemplu 16 MHz.</UseCase>
+<UseCase sector="Energie" icon="🔋" title="Surse în comutație" impact="O rampă stabilește frecvența de comutație.">Controlerul unei surse în comutație are un oscilator de relaxare care produce un semnal dinte de fierăstrău, adesea de 100 kHz sau mai mult. Comparat cu tensiunea de eroare, el dă semnalul PWM.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Fiecare proiect de mai jos se încheie cu o valoare standard de componentă, eroarea pe care o aduce acea valoare și ce trebuie să vezi pe osciloscop sau pe multimetru.
+
+<Problem title="Un LED care clipește la 1 Hz cu NE555" level={1} given={["adaptor de 12 V", "$C = 10$ µF", "LED roșu, 2 V la 15 mA", "ținta: circa 1 Hz"]} find={["$R_A$, $R_B$", "rezistorul LED-ului"]}>
+<Step title="Alegi rezistoarele">
+
+$R_A + 2R_B = 1{,}44 / (1 \cdot 10^{-5}) = 144$ kΩ. Cu $R_A = 10$ kΩ și $R_B = 68$ kΩ suma este 146 kΩ.
+
+</Step>
+<Step title="Calculezi temporizarea">
+
+$t_{sus} = 0{,}693 \cdot 78\,000 \cdot 10^{-5} = 0{,}54$ s și $t_{jos} = 0{,}693 \cdot 68\,000 \cdot 10^{-5} = 0{,}47$ s. Frecvența este 0,99 Hz, iar LED-ul este aprins 53 % din timp.
+
+</Step>
+<Step title="Dimensionezi rezistorul LED-ului">
+
+Starea sus a ieșirii este cu circa 1,5 V sub alimentare, deci circa 10,5 V. Pentru 15 mA, $R = (10{,}5 - 2) / 0{,}015 = 567$ Ω, deci 560 Ω dau 15,2 mA și 0,13 W. Un rezistor de 1/4 W este suficient.
+
+</Step>
+<Step title="Ții cont de toleranță">
+
+Condensatoarele electrolitice au adesea $\pm 20$ %, deci frecvența iese oriunde între 0,82 Hz și 1,23 Hz. Pentru o frecvență precisă, reglează $R_B$ cu un potențiometru sau folosește un cristal și un microcontroler.
+
+</Step>
+<Answer>$R_A = 10$ kΩ, $R_B = 68$ kΩ: 0,99 Hz, aprins 53 % din timp. Rezistorul LED-ului 560 Ω, 1/4 W</Answer>
+</Problem>
+
+<Problem title="Un trece-jos de 100 Hz pentru un subwoofer" level={2} given={["TL071 alimentat la $\\pm 12$ V", "Sallen-Key cu amplificare unitară", "Butterworth, $f_0 \\approx 100$ Hz", "condensatoare cu film, 5 %"]} find={["$C_1$, $C_2$, $R$", "câștigul la 50 Hz, 200 Hz și 1 kHz"]}>
+<Step title="Alegi condensatoarele">
+
+Pentru un $Q$ apropiat de 0,707 cu rezistoare egale, $C_1$ trebuie să fie dublul lui $C_2$. Valorile standard dau $C_2 = 100$ nF și $C_1 = 220$ nF, deci $Q = 0{,}5\sqrt{2{,}2} = 0{,}742$. Vârful curbei de câștig este de doar 0,04 dB.
+
+</Step>
+<Step title="Calculezi R">
+
+$R = 1 / (2\pi \cdot 100 \cdot \sqrt{220\text{ nF} \cdot 100\text{ nF}}) = 10{,}7$ kΩ. Valoarea E24 de 11 kΩ dă $f_0 = 97{,}5$ Hz. Valoarea E12 de 10 kΩ ar da 107 Hz.
+
+</Step>
+<Step title="Verifici răspunsul">
+
+Cu 11 kΩ, câștigul este $-0{,}09$ dB la 50 Hz, $-2{,}8$ dB la 100 Hz, $-12{,}5$ dB la 200 Hz și $-40{,}4$ dB la 1 kHz. Punctul de $-3$ dB este la 102 Hz, puțin peste $f_0$, pentru că $Q$ este peste 0,707.
+
+</Step>
+<Step title="Verifici în laborator">
+
+Condensatoarele de 5 % mută $f_0$ între 93 Hz și 103 Hz. Pe osciloscop, la $f_0$ ieșirea este întârziată față de intrare cu exact un sfert de perioadă, 90°: așa găsești cel mai ușor $f_0$ în laborator.
+
+</Step>
+<Answer>$C_1 = 220$ nF, $C_2 = 100$ nF, $R = 11$ kΩ: $f_0 = 97{,}5$ Hz, $-3$ dB la 102 Hz, $-40{,}4$ dB la 1 kHz</Answer>
+</Problem>
+
+<Problem title="Un semnal de test de 1 kHz cu punte Wien" level={3} given={["TL071 alimentat la $\\pm 12$ V", "$C = 10$ nF", "două diode 1N4148", "$R_g = 10$ kΩ"]} find={["$R$", "$R_f$", "amplitudinea"]}>
+<Step title="Stabilești frecvența">
+
+$R = 1 / (2\pi \cdot 1000 \cdot 10^{-8}) = 15{,}9$ kΩ. Valoarea E24 de 16 kΩ dă $f_0 = 995$ Hz. Valoarea E12 de 15 kΩ ar da 1061 Hz.
+
+</Step>
+<Step title="Asiguri pornirea">
+
+Ca $R_f$ pune 15 kΩ în serie cu 6,8 kΩ. Amplificarea la pornire este $1 + 21{,}8 / 10 = 3{,}18$, deci amplificarea pe buclă este 1,06. Zgomotul de la $f_0$ crește într-o sinusoidă, de circa 1,8 ori la fiecare perioadă, așa că ajunge de la microvolți la volți în circa 25 ms.
+
+</Step>
+<Step title="Oprești creșterea">
+
+Leagă două diode 1N4148 în antiparalel pe rezistorul de 6,8 kΩ. Curentul de reacție pune pe el $6{,}8 / 31{,}8 = 0{,}21$ din ieșire. Pe la 0,5 V diodele încep să conducă și scurtcircuitează o parte din cei 6,8 kΩ, deci amplificarea scade spre $1 + 15/10 = 2{,}5$. Amplitudinea se stabilizează acolo unde amplificarea este exact 3.
+
+</Step>
+<Step title="Măsori">
+
+Diodele încep să conducă la o ieșire de circa $0{,}5 / 0{,}21 = 2{,}3$ V la vârf, iar o simulare cu modelul diodei 1N4148 se stabilizează la 2,9 V la vârf și 992 Hz. Un multimetru pe domeniul Hz trebuie să arate circa 990 Hz. Cu condensatoare de 5 %, te poți aștepta la orice valoare între 950 Hz și 1050 Hz.
+
+</Step>
+<Answer>$R = 16$ kΩ, $R_f = 15$ kΩ + 6,8 kΩ, cu diodele pe cei 6,8 kΩ: circa 2,9 V la vârf, la circa 990 Hz (995 Hz după formulă)</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Un ESP32 eșantionează la 10 kHz un semnal de până la 1 kHz. Un filtru trece-jos Butterworth cu $f_c = 1$ kHz trebuie să atenueze cu cel puțin 40 dB frecvența de 5 kHz, jumătate din frecvența de eșantionare. Ce ordin îți trebuie?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+La $5 f_c$, $|H| = 1 / \sqrt{1 + 5^{2n}}$. Ordinul 1 dă $-14{,}1$ dB, ordinul 2 dă $-28{,}0$ dB, iar ordinul 3 dă $-41{,}9$ dB. Îți trebuie ordinul 3: un etaj de ordinul 1, de exemplu trece-josul inversor de mai sus, urmat de un etaj Sallen-Key cu $Q = 1$, amândouă la 1 kHz.
+
+</details>
+
+</Column>
+<Column>
+
+Un NE555 comandă un buzzer piezo cu $R_A = 1$ kΩ, $R_B = 3{,}3$ kΩ și $C = 100$ nF. Află frecvența și factorul de umplere.
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$f = 1{,}44 / ((1000 + 6600) \cdot 10^{-7}) = 1895$ Hz. Factorul de umplere este $(R_A + R_B) / (R_A + 2R_B) = 4{,}3 / 7{,}6 = 57$ %, cu $t_{sus} = 298$ µs și $t_{jos} = 229$ µs.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Inversezi C1 și C2 într-un Sallen-Key">Condensatorul mai mare merge la ieșire. Cu 20 nF și 10 nF inversate, Q scade de la 0,707 la 0,354.</Mistake>
+<Mistake wrong="Folosești ceramice X7R sau Y5V într-un filtru">Valoarea lor se schimbă cu zeci de procente cu tensiunea și cu temperatura. Folosește condensatoare C0G sau cu film.</Mistake>
+<Mistake wrong="Faci amplificarea unei punți Wien exact 3">Oscilatorul poate să nu pornească. Treci puțin peste 3 și adaugă un limitator: diode, un bec sau un JFET.</Mistake>
+<Mistake wrong="Aștepți precizie de 1 % de la un 555 cu electrolitic">Un condensator de $\pm 20$ % dă o frecvență de $\pm 20$ %. Reglează un rezistor sau folosește un cristal.</Mistake>
+<Mistake wrong="Ignori banda amplificatorului operațional">Un filtru de 100 kHz cu un AO de 1 MHz nu mai este ideal. Ține $f_0$ înmulțit cu Q mult sub produsul amplificare-bandă.</Mistake>
+</Mistakes>
+
+## Calculează în Python
+
+Prima celulă desenează un filtru de ordinul 1 și trei filtre de ordinul 2 cu Q diferit pe aceeași diagramă Bode. A doua celulă simulează în timp oscilatorul de relaxare cu amplificator operațional și compară perioada măsurată cu formula.
+
+<CodeCell title="sallen_key.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+f0 = 1000.0
+f = np.logspace(1, 5, 400)
+x = f / f0
+
+H1 = 1 / (1 + 1j * x)
+plt.semilogx(f, 20 * np.log10(abs(H1)), "k--", label="ordinul 1, RC")
+for Q in [0.5, 0.707, 2.0]:
+    H = 1 / (1 - x**2 + 1j * x / Q)
+    plt.semilogx(f, 20 * np.log10(abs(H)), label=f"ordinul 2, Q = {Q}")
+    at_f0 = 20 * np.log10(Q)
+    at_10 = 20 * np.log10(abs(1 / (1 - 100 + 10j / Q)))
+    print(f"Q = {Q:5.3f}: {at_f0:6.2f} dB la f0, {at_10:6.2f} dB la 10 f0")
+
+plt.axhline(-3, color="gray", ls=":")
+plt.ylim(-80, 15)
+plt.xlabel("frecvență (Hz)")
+plt.ylabel("câștig (dB)")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<CodeCell title="relaxation.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+Vsat = 12.0                  # excursia ieșirii amplificatorului, volți
+R, C = 10e3, 100e-9          # rezistorul și condensatorul de temporizare
+R1, R2 = 10e3, 10e3          # divizorul triggerului Schmitt
+beta = R2 / (R1 + R2)
+
+dt = 1e-6
+n = 10000                    # 10 ms
+t = np.arange(n) * dt
+vc = np.zeros(n)
+vo = np.zeros(n)
+out, v = Vsat, 0.0
+edges = []
+for k in range(n):
+    v += (out - v) / (R * C) * dt          # condensatorul se încarcă spre ieșire
+    if out > 0 and v >= beta * Vsat:
+        out = -Vsat
+        edges.append(t[k])
+    elif out < 0 and v <= -beta * Vsat:
+        out = Vsat
+        edges.append(t[k])
+    vc[k], vo[k] = v, out
+
+T_sim = 2 * np.mean(np.diff(edges[1:]))
+T_formula = 2 * R * C * np.log((1 + beta) / (1 - beta))
+print(f"perioada simulată: {T_sim * 1000:.3f} ms")
+print(f"formula:           {T_formula * 1000:.3f} ms, f = {1 / T_formula:.0f} Hz")
+
+plt.plot(t * 1000, vo, label="ieșire")
+plt.plot(t * 1000, vc, label="condensator")
+plt.xlabel("timp (ms)")
+plt.ylabel("tensiune (V)")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="afo-sallen-key" title="Valorile de proiectare ale unui filtru Sallen-Key">
+
+Scrie `sallen_key(r, c1, c2)` pentru un filtru Sallen-Key trece-jos cu amplificare unitară și două rezistoare egale `r`. `c1` este condensatorul legat la ieșire, iar `c2` cel legat la masă. Întoarce perechea `(f0, q)`: frecvența naturală în herți și factorul de calitate.
+
+<Starter>
+
+```python
+import math
+
+def sallen_key(r, c1, c2):
+    # codul tău aici
+    return 0, 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(sallen_key(11253.95, 20e-9, 10e-9), (1000.0, 0.70711), tol=1e-4), "11,25 kΩ, 20 nF și 10 nF dau un filtru Butterworth de 1 kHz")
+check(lambda: close(sallen_key(10e3, 10e-9, 10e-9), (1591.549, 0.5), tol=1e-4), "condensatoare egale dau Q = 0,5")
+check(lambda: close(sallen_key(10e3, 40e-9, 10e-9)[1], 1.0, tol=1e-6), "C1 de patru ori C2 dă Q = 1")
+check(lambda: close(sallen_key(20e3, 20e-9, 10e-9)[0], sallen_key(10e3, 20e-9, 10e-9)[0] / 2), "dublarea lui R înjumătățește f0")
+```
+
+</Tests>
+
+<Hint>Cu rezistoare egale, f0 = 1 / (2π R √(C1 C2)).</Hint>
+
+<Hint>Q = 0,5 · √(C1 / C2). Folosește `math.sqrt`.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def sallen_key(r, c1, c2):
+    f0 = 1 / (2 * math.pi * r * math.sqrt(c1 * c2))
+    q = 0.5 * math.sqrt(c1 / c2)
+    return f0, q
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="afo-relax-period" title="Perioada unui oscilator de relaxare">
+
+Scrie `relaxation_period(r, c, r1, r2)` care întoarce perioada în secunde a oscilatorului de relaxare cu amplificator operațional: rezistorul de temporizare `r`, condensatorul `c` și divizorul triggerului Schmitt, `r1` (de la ieșire la intrarea +) și `r2` (de la intrarea + la masă).
+
+<Starter>
+
+```python
+import math
+
+def relaxation_period(r, c, r1, r2):
+    # este corect doar când r1 este egal cu r2
+    return 2.197 * r * c
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(relaxation_period(10e3, 100e-9, 10e3, 10e3) * 1000, 2.19722, tol=1e-4), "R1 = R2, 10 kΩ și 100 nF dau 2,197 ms")
+check(lambda: close(relaxation_period(10e3, 1e-6, 10e3, 10e3) * 1000, 21.9722, tol=1e-4), "C de zece ori mai mare dă o perioadă de zece ori mai mare")
+check(lambda: close(relaxation_period(10e3, 100e-9, 100e3, 10e3) * 1000, 0.364643, tol=1e-4), "beta = 1/11 dă o perioadă mult mai scurtă, 0,365 ms")
+check(lambda: relaxation_period(10e3, 100e-9, 10e3, 20e3) > relaxation_period(10e3, 100e-9, 10e3, 10e3), "mai multă reacție pozitivă înseamnă praguri mai depărtate și o perioadă mai lungă")
+```
+
+</Tests>
+
+<Hint>Calculează întâi beta = r2 / (r1 + r2).</Hint>
+
+<Hint>Apoi T = 2 · r · c · ln((1 + beta) / (1 - beta)), cu `math.log`.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def relaxation_period(r, c, r1, r2):
+    beta = r2 / (r1 + r2)
+    return 2 * r * c * math.log((1 + beta) / (1 - beta))
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="afo-wien-gain"
+  question="Un oscilator cu punte Wien folosește un amplificator neinversor. Ce amplificare trebuie să aibă amplificatorul pentru o sinusoidă stabilă?"
+  options={["1", "2", "3", "29"]}
+  answer={2}
+  explanation="La f0 rețeaua Wien lasă să treacă 1/3 din semnal, cu defazaj 0°. Amplificarea pe buclă A · β trebuie să fie 1, deci A = 3. 29 este amplificarea de care are nevoie oscilatorul cu rețea de defazare RC în trei celule."
+/>
+
+<KeyIdeas>
+
+- Un amplificator operațional dă filtrului o amplificare mai mare decât 1 și o impedanță de ieșire mică, deci o sarcină nu îi schimbă răspunsul, și nu are nevoie de bobine.
+- Un filtru de ordinul 2 scade cu 40 dB pe decadă. Forma lui în jurul lui $f_0$ este stabilită de Q: 0,707 înseamnă Butterworth, cel mai plat, iar un Q mai mare face un vârf de circa Q la $f_0$.
+- Într-un filtru Sallen-Key trece-jos cu amplificare unitară și rezistoare egale, $f_0 = 1/(2\pi R\sqrt{C_1 C_2})$ și $Q = \tfrac{1}{2}\sqrt{C_1/C_2}$.
+- Un oscilator îndeplinește condiția Barkhausen: amplificarea pe buclă 1 și defazaj 0° la o singură frecvență. Puntea Wien lasă să treacă 1/3 la $f_0 = 1/(2\pi RC)$, deci amplificatorul ei are nevoie de amplificarea 3, iar un element neliniar menține amplitudinea.
+- Un oscilator de relaxare încarcă un condensator între două praguri, cu $T = 2RC\ln\frac{1+\beta}{1-\beta}$. Circuitul 555 face la fel între 1/3 și 2/3 din tensiunea de alimentare.
+
+</KeyIdeas>

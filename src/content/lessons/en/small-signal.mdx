@@ -1,0 +1,638 @@
+An amplifier has two jobs that look like one. First, a steady DC current must put the transistor in the middle of its active region and keep it there, whatever the part and the temperature. Then the signal, often only millivolts, moves the transistor a little around that point. Close to that point the transistor's curve is almost a straight line, so the gain becomes a single number you can compute.
+
+You meet this in every analog stage built from discrete transistors: the microphone preamplifier of a guitar pedal, the first stage of a radio receiver, the sensor amplifier in a car. The same method also explains the transistors inside an op-amp. This lesson sets up the operating point, then builds the small-signal model and uses it to find the gain of a common-emitter stage.
+
+<LessonMap recap={["Transistor in the active region: $I_C = \\beta I_B$ and $V_{BE} \\approx 0.7$ V", "Voltage divider: $V_{out} = V \\cdot R_2 / (R_1 + R_2)$", "Thevenin equivalent: a source $V_{TH}$ behind a resistor $R_{TH}$", "Reactance of a capacitor: $X_C = 1 / (2\\pi f C)$"]}>
+<Stage icon="🎯" title="The operating point">Where the transistor rests, and why the middle</Stage>
+<Stage icon="⚖️" title="Voltage-divider bias">A Q point that ignores β</Stage>
+<Stage icon="🔍" title="The small-signal idea">A curve that looks straight up close: g_m and r_π</Stage>
+<Stage icon="📢" title="Common-emitter gain">−g_m R_C, and what R_E does to it</Stage>
+<Stage icon="🛠️" title="Worked problems">A microphone preamplifier on 9 V</Stage>
+<Stage icon="🐍" title="Python">Bias against β, and the gain</Stage>
+</LessonMap>
+
+<Photos lesson="small-signal" />
+
+## The operating point
+
+<Columns>
+<Column>
+
+The DC voltages and currents of a transistor with no signal applied are its <Term id="operating-point">operating point</Term>, or Q point (Q for quiescent, at rest). For a bipolar transistor it is the pair $(V_{CE}, I_C)$, for a MOSFET $(V_{DS}, I_D)$. It sits on the <Term id="load-line">load line</Term> of the collector or drain resistor.
+
+The signal swings the point up and down along the load line. If Q sits near one end, the output hits cut-off or saturation on one half of the wave and the peaks are flattened, which is clipping. A Q point near the middle of the load line leaves the most room both ways.
+
+</Column>
+<Column>
+
+<Analogy title="Parking in the middle of the lane" icon="🚗" limits="A lane is symmetric. A transistor usually has more room on one side of Q than on the other, so the smaller side sets the limit.">
+
+The Q point is where the car drives with the wheel held still. The signal is the steering. Drive along the curb and the first small turn to that side hits it. Drive in the middle and you can steer either way by the same amount before anything touches.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="The load line of a common-emitter stage" kind="def" def="The load line of a common-emitter stage shows all the pairs of collector current and collector-emitter voltage allowed by the collector and emitter resistors. The operating point is chosen on it, usually near the middle, so the output can swing equally up and down." tex="I_C = \frac{V_{CC} - V_{CE}}{R_C + R_E}" symbols={[["V_{CC}", "supply voltage", "V"], ["V_{CE}", "collector-emitter voltage", "V"], ["R_C, R_E", "collector and emitter resistors", "Ω"], ["I_C", "collector current, taking $I_E \\approx I_C$", "A"]]}>
+
+It runs from $V_{CE} = V_{CC}$ at $I_C = 0$ (cut-off) to about $V_{CE} = 0.2$ V at $I_C \approx V_{CC}/(R_C + R_E)$ (saturation). With $R_E = 0$ it is the line of the MOSFET demo below.
+
+</Formula>
+
+The picture is the same for every transistor. In this demo the transistor is a MOSFET. At the start Q sits at $V_{DS} = 6$ V, half of $V_{DD} = 12$ V.
+
+<MosfetCurveLab />
+
+<Callout type="exercise" title="Three experiments with the curves">
+
+1. Move $V_{GS}$ to 2 V. Q goes to about 10.5 V. On which side is there little room left for the signal?
+2. Move $V_{GS}$ to 3.5 V. Q drops to about 2.6 V, near the edge of the triode region. Which half of a large output wave would clip first?
+3. Put $V_{GS}$ back to 3 V and halve $V_{DD}$. Where is Q now, and is it still in the middle?
+
+</Callout>
+
+The simplest way to set the Q point of an NPN transistor is one resistor $R_B$ from the supply to the base. It fixes the base current, $I_B = (V_{CC} - 0.7)/R_B$, and the collector current is then $\beta I_B$. The trouble is $\beta$. Two transistors of the same type can differ by a factor of three, and $\beta$ also rises with temperature.
+
+<Columns>
+<Column>
+
+| Fixed bias, $V_{CC} = 12$ V, $R_B = 1$ MΩ, $R_C = 4.7$ kΩ | $\beta = 100$ | $\beta = 300$ |
+|---|---|---|
+| Base current | 11.3 µA | 11.3 µA |
+| Collector current | 1.13 mA | would be 3.39 mA |
+| $V_{CE}$ | 6.7 V, near the middle | saturated, about 0.2 V |
+
+The circuit that was well biased with one transistor is saturated with the other: 3.39 mA through 4.7 kΩ would need 15.9 V, more than the supply.
+
+</Column>
+<Column>
+
+<Compare title="Two ways to bias" options={["Fixed base current", "Divider and R_E"]} rows={[["Parts", "1 resistor", "4 resistors"], ["I_C set by", "β · I_B", "(V_B − 0.7) / R_E"], ["β from 100 to 300", "I_C × 3, saturates", "I_C + 6 %"], ["Warm transistor", "Q point drifts", "Q point stays"]]} best={[0, 1, 1, 1]} verdict="Three more resistors buy a Q point that does not depend on the transistor you happen to pick." />
+
+</Column>
+</Columns>
+
+<InShort>The Q point is the DC state with no signal. Put it near the middle of the load line, and set it with something other than β.</InShort>
+
+## Voltage-divider bias
+
+<Columns>
+<Column>
+
+The standard circuit uses four resistors. $R_1$ and $R_2$ form a voltage divider that holds the base at a fixed voltage. A resistor $R_E$ goes from the emitter to ground, and $R_C$ from the collector to the supply. The values here are the ones of the amplifier you will try later in this lesson: $V_{CC} = 12$ V, $R_1 = 47$ kΩ, $R_2 = 10$ kΩ, $R_C = 4.7$ kΩ, $R_E = 1$ kΩ.
+
+</Column>
+<Column>
+
+<Analogy title="Cruise control" icon="🛞" limits="Cruise control reacts in seconds. The emitter resistor reacts at once, because it is the same current that flows through it.">
+
+The divider is the speed you set. If the car goes faster than that, cruise control eases off the throttle; if slower, it opens it. The emitter resistor does the same with the current: more current means less drive at the base.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Finding the Q point">
+<Step title="Base voltage">
+
+$V_B \approx V_{CC} \dfrac{R_2}{R_1 + R_2} = 12 \times \dfrac{10}{57} = 2.11$ V
+
+</Step>
+<Step title="Emitter voltage">
+
+$V_E = V_B - 0.7 = 1.41$ V
+
+</Step>
+<Step title="Emitter and collector current">
+
+$I_C \approx I_E = V_E / R_E = 1.41$ mA
+
+</Step>
+<Step title="Collector-emitter voltage">
+
+$V_{CE} = V_{CC} - I_C R_C - I_E R_E \approx 12 - 6.6 - 1.4 = 4.0$ V
+
+</Step>
+</Steps>
+
+None of these steps uses $\beta$. The emitter resistor makes this work. Suppose $I_C$ tries to rise. The voltage across $R_E$ rises with it, and since the divider holds the base still, $V_{BE}$ falls. A smaller $V_{BE}$ means less base current, which pulls $I_C$ back down. This negative feedback through the emitter resistor is <Term id="emitter-degeneration">emitter degeneration</Term>.
+
+<Columns>
+<Column>
+
+<Formula title="Quick estimate" kind="explain" def="A quick bias estimate that ignores the base current: the divider sets the base voltage, the emitter sits 0.7 V lower, and the emitter resistor turns that voltage into current. It is good when the divider current is at least ten times the base current." tex="I_C \approx I_E = \frac{V_B - 0.7}{R_E} \qquad V_B = V_{CC} \frac{R_2}{R_1 + R_2}" symbols={[["V_B", "base voltage set by the divider", "V"], ["R_E", "emitter resistor", "Ω"]]}>
+
+Good to within about 10 % when the divider current is at least ten times the base current. Here it gives 1.41 mA.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Divider bias with the base current" kind="explain" def="The base current loads the divider and lowers the base voltage slightly. Replacing the divider with its Thévenin equivalent gives the exact collector current; seen from the base, the emitter resistor appears $\beta + 1$ times larger." tex="I_E = \frac{V_{TH} - V_{BE}}{R_E + R_{TH}/(\beta + 1)} \qquad I_C = \frac{\beta}{\beta + 1} I_E" symbols={[["V_{TH}", "$V_{CC} R_2 / (R_1 + R_2)$", "V"], ["R_{TH}", "$R_1 \\parallel R_2$", "Ω"]]}>
+
+$\beta$ hardly matters as long as $R_{TH} \ll (\beta + 1) R_E$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Here $V_{TH} = 2.105$ V and $R_{TH} = 8.25$ kΩ. With $\beta = 100$ the exact formula gives $I_C = 1.29$ mA and $V_{CE} = 4.66$ V. With $\beta = 300$ it gives $I_C = 1.36$ mA and $V_{CE} = 4.22$ V. Tripling $\beta$ changed the collector current by 6 %. With fixed bias it would have tripled the current, a change of 200 %. The simple steps above gave 1.41 mA because they ignore the base current that flows through $R_{TH}$.
+
+<InShort>The divider fixes the base voltage, the emitter resistor turns it into a current, and β drops out.</InShort>
+
+<Quiz
+  id="ss-why-stable"
+  question="Why does voltage-divider bias with an emitter resistor keep the collector current almost the same when β changes from 100 to 300?"
+  options={["The divider supplies all the base current the transistor needs", "The emitter resistor gives negative feedback: if IC rises, VE rises and VBE falls", "A larger β lowers the voltage across the collector resistor", "The coupling capacitor blocks the change of β"]}
+  answer={1}
+  explanation="The divider holds the base voltage. A larger IC raises the voltage across RE, which lowers VBE and the base current. So IC is set by (VB - 0.7) / RE, not by β."
+/>
+
+## The small-signal idea
+
+<Columns>
+<Column>
+
+The collector current of a bipolar transistor depends exponentially on the base-emitter voltage, $I_C = I_S e^{V_{BE}/V_T}$. Here $V_T = kT/q$ is the <Term id="thermal-voltage">thermal voltage</Term>, about 26 mV at room temperature. An exponential is far from a straight line. But a small piece of any smooth curve looks straight, so for a small change $v_{be}$ around the Q point the current changes in proportion.
+
+</Column>
+<Column>
+
+<Analogy title="The Earth looks flat" icon="🌍" limits="Walk far enough and the curve shows. For the transistor, a few millivolts is already far: see the table below.">
+
+Standing in a field, the ground looks flat, although the Earth is round. You only see a small piece, and a small piece of a smooth curve is almost a straight line. The small-signal model looks at the transistor's curve from that close.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="From the exponential to a straight line">
+<Step title="The DC point">
+
+At the Q point the transistor carries $I_C$ at $V_{BE}$. The signal adds a small $v_{be}$ on top.
+
+</Step>
+<Step title="The slope">
+
+For a small step, the change of current is the slope times the step: $i_c = \dfrac{dI_C}{dV_{BE}}\, v_{be}$.
+
+</Step>
+<Step title="The slope of an exponential">
+
+The derivative of $I_S e^{V_{BE}/V_T}$ is the same exponential divided by $V_T$, so the slope is $I_C / V_T$.
+
+</Step>
+<Step title="The result">
+
+$i_c = g_m v_{be}$ with $g_m = I_C / V_T$. The slope depends only on the bias current.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Bipolar transistor" kind="def" def="The transconductance $g_m$ says how much the collector current changes for each volt of small signal on the base, in A/V. For a bipolar transistor it is the collector current divided by $V_T$, so it grows with the bias current. $r_\pi$ is the resistance the signal sees looking into the base." tex="g_m = \frac{I_C}{V_T} \qquad r_\pi = \frac{\beta}{g_m}" symbols={[["g_m", "transconductance", "S"], ["V_T", "thermal voltage, about 0.026", "V"], ["r_\\pi", "resistance seen looking into the base", "Ω"]]}>
+
+At $I_C = 1$ mA, $g_m = 38.5$ mS. At the 1.29 mA of our circuit, $g_m = 49.5$ mS and, with $\beta = 100$, $r_\pi = 2.02$ kΩ.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="MOS transistor in saturation" kind="def" def="The transconductance of a MOSFET says how much the drain current changes for each volt of signal on the gate. For the same transistor it grows with the square root of the drain current, so more slowly than for a bipolar transistor." tex="g_m = k \, V_{ov} = \frac{2 I_D}{V_{GS} - V_{th}}" symbols={[["k", "process and size factor", "A/V²"], ["V_{ov}", "overdrive, $V_{GS} - V_{th}$", "V"], ["I_D", "drain current at Q", "A"]]}>
+
+The gate draws no steady current, so the input resistance at the gate is practically infinite. The demo MOSFET at 4 mA and $V_{ov} = 2$ V has $g_m = 4$ mS.
+
+</Formula>
+
+</Column>
+</Columns>
+
+$g_m$ is the <Term id="transconductance">transconductance</Term>: how many amperes of collector current each volt at the input adds. A bipolar transistor at the same 4 mA has $g_m = 4/26 = 154$ mS, almost 40 times more than the MOSFET. Bipolar transistors give more gain per milliampere. MOSFETs win on input current and on density.
+
+<Columns>
+<Column>
+
+How small is small? Compare the exponential with its tangent at Q, for a step $v_{be}$ at the base:
+
+| Step $v_{be}$ | Error of the straight line |
+|---|---|
+| 1 mV | 2 % |
+| 5 mV | 9 % |
+| 10 mV | 18 % |
+
+The model is good for signals of a few millivolts at the base.
+
+</Column>
+<Column>
+
+<Cards cols={2}>
+<Card title="Base to emitter" icon="🔌">A resistor $r_\pi = \beta / g_m$. It is what the signal source sees at the base.</Card>
+<Card title="Collector to emitter" icon="➡️">A current source $g_m v_{be}$, controlled by the voltage across $r_\pi$.</Card>
+</Cards>
+
+These two linear parts are the <Term id="small-signal-model">small-signal model</Term>. They replace the transistor for the signal only.
+
+</Column>
+</Columns>
+
+<Steps title="From the real circuit to the small-signal circuit">
+<Step title="Find the Q point">Solve the DC circuit and get $I_C$, then $g_m$ and $r_\pi$.</Step>
+<Step title="Short the DC sources">A constant voltage has no change, so for the signal $V_{CC}$ is the same node as ground.</Step>
+<Step title="Short the large capacitors">At the signal frequency the coupling and bypass capacitors have a reactance much smaller than the resistances around them.</Step>
+<Step title="Replace the transistor">Put in $r_\pi$ and the current source $g_m v_{be}$, then solve with Ohm's and Kirchhoff's laws.</Step>
+</Steps>
+
+<InShort>Around Q, a small signal sees a linear transistor: $i_c = g_m v_{be}$, with $g_m = I_C / V_T$ and $r_\pi = \beta / g_m$.</InShort>
+
+## Gain of the common-emitter stage
+
+<Columns>
+<Column>
+
+In the <Term id="common-emitter">common-emitter</Term> amplifier the signal enters at the base and leaves at the collector. If a capacitor shorts $R_E$ for the signal, the whole input signal is $v_{be}$. The collector current changes by $g_m v_{in}$, and that change flows through $R_C$. A rising current makes the collector voltage fall, so the output is inverted.
+
+</Column>
+<Column>
+
+<Analogy title="A valve and a narrow pipe" icon="🚰" limits="A valve does not invert anything. The minus sign appears because the collector voltage, measured from ground, is the supply minus the drop across the collector resistor.">
+
+A small turn of a valve (the base voltage) changes the flow a lot (the collector current). That flow through a narrow pipe (the collector resistor) makes a large pressure drop. A narrower pipe turns the same flow change into a bigger pressure swing.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Emitter bypassed" kind="explain" def="When a capacitor bypasses the emitter resistor, the emitter is at ground for the signal. The gain is then large and inverted, but it depends on $g_m$, so it changes with the bias current and the temperature." tex="A_v = \frac{v_{out}}{v_{in}} = -g_m R_C" symbols={[["A_v", "voltage gain", ""], ["R_C", "collector resistor, with any load in parallel", "Ω"]]}>
+
+With $g_m = 49.5$ mS and $R_C = 4.7$ kΩ, $A_v = -233$. An input of 1 mV peak gives 0.23 V peak, inverted. The minus sign is the 180° phase shift.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Emitter not bypassed" kind="explain" def="Without the bypass capacitor, the emitter resistor gives negative feedback. The gain falls to about $R_C/R_E$, but it no longer depends on the bias current or the temperature, and the distortion is lower." tex="A_v = -\frac{g_m R_C}{1 + g_m R_E} \approx -\frac{R_C}{R_E}" symbols={[["R_E", "emitter resistor the signal current flows through", "Ω"], ["g_m R_E", "how much feedback $R_E$ gives", ""]]}>
+
+Here $-232.5/(1 + 49.5) = -4.6$. That is 50 times less gain, but it no longer depends on $I_C$ or the temperature, and the stage takes a much larger input before it distorts.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Two capacitors let the stage keep its DC bias and still pass the signal. A <Term id="coupling-capacitor">coupling capacitor</Term> in series with the input passes the signal and blocks DC, so the source cannot shift the Q point. A <Term id="bypass-capacitor">bypass capacitor</Term> across $R_E$ keeps the DC feedback of $R_E$ and removes it for the signal. Size both from the lowest signal frequency $f_L$.
+
+<Columns>
+<Column>
+
+<Formula title="Coupling capacitor" kind="explain" def="The coupling capacitor lets the AC signal into the base and blocks the DC voltage of the source. At the lowest signal frequency, its reactance must not exceed the input resistance of the stage, otherwise the low tones are lost." tex="C_{in} \ge \frac{1}{2\pi f_L R_{in}} \qquad R_{in} = R_1 \parallel R_2 \parallel r_\pi" symbols={[["f_L", "lowest signal frequency", "Hz"], ["R_{in}", "input resistance of the stage", "Ω"]]}>
+
+Here $R_{in} = 1.62$ kΩ. Down to 100 Hz that means at least $1/(2\pi \cdot 100 \cdot 1620) = 0.98$ µF.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Bypass capacitor" kind="explain" def="The bypass capacitor shorts the emitter resistor for the signal without changing the DC bias. At the lowest signal frequency its reactance must be smaller than the resistance seen at the emitter, about $1/g_m$, which usually needs a large electrolytic capacitor." tex="C_E \ge \frac{1}{2\pi f_L \cdot (1/g_m)} = \frac{g_m}{2\pi f_L}" symbols={[["1/g_m", "resistance seen looking into the emitter", "Ω"]]}>
+
+At the lowest frequency its reactance must not exceed $1/g_m = 20$ Ω. Down to 100 Hz that needs at least 79 µF, so 100 µF is a common choice.
+
+</Formula>
+
+</Column>
+</Columns>
+
+The circuit below is the divider-biased amplifier of this lesson, with $\beta = 100$ and no bypass capacitor. A 0.1 V, 5 Hz source drives the base through a 47 µF coupling capacitor, and the oscilloscope shows the input and the signal across $R_C$. Expect a gain of about 4.6: an output of about 0.46 V peak, inverted. Select $R_E$ and read the DC voltage at the emitter, about 1.3 V.
+
+<CircuitPlayground example="ce-amplifier" />
+
+<Callout type="exercise" title="Experiments">
+
+1. Measure the peak output and divide it by the 0.1 V input. Is it close to 4.6?
+2. Change $R_E$ to 2 kΩ. The gain should fall to about 2.3. What happens to the DC voltage at the emitter?
+3. Now try $R_E = 500$ Ω. The DC current would rise to about 2.4 mA, and 2.4 mA through 4.7 kΩ needs more than 11 V. What does the output do?
+4. Put $R_E$ back to 1 kΩ and raise the input amplitude to 1 V. Does the output still look like a sine wave?
+
+</Callout>
+
+<InShort>The gain is $-g_m R_C$ with the emitter bypassed and about $-R_C/R_E$ without the bypass: less gain, but stable and more linear.</InShort>
+
+<UseCases title="Where you meet this" intro="Every analog stage with a transistor starts with a Q point and a gain from the small-signal model.">
+<UseCase sector="Audio" icon="🎙️" title="Microphone preamplifiers" impact="A few millivolts become a volt.">A low-noise transistor stage biased at a fraction of a milliampere adds 30 to 40 dB of gain before the signal reaches a converter.</UseCase>
+<UseCase sector="Telecom" icon="📡" title="Radio receivers" impact="g_m sets the gain of the first stage.">The low-noise amplifier after the antenna is a single transistor whose bias current sets its transconductance, its gain and its noise.</UseCase>
+<UseCase sector="Integrated circuits" icon="🔬" title="Op-amp input stages" impact="Bias currents set by current mirrors.">Inside an op-amp, every transistor runs at a Q point set by on-chip current sources, and the gain of each stage is $g_m$ times a load resistance.</UseCase>
+<UseCase sector="Sensors" icon="🌡️" title="Sensor front ends" impact="Stable gain over temperature.">An emitter resistor or source resistor keeps the gain of a sensor amplifier the same from a cold start to a hot engine bay.</UseCase>
+</UseCases>
+
+## Worked problems
+
+All four problems use one audio stage: a BC547 on a 9 V battery that amplifies an electret microphone, with $R_1$ = 68 kΩ, $R_2$ = 18 kΩ, $R_C$ = 3.9 kΩ and $R_E$ = 1 kΩ. With β = 200 the divider formula gives the Q point $I_C$ = 1.10 mA, $V_E$ = 1.11 V and $V_C$ = 4.71 V. Audio goes down to 20 Hz.
+
+<Problem title="Gain and capacitors of the preamplifier" level={1} given={["$I_C = 1.10$ mA", "$\\beta = 200$", "$R_C = 3.9$ kΩ, $R_E$ fully bypassed", "$R_1 = 68$ kΩ, $R_2 = 18$ kΩ", "$f_L = 20$ Hz"]} find={["$A_v$", "$C_{in}$", "$C_E$"]}>
+<Step title="Small-signal parameters">
+
+$g_m = 1.10\ \text{mA}/26\ \text{mV} = 42.3$ mS and $r_\pi = 200/0.0423 = 4.73$ kΩ.
+
+</Step>
+<Step title="Gain">
+
+$A_v = -g_m R_C = -0.0423 \cdot 3900 = -165$.
+
+</Step>
+<Step title="Input resistance">
+
+The source sees the divider and the base in parallel: $68 \parallel 18 \parallel 4.73 = 3.55$ kΩ.
+
+</Step>
+<Step title="Coupling capacitor">
+
+$C_{in} \ge 1/(2\pi \cdot 20 \cdot 3550) = 2.2$ µF. Take 4.7 µF, which moves the corner down to 9.5 Hz.
+
+</Step>
+<Step title="Bypass capacitor">
+
+At 20 Hz its reactance must not exceed $1/g_m = 23.6$ Ω: $C_E \ge 1/(2\pi \cdot 20 \cdot 23.6) = 337$ µF. Take 470 µF, rated 6.3 V or more. The emitter sits at +1.1 V, so its + lead goes to the emitter.
+
+</Step>
+<Answer>$A_v = -165$, $C_{in}$ = 4.7 µF and $C_E$ = 470 µF, both electrolytic</Answer>
+</Problem>
+
+<Problem title="Trading gain for linearity" level={2} given={["the stage above", "target gain about 20", "$R_{E1} + R_{E2} = 1$ kΩ, only $R_{E2}$ bypassed"]} find={["$R_{E1}$, $R_{E2}$", "$A_v$", "$R_{in}$", "the new bypass capacitor"]}>
+<Step title="The unbypassed part">
+
+From $A_v = -g_m R_C/(1 + g_m R_{E1}) = -20$, the factor $1 + g_m R_{E1}$ must be $165/20 = 8.25$. So $R_{E1} = 7.25/0.0423 = 171$ Ω. Take 180 Ω, and $R_{E2}$ = 820 Ω. The sum stays 1 kΩ, so the Q point does not move.
+
+</Step>
+<Step title="The new gain">
+
+$A_v = -\dfrac{165}{1 + 0.0423 \cdot 180} = -\dfrac{165}{8.62} = -19.2$
+
+</Step>
+<Step title="The new input resistance">
+
+The base now shows $r_\pi + (\beta + 1) R_{E1} = 4.73 + 201 \cdot 0.18 = 40.9$ kΩ. With the divider, the stage has $68 \parallel 18 \parallel 40.9 = 10.6$ kΩ, three times more than before. A 1 µF coupling capacitor is now enough.
+
+</Step>
+<Step title="Linearity">
+
+Only $1/8.62$ of the input appears across the junction. A 10 mV input gives 1.16 mV at the junction, so the error of the straight-line model falls from 18 % to 2.2 %.
+
+</Step>
+<Step title="Check the bypass capacitor">
+
+Its reactance now only has to stay below $R_{E1} + 1/g_m = 204$ Ω: at least 39 µF for 20 Hz, so 47 µF instead of 470 µF.
+
+</Step>
+<Answer>$R_{E1}$ = 180 Ω and $R_{E2}$ = 820 Ω with 47 µF across it: $A_v = -19.2$ and $R_{in}$ = 10.6 kΩ</Answer>
+</Problem>
+
+<Problem title="The next stage loads the output" level={2} given={["$g_m = 42.3$ mS", "$R_C = 3.9$ kΩ", "next stage: $R_L = 10$ kΩ", "split version: $1 + g_m R_{E1} = 8.62$"]} find={["$A_v$ with the load, both versions", "the output coupling capacitor"]}>
+<Step title="The load is in parallel with R_C">
+
+For the signal, the supply is ground, so $R_L$ sits across $R_C$: $3.9 \parallel 10 = 2.81$ kΩ.
+
+</Step>
+<Step title="Bypassed version">
+
+$A_v = -0.0423 \cdot 2810 = -119$ instead of -165.
+
+</Step>
+<Step title="Split version">
+
+$A_v = -0.0423 \cdot 2810/8.62 = -13.8$ instead of -19.2. The gain falls by the same 28 % in both versions.
+
+</Step>
+<Step title="Output coupling capacitor">
+
+It feeds $R_C + R_L = 13.9$ kΩ: $C \ge 1/(2\pi \cdot 20 \cdot 13\,900) = 0.57$ µF, so 1 µF.
+
+</Step>
+<Step title="Check with a light load">
+
+A follower such as a TL071 behind a 1 MΩ bias resistor loads the stage by only 0.4 %, so the gain stays at -19.1. The output resistance of a common-emitter stage is about $R_C$.
+
+</Step>
+<Answer>-119 and -13.8 with a 10 kΩ load; 1 µF at the output</Answer>
+</Problem>
+
+<Problem title="How large can the signal be?" level={3} given={["$V_{CC} = 9$ V", "$V_C = 4.71$ V, $V_E = 1.11$ V", "$V_{CE,sat} \\approx 0.3$ V", "bypassed: $A_v = -165$", "split: $A_v = -19.2$"]} find={["the largest input before clipping, both versions"]}>
+<Step title="Room upward">
+
+The collector can rise to 9 V when the transistor cuts off: $9 - 4.71 = 4.29$ V of room.
+
+</Step>
+<Step title="Room downward">
+
+It can fall only to about 0.3 V above the emitter: $4.71 - 1.11 - 0.3 = 3.30$ V. The downward side clips first.
+
+</Step>
+<Step title="Bypassed version">
+
+$3.30/165 = 20$ mV. In practice the limit is a few mV, because at 10 mV the straight-line model is already 18 % off and the wave is visibly distorted.
+
+</Step>
+<Step title="Split version">
+
+The emitter now moves too, by $7.62/8.62 = 0.88$ of the input and opposite to the collector. So $V_{CE}$ changes by $19.2 + 0.88 = 20.0$ times the input, and 3.30 V of room allows $3.30/20.0 = 165$ mV.
+
+</Step>
+<Step title="Check on an oscilloscope">
+
+Raise the input until the lower peaks of the collector voltage flatten. That amplitude is the limit, and it should match the number above within the spread of the parts.
+
+</Step>
+<Answer>About 20 mV in theory (a few mV in practice) when bypassed, about 165 mV in the split version</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+A stage runs at $I_C$ = 2 mA with $R_C$ = 2.2 kΩ and $R_E$ = 470 Ω. Find the gain with and without a bypass capacitor, and the bypass capacitor for signals down to 50 Hz.
+
+<details>
+<summary>Show the answer</summary>
+
+$g_m = 2/26 = 76.9$ mS. Bypassed: $A_v = -0.0769 \cdot 2200 = -169$. Without the capacitor: $-169/(1 + 0.0769 \cdot 470) = -169/37.2 = -4.55$, close to $-R_C/R_E = -4.68$. At 50 Hz the reactance of the bypass capacitor must not exceed $1/g_m = 13$ Ω: $C_E \ge 1/(2\pi \cdot 50 \cdot 13) = 245$ µF, so 330 µF.
+
+</details>
+
+</Column>
+<Column>
+
+A microphone gives 10 mV peak into the split version of the worked problems, loaded by 10 kΩ. What do you see at the output?
+
+<details>
+<summary>Show the answer</summary>
+
+The loaded gain is -13.8, so the output is $13.8 \cdot 10 = 138$ mV peak, inverted. The collector has about 3 V of room each way, so the waveform is clean.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Mixing units in g_m">Use $I_C$ in amperes and $V_T$ in volts: 1 mA gives 0.001/0.026 = 38.5 mS.</Mistake>
+<Mistake wrong="Biasing with a fixed base current">The Q point then follows β, which varies by three times between parts. Use a divider and an emitter resistor.</Mistake>
+<Mistake wrong="Forgetting the load">The next stage is in parallel with $R_C$ for the signal and can cut the gain by a quarter or more.</Mistake>
+<Mistake wrong="Fitting the bypass electrolytic the wrong way round">The emitter is above ground, so the + lead goes to the emitter.</Mistake>
+<Mistake wrong="Measuring the gain with a clipping output">Keep the input small enough that both peaks of the output stay round, or the ratio means nothing.</Mistake>
+<Mistake wrong="Trusting the model at large signals">At 10 mV on the junction the straight line is 18 % off. Use an unbypassed $R_E$ for larger inputs.</Mistake>
+</Mistakes>
+
+## Compute it in Python
+
+The cell compares fixed bias and divider bias as $\beta$ goes from 50 to 400. Change `re` or `r2` and watch how the divider curve moves.
+
+<CodeCell title="bias.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+vcc, rc, vbe = 12.0, 4700.0, 0.7
+r1, r2, re = 47e3, 10e3, 1e3
+rb = 1e6
+
+beta = np.linspace(50, 400, 100)
+
+# fixed bias: Ic = beta * Ib, but never more than the collector circuit allows
+ic_fixed = np.minimum(beta * (vcc - vbe) / rb, (vcc - 0.2) / rc)
+
+# divider bias, with the Thevenin equivalent of the divider
+vth = vcc * r2 / (r1 + r2)
+rth = r1 * r2 / (r1 + r2)
+ie = (vth - vbe) / (re + rth / (beta + 1))
+ic_div = beta / (beta + 1) * ie
+
+for b in [100, 200, 300]:
+    n = np.argmin(np.abs(beta - b))
+    print(f"beta = {b}: fixed {ic_fixed[n] * 1000:.2f} mA, divider {ic_div[n] * 1000:.2f} mA")
+
+plt.plot(beta, ic_fixed * 1000, label="fixed bias")
+plt.plot(beta, ic_div * 1000, label="divider + RE")
+plt.xlabel("beta")
+plt.ylabel("IC (mA)")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="ss-divider-bias" title="Collector current of a divider-biased stage">
+
+Write `divider_bias_ic(vcc, r1, r2, re, beta, vbe=0.7)` that returns the collector current in amperes of an NPN transistor with voltage-divider bias. Use the Thevenin equivalent of the divider and the formula with $R_{TH}/(\beta + 1)$, then $I_C = \frac{\beta}{\beta + 1} I_E$.
+
+<Starter>
+
+```python
+def divider_bias_ic(vcc, r1, r2, re, beta, vbe=0.7):
+    # your code here
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: abs(divider_bias_ic(12, 47e3, 10e3, 1e3, 100) / 1.28633e-3 - 1) < 1e-4, "the lesson's circuit with beta = 100 gives 1.29 mA")
+check(lambda: abs(divider_bias_ic(12, 47e3, 10e3, 1e3, 300) / 1.36325e-3 - 1) < 1e-4, "with beta = 300 it gives 1.36 mA")
+check(lambda: abs(divider_bias_ic(12, 47e3, 10e3, 1e3, 1e9) / 1.40526e-3 - 1) < 1e-4, "with a huge beta it tends to (VTH - VBE) / RE")
+check(lambda: divider_bias_ic(12, 47e3, 10e3, 1e3, 300) / divider_bias_ic(12, 47e3, 10e3, 1e3, 100) < 1.07, "tripling beta changes IC by less than 7 %")
+```
+
+</Tests>
+
+<Hint>vth = vcc * r2 / (r1 + r2) and rth = r1 * r2 / (r1 + r2).</Hint>
+
+<Hint>ie = (vth - vbe) / (re + rth / (beta + 1)), then multiply by beta / (beta + 1).</Hint>
+
+<Solution>
+
+```python
+def divider_bias_ic(vcc, r1, r2, re, beta, vbe=0.7):
+    vth = vcc * r2 / (r1 + r2)
+    rth = r1 * r2 / (r1 + r2)
+    ie = (vth - vbe) / (re + rth / (beta + 1))
+    return beta / (beta + 1) * ie
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="ss-ce-gain" title="Voltage gain of a common-emitter stage">
+
+Write `ce_gain(ic, rc, re=0.0)` that returns the voltage gain of a common-emitter stage biased at collector current `ic`, with collector resistor `rc` and an unbypassed emitter resistor `re` (0 when it is bypassed). Use $V_T = 0.026$ V and $A_v = -g_m R_C / (1 + g_m R_E)$. The gain is negative.
+
+<Starter>
+
+```python
+def ce_gain(ic, rc, re=0.0):
+    gm = ic / 0.026
+    # this forgets the emitter resistor: fix it
+    return -gm * rc
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(ce_gain(2.6e-3, 1000), -100), "2.6 mA gives gm = 100 mS, so 1 kOhm gives a gain of -100")
+check(lambda: abs(ce_gain(1e-3, 4700) / -180.769 - 1) < 1e-4, "1 mA and 4.7 kOhm give about -181")
+check(lambda: abs(ce_gain(2.6e-3, 4700, 1000) / -4.65347 - 1) < 1e-4, "an unbypassed 1 kOhm emitter resistor cuts the gain to about -4.65")
+check(lambda: ce_gain(1e-3, 1000, 100) < 0, "the common-emitter stage inverts")
+```
+
+</Tests>
+
+<Hint>First gm = ic / 0.026.</Hint>
+
+<Hint>Then divide -gm * rc by 1 + gm * re.</Hint>
+
+<Solution>
+
+```python
+def ce_gain(ic, rc, re=0.0):
+    gm = ic / 0.026
+    return -gm * rc / (1 + gm * re)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="ss-gain"
+  question="A common-emitter stage is biased at IC = 2.6 mA, with RC = 2.2 kΩ and the emitter resistor fully bypassed. Taking VT = 26 mV, the voltage gain is about:"
+  options={["-22", "-85", "-220", "-2200"]}
+  answer={2}
+  explanation="gm = 2.6 mA / 26 mV = 100 mS. The gain is -gm · RC = -0.1 S · 2200 Ω = -220."
+/>
+
+<KeyIdeas>
+
+- The operating point (Q point) is the DC state of the transistor with no signal. Put it near the middle of the load line so the signal can swing both ways.
+- Fixed base-current bias follows β, which varies by a factor of three. Voltage-divider bias with an emitter resistor sets $I_C \approx (V_B - 0.7)/R_E$, almost independent of β.
+- Around the Q point the transistor is linear for small signals: $g_m = I_C / V_T$ for a bipolar transistor, $g_m = 2 I_D / (V_{GS} - V_{th})$ for a MOSFET, and $r_\pi = \beta / g_m$.
+- The common-emitter gain is $-g_m R_C$ with a bypassed emitter, and about $-R_C/R_E$ without the bypass capacitor.
+- Coupling capacitors pass the signal and block DC. A bypass capacitor removes $R_E$ for the signal only. Size both from the lowest signal frequency.
+
+</KeyIdeas>

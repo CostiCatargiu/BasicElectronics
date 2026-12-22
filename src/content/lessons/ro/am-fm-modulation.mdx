@@ -1,0 +1,659 @@
+O voce sau o melodie este un semnal lent: de la circa 30 Hz până la 15 kHz. Nu îl poți trimite departe prin radio așa cum este, iar două posturi care l-ar emite în același timp s-ar amesteca. Modulația rezolvă ambele probleme. Ea pune mesajul pe o sinusoidă rapidă, purtătoarea, schimbându-i amplitudinea (AM) sau frecvența (FM). Lecția construiește ambele tipuri, le analizează spectrele și puterea și arată de ce radioul FM sună mai curat decât radioul AM.
+
+Întâlnești aceste idei în radioul mașinii, în stația AM din cabina oricărui avion de linie, în stațiile walkie-talkie și în telecomanda de 433 MHz a unei mașini. Aceleași reguli (benzi laterale, bandă, deviație) revin și în radiourile digitale din Wi-Fi, LoRa și Bluetooth.
+
+<LessonMap recap={["O sinusoidă: $A \\cos(2\\pi f t)$, cu amplitudinea $A$ și frecvența $f$", "Lungimea de undă: $\\lambda = c / f$, cu $c = 3 \\cdot 10^8$ m/s", "Puterea unei sinusoide pe un rezistor: $P = A^2 / (2R)$", "Decibeli: $10 \\log_{10}$ dintr-un raport de puteri"]}>
+<Stage icon="✉️" title="De ce modulăm">Dimensiunea antenei și împărțirea spectrului</Stage>
+<Stage icon="📈" title="Modulația în amplitudine">Mesajul schimbă înălțimea purtătoarei</Stage>
+<Stage icon="📊" title="Spectrul AM și puterea lui">Două benzi laterale și unde se duce puterea</Stage>
+<Stage icon="〰️" title="Modulația în frecvență">Deviație, linii Bessel, regula lui Carson</Stage>
+<Stage icon="🔇" title="De ce rezistă FM la zgomot">Mai multă bandă pentru un sunet mai curat</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">Osciloscop, detector, PMR446, banda aeronautică</Stage>
+<Stage icon="🐍" title="Python">Spectrele AM și FM cu FFT</Stage>
+</LessonMap>
+
+## De ce modulăm
+
+<Columns>
+<Column>
+
+Semnalul pe care vrei să îl transmiți este mesajul, $x(t)$. Sinusoida rapidă care îl duce este <Term id="carrier">purtătoarea</Term>, $A \cos(2\pi f_c t)$, cu o frecvență a purtătoarei $f_c$ mult mai mare decât orice frecvență din mesaj. <Term id="modulation">Modulația</Term> înseamnă să schimbi o mărime a purtătoarei în ritmul mesajului.
+
+La receptor, pasul invers, demodulația, scoate mesajul de pe purtătoare.
+
+</Column>
+<Column>
+
+<Analogy title="Scrisori și duba poștei" icon="✉️" limits="O dubă adevărată nu schimbă scrisoarea. Purtătoarea se schimbă: mesajul este scris în amplitudinea sau în frecvența ei.">
+
+Mesajul este scrisoarea. Purtătoarea este duba poștei care o duce în orașul potrivit. Fiecare oraș are drumul lui, frecvența purtătoarei, așa că dubele nu se ciocnesc. La destinație, receptorul scoate scrisoarea din dubă și renunță la dubă.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Două motive pentru care modulăm">
+<Step title="Dimensiunea antenei">
+
+O antenă radiază bine când are circa un sfert de lungime de undă. Pentru un ton de 1 kHz, asta înseamnă 75 km, ceea ce nu poate construi nimeni.
+
+</Step>
+<Step title="Purtătoare mai sus, antenă mai scurtă">
+
+Mută mesajul pe o purtătoare AM de 1 MHz și sfertul de lungime de undă devine 75 m. La 100 MHz, pentru FM, are doar 75 cm.
+
+</Step>
+<Step title="Împărțirea spectrului">
+
+Fiecare post își pune mesajul în jurul altei frecvențe purtătoare. Receptorul acordează un filtru trece-bandă pe o singură purtătoare și le ignoră pe celelalte.
+
+</Step>
+</Steps>
+
+<Formula title="Lungimea de undă" kind="def" def="Lungimea de undă este distanța parcursă de o undă electromagnetică pe durata unei perioade, egală cu viteza luminii împărțită la frecvență. Cu cât frecvența este mai mare, cu atât lungimea de undă este mai mică, iar dimensiunile antenelor scad în aceeași proporție." tex="\lambda = \frac{c}{f}" symbols={[["\\lambda", "lungimea de undă", "m"], ["c", "viteza luminii, $3 \\cdot 10^8$", "m/s"], ["f", "frecvența", "Hz"]]}>
+
+Wi-Fi la 2,4 GHz are $\lambda = 12{,}5$ cm.
+
+</Formula>
+
+<Formula title="Antena monopol în sfert de undă" kind="explain" def="Antena monopol verticală, montată deasupra unui plan de masă conductor, este rezonantă și radiază eficient când lungimea ei este un sfert din lungimea de undă. Planul de masă înlocuiește, prin imaginea electrică, a doua jumătate a unui dipol în semiundă." tex="\ell = \frac{\lambda}{4} = \frac{c}{4f}" symbols={[["\\ell", "lungimea antenei", "m"], ["\\lambda", "lungimea de undă", "m"], ["c", "viteza luminii, $3 \\cdot 10^8$", "m/s"], ["f", "frecvența radiată", "Hz"]]}>
+
+La 446 MHz (stațiile PMR446) rezultă 16,8 cm, de aceea stațiile portabile au antene scurte.
+
+</Formula>
+
+<Cards cols={3}>
+<Card title="Mesajul" icon="🎙️">Audio între circa 30 Hz și 15 kHz. Prea lent ca să fie radiat de o antenă mică.</Card>
+<Card title="Purtătoarea" icon="📡">O sinusoidă pură de circa 0,5 până la 1,6 MHz pentru radioul AM, 88 până la 108 MHz pentru radioul FM.</Card>
+<Card title="Semnalul modulat" icon="📻">O bandă îngustă de frecvențe în jurul purtătoarei, pe care receptorul se poate acorda.</Card>
+</Cards>
+
+<InShort>Modulația urcă un mesaj lent pe o purtătoare rapidă, ca o antenă scurtă să îl poată radia și ca multe posturi să împartă eterul.</InShort>
+
+## Modulația în amplitudine
+
+<Columns>
+<Column>
+
+În modulația în amplitudine (AM), mesajul schimbă înălțimea purtătoarei. Imaginează-ți o purtătoare desenată foarte des pe hârtie și o curbă lentă care îi unește vârfurile. Acea curbă lentă este <Term id="envelope">anvelopa</Term>, iar în AM are forma mesajului.
+
+Cât de adânc variază anvelopa spune <Term id="modulation-index">indicele de modulație</Term> $m$. Cu $m = 0$ purtătoarea este nemodulată. Cu $m = 1$ anvelopa variază de la $0$ la $2A$.
+
+</Column>
+<Column>
+
+<Analogy title="Un variator pe un bec care clipește repede" icon="💡" limits="Un bec care clipește prea repede ca să vezi clipește totuși doar de circa 100 de ori pe secundă, mai rar decât oscilează vocea. O purtătoare radio oscilează de un milion de ori pe secundă, mult mai repede decât mesajul.">
+
+Un bec clipește foarte repede, prea repede ca să vezi. Rotește încet variatorul în sus și în jos în timp ce vorbești, iar luminozitatea îți urmează vocea. Clipitul este purtătoarea, poziția variatorului este anvelopa.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Semnalul modulat în amplitudine" kind="def" def="Semnalul modulat în amplitudine (MA) este o purtătoare de înaltă frecvență a cărei amplitudine variază după semnalul modulator, astfel încât înfășurătoarea are forma mesajului. Gradul de modulație $m$ exprimă adâncimea variației; pentru demodularea fără distorsiuni cu detector de înfășurătoare trebuie ca $m \le 1$." tex="s(t) = A\left[1 + m \cos(2\pi f_m t)\right] \cos(2\pi f_c t)" symbols={[["A","amplitudinea purtătoarei","V"],["m","gradul de modulație",""],["f_m","frecvența semnalului modulator","Hz"],["f_c","frecvența purtătoarei","Hz"]]}>
+
+Expresia $A[1 + m \cos(2\pi f_m t)]$ este înfășurătoarea. Formula este scrisă pentru un semnal modulator sinusoidal; un semnal audio real este o sumă de astfel de componente.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Determinarea gradului de modulație pe osciloscop" kind="explain" def="Gradul de modulație în amplitudine se determină pe osciloscop din valoarea maximă și valoarea minimă a înfășurătoarei. La modulația de 100 %, înfășurătoarea atinge valoarea zero." tex="m = \frac{V_{\max} - V_{\min}}{V_{\max} + V_{\min}}" symbols={[["m","gradul de modulație",""],["V_{\\max}","valoarea maximă a înfășurătoarei","V"],["V_{\\min}","valoarea minimă a înfășurătoarei","V"]]}>
+
+Exemplu: $A = 10$ V și $m = 0{,}5$ dau o înfășurătoare între 5 V și 15 V, iar $(15 - 5) / (15 + 5) = 0{,}5$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Încearcă în laborator. Pornește în AM, mișcă $m$ și urmărește cum anvelopa punctată urmează mesajul.
+
+<ModulationLab />
+
+<Callout type="exercise" title="Experimente în AM">
+
+1. Pune $m = 1$. Unde atinge anvelopa zero? Apoi treci la $m = 1{,}3$. Ce se întâmplă cu anvelopa și cu randamentul?
+2. Dublează frecvența mesajului. Cât de mult se depărtează cele două benzi laterale și care este noua bandă?
+
+</Callout>
+
+<Callout type="warning" title="Supramodulația">
+
+Dacă $m \gt 1$, paranteza devine negativă într-o parte din fiecare perioadă a mesajului, iar acolo purtătoarea își inversează faza. Detectorul de anvelopă urmărește doar mărimea parantezei, fără semn, așa că mesajul iese distorsionat, iar spectrul se lățește peste canalele vecine. Emițătoarele de radiodifuziune țin $m$ sub 1.
+
+</Callout>
+
+<InShort>În AM anvelopa este mesajul. Adâncimea ei, $m$, trebuie să rămână între 0 și 1.</InShort>
+
+## Spectrul AM și puterea lui
+
+Un semnal AM arată ca o singură sinusoidă a cărei înălțime se schimbă. Pentru un mesaj de un singur ton, el este de fapt suma a trei sinusoide simple. Vezi asta dacă desfaci formula:
+
+<Steps title="De la formulă la trei linii">
+<Step title="Transformi produsul în sumă">
+
+$\cos a \cos b = \tfrac{1}{2}[\cos(a - b) + \cos(a + b)]$, cu $a = 2\pi f_c t$ și $b = 2\pi f_m t$.
+
+</Step>
+<Step title="Desfaci paranteza">
+
+Termenul $A\cos(2\pi f_c t)$ rămâne: aceasta este purtătoarea. Termenul $mA\cos b \cos a$ se împarte în două jumătăți de $mA/2$.
+
+</Step>
+<Step title="Citești frecvențele">
+
+O jumătate stă la $f_c - f_m$, cealaltă la $f_c + f_m$. Acestea sunt cele două <Term id="sideband">benzi laterale</Term>.
+
+</Step>
+<Step title="Un mesaj real">
+
+Un semnal audio real are multe frecvențe, până la o frecvență maximă $f_m$. Fiecare bandă laterală devine o bandă întreagă, o copie în oglindă a spectrului mesajului, deci lățimea totală este $2 f_m$.
+
+</Step>
+</Steps>
+
+<Formula title="Spectrul semnalului MA" kind="explain" def="Spectrul unui semnal MA modulat cu un singur ton conține trei componente: purtătoarea și două frecvențe laterale, situate la $f_c - f_m$ și $f_c + f_m$. Amplitudinea fiecărei frecvențe laterale este $mA/2$, deci cel mult jumătate din amplitudinea purtătoarei." tex="s(t) = A \cos(2\pi f_c t) + \frac{mA}{2} \cos\big(2\pi (f_c - f_m) t\big) + \frac{mA}{2} \cos\big(2\pi (f_c + f_m) t\big)" symbols={[["A","amplitudinea purtătoarei","V"],["m","gradul de modulație",""],["f_c","frecvența purtătoarei","Hz"],["f_c \\pm f_m","frecvențele laterale, de amplitudine $mA/2$","Hz"]]}>
+
+Pe un analizor de spectru, fiecare frecvență laterală apare la $20 \log_{10}(m/2)$ dB față de purtătoare: $-6$ dB pentru $m = 1$ și $-12$ dB pentru $m = 0{,}5$.
+
+</Formula>
+
+<Columns>
+<Column>
+
+<Formula title="Lărgimea de bandă a semnalului MA" kind="explain" def="Semnalul modulator apare simetric de ambele părți ale purtătoarei, sub forma a două benzi laterale, deci lărgimea de bandă a semnalului MA este dublul frecvenței maxime a semnalului modulator. Ea determină distanța minimă dintre canalele posturilor vecine." tex="B_{AM} = 2 f_m" symbols={[["B_{AM}","lărgimea de bandă a semnalului MA","Hz"],["f_m","frecvența maximă a semnalului modulator","Hz"]]}>
+
+Radiodifuziunea MA din Europa transmite semnale audio până la 4,5 kHz, deci fiecare post ocupă 9 kHz. În banda de la 531 la 1602 kHz încap $1071 / 9 + 1 = 120$ de canale.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Puterea și randamentul modulației în amplitudine" kind="explain" def="Cea mai mare parte din puterea unui semnal MA se află în purtătoare, care nu conține informație. Benzile laterale adaugă numai $m^2/2$ din puterea purtătoarei, deci chiar la $m = 1$ doar o treime din puterea totală transportă mesajul." tex="P = P_c\left(1 + \frac{m^2}{2}\right) \qquad \eta = \frac{m^2}{2 + m^2}" symbols={[["P_c","puterea purtătoarei, $A^2 / (2R)$","W"],["P","puterea totală","W"],["m","gradul de modulație",""],["\\eta","fracțiunea din puterea totală aflată în benzile laterale",""]]}>
+
+Fiecare bandă laterală conține $\tfrac{m^2}{4} P_c$. Valoarea maximă, $\eta = 1/3$, se obține pentru $m = 1$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Doar benzile laterale duc mesajul. O purtătoare de 10 kW cu $m = 1$ cere 15 kW în total, iar doar 5 kW duc sunetul. Vorbirea are în medie circa $m = 0{,}3$, ceea ce dă $\eta = 0{,}09 / 2{,}09 = 4{,}3$ %. Purtătoarea irosește cea mai mare parte din putere, dar face receptorul foarte simplu.
+
+<Quiz
+  id="amfm-am-bandwidth"
+  question="Un post AM transmite audio cu frecvențe de până la 4,5 kHz. Cât de lat este semnalul lui?"
+  options={["4,5 kHz", "9 kHz", "18 kHz", "2,25 kHz"]}
+  answer={1}
+  explanation="Există câte o bandă laterală de fiecare parte a purtătoarei, fiecare la fel de lată ca mesajul. Deci B = 2 · 4,5 kHz = 9 kHz."
+/>
+
+### Detectorul de anvelopă
+
+<Columns>
+<Column>
+
+<Term id="envelope-detector">Detectorul de anvelopă</Term> este acel receptor simplu: o diodă, un condensator și un rezistor. Dioda lasă vârfurile pozitive să încarce condensatorul. Între vârfuri condensatorul se descarcă lent prin $R$. Tensiunea pe condensator urmărește vârfurile purtătoarei, adică anvelopa.
+
+Dacă $RC$ este prea mic, ieșirea are ondulații la frecvența purtătoarei. Dacă este prea mare, tensiunea nu poate scădea la fel de repede ca anvelopa, iar ieșirea rămâne în urma mesajului.
+
+</Column>
+<Column>
+
+<Formula title="Alegerea constantei de timp a detectorului de înfășurătoare" kind="explain" def="Constanta de timp a detectorului de înfășurătoare trebuie să fie mult mai mare decât perioada purtătoarei, pentru a filtra purtătoarea, și mult mai mică decât perioada celei mai înalte frecvențe a semnalului modulator, pentru ca tensiunea de ieșire să poată urmări înfășurătoarea." tex="\frac{1}{f_c} \ll RC \ll \frac{1}{f_m}" symbols={[["RC", "constanta de timp a detectorului", "s"], ["1/f_c", "o perioadă a purtătoarei", "s"], ["1/f_m", "o perioadă a celui mai înalt ton audio", "s"]]}>
+
+Pentru $f_c = 1$ MHz și $f_m = 4{,}5$ kHz: 1 µs $\ll RC \ll$ 222 µs. Cu 10 kΩ și 2,2 nF, $RC = 22$ µs.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Atelierul are un detector cu o purtătoare lentă, ca să vezi pe osciloscop dioda, condensatorul și mesajul recuperat.
+
+<CircuitPlayground example="am-detector" />
+
+<InShort>AM înseamnă o purtătoare plus două benzi laterale la $f_c \pm f_m$: $B = 2 f_m$, iar cel mult o treime din putere duce mesajul.</InShort>
+
+## Modulația în frecvență
+
+<Columns>
+<Column>
+
+În modulația în frecvență (FM), amplitudinea rămâne constantă, iar mesajul mută frecvența. Când mesajul este la maxim, frecvența purtătoarei urcă peste $f_c$. Când mesajul este la minim, coboară sub $f_c$.
+
+Cea mai mare abatere este <Term id="frequency-deviation">deviația de frecvență</Term> $\Delta f$. Ea este proporțională cu amplitudinea mesajului, nu cu frecvența lui. Un ton puternic mută frecvența mult, unul slab doar puțin.
+
+</Column>
+<Column>
+
+<Analogy title="O sirenă care îți urmează vocea" icon="🚨" limits="O sirenă variază cu sute de herți în jurul a 1 kHz. O purtătoare FM variază cu 75 kHz în jurul a 100 MHz, mai puțin de 0,1 %.">
+
+Imaginează-ți un fluier al cărui ton urcă atunci când vorbești tare și coboară când vorbești încet. Volumul lui nu se schimbă niciodată. Un ascultător care urmărește doar tonul îți aude mesajul.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De la frecvență la formula FM">
+<Step title="Frecvența instantanee">
+
+$f(t) = f_c + \Delta f \cos(2\pi f_m t)$: frecvența purtătoarei variază cu $\pm\Delta f$ în ritmul mesajului.
+
+</Step>
+<Step title="Faza este integrala frecvenței">
+
+Faza este $2\pi \int f(t)\,dt = 2\pi f_c t + \dfrac{\Delta f}{f_m}\sin(2\pi f_m t)$.
+
+</Step>
+<Step title="Dai un nume raportului">
+
+Raportul $\beta = \Delta f / f_m$ este indicele de modulație în FM. Poate fi mult peste 1.
+
+</Step>
+</Steps>
+
+<Formula title="Semnalul modulat în frecvență" kind="def" def="Semnalul modulat în frecvență (MF) are amplitudine constantă, iar frecvența lui instantanee variază după semnalul modulator, abătându-se cu cel mult $\Delta f$ (deviația de frecvență) de la frecvența purtătoarei. Indicele de modulație $\beta$ este raportul dintre deviația de frecvență și frecvența semnalului modulator." tex="s(t) = A \cos\big(2\pi f_c t + \beta \sin(2\pi f_m t)\big) \qquad \beta = \frac{\Delta f}{f_m}" symbols={[["A","amplitudinea, constantă","V"],["f_c","frecvența purtătoarei","Hz"],["\\Delta f","deviația de frecvență maximă","Hz"],["f_m","frecvența semnalului modulator","Hz"],["\\beta","indicele de modulație MF",""]]}>
+
+În radiodifuziunea MF, $\Delta f = 75$ kHz și $f_m = 15$ kHz dau $\beta = 5$. Amplitudinea $A$ rămâne constantă.
+
+</Formula>
+
+Spectrul FM nu are trei linii. Are linii la $f_c \pm n f_m$ pentru orice număr întreg $n$, cu amplitudinile $A \, |J_n(\beta)|$, unde $J_n$ este funcția Bessel de ordinul $n$. Nu trebuie să știi aceste funcții pe de rost. Câteva valori sunt de ajuns:
+
+<Columns>
+<Column>
+
+| β | Purtătoarea $J_0$ | $J_1$ | $J_2$ | $J_3$ | $J_4$ |
+|---|---|---|---|---|---|
+| 0,2 | 0,990 | 0,100 | 0,005 | 0,000 | 0,000 |
+| 1 | 0,765 | 0,440 | 0,115 | 0,020 | 0,002 |
+| 2,405 | 0,000 | 0,519 | 0,432 | 0,199 | 0,065 |
+| 5 | -0,178 | -0,328 | 0,047 | 0,365 | 0,391 |
+
+</Column>
+<Column>
+
+<Callout type="tip" title="Cum citești tabelul">
+
+Pentru $\beta$ mic (FM de bandă îngustă) contează doar prima pereche de linii, iar banda este circa $2 f_m$, ca la AM. Pe măsură ce $\beta$ crește, apar tot mai multe linii. La $\beta = 2{,}405$ linia purtătoarei dispare: toată puterea este în benzile laterale. Inginerii folosesc acest nul ca să calibreze deviația unui emițător.
+
+</Callout>
+
+</Column>
+</Columns>
+
+Liniile nu se opresc niciodată complet, dar scad repede după $n = \beta + 1$. <Term id="carsons-rule">Regula lui Carson</Term> dă banda care conține circa 98 % din putere:
+
+<Formula title="Regula lui Carson" kind="explain" def="Regula lui Carson estimează lărgimea de bandă a unui semnal MF, adică banda care conține aproximativ 98 % din puterea lui. Ea crește atât cu deviația de frecvență, cât și cu frecvența maximă a semnalului modulator; pentru radiodifuziunea MF rezultă circa 180 kHz pe canal." tex="B_{FM} \approx 2(\Delta f + f_m) = 2(\beta + 1) f_m" symbols={[["B_{FM}", "banda care conține circa 98 % din putere", "Hz"], ["\\Delta f", "deviația de vârf", "Hz"], ["f_m", "frecvența maximă a mesajului", "Hz"]]}>
+
+Radiodifuziunea FM: $2(75 + 15) = 180$ kHz. Canalele sunt la 200 kHz unul de altul, așa că banda de la 88 la 108 MHz are loc pentru 100 de canale. Un singur post FM ocupă tot atâta spectru cât 20 de posturi AM.
+
+</Formula>
+
+<Callout type="exercise" title="Experimente în FM (în laboratorul de mai sus)">
+
+1. Treci pe FM și crește încet $\beta$ de la 0,1. Câte linii apar? Pe la $\beta = 2{,}4$, ce se întâmplă cu linia purtătoarei?
+2. Păstrează $\Delta f$ aproximativ la fel, înjumătățind $f_m$ și dublând $\beta$. Se schimbă mult banda?
+
+</Callout>
+
+<InShort>FM păstrează amplitudinea și mută frecvența cu până la $\Delta f$. Banda ei este circa $2(\Delta f + f_m)$.</InShort>
+
+## De ce rezistă FM la zgomot
+
+<Columns>
+<Column>
+
+Zgomotul și interferențele se adună la semnalul recepționat și îi schimbă atât amplitudinea, cât și faza. În AM amplitudinea este chiar mesajul, așa că zgomotul de amplitudine trece direct în sunet: îl auzi ca un fâșâit și ca pocnituri de la fulgere sau de la motoare.
+
+Un receptor FM trece mai întâi semnalul printr-un limitator, care îl taie la o amplitudine constantă și astfel elimină zgomotul de amplitudine. Apoi măsoară doar frecvența, din distanța dintre trecerile prin zero. Zgomotul mută și aceste treceri, dar puțin. La un semnal puternic și o deviație mare, deplasarea este mică față de variația de 75 kHz a mesajului.
+
+</Column>
+<Column>
+
+<Analogy title="Citești un ceas prin ploaie" icon="🕰️" limits="Peste un anumit nivel de zgomot FM cedează brusc, ceea ce un ceas nu face.">
+
+Ploaia de pe geamul unui ceas estompează cât de luminoase par acele, dar nu și unde arată. AM citește luminozitatea, deci ploaia intră în mesaj. FM citește doar unde arată acele, deci puțină ploaie nu schimbă nimic.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="Câștigul de raport semnal-zgomot al modulației MF" kind="explain" def="Deasupra pragului de recepție MF și pentru un semnal modulator sinusoidal, raportul semnal-zgomot după demodulare este de $\tfrac{3}{2}\beta^2$ ori mai mare decât la transmisia în banda de bază cu aceeași putere recepționată. Câștigul crește cu pătratul indicelui de modulație, dar se plătește cu o bandă mai largă și dispare sub prag." tex="\frac{\text{SNR}_{FM}}{\text{SNR}_{\text{direct}}} = \frac{3}{2}\beta^2" symbols={[["\\text{SNR}_{FM}","raportul semnal-zgomot la ieșirea demodulatorului MF",""],["\\text{SNR}_{\\text{direct}}","raportul semnal-zgomot la transmisia în banda de bază, cu aceeași putere și aceeași densitate de zgomot",""],["\\beta","indicele de modulație MF",""]]}>
+
+Este valabil peste un raport purtătoare-zgomot de circa 10 dB. Pentru $\beta = 5$: de 37,5 ori, adică 15,7 dB. AM cu $m = 1$ atinge doar $1/3$ din cazul direct, deci FM-ul de radiodifuziune este de $37{,}5 \cdot 3 = 112{,}5$ ori, adică 20,5 dB, mai bun decât AM. Lecția următoare definește SNR și decibelii.
+
+</Formula>
+
+Sub acest prag, FM cedează repede: apar pocnituri și sunetul se întrerupe. De aceea un post FM dispare brusc la marginea zonei de acoperire, pe când un post AM devine treptat tot mai zgomotos.
+
+<Compare
+  title="AM sau FM?"
+  options={["AM", "FM"]}
+  rows={[["Mesajul schimbă", "Amplitudinea", "Frecvența"], ["Banda", "2 fm, 9 kHz pe post", "2(Δf + fm), 180 kHz pe post"], ["Receptorul", "O diodă și un RC: foarte simplu", "Limitator și detector de frecvență"], ["Zgomotul", "Trece direct în sunet", "Limitatorul elimină zgomotul de amplitudine"], ["Raza de acțiune", "Undele medii ocolesc Pământul: sute de km", "Undele VHF merg în linie dreaptă: circa 50 până la 100 km"]]}
+  verdict="AM este simplă și ajunge departe cu puțină bandă. FM sună mai curat și plătește pentru asta cu de 20 de ori mai multă bandă."
+/>
+
+<InShort>FM plătește un sunet mai curat cu bandă mai largă: cu cât deviația este mai mare, cu atât zgomotul de după demodulator este mai mic.</InShort>
+
+## Probleme rezolvate
+
+Problemele folosesc numerele pe care le întâlnești pe bancul de lucru: ecranul unui osciloscop, un detector din piese E12, o stație portabilă PMR446 și un emițător din banda aeronautică. Sunt ordonate de la ușor la greu.
+
+<Problem title="Citirea indicelui de modulație pe osciloscop" level={1} given={["semnal AM pe 50 Ω", "vârful anvelopei 3,0 V", "punctul cel mai de jos al anvelopei 1,0 V"]} find={["$m$", "puterea purtătoarei și a benzilor laterale"]}>
+<Step title="Indicele de modulație">
+
+$m = \dfrac{3{,}0 - 1{,}0}{3{,}0 + 1{,}0} = 0{,}5$. Dacă citești ambele valori vârf la vârf (6,0 V și 2,0 V), raportul iese la fel, cu condiția să nu amesteci cele două feluri de valori.
+
+</Step>
+<Step title="Amplitudinea purtătoarei">
+
+Anvelopa variază între $A(1 - m)$ și $A(1 + m)$, deci $A = (3{,}0 + 1{,}0)/2 = 2{,}0$ V.
+
+</Step>
+<Step title="Puterile">
+
+$P_c = A^2/(2R) = 4/100 = 40$ mW, adică 16,0 dBm. Fiecare bandă laterală are $\tfrac{m^2}{4} P_c = 2{,}5$ mW, adică 4,0 dBm. Totalul este $40 \cdot 1{,}125 = 45$ mW.
+
+</Step>
+<Step title="Verificare pe analizorul de spectru">
+
+Fiecare bandă laterală trebuie să stea la $20 \log_{10}(0{,}5/2) = -12{,}0$ dB față de purtătoare, iar într-adevăr $4{,}0 - 16{,}0 = -12{,}0$ dB.
+
+</Step>
+<Answer>$m = 0{,}5$, purtătoarea 40 mW (16 dBm), fiecare bandă laterală 2,5 mW (4 dBm), total 45 mW</Answer>
+</Problem>
+
+<Problem title="Un detector de anvelopă pentru o FI de 455 kHz" level={2} given={["FI = 455 kHz", "audio până la 4,5 kHz", "modulația cea mai adâncă $m = 0{,}8$", "dioda 1N4148"]} find={["$R$ și $C$"]}>
+<Step title="Cele două limite">
+
+O perioadă a purtătoarei durează $1/455\ \text{kHz} = 2{,}2$ µs. O perioadă audio durează $1/4{,}5\ \text{kHz} = 222$ µs. $RC$ trebuie să stea bine între ele.
+
+</Step>
+<Step title="Limita de sus, mai strictă">
+
+Ca să urmărească anvelopa care coboară fără să taie golurile (tăierea diagonală): $RC \le \dfrac{\sqrt{1 - m^2}}{2\pi f_m m} = \dfrac{0{,}6}{2\pi \cdot 4500 \cdot 0{,}8} = 26{,}5$ µs.
+
+</Step>
+<Step title="Piese standard">
+
+Ia $R = 10$ kΩ și $C = 2{,}2$ nF, ambele valori E12: $RC = 22$ µs. Asta înseamnă 10 perioade ale purtătoarei și rămâne sub 26,5 µs.
+
+</Step>
+<Step title="Verifică ondulația și dioda">
+
+Între vârfuri, condensatorul pierde circa $T/RC = 2{,}2/22 = 10$ % din tensiune. Această ondulație este la 455 kHz, mult peste ce se aude. O diodă 1N4148 are o cădere de circa 0,5 până la 0,6 V. La $m = 0{,}8$, golurile anvelopei au doar $0{,}2A$ și trebuie să rămână mult peste această cădere. Cu o purtătoare de 1 V ele au 0,2 V și ies aplatizate. De aceea etajul de FI trebuie să dea câțiva volți de vârf, sau se folosește o diodă cu germaniu ori Schottky, cu o cădere mai mică.
+
+</Step>
+<Answer>R = 10 kΩ și C = 2,2 nF (RC = 22 µs). Detectorul este un redresor monoalternanță urmat de un RC. [Deschide-l în atelier](/ro/playground?example=half-wave)</Answer>
+</Problem>
+
+<Problem title="Reglarea deviației unei stații PMR446" level={2} given={["FM în jurul a 446 MHz", "canale de 12,5 kHz", "$\\Delta f = 2{,}5$ kHz", "voce până la 3 kHz"]} find={["tonul de test $f_m$", "banda $B$", "lungimea antenei"]}>
+<Step title="Alege tonul">
+
+Linia purtătoarei dispare la $\beta = 2{,}405$. Pentru $\Delta f = 2{,}5$ kHz tonul trebuie să fie $f_m = 2500 / 2{,}405 = 1040$ Hz.
+
+</Step>
+<Step title="Reglează nivelul">
+
+Aplică un ton de 1040 Hz la intrarea de microfon și crește-i nivelul de la zero. În primul punct în care linia purtătoarei dispare de pe analizor, deviația este exact 2,5 kHz.
+
+</Step>
+<Step title="Verifică banda">
+
+Cu vocea până la 3 kHz, regula lui Carson dă $B = 2(2{,}5 + 3) = 11$ kHz. Încape în canalul de 12,5 kHz și mai rămân 1,5 kHz liberi.
+
+</Step>
+<Step title="Antena">
+
+Un sfert de lungime de undă la 446 MHz înseamnă $c/(4f) = 3 \cdot 10^8 / (4 \cdot 446 \cdot 10^6) = 16{,}8$ cm.
+
+</Step>
+<Answer>Ton de 1040 Hz, bandă de 11 kHz (încape în 12,5 kHz), antenă de circa 17 cm</Answer>
+</Problem>
+
+<Problem title="Amplificatorul de putere al unui emițător din banda aeronautică" level={3} given={["AM, purtătoare de 25 W pe 50 Ω", "vârfurile vocii la $m = 0{,}9$"]} find={["puterea totală $P$", "randamentul $\\eta$", "puterea de vârf a anvelopei"]}>
+<Step title="Amplitudinea purtătoarei">
+
+$P_c = A^2/(2R)$, deci $A = \sqrt{2 \cdot 50 \cdot 25} = 50$ V.
+
+</Step>
+<Step title="Benzile laterale și puterea totală">
+
+Fiecare bandă laterală: $\tfrac{0{,}81}{4} \cdot 25 = 5{,}06$ W. Total: $25 + 2 \cdot 5{,}06 = 35{,}1$ W, deci $\eta = 10{,}1 / 35{,}1 = 28{,}8$ %.
+
+</Step>
+<Step title="Puterea de vârf a anvelopei">
+
+În vârful anvelopei amplitudinea este $A(1 + m) = 95$ V. Puterea în acea clipă este $95^2 / 100 = 90{,}3$ W, adică de $(1 + m)^2 = 3{,}61$ ori puterea purtătoarei.
+
+</Step>
+<Step title="Verificare">
+
+Formula dă același total: $25 \cdot (1 + 0{,}81/2) = 35{,}1$ W. Amplificatorul trebuie să fie liniar până la 90 W de vârf, deși dă în medie doar 35 W.
+
+</Step>
+<Answer>35,1 W în total, 28,8 % în benzile laterale și 90 W putere de vârf a anvelopei, pe care amplificatorul trebuie să o suporte fără limitare</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Un osciloscop arată o anvelopă AM între 0,4 V și 3,6 V de vârf. Află $m$ și partea din putere care duce mesajul.
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$m = (3{,}6 - 0{,}4)/(3{,}6 + 0{,}4) = 3{,}2/4{,}0 = 0{,}8$. Randamentul este $\eta = m^2/(2 + m^2) = 0{,}64/2{,}64 = 24{,}2$ %. Trei sferturi din putere merg tot în purtătoare.
+
+</details>
+
+</Column>
+<Column>
+
+O stație de taxi mai veche folosea FM cu deviația de 5 kHz și voce până la 3 kHz. Încape într-un canal de 12,5 kHz?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+Regula lui Carson dă $B = 2(5 + 3) = 16$ kHz. Asta înseamnă cu 3,5 kHz mai mult decât canalul, deci semnalul intră în canalele vecine. De aceea canalele de 12,5 kHz folosesc o deviație de 2,5 kHz, care dă 11 kHz.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Amesteci valori de vârf și vârf la vârf în formula lui m">Citește punctul cel mai înalt și cel mai de jos al anvelopei la fel, ambele de vârf sau ambele vârf la vârf.</Mistake>
+<Mistake wrong="Iei banda FM ca 2Δf">Regula lui Carson adaugă frecvența mesajului: $2(\Delta f + f_m)$. Pentru PMR446 asta înseamnă 11 kHz, nu 5 kHz.</Mistake>
+<Mistake wrong="Tratezi β ca pe m">$\beta = 5$ este normal în radiodifuziunea FM. În AM, $m \gt 1$ face paranteza să treacă prin zero și distorsionează sunetul.</Mistake>
+<Mistake wrong="Alegi RC doar după purtătoare">Detectorul trebuie să urmărească și cea mai rapidă coborâre a anvelopei. Verifică $RC$ cu cea mai înaltă frecvență audio și cu cel mai mare $m$.</Mistake>
+<Mistake wrong="Crezi că benzile laterale primesc jumătate din puterea AM">Chiar la $m = 1$ primesc o treime. Cu vorbire la $m = 0{,}3$, doar circa 4 %.</Mistake>
+<Mistake wrong="Dimensionezi un amplificator AM după puterea medie">Vârfurile anvelopei ajung la $(1 + m)^2$ ori puterea purtătoarei: de 4 ori la $m = 1$.</Mistake>
+</Mistakes>
+
+<UseCases title="Unde o întâlnești" intro="AM și FM analogice încă transportă sunet, iar ideile lor se regăsesc în radioul digital.">
+<UseCase sector="Radiodifuziune" icon="📻" title="Radioul AM și FM" impact="531 până la 1602 kHz și 88 până la 108 MHz.">AM pe unde medii folosește canale de 9 kHz și ajunge noaptea la sute de kilometri. FM folosește canale de 200 kHz pentru sunet stereo de înaltă fidelitate.</UseCase>
+<UseCase sector="Aviație" icon="✈️" title="Radioul controlului de trafic aerian" impact="AM între 118 și 137 MHz.">Piloții și controlorii folosesc încă AM. Când două stații emit în același timp, se aud amândouă, deci un apel blocat este observat imediat.</UseCase>
+<UseCase sector="Telecom" icon="📟" title="Stații radio portabile" impact="FM de bandă îngustă, circa 12,5 kHz pe canal.">Stațiile walkie-talkie, cele din taxiuri și cele ale serviciilor de urgență folosesc FM cu o deviație mică, de 2,5 până la 5 kHz.</UseCase>
+<UseCase sector="Auto" icon="🔑" title="Telecomenzi auto și senzori" impact="AM și FM simple pe 433 MHz.">Cheile cu telecomandă și senzorii de presiune din pneuri pornesc și opresc o purtătoare, sau îi mută frecvența între două valori, ca să își trimită codurile.</UseCase>
+</UseCases>
+
+## Calculează spectrele în Python
+
+Celula construiește un semnal AM cu $f_c = 100$ kHz, $f_m = 5$ kHz și $m = 0{,}5$, apoi îi măsoară liniile cu FFT. Ar trebui să găsească purtătoarea la 1,0 și două benzi laterale la $m/2 = 0{,}25$.
+
+<CodeCell title="am_spectrum.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+fs = 1_000_000      # eșantioane pe secundă
+fc = 100_000        # purtătoarea, Hz
+fm = 5_000          # mesajul, Hz
+m = 0.5             # indicele de modulație AM
+N = 10_000          # 10 ms de semnal, 100 Hz pe fiecare bin FFT
+t = np.arange(N) / fs
+
+am = (1 + m * np.cos(2 * np.pi * fm * t)) * np.cos(2 * np.pi * fc * t)
+spec = np.abs(np.fft.rfft(am)) * 2 / N      # amplitudinea fiecărei linii
+f = np.fft.rfftfreq(N, 1 / fs)
+
+for freq in (fc - fm, fc, fc + fm):
+    k = int(round(freq / (fs / N)))
+    print(f"{freq / 1000:6.1f} kHz: amplitudine {spec[k]:.3f}")
+
+eta = m**2 / (2 + m**2)
+print(f"banda = {2 * fm / 1000:.0f} kHz, randament = {eta * 100:.1f} %")
+
+band = (f > 80_000) & (f < 120_000)
+plt.stem(f[band] / 1000, spec[band], markerfmt=" ", basefmt=" ")
+plt.xlabel("frecvență (kHz)")
+plt.ylabel("amplitudinea liniei")
+plt.title("AM, m = 0.5")
+plt.show()
+```
+
+</CodeCell>
+
+A doua celulă face un semnal FM cu $\beta = 2$ pe aceeași axă a timpului. Compară liniile FFT cu funcțiile Bessel, calculate din integrala lor $J_n(\beta) = \frac{1}{2\pi}\int_0^{2\pi} \cos(n\tau - \beta \sin\tau)\, d\tau$, și marchează banda Carson.
+
+<CodeCell title="fm_spectrum.py">
+
+```python
+beta = 2.0
+fm_sig = np.cos(2 * np.pi * fc * t + beta * np.sin(2 * np.pi * fm * t))
+spec_fm = np.abs(np.fft.rfft(fm_sig)) * 2 / N
+
+def bessel_j(n, x):
+    tau = np.linspace(0, 2 * np.pi, 512, endpoint=False)
+    return np.mean(np.cos(n * tau - x * np.sin(tau)))
+
+for n in range(5):
+    k = int(round((fc + n * fm) / (fs / N)))
+    print(f"n = {n}: FFT {spec_fm[k]:.4f}   |J_n(beta)| {abs(bessel_j(n, beta)):.4f}")
+
+B = 2 * (beta * fm + fm)
+print(f"banda Carson = {B / 1000:.0f} kHz")
+
+band = (f > 60_000) & (f < 140_000)
+plt.stem(f[band] / 1000, spec_fm[band], markerfmt=" ", basefmt=" ")
+plt.axvspan((fc - B / 2) / 1000, (fc + B / 2) / 1000, alpha=0.15, color="orange")
+plt.xlabel("frecvență (kHz)")
+plt.ylabel("amplitudinea liniei")
+plt.title("FM, beta = 2, banda Carson hașurată")
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="amfm-efficiency" title="Randamentul în putere al AM">
+
+Scrie `am_efficiency(m)`, care returnează partea din puterea unui semnal AM modulat cu un ton care se află în cele două benzi laterale, ca un număr între 0 și 1. Folosește $\eta = m^2 / (2 + m^2)$.
+
+<Starter>
+
+```python
+def am_efficiency(m):
+    # scrie codul tău aici
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(am_efficiency(1), 1 / 3), "cu m = 1, o treime din putere este în benzile laterale")
+check(lambda: close(am_efficiency(0.5), 0.25 / 2.25), "cu m = 0,5 randamentul este 11,1 %")
+check(lambda: close(am_efficiency(0), 0), "o purtătoare nemodulată nu trimite putere utilă")
+check(lambda: close(am_efficiency(0.3), 0.09 / 2.09), "vorbirea obișnuită, m = 0,3, dă 4,3 %")
+```
+
+</Tests>
+
+<Hint>Ridică mai întâi m la pătrat: m ** 2.</Hint>
+
+<Solution>
+
+```python
+def am_efficiency(m):
+    return m ** 2 / (2 + m ** 2)
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="amfm-carson" title="Banda FM după regula lui Carson">
+
+Scrie `carson_bandwidth(beta, f_m)`, care returnează banda în herți a unui semnal FM cu indicele de modulație `beta` și frecvența mesajului `f_m` în herți. Codul de pornire returnează banda AM, care este corectă doar când nu există deviație.
+
+<Starter>
+
+```python
+def carson_bandwidth(beta, f_m):
+    # aceasta este banda AM: adaugă deviația
+    return 2 * f_m
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(carson_bandwidth(5, 15e3), 180e3), "FM de radiodifuziune: beta = 5 și audio de 15 kHz cer 180 kHz")
+check(lambda: close(carson_bandwidth(0, 5e3), 10e3), "fără deviație este banda AM")
+check(lambda: close(carson_bandwidth(1, 1000), 4000), "beta = 1 și 1 kHz dau 4 kHz")
+check(lambda: close(carson_bandwidth(0.2, 3000), 7200), "FM de bandă îngustă este puțin mai lată decât AM")
+```
+
+</Tests>
+
+<Hint>Deviația este delta_f = beta * f_m.</Hint>
+
+<Hint>Apoi B = 2 * (delta_f + f_m).</Hint>
+
+<Solution>
+
+```python
+def carson_bandwidth(beta, f_m):
+    delta_f = beta * f_m
+    return 2 * (delta_f + f_m)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="amfm-fm-carson"
+  question="Un emițător FM are o deviație de frecvență de 75 kHz, iar cea mai mare frecvență audio este 15 kHz. Ce bandă dă regula lui Carson?"
+  options={["30 kHz", "90 kHz", "150 kHz", "180 kHz"]}
+  answer={3}
+  explanation="B = 2(Δf + fm) = 2(75 kHz + 15 kHz) = 180 kHz. 150 kHz ar număra doar deviația, iar 30 kHz este banda AM pentru audio de 15 kHz."
+/>
+
+<KeyIdeas>
+
+- Modulația pune un mesaj lent pe o purtătoare rapidă, ca o antenă scurtă ($\lambda/4$) să îl poată radia și ca multe posturi să poată împărți spectrul.
+- AM: $s(t) = A[1 + m\cos(2\pi f_m t)]\cos(2\pi f_c t)$. Păstrează $m \le 1$, altfel paranteza trece prin zero și sunetul se distorsionează.
+- Spectrul AM este purtătoarea plus două benzi laterale la $f_c \pm f_m$, deci $B = 2 f_m$. Doar $m^2 / (2 + m^2)$ din putere, cel mult o treime, duce mesajul. Un detector de anvelopă îl recuperează când $1/f_c \ll RC \ll 1/f_m$.
+- FM: mesajul mută frecvența cu până la $\Delta f$, iar $\beta = \Delta f / f_m$. Spectrul are linii Bessel la fiecare $f_m$, iar regula lui Carson dă $B \approx 2(\Delta f + f_m)$: 180 kHz pentru radiodifuziunea FM.
+- FM rezistă la zgomot pentru că informația este în frecvență, nu în amplitudine. Plătește cu bandă un raport semnal-zgomot mai bun, de $\tfrac{3}{2}\beta^2$ ori peste prag.
+
+</KeyIdeas>

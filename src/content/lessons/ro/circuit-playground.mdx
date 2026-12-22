@@ -1,0 +1,401 @@
+Ai studiat fiecare componentă separat. Acum pune-le împreună. Editorul de circuite simulează orice circuit pe care îl desenezi pe grilă și îți arată cum se mișcă sarcinile prin fiecare conductor și prin fiecare componentă. Lecția explică uneltele, apoi îți dă șase provocări mici de construit și de urmărit.
+
+Inginerii fac la fel înainte să lipească: încearcă un circuit pe un breadboard sau într-un simulator ca SPICE, citesc tensiunile și curenții și corectează proiectul cât încă e ieftin. Problemele rezolvate de la final sunt circuite reale din mașini și de pe plăci Arduino și ESP32, pe care le poți construi în editor, cu valori mai mici, ca să le verifici.
+
+<LessonMap recap={["Legea lui Ohm și puterea: $I = V / R$, $P = V \\cdot I$", "Circuite serie și paralel", "Rezistor, condensator, bobină, LED și tranzistor, din lecțiile anterioare", "Constanta de timp $\\tau = R \\cdot C$"]}>
+<Stage icon="🧰" title="Cum funcționează editorul">Pui componente, desenezi fire, citești valori</Stage>
+<Stage icon="💡" title="Un bec și un întrerupător">Prima buclă</Stage>
+<Stage icon="🔴" title="Un LED și rezistorul lui">Ce limitează curentul</Stage>
+<Stage icon="🔗" title="Serie și paralel">Care bec luminează cel mai tare</Stage>
+<Stage icon="🫙" title="Încărcarea unui condensator">Urmărești τ în timp real</Stage>
+<Stage icon="🔀" title="Tranzistorul ca întrerupător">Un curent mic comută unul mare</Stage>
+<Stage icon="🌀" title="Bobina și dioda de descărcare">De unde vine vârful de tensiune</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">LED-uri auto, becuri de remorcă, ESP32</Stage>
+</LessonMap>
+
+<Photos lesson="circuit-playground" />
+
+## Cum funcționează editorul
+
+<Cards cols={3}>
+<Card title="Paleta" icon="🎨">Componentele sunt grupate: Surse (baterie, sursă de c.a., sursă de curent), Pasive (rezistor, bec, întrerupător, buton, siguranță, condensator, bobină), Active (diodă, LED, tranzistor NPN, MOSFET) și Aparate de măsură (ampermetru, voltmetru). Firul este o unealtă, lângă Selectează și Șterge.</Card>
+<Card title="Așezi o componentă" icon="📍">Alege o componentă, apoi apasă pe o latură a grilei, segmentul dintre două puncte. Un tranzistor se pune pe un punct al grilei: baza sau grila în stânga, colectorul sau drena deasupra, emitorul sau sursa dedesubt.</Card>
+<Card title="Desenezi fire" icon="✏️">Cu unealta Fir, trage de la un punct al grilei la altul.</Card>
+<Card title="Citești o componentă" icon="🔎">Apasă pe o componentă ca s-o selectezi. Un cursor îi reglează valoarea, Inversează o întoarce, iar Șterge o elimină. Panoul arată tensiunea, curentul și puterea ei.</Card>
+<Card title="Întrerupătoare" icon="🔘">Apasă pe un întrerupător ca să-l deschizi sau să-l închizi.</Card>
+<Card title="Timp și afișare" icon="⏱️">Viteza încetinește timpul, de exemplu la 0,1× sau 0,01×, sau îl accelerează. Pauză îl oprește. Punctele galbene urmează <Term id="conventional-current">sensul convențional al curentului</Term>; pune Puncte mobile pe Electroni sau Ambele ca să vezi puncte albastre care se mișcă invers. Exemple încarcă un circuit gata făcut, iar Golește curăță grila.</Card>
+</Cards>
+
+Exemplul de mai jos este o baterie, un întrerupător și un bec. Apasă pe întrerupător.
+
+<CircuitPlayground example="lamp" />
+
+<Columns>
+<Column>
+
+<Callout type="info" title="Ce știe modelul">
+
+Bateria are o rezistență internă de 0,5 Ω. Becul este de 6 V și 0,5 W, adică 72 Ω. Un LED se arde peste 40 mA (butonul Repornește îl repară). Un rezistor se înroșește peste 0,25 W, iar o baterie care dă mai mult de 2 A arată un avertisment de scurtcircuit.
+
+</Callout>
+
+</Column>
+<Column>
+
+<Formula title="Puterea afișată de panou" kind="explain" def="Panoul afișează puterea absorbită de elementul selectat. Relația $P = VI$ este valabilă pentru orice element de circuit; formele care conțin $R$ sunt valabile numai pentru rezistoare, unde întreaga putere se transformă în căldură." tex="P = V \cdot I = I^2 R = \frac{V^2}{R}" symbols={[["V","tensiunea pe elementul selectat","V"],["I","intensitatea curentului prin element","A"],["R","rezistența, numai pentru rezistoare","Ω"],["P","puterea absorbită de element","W"]]}>
+
+Becul: $R = 6^2 / 0{,}5 = 72$ Ω.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Același editor are și o pagină proprie, cu mai mult loc: [editorul de circuite](/ro/playground).
+
+<InShort>Componentele stau pe laturile grilei, tranzistoarele pe puncte, iar firele se trag cu mouse-ul. Selectează o componentă ca să-i citești tensiunea, curentul și puterea.</InShort>
+
+## Un bec și un întrerupător
+
+Construiește singur primul circuit. Apasă Golește, pune o baterie, un întrerupător și un bec și leagă-le într-o singură buclă cu unealta Fir. Închide întrerupătorul și urmărește cum punctele galbene pornesc în același moment peste tot în buclă.
+
+<Callout type="exercise" title="Provocare">
+
+1. Cu întrerupătorul deschis, există curent undeva? Selectează întrerupătorul: ce tensiune este la bornele lui?
+2. Mută întrerupătorul de cealaltă parte a becului. Se schimbă ceva? De ce?
+3. Selectează becul și citește-i puterea. Compar-o cu valoarea nominală de 0,5 W. Ce tensiune a bateriei ar da exact 0,5 W?
+
+</Callout>
+
+<InShort>O buclă are același curent peste tot. Un întrerupător deschis preia toată tensiunea bateriei și oprește curentul.</InShort>
+
+## Un LED și rezistorul lui
+
+Încarcă „led” din meniul Exemple: o baterie de 9 V, un rezistor de 470 Ω și un LED roșu. Selectează LED-ul și citește-i curentul, circa 15 mA. Apoi selectează rezistorul, șterge-l și pune un conductor în locul lui.
+
+<Callout type="exercise" title="Provocare">
+
+1. Ce se întâmplă cu LED-ul fără rezistor? Citește curentul chiar înainte să se ardă.
+2. Apasă Repornește, pune rezistorul la loc și încearcă 100 Ω. Rezistă LED-ul?
+3. Care este cel mai mic rezistor care ține LED-ul sub 40 mA?
+4. Inversează LED-ul. De ce rămâne stins?
+
+</Callout>
+
+<Columns>
+<Column>
+
+Fără rezistor, singurul lucru care limitează curentul este rezistența de 0,5 Ω din baterie. LED-ul ține circa 2 V, deci ceilalți 7 V împing un curent de ordinul a $7 / 0{,}5 = 14$ A, cu mult peste cei 40 mA pe care îi suportă LED-ul. Rezistorul preia tensiunea în plus și stabilește curentul. De aceea fiecare LED are unul.
+
+</Column>
+<Column>
+
+<Formula title="Curentul prin LED" kind="explain" def="Aplicând a doua lege a lui Kirchhoff pe ochiul circuitului, diferența dintre tensiunea sursei și tensiunea directă a LED-ului cade pe rezistorul de limitare și pe rezistența internă a bateriei. Fără rezistor, curentul este limitat numai de rezistența internă, care este mică, și poate distruge LED-ul." tex="I = \frac{V_s - V_f}{R + R_{\text{int}}}" symbols={[["I","intensitatea curentului prin LED","A"],["V_s","tensiunea sursei, aici 9 V","V"],["V_f","tensiunea directă a LED-ului, circa 2 V pentru roșu","V"],["R","rezistorul de limitare","Ω"],["R_{\\text{int}}","rezistența internă a bateriei, aici 0,5 Ω","Ω"]]}>
+
+Cu 9 V și 470 Ω: $(9 - 2) / 470{,}5 = 14{,}9$ mA.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<InShort>Un LED își fixează singur tensiunea, deci doar un rezistor îi poate fixa curentul.</InShort>
+
+## Becuri în serie și în paralel
+
+Acest exemplu are două becuri în <Term id="series-circuit">serie</Term> pe o ramură și un singur bec pe o ramură în <Term id="parallel-circuit">paralel</Term>, la 6 V.
+
+<CircuitPlayground example="series-parallel" />
+
+<Callout type="exercise" title="Provocare">
+
+1. Care bec luminează cel mai tare? Selectează fiecare bec și compară tensiunile și puterile.
+2. Șterge unul dintre cele două becuri în serie. Ce se întâmplă cu celălalt și cu becul singur?
+3. Selectează bateria. Este curentul ei suma curenților din cele două ramuri?
+
+</Callout>
+
+<Columns>
+<Column>
+
+Fiecare bec în serie primește jumătate din cei 6 V și jumătate din curent, deci ia un sfert din puterea becului singur. Întrerupe ramura serie și ambele ei becuri se sting, în timp ce ramura paralelă își păstrează toți cei 6 V.
+
+</Column>
+<Column>
+
+<Formula title="Puterea unui bec în serie" kind="explain" def="Două becuri identice în serie primesc fiecare jumătate din tensiunea sursei și, dacă rezistența lor rămâne aceeași, sunt străbătute de jumătate din curentul unui bec singur; fiecare disipă deci un sfert din puterea acestuia. Un filament real are rezistența mai mică la temperatură mai scăzută, de aceea puterea reală este ceva mai mare." tex="P_{\text{serie}} = \frac{(V/2)^2}{R} = \frac{1}{4} \cdot \frac{V^2}{R}" symbols={[["P_{\\text{serie}}","puterea disipată de fiecare bec din serie","W"],["V","tensiunea sursei","V"],["R","rezistența unui bec, 72 Ω","Ω"]]}>
+
+La 6 V: 0,5 W pentru becul singur, 0,125 W pentru fiecare bec în serie.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Quiz
+  id="series-lamps-power"
+  question="Două becuri identice în serie la 6 V, comparate cu un bec singur la 6 V. Fiecare bec în serie ia:"
+  options={["Aceeași putere", "Jumătate din putere", "Un sfert din putere", "De două ori mai multă putere"]}
+  answer={2}
+  explanation="Fiecare bec în serie primește jumătate din tensiune și, cu rezistența dublată, jumătate din curent. Puterea este tensiunea înmulțită cu curentul, deci fiecare ia un sfert."
+/>
+
+## Încărcarea unui condensator
+
+Încarcă „rc”: o baterie de 9 V, un întrerupător, un rezistor de 1 kΩ și un condensator de 1000 µF. <Term id="time-constant">Constanta de timp</Term> este $\tau = R C = 1$ s. Închide întrerupătorul și urmărește punctele: pornesc repede, la circa 9 mA, și încetinesc pe măsură ce condensatorul se umple.
+
+<Callout type="exercise" title="Provocare">
+
+1. Cât durează până când punctele aproape se opresc? Compară cu $5\tau$.
+2. Selectează condensatorul la o secundă după ce ai închis întrerupătorul. Este tensiunea lui circa 63 % din 9 V?
+3. Deschide întrerupătorul. Își păstrează condensatorul sarcina?
+4. Pune C la 100 µF și repetă. Ce se schimbă?
+
+</Callout>
+
+<Columns>
+<Column>
+
+<Formula title="Încărcarea condensatorului" kind="explain" def="La conectarea unui condensator descărcat, printr-un rezistor, la o tensiune constantă $V$, tensiunea condensatorului crește exponențial spre $V$, iar intensitatea curentului scade exponențial de la $V/R$ spre zero. Curentul scade pentru că, pe măsură ce condensatorul se încarcă, pe rezistor rămâne o tensiune tot mai mică." tex="v_C(t) = V\left(1 - e^{-t/\tau}\right) \qquad \tau = R \cdot C" symbols={[["v_C","tensiunea pe condensator","V"],["V","tensiunea sursei","V"],["t","timpul de la conectare","s"],["\\tau","constanta de timp","s"],["R","rezistența rezistorului","Ω"],["C","capacitatea condensatorului","F"]]}>
+
+Cu 9 V și $\tau = 1$ s: după 1 s, $9 \cdot 0{,}632 = 5{,}7$ V; după 5 s, 8,94 V.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Curentul inițial de încărcare" kind="explain" def="Tensiunea pe un condensator nu poate varia brusc, deci în momentul închiderii întrerupătorului un condensator descărcat are tensiunea zero și se comportă ca un scurtcircuit. Întreaga tensiune a sursei se află pe rezistor, iar curentul are valoarea maximă, $V/R$." tex="I_0 = \frac{V}{R}" symbols={[["I_0","intensitatea curentului în momentul închiderii întrerupătorului","A"],["V","tensiunea sursei","V"],["R","rezistența rezistorului","Ω"]]}>
+
+Cu 9 V și 1 kΩ: $9 / 1000 = 9$ mA. După fiecare constantă de timp $\tau$, curentul scade la 37 % din valoarea avută la începutul ei.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<InShort>Curentul pornește de la $V/R$ și scade. După $5\tau$ condensatorul este practic plin.</InShort>
+
+## Tranzistorul ca întrerupător
+
+Încarcă „npn”. Închiderea întrerupătorului trimite un curent mic printr-un rezistor de 10 kΩ în bază, iar LED-ul din colector se aprinde. Curentul care aprinde LED-ul nu trece prin întrerupător: vine din baterie, prin colector.
+
+<WorkshopLink example="npn" />
+
+<Callout type="exercise" title="Provocare">
+
+1. Selectează rezistorul din bază și citește curentul de bază. Selectează LED-ul și citește curentul de colector. Cât este raportul?
+2. Este raportul circa 100? Dacă este mai mic, tranzistorul este saturat: ce limitează curentul de colector?
+3. Crește rezistorul din bază spre 1 MΩ. Când începe LED-ul să lumineze mai slab?
+4. Încarcă „nmos” și închide întrerupătorul. Compară curentul prin rezistorul de grilă de 1 kΩ cu cel prin rezistorul de 100 kΩ dintre grilă și masă. Cât curent intră în grila propriu-zisă?
+
+</Callout>
+
+Pune Puncte mobile pe Electroni ca să vezi că electronii merg în sens invers, de la emitor spre colector.
+
+<InShort>Un curent de bază mic comută un curent de colector mai mare. Un MOSFET face același lucru cu o tensiune pe grilă și fără curent de grilă constant.</InShort>
+
+## Bobina și dioda de descărcare
+
+Încarcă „rl”: o baterie de 6 V, un întrerupător, un bec și o bobină de 10 H, cu o diodă la bornele bobinei. Exemplul merge la 0,1×, ca să-l poți urmări. Închide întrerupătorul: becul se aprinde încet, pentru că bobina se opune creșterii curentului. Deschide-l: curentul continuă să circule prin bobină și prin diodă și se stinge treptat.
+
+Acum selectează dioda și șterge-o. Închide întrerupătorul, așteaptă ca becul să lumineze complet și deschide-l din nou.
+
+<Callout type="exercise" title="Provocare">
+
+1. Ce tensiune apare pe bobină în momentul în care întrerupătorul se deschide fără diodă?
+2. Cu dioda montată, unde se duce curentul bobinei după ce se deschide întrerupătorul?
+3. Folosește $v = L \, di/dt$ ca să explici de ce oprirea rapidă a curentului dă o tensiune atât de mare.
+
+</Callout>
+
+<Columns>
+<Column>
+
+O bobină își menține curentul. Dacă întrerupătorul taie drumul, curentul încearcă să scadă la zero într-o clipă, iar $v = L \, di/dt$ ajunge la sute de volți sau mai mult. O diodă la bornele bobinei, o <Term id="flyback-diode">diodă de descărcare</Term>, îi dă curentului un drum și îl lasă să scadă lin.
+
+Un releu este o bobină și de obicei este comandat de un tranzistor. Fără o diodă la bornele releului, vârful de tensiune ar distruge tranzistorul de la prima blocare. De aceea releele și plăcile cu relee au o diodă.
+
+</Column>
+<Column>
+
+<Formula title="Vârful de tensiune la deconectarea bobinei" kind="explain" def="La întreruperea bruscă a curentului printr-o bobină, aceasta tinde să mențină curentul și la bornele ei apare o supratensiune de autoinducție, cu atât mai mare cu cât întreruperea este mai rapidă. Supratensiunea poate atinge sute de volți și poate distruge comutatorul, dacă o diodă de descărcare (de regim liber) nu oferă curentului un drum de închidere." tex="v = L \, \frac{di}{dt} \approx L \, \frac{I}{\Delta t}" symbols={[["v","tensiunea de autoinducție la bornele bobinei","V"],["L","inductanța","H"],["I","intensitatea curentului înainte de deschiderea întrerupătorului","A"],["\\Delta t","durata în care se anulează curentul","s"]]}>
+
+10 H cu 80 mA, opriți în 1 ms, dau 800 V. Cu dioda, tensiunea pe bobină rămâne aproape de 0,7 V.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Quiz
+  id="flyback-diode"
+  question="De ce are o diodă la borne bobina unui releu comandat de un tranzistor?"
+  options={["Ca releul să comute mai repede", "Ca să dea un drum curentului bobinei când tranzistorul se blochează, ca să nu apară un vârf de tensiune", "Ca să blocheze alimentarea dacă este legată invers", "Ca să arate când releul este acționat"]}
+  answer={1}
+  explanation="O bobină își menține curentul. Când tranzistorul se blochează, dioda lasă acest curent să circule și să se stingă. Fără ea, v = L di/dt ar produce un vârf de tensiune suficient de mare ca să distrugă tranzistorul."
+/>
+
+<UseCases title="Unde întâlnești asta" intro="Construirea și simularea unui circuit înainte de lipire sunt munca de zi cu zi a unui inginer.">
+<UseCase sector="Educație" icon="🧪" title="Prototipuri pe breadboard" impact="Încerci un circuit în câteva minute, fără cositor.">Un breadboard ține componentele și conductoarele în rânduri de contacte cu arc. Inginerii și studenții construiesc acolo o primă variantă, o măsoară și o modifică înainte să facă o placă.</UseCase>
+<UseCase sector="Industrie" icon="💻" title="Simulatoare de circuite" impact="Găsești o greșeală înainte să coste o placă.">SPICE, scris prima dată la Universitatea California din Berkeley în anii 1970, stă la baza majorității simulatoarelor de circuite. Inginerii simulează curenți, tensiuni și încălzire înainte să comande un cablaj imprimat.</UseCase>
+<UseCase sector="Service" icon="🔧" title="Depanare" impact="Urmărești curentul ca să găsești defectul.">Un tehnician urmărește drumul curentului cum ai urmărit tu punctele: o siguranță arsă, un întrerupător deschis sau un rezistor ars oprește curentul pe o ramură.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Fiecare problemă de mai jos este un circuit real pe care îl poți monta pe un breadboard. Rezolv-o întâi pe hârtie, apoi construiește în editor o variantă cu valori mai mici și compară citirile.
+
+<Problem title="Două LED-uri albe pe alimentarea unei mașini" level={1} given={["12 V, până la 14,4 V cu motorul pornit", "două LED-uri albe în serie", "$V_f = 3{,}0$ V la 20 mA"]} find={["$R$ (E12)", "curentul la 14,4 V", "puterea nominală"]}>
+<Step title="Tensiunea rămasă pentru rezistor">
+
+Cele două LED-uri iau $2 \cdot 3{,}0 = 6{,}0$ V. La 12 V, rezistorului îi rămân $12 - 6{,}0 = 6{,}0$ V.
+
+</Step>
+<Step title="Valoarea exactă">
+
+$R = 6{,}0 / 0{,}020 = 300$ Ω. Rotunjești în sus la următoarea valoare E12, 330 Ω: $I = 6{,}0 / 330 = 18{,}2$ mA.
+
+</Step>
+<Step title="Verificarea la 14,4 V">
+
+Acum rezistorul are $14{,}4 - 6{,}0 = 8{,}4$ V, deci $I = 8{,}4 / 330 = 25{,}5$ mA, tot sub limita obișnuită de 30 mA a unui LED alb. Rezistorul disipă $8{,}4^2 / 330 = 0{,}21$ W.
+
+</Step>
+<Step title="Puterea nominală și un al treilea LED">
+
+0,21 W înseamnă 86 % dintr-un rezistor de ¼ W, deci folosești ½ W. Cu trei LED-uri, rezistorului i-ar rămâne doar 3 V la 12 V și 5,4 V la 14,4 V, deci cu motorul pornit curentul ar fi cu 80 % mai mare decât cu motorul oprit.
+
+</Step>
+<Step title="Verifici cu multimetrul">
+
+Măsori tensiunea pe rezistor: 6,0 V pe 330 Ω înseamnă 18,2 mA.
+
+</Step>
+<Answer>330 Ω de ½ W: 18,2 mA la 12 V, 25,5 mA la 14,4 V. [Deschide-l în atelier](/ro/playground?example=led)</Answer>
+</Problem>
+
+<Problem title="Două becuri pe bateria mașinii: serie sau paralel" level={2} given={["două becuri de 12 V, 5 W", "baterie de 12 V"]} find={["legarea", "siguranța"]}>
+<Step title="Rezistența la cald">
+
+Fiecare bec are, cald, $R = V^2 / P = 12^2 / 5 = 28{,}8$ Ω.
+
+</Step>
+<Step title="În serie">
+
+$I = 12 / 57{,}6 = 0{,}208$ A. Fiecare bec primește 6 V și $6^2 / 28{,}8 = 1{,}25$ W, un sfert din puterea nominală. Dacă se arde un bec, se sting amândouă.
+
+</Step>
+<Step title="În paralel">
+
+Fiecare bec primește 12 V, 0,417 A și toți cei 5 W. Bateria dă $2 \cdot 0{,}417 = 0{,}83$ A, iar un bec ars îl lasă pe celălalt aprins.
+
+</Step>
+<Step title="Siguranța">
+
+Un filament rece are o rezistență de câteva ori mai mică decât unul cald, deci în primele milisecunde trec câțiva amperi. O siguranță auto tip lamă de 2 A duce cei 0,83 A și rezistă la pornire.
+
+</Step>
+<Step title="Verifici cazul serie">
+
+Becurile în serie ar lua ceva mai mult de 0,208 A, pentru că un filament la un sfert din putere rămâne mai rece și are o rezistență mai mică.
+
+</Step>
+<Answer>În paralel, 0,83 A în total, cu o siguranță de 2 A. [Deschide-l în atelier](/ro/playground?example=series-parallel)</Answer>
+</Problem>
+
+<Problem title="Întârzierea la reset a unei plăci ESP32" level={2} given={["10 kΩ de la 3,3 V la EN", "1 µF de la EN la masă, ±10 %", "cipul pornește la 75 % din 3,3 V, circa 2,5 V"]} find={["întârzierea $t$", "împrăștierea ei"]}>
+<Step title="Constanta de timp">
+
+$\tau = R C = 10\,000 \cdot 1\,\mu\text{F} = 10$ ms.
+
+</Step>
+<Step title="Timpul până la 75 %">
+
+Condensatorul urmează $v = V(1 - e^{-t/\tau})$. Pui $1 - e^{-t/\tau} = 0{,}75$, deci $e^{-t/\tau} = 0{,}25$ și $t = \tau \ln 4 = 1{,}386 \, \tau = 13{,}9$ ms.
+
+</Step>
+<Step title="Toleranța">
+
+Un condensator ceramic de 1 µF are des ±10 %, deci întârzierea este între 12,5 ms și 15,2 ms.
+
+</Step>
+<Step title="Verifici în editor">
+
+Exemplul „rc” are $\tau = 1$ s, deci același punct de 75 % vine după 1,39 s, la 6,75 V din 9 V. Pe o placă reală, un osciloscop pe EN arată curba trecând de 2,5 V la circa 14 ms după alimentare.
+
+</Step>
+<Answer>13,9 ms, între 12,5 și 15,2 ms: destul ca alimentarea de 3,3 V să se stabilizeze. [Deschide-l în atelier](/ro/playground?example=rc)</Answer>
+</Problem>
+
+<Problem title="Un ESP32 comută o bandă LED de 12 V" level={3} given={["pin ESP32: 3,3 V, cel mult circa 20 mA", "segment de bandă: 12 V, 150 mA", "2N2222, $V_{CE,\\text{sat}} \\approx 0{,}3$ V", "mase legate împreună"]} find={["$R_B$ (E12)", "căldura în tranzistor"]}>
+<Step title="Curentul de bază">
+
+Ca să fii sigur că tranzistorul intră în saturație, calculezi cu o amplificare în curent de circa 20, nu cu valoarea tipică de 100 din foaia de catalog: $I_B = 150 / 20 = 7{,}5$ mA.
+
+</Step>
+<Step title="Rezistorul">
+
+$R_B = (3{,}3 - 0{,}7) / 0{,}0075 = 347$ Ω. Cea mai apropiată valoare E12 este 330 Ω, care dă $I_B = 2{,}6 / 330 = 7{,}9$ mA, sigur pentru pin.
+
+</Step>
+<Step title="Căldura în tranzistor">
+
+$P = 0{,}3 \cdot 0{,}15 = 45$ mW. Foaia de catalog permite cel puțin 0,5 W, deci nu trebuie radiator.
+
+</Step>
+<Step title="Verifici cu multimetrul">
+
+Cu pinul în 1 logic, între colector și emitor trebuie să citești 0,3 V sau mai puțin. Dacă citești câțiva volți, tranzistorul nu este saturat și se încălzește.
+
+</Step>
+<Answer>$R_B = 330$ Ω, 7,9 mA din pin, 45 mW în 2N2222. [Deschide-l în atelier](/ro/playground?example=npn)</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Un pin de Arduino Uno dă 5 V. Un LED verde are 2,2 V la borne la 10 mA. Ce rezistor E12 folosești și ce curent trece?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$R = (5 - 2{,}2) / 0{,}010 = 280$ Ω. Valorile E12 din jur sunt 270 Ω și 330 Ω. Cu 270 Ω, curentul este $2{,}8 / 270 = 10{,}4$ mA, în regulă pentru LED și pentru pin. Cu 330 Ω, curentul este 8,5 mA, iar LED-ul luminează puțin mai slab. Puterea este $2{,}8^2 / 270 = 29$ mW, deci un rezistor de ¼ W ajunge din plin.
+
+</details>
+
+</Column>
+<Column>
+
+Un rezistor de 4,7 kΩ încarcă un condensator de 470 µF. Cât este constanta de timp și când este condensatorul practic plin?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$\tau = 4700 \cdot 470 \cdot 10^{-6} = 2{,}21$ s. Condensatorul ajunge la 63 % după 2,21 s și trece de 99 % după $5\tau = 11$ s. Pune aceste valori în exemplul „rc” și cronometrează.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Legi un LED direct la o baterie sau la un pin">Doar rezistența internă limitează curentul, iar LED-ul se arde. Pune un rezistor în serie.</Mistake>
+<Mistake wrong="Dimensionezi la 12 V un rezistor pentru mașină">Cu motorul pornit, tensiunea ajunge la 14,4 V. Verifică curentul și puterea la 14,4 V.</Mistake>
+<Mistake wrong="Comanzi baza unui tranzistor fără rezistor">Joncțiunea bază-emitor este o diodă și ia tot curentul pe care îl poate da pinul. Folosește întotdeauna $R_B$.</Mistake>
+<Mistake wrong="Uiți să legi masele împreună">Dacă masa microcontrolerului nu e legată de masa sursei de 12 V, curentul de bază nu are pe unde să se întoarcă, iar tranzistorul nu se deschide.</Mistake>
+<Mistake wrong="Pui un conductor peste o componentă">Conductorul o scurtcircuitează, iar prin componentă nu mai trece curent. Verifică în panou curentul fiecărei componente.</Mistake>
+<Mistake wrong="Un releu sau o bobină fără diodă de descărcare">Întreruperea curentului bobinei dă un vârf de sute de volți. Pune o diodă la bornele bobinei.</Mistake>
+</Mistakes>
+
+<KeyIdeas>
+
+- Pune componentele pe laturile grilei, tranzistoarele pe punctele grilei și desenează conductoarele trăgând cu unealta Fir. Selectează o componentă ca să-i citești tensiunea, curentul și puterea.
+- Un LED are nevoie de un rezistor serie. Fără el, doar rezistența internă a bateriei limitează curentul, iar LED-ul se arde.
+- Becurile identice în serie își împart tensiunea și fiecare ia un sfert din puterea unui bec singur. O ramură în paralel păstrează toată tensiunea.
+- Un condensator care se încarcă printr-un rezistor are nevoie de circa $5\tau$, iar curentul lui scade pe măsură ce se umple. Un curent de bază mic comută un curent de colector mai mare; un MOSFET face asta cu o tensiune pe grilă.
+- Întreruperea curentului unei bobine dă un vârf de tensiune. O diodă de descărcare la bornele bobinei îl previne, de aceea releele au una.
+
+</KeyIdeas>

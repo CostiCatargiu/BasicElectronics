@@ -1,0 +1,476 @@
+A resistor answers at once: change the voltage and the current changes in the same instant. A capacitor cannot do that. It collects charge, and its voltage rises only as charge arrives. Between "I just closed the switch" and "the capacitor is full" some time passes, and this lesson shows how much and why.
+
+The idea is everywhere: the flash of a camera, the start-up delay of a microcontroller, the filter in a power supply, and any circuit that has to "wait" a little.
+
+<LessonMap recap={["Ohm's law: $I = V / R$", "Round a loop, the voltage drops add up to the source voltage (Kirchhoff's voltage law)", "Prefixes: 1 mF = 1000 µF, 1 µF = 1000 nF", "The exponential $e^{-x}$: starts at 1 and falls towards 0"]}>
+<Stage icon="🫙" title="What a capacitor does">Two plates that collect charge</Stage>
+<Stage icon="⚡" title="Charging through a resistor">Why the current starts large and falls</Stage>
+<Stage icon="⏱️" title="The time constant">One number, τ = R · C</Stage>
+<Stage icon="📉" title="Discharging">The way back, the same formula</Stage>
+<Stage icon="🛠️" title="Real problems">Timer, power supply, ESP32</Stage>
+<Stage icon="🐍" title="Python">Compute and check</Stage>
+</LessonMap>
+
+<Photos lesson="rc-circuit" />
+
+## What a capacitor does
+
+<Columns>
+<Column>
+
+A <Term id="capacitor">capacitor</Term> is two metal plates with a thin insulator between them. Charge cannot cross the insulator. When you connect a source, it moves electrons from one plate to the other through the wires: one plate is left with $+Q$, the other with $-Q$, and a voltage appears between them.
+
+How much charge the capacitor takes for each volt is its <Term id="capacitance">capacitance</Term>, $C$, measured in farads (F). One farad is a lot. Real parts are usually between a few picofarads (pF) and a few thousand microfarads (µF).
+
+</Column>
+<Column>
+
+<Analogy title="A bucket under a tap" icon="🪣" limits="A real bucket overflows. A capacitor has a rated voltage and fails if you go past it.">
+
+The tap is the source, a narrow hose that enters at the bottom of the bucket is the resistor, and the water level in the bucket is the voltage on the capacitor. At first the bucket is empty and the water flows in fast. The fuller it gets, the harder the water in the bucket pushes back against the tap and the slower the flow. The bucket never fills "all at once".
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="The capacitor law" kind="def" def="Capacitance is the charge a capacitor stores for each volt between its plates, measured in farads: 1 F = 1 C/V. Since the charge follows the voltage, a current flows only while the voltage changes: $i = C\,dv/dt$. At a constant voltage the current is zero." tex="Q = C \cdot v \qquad\qquad i = C\,\dfrac{dv}{dt}" symbols={[["Q", "stored charge", "C"], ["C", "capacitance", "F"], ["v", "voltage on the capacitor", "V"], ["i", "current through the capacitor", "A"], ["\\dfrac{dv}{dt}", "how fast $v$ changes", "V/s"]]}>
+
+Read the second formula like this: the current says how fast the voltage rises. A large current means a fast rise. A constant voltage means zero current.
+
+</Formula>
+
+<Cards cols={3}>
+<Card title="The voltage cannot jump" icon="🐢">To change the voltage in an instant you would need an infinite current. So the voltage on a capacitor always changes gradually.</Card>
+<Card title="Empty, it acts like a wire" icon="➖">The moment charging starts, the capacitor has 0 V. For the rest of the circuit it behaves like a piece of wire.</Card>
+<Card title="Full, it acts like a gap" icon="⛔">Once fully charged, its voltage no longer changes, so the current is zero. It behaves like an open circuit.</Card>
+</Cards>
+
+<InShort>A capacitor collects charge, and its voltage rises only as fast as the charge arrives: $i = C \, dv/dt$.</InShort>
+
+## Charging through a resistor
+
+Connect an empty capacitor to a source $V$ through a resistor $R$ and close the switch. What happens follows from two things you already know:
+
+<Steps title="Why the current starts large and then falls">
+<Step title="The source voltage is shared">
+
+Round the loop, the source voltage is the sum of the two drops: $V = v_R + v_C$. Whatever the capacitor has, the resistor no longer has.
+
+</Step>
+<Step title="At first, everything is on the resistor">
+
+The empty capacitor has $v_C = 0$, so $v_R = V$ and, by Ohm's law, $I_0 = V / R$. This is the largest current of the whole process.
+
+</Step>
+<Step title="The current charges the capacitor">
+
+The current brings charge, so $v_C$ rises. Then $v_R = V - v_C$ shrinks, and the current $i = v_R / R$ shrinks with it.
+
+</Step>
+<Step title="Slower and slower">
+
+A smaller current brings charge more slowly, so $v_C$ rises more and more slowly. The process slows itself down and approaches $v_C = V$, $i = 0$, without ever quite getting there.
+
+</Step>
+</Steps>
+
+Watch the same thing, with numbers, at 0, τ, 2τ, 3τ and 5τ:
+
+<RcChargeAnimDiagram />
+
+Now try it yourself. Close the switch, change R and C, and watch both curves. The yellow dots move fast at first, when the current is large, then slower and slower.
+
+<RcChargeLab />
+
+<Callout type="exercise" title="Three experiments with the simulator">
+
+1. Close the switch and wait. After how many time constants can you no longer see any change?
+2. Double R. What happens to the current at the first moment? And to the charging time?
+3. Open the switch after one τ. Does the capacitor keep its voltage or lose it?
+
+</Callout>
+
+<InShort>The current starts at $V/R$ and falls, and the capacitor voltage starts at 0 and rises. The voltages on R and on C always add up to $V$.</InShort>
+
+## The time constant
+
+Both curves have the same shape, an exponential, and the same speed. The speed depends on one number, the <Term id="time-constant">time constant</Term> $\tau$ (the Greek letter "tau"):
+
+<Columns>
+<Column>
+
+<Formula title="The time constant" kind="def" def="The time constant of an RC circuit is the product of resistance and capacitance, in seconds. It is the time a capacitor charging through the resistor needs to reach 63 % of its final voltage; after about $5\tau$ it counts as fully charged." tex="\tau = R \cdot C" symbols={[["\\tau", "time constant", "s"], ["R", "resistance it charges through", "Ω"], ["C", "capacitance", "F"]]}>
+
+Ohms times farads gives seconds. Example: 1 kΩ and 1 mF give $1000 \cdot 0.001 = 1$ s.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Charging an empty capacitor" kind="explain" def="When an empty capacitor is connected through a resistor to a constant voltage $V$, its voltage rises fast at first and then ever more slowly towards $V$. The current starts at $V/R$ and falls towards zero, because the resistor sees less and less voltage as the capacitor fills." tex="v_C(t) = V\left(1 - e^{-t/\tau}\right) \qquad i(t) = \frac{V}{R}\, e^{-t/\tau}" symbols={[["v_C(t)", "capacitor voltage at time $t$", "V"], ["i(t)", "current at time $t$", "A"], ["V", "source voltage", "V"], ["e", "Euler's number, about 2.718", ""]]}>
+
+$e^{-t/\tau}$ is "what is left": it starts at 1 and falls towards 0. The current is proportional to what is left, and the voltage to what is already done.
+
+</Formula>
+
+</Column>
+</Columns>
+
+You do not need to compute the exponential every time. These five rows are enough for almost any problem:
+
+<Columns>
+<Column>
+
+| Time | $e^{-t/\tau}$ (left) | Voltage on C | Current |
+|---|---|---|---|
+| $0$ | 1 | 0 | $V/R$ |
+| $1\tau$ | 0.368 | 63 % of V | 37 % |
+| $2\tau$ | 0.135 | 86 % | 14 % |
+| $3\tau$ | 0.050 | 95 % | 5 % |
+| $5\tau$ | 0.007 | 99.3 % | 0.7 % |
+
+<Callout type="tip" title="The 63 % rule">
+
+In every interval τ, the voltage covers 63 % of the way still left to V. After $5\tau$ the capacitor counts as charged. The time between "closed" and "charged" is the <Term id="transient">transient</Term>.
+
+</Callout>
+
+</Column>
+<Column>
+
+<Compare title="What R changes and what C changes" options={["Larger R", "Larger C"]} rows={[["Starting current, V/R", "smaller", "the same"], ["Final voltage", "the same, V", "the same, V"], ["τ = R · C", "longer", "longer"], ["Final charge, Q = C · V", "the same", "larger"]]} verdict="Both slow the charging down, for different reasons: R lets less current through, and C needs more charge." />
+
+</Column>
+</Columns>
+
+<Quiz
+  id="tau-fraction"
+  question="A 10 V source charges an empty capacitor through a resistor. After exactly one time constant, the capacitor voltage is about:"
+  options={["10 V", "6.3 V", "5 V", "3.7 V"]}
+  answer={1}
+  explanation="After one τ the voltage has covered 63 % of the way, so about 6.3 V. 3.7 V is what is left on the resistor."
+/>
+
+## Discharging and the time to a threshold
+
+A capacitor charged to $V_0$ and connected only to a resistor discharges through it. Now the resistor has the whole capacitor voltage, the current starts at $V_0 / R$ and falls, and the voltage falls exponentially too, with the same τ.
+
+<Formula title="Discharging" kind="explain" def="A charged capacitor connected across a resistor discharges through it, and its voltage falls towards zero along an exponential curve. After one time constant 37 % of the starting voltage is left, after $5\tau$ less than 1 %." tex="v_C(t) = V_0\, e^{-t/\tau}" symbols={[["V_0", "voltage the discharge starts from", "V"], ["\\tau", "again $R \\cdot C$, with the R it discharges through", "s"]]}>
+
+After one τ, 37 % of $V_0$ is left. After $5\tau$, less than 1 %.
+
+</Formula>
+
+Most practical problems ask: how long until the voltage reaches a given level $v_1$? You get $t$ out of the formulas above with the natural logarithm:
+
+<Steps title="Getting the time out of the formula (charging)">
+<Step title="Start from the formula">
+
+$v_1 = V\left(1 - e^{-t/\tau}\right)$
+
+</Step>
+<Step title="Isolate the exponential">
+
+$e^{-t/\tau} = 1 - \dfrac{v_1}{V} = \dfrac{V - v_1}{V}$
+
+</Step>
+<Step title="Take the natural logarithm">
+
+$-\dfrac{t}{\tau} = \ln \dfrac{V - v_1}{V}$, so $t = \tau \ln \dfrac{V}{V - v_1}$
+
+</Step>
+<Step title="Check with a known case">
+
+For $v_1 = 0.632\,V$: $t = \tau \ln \dfrac{1}{0.368} = \tau \ln 2.72 = \tau$. Correct.
+
+</Step>
+</Steps>
+
+<Formula title="Time to a threshold" kind="explain" def="The charging or discharging curve, solved for the time, says when the capacitor voltage reaches a given level $v_1$. This is how RC delays are designed, for example the reset delay of a microcontroller at power-on." tex="t_{\text{charge}} = \tau \ln \frac{V}{V - v_1} \qquad t_{\text{discharge}} = \tau \ln \frac{V_0}{v_1}" symbols={[["v_1", "voltage threshold", "V"], ["\\ln", "natural logarithm (the ln key)", ""]]}>
+
+When charging, the threshold must be below V; when discharging, above 0. Otherwise the voltage never gets there.
+
+</Formula>
+
+<UseCases title="Where you meet the RC circuit" intro="Whenever a circuit must wait, smooth, or react slowly, an RC pair sets the time.">
+<UseCase sector="Consumer" icon="📸" title="Camera flash" impact="Seconds to charge, a millisecond to discharge.">A capacitor charges to about 300 V over a few seconds, then discharges all at once through the flash tube. That is why you wait between shots.</UseCase>
+<UseCase sector="Industry" icon="🔌" title="Power supplies" impact="The capacitor smooths the voltage.">After the rectifier, a large capacitor holds the voltage between peaks. How far it drops between two peaks depends on R (the load) and C.</UseCase>
+<UseCase sector="Consumer" icon="🔁" title="Power-on reset" impact="A few milliseconds of waiting.">A microcontroller stays in reset until a capacitor charges through a resistor. Meanwhile the supply has time to settle.</UseCase>
+<UseCase sector="Telecom" icon="📡" title="Filters" impact="τ picks which frequencies pass.">A resistor and a capacitor form the simplest low-pass filter. Its corner frequency is $1 / (2\pi \tau)$.</UseCase>
+<UseCase sector="Consumer" icon="⏲️" title="NE555 timers" impact="The time comes from R and C.">The chip switches when the capacitor voltage crosses a threshold, so the pulse length is chosen with R and C.</UseCase>
+<UseCase sector="Safety" icon="⚠️" title="Bleeder resistors" impact="A charged capacitor can give a shock.">A resistor in parallel drains the large capacitors of a power supply after you unplug it.</UseCase>
+</UseCases>
+
+## Worked problems
+
+All the problems below use the same method: compute τ, write the threshold, apply the time formula and check the result. They go from easy to hard.
+
+<Problem title="Voltage and current after 2 ms" level={1} given={["$V = 5$ V", "$R = 1$ kΩ", "$C = 1$ µF", "$t = 2$ ms"]} find={["$v_C$", "$i$"]}>
+<Step title="Time constant">
+
+$\tau = R \cdot C = 1000 \cdot 1 \cdot 10^{-6} = 1$ ms, so $t = 2\tau$.
+
+</Step>
+<Step title="Capacitor voltage">
+
+$v_C = 5\,(1 - e^{-2}) = 5 \cdot 0.865 = 4.32$ V.
+
+</Step>
+<Step title="Current">
+
+$i = \dfrac{5}{1000}\, e^{-2} = 5\ \text{mA} \cdot 0.135 = 0.68$ mA.
+
+</Step>
+<Step title="Check with Kirchhoff">
+
+The resistor keeps $5 - 4.32 = 0.68$ V, and $0.68\ \text{V} / 1\ \text{kΩ} = 0.68$ mA. Both ways give the same current.
+
+</Step>
+<Answer>$v_C = 4.32$ V and $i = 0.68$ mA</Answer>
+</Problem>
+
+<Problem title="The reset delay of an ESP32" level={2} given={["10 kΩ from EN to 3.3 V", "1 µF from EN to ground", "logic high from $0.75 \\cdot V_{DD}$"]} find={["$t$ until EN counts as high"]}>
+<Step title="Time constant">
+
+$\tau = 10\,000 \cdot 1 \cdot 10^{-6} = 10$ ms.
+
+</Step>
+<Step title="The threshold">
+
+The datasheet asks for $0.75 \cdot 3.3 = 2.48$ V for a logic high.
+
+</Step>
+<Step title="Time to the threshold">
+
+$t = 10\ \text{ms} \cdot \ln \dfrac{3.3}{3.3 - 2.48} = 10\ \text{ms} \cdot \ln 4 = 13.9$ ms.
+
+</Step>
+<Step title="What you would see on an oscilloscope">
+
+With one probe on 3.3 V and one on EN, EN follows the charging curve and crosses 2.48 V about 14 ms later. With 0.1 µF the delay would be only 1.4 ms, and some boards then fail to start from a slow USB supply.
+
+</Step>
+<Answer>About 14 ms. [Open a similar circuit in the workshop](/en/playground?example=rc)</Answer>
+</Problem>
+
+<Problem title="A 10 second timer with an NE555" level={2} given={["$t = 10$ s", "threshold: $\\tfrac{2}{3}$ of the supply", "$C = 100$ µF"]} find={["$R$"]}>
+<Step title="Time to two thirds">
+
+$t = \tau \ln \dfrac{V}{V - \tfrac{2}{3} V} = \tau \ln 3 = 1.1\,RC$. The supply voltage cancels, so the time is the same at 5 V and at 12 V.
+
+</Step>
+<Step title="The resistance">
+
+$R = \dfrac{t}{1.1\,C} = \dfrac{10}{1.1 \cdot 100 \cdot 10^{-6}} = 91$ kΩ.
+
+</Step>
+<Step title="A value that exists">
+
+The E12 series has 82 kΩ (9.0 s) and 100 kΩ (11.0 s). The E24 series has 91 kΩ exactly (10.0 s).
+
+</Step>
+<Step title="Tolerance">
+
+Electrolytic capacitors are often ±20 %, so the real time can be anywhere from 8 to 12 s. For precision, use a smaller film capacitor, which is often ±5 %, with a larger resistor, or add a trimmer and set the time with a stopwatch.
+
+</Step>
+<Answer>R = 91 kΩ (E24 series), with a real time between 8 and 12 s because of the tolerance</Answer>
+</Problem>
+
+<Problem title="The bleeder resistor of a power supply" level={3} given={["230 V / 12 V transformer", "bridge of 1N4007", "$C = 2200$ µF", "$R = 1$ kΩ"]} find={["$t$ until below 1 V", "the power $P_R$"]}>
+<Step title="Starting voltage">
+
+The peak of 12 V AC is $12\sqrt{2} = 17.0$ V. Two diodes conduct at a time, each with about 0.7 V, so $V_0 = 17.0 - 1.4 = 15.6$ V.
+
+</Step>
+<Step title="Time constant">
+
+$\tau = 1000 \cdot 2200 \cdot 10^{-6} = 2.2$ s.
+
+</Step>
+<Step title="Time to fall below 1 V">
+
+$t = \tau \ln \dfrac{V_0}{v_1} = 2.2 \cdot \ln 15.6 = 6.0$ s.
+
+</Step>
+<Step title="Power in the resistor">
+
+While running, the resistor always has 15.6 V: $P = 15.6^2 / 1000 = 0.24$ W. A ¼ W part would run at 97 % of its rating, so pick 0.5 W.
+
+</Step>
+<Answer>6 s to fall below 1 V. The resistor must be at least 0.5 W. [Open it in the workshop](/en/playground?example=rc-discharge)</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+A button pulls an ESP32 input to ground. The input has a 10 kΩ resistor to 3.3 V and a 100 nF capacitor to ground. Pressing the button empties the capacitor at once. After you release it, how long until the input reads high (2.48 V)? The contacts bounce for up to 10 ms: which capacitor would cover that time?
+
+<details>
+<summary>Show the answer</summary>
+
+$\tau = 10\ \text{kΩ} \cdot 100\ \text{nF} = 1$ ms, and $t = \tau \ln 4 = 1.4$ ms. To cover 10 ms you need $C = \dfrac{0.010}{\ln 4 \cdot 10\,000} = 0.72$ µF. Pick the standard value above it, 1 µF, which gives 13.9 ms.
+
+</details>
+
+</Column>
+<Column>
+
+A 470 µF capacitor charged to 12 V discharges through a 2.2 kΩ resistor. What is its voltage after 2 s?
+
+<details>
+<summary>Show the answer</summary>
+
+$\tau = 2200 \cdot 470 \cdot 10^{-6} = 1.03$ s, so $t \approx 1.93\,\tau$. $v = 12\, e^{-1.93} = 12 \cdot 0.145 = 1.7$ V.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Mixing up µF and nF">100 nF is 0.1 µF. A prefix slip changes τ a thousand times: write the values in farads before you multiply.</Mistake>
+<Mistake wrong="Thinking the capacitor is full after one τ">After one τ it is at 63 %. Count it as charged only after about 5τ.</Mistake>
+<Mistake wrong="Taking the starting current as zero">At the first moment the empty capacitor acts like a wire, so the current is at its largest, V / R.</Mistake>
+<Mistake wrong="Forgetting the tolerance of electrolytics">They are often ±20 % and leak a little. For precise times use film capacitors.</Mistake>
+<Mistake wrong="Measuring a slow RC node with a multimeter">A 10 MΩ meter is one more discharge path and changes the result with large resistors.</Mistake>
+<Mistake wrong="Fitting an electrolytic the wrong way round">On an aluminium electrolytic the stripe marks the minus lead. On a tantalum capacitor it marks the plus lead. Reversed, an electrolytic heats up and can bulge or vent.</Mistake>
+</Mistakes>
+
+## Compute and check it in Python
+
+The cell below computes the exact values and draws the curves. Change `R` and `C` and run it again.
+
+<CodeCell title="rc.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+V = 10.0        # volts
+R = 1000.0      # ohms
+C = 470e-6      # farads
+tau = R * C
+print(f"tau = {tau * 1000:.0f} ms")
+
+t = np.linspace(0, 5 * tau, 200)
+v = V * (1 - np.exp(-t / tau))
+i = V / R * np.exp(-t / tau)
+
+for n in [1, 2, 3, 5]:
+    print(f"after {n} tau: v = {V * (1 - np.exp(-n)):.2f} V, i = {V / R * np.exp(-n) * 1000:.2f} mA")
+
+fig, ax = plt.subplots()
+ax.plot(t * 1000, v, label="v on C (V)")
+ax.plot(t * 1000, i * 1000, label="i (mA)")
+ax.axvline(tau * 1000, color="gray", ls=":", label="t = tau")
+ax.set_xlabel("time (ms)")
+ax.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="tau" title="The time constant">
+
+Write `time_constant(r, c)`, which returns $\tau$ in seconds for a resistor `r` in ohms and a capacitor `c` in farads.
+
+<Starter>
+
+```python
+def time_constant(r, c):
+    # your code here
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(time_constant(1000, 1e-6), 1e-3), "1 kΩ and 1 µF give 1 ms")
+check(lambda: close(time_constant(10_000, 100e-6), 1.0), "10 kΩ and 100 µF give 1 s")
+check(lambda: close(time_constant(470, 0), 0), "no capacitance, no delay")
+```
+
+</Tests>
+
+<Hint>τ is simply R times C.</Hint>
+
+<Solution>
+
+```python
+def time_constant(r, c):
+    return r * c
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="vcap" title="Capacitor voltage at time t">
+
+Write `cap_voltage(v, r, c, t)`, which returns the voltage on an initially empty capacitor `t` seconds after it was connected through `r` to a source of `v` volts. Use `np.exp` from numpy, so the function also works on an array of times.
+
+<Starter>
+
+```python
+import numpy as np
+
+def cap_voltage(v, r, c, t):
+    # your code here
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(cap_voltage(10, 1000, 1e-3, 0), 0), "at t = 0 the capacitor is empty")
+check(lambda: close(cap_voltage(10, 1000, 1e-3, 1.0), 10 * (1 - np.exp(-1))), "after one τ the voltage is 63.2 % of the source")
+check(lambda: cap_voltage(10, 1000, 1e-3, 10.0) > 9.99, "after many time constants it is almost the source voltage")
+check(lambda: close(cap_voltage(5, 100, 1e-3, np.array([0.0, 0.1])), [0.0, 5 * (1 - np.exp(-1))]), "works on arrays of times too")
+```
+
+</Tests>
+
+<Hint>First compute tau = r * c.</Hint>
+
+<Hint>Then return v * (1 - np.exp(-t / tau)).</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def cap_voltage(v, r, c, t):
+    tau = r * c
+    return v * (1 - np.exp(-t / tau))
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="initial-current"
+  question="The moment you close the switch on an empty capacitor, the current in the circuit is:"
+  options={["Zero, because the capacitor blocks it", "V / R, the largest it will ever be", "V / (R + C)", "Rising slowly from zero"]}
+  answer={1}
+  explanation="The empty capacitor has 0 V, so the whole source voltage is across the resistor and the current is V / R. From there, the current only falls."
+/>
+
+<KeyIdeas>
+
+- A capacitor stores charge, $Q = C \cdot v$, and its voltage cannot jump: $i = C\,dv/dt$.
+- While charging, the source voltage is shared: $V = v_R + v_C$. The current starts at $V/R$ and falls to zero.
+- The time constant is $\tau = R \cdot C$. After one τ, 63 % of the way is done; after $5\tau$ the capacitor is practically charged.
+- Charging follows $V(1 - e^{-t/\tau})$ and discharging $V_0\,e^{-t/\tau}$, with the same τ.
+- The time to a threshold comes from the logarithm: $t = \tau \ln \frac{V}{V - v_1}$ when charging and $t = \tau \ln \frac{V_0}{v_1}$ when discharging.
+
+</KeyIdeas>

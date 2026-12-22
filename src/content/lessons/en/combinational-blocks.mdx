@@ -1,0 +1,714 @@
+The gates of the previous lesson become useful when you wire a few of them into blocks with a clear job: pick one signal out of many, turn a number into a light pattern, add two numbers. These combinational blocks have no memory. Their outputs depend only on the inputs present now, and they settle a few gate delays after an input changes.
+
+Every processor, display driver and memory chip is built from them. A 74HC138 picks which memory chip answers, a CD4511 lights the digits of an oven clock, and the adder inside an Arduino's ATmega328P computes every `a + b` in your sketch.
+
+<LessonMap recap={["Logic gates AND, OR, NOT and XOR, and their truth tables", "Binary place values: 1, 2, 4, 8, … and hexadecimal (0x2000 = 8192)", "Sum of products and the Karnaugh map", "A logic level: 0 is near 0 V, 1 is near the supply"]}>
+<Stage icon="🔀" title="The multiplexer">Pick one input with a number</Stage>
+<Stage icon="🔢" title="Decoders and encoders">From a number to one line, and back</Stage>
+<Stage icon="➕" title="Adding bits">Half adder, full adder, ripple carry</Stage>
+<Stage icon="➖" title="Negative numbers">Two's complement and subtraction</Stage>
+<Stage icon="⏱️" title="Propagation delay">How fast the result is ready</Stage>
+<Stage icon="🛠️" title="Worked problems">Address decoder, display, overflow</Stage>
+<Stage icon="🐍" title="Python">A ripple adder in code</Stage>
+</LessonMap>
+
+<Photos lesson="combinational-blocks" />
+
+## The multiplexer
+
+<Columns>
+<Column>
+
+A <Term id="multiplexer">multiplexer</Term>, or mux, has several data inputs, a few select inputs and one output. The select inputs hold a number, and the output copies the data input with that number.
+
+A demultiplexer does the opposite. It sends one input to one of $2^n$ outputs, chosen by $n$ select lines, and holds the others at 0.
+
+</Column>
+<Column>
+
+<Analogy title="A railway switch" icon="🚆" limits="A real railway switch moves trains both ways. A mux only passes signals from the inputs to the output.">
+
+Several tracks join into one. The signal box sets the switch, and only the train on the chosen track gets through. The select lines are the signal box, the data inputs are the tracks.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="How a 2-to-1 mux picks its input">
+<Step title="One AND gate per input">
+
+$D_0$ goes into an AND gate together with $\overline{S}$, and $D_1$ goes into a second AND gate together with $S$.
+
+</Step>
+<Step title="The select line opens one gate">
+
+When $S = 0$, $\overline{S} = 1$ and the first AND gate passes $D_0$. The second gate gets $S = 0$ and outputs 0, whatever $D_1$ is.
+
+</Step>
+<Step title="An OR gate joins them">
+
+Only one AND gate can be active, so the OR gate outputs exactly the chosen input. With $S = 1$ the roles swap and $D_1$ passes.
+
+</Step>
+<Step title="More inputs, more select lines">
+
+$n$ select lines form $2^n$ different numbers, so they can choose among $2^n$ inputs. A 4-to-1 mux needs $S_1 S_0$, an 8-to-1 mux needs three lines.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="2-to-1 multiplexer" kind="def" def="A 2-to-1 multiplexer is a digital switch with two data inputs, one select input and one output. When the select input is 0, $D_0$ reaches the output; when it is 1, $D_1$ does." tex="Y = \overline{S}\,D_0 + S\,D_1" symbols={[["S", "select input", "bit"], ["D_0, D_1", "data inputs", "bit"], ["Y", "output", "bit"]]}>
+
+$S = 0$ passes $D_0$, $S = 1$ passes $D_1$.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="4-to-1 multiplexer" kind="explain" def="A 4-to-1 multiplexer sends one of its four data inputs to the output. The two select lines form a number from 0 to 3, which is the index of the chosen input; each term of the formula is active for one value of that number." tex="Y = \overline{S_1}\,\overline{S_0}\,D_0 + \overline{S_1}\,S_0\,D_1 + S_1\,\overline{S_0}\,D_2 + S_1 S_0\,D_3" symbols={[["S_1 S_0", "select number, 0 to 3", "bits"], ["D_k", "data input number $k$", "bit"]]}>
+
+Each term is one minterm of the select lines times one data input. $S_1 S_0 = 10$ passes $D_2$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+A mux can also compute any function. Connect the three inputs A, B and C of a function to the select lines of an 8-to-1 mux, and tie each data input to 0 or 1 as the <Term id="truth-table">truth table</Term> says. For the majority function of the last lesson, $D_3$, $D_5$, $D_6$ and $D_7$ are tied to 1 and the rest to 0. The mux then looks up the answer like a table, and the lookup tables inside an FPGA work the same way.
+
+<Quiz
+  id="comb-mux-selects"
+  question="How many select lines does a 16-to-1 multiplexer need?"
+  options={["2", "4", "8", "16"]}
+  answer={1}
+  explanation="n select lines choose one of 2^n inputs. 2^4 = 16, so 4 lines are enough."
+/>
+
+<InShort>A mux copies the data input whose number is on the select lines. With $n$ select lines it chooses among $2^n$ inputs.</InShort>
+
+## Decoders and encoders
+
+<Columns>
+<Column>
+
+A <Term id="decoder">decoder</Term> with $n$ inputs has $2^n$ outputs, and exactly one of them is 1: the one whose number is on the inputs. A 2-to-4 decoder with inputs $A_1 A_0$:
+
+| $A_1$ | $A_0$ | $Y_0$ | $Y_1$ | $Y_2$ | $Y_3$ |
+|---|---|---|---|---|---|
+| 0 | 0 | 1 | 0 | 0 | 0 |
+| 0 | 1 | 0 | 1 | 0 | 0 |
+| 1 | 0 | 0 | 0 | 1 | 0 |
+| 1 | 1 | 0 | 0 | 0 | 1 |
+
+</Column>
+<Column>
+
+<Analogy title="The floor lamps in a lift" icon="🛗" limits="A lift shows only one floor at a time by design. A decoder with its enable input off shows none.">
+
+The lift controller knows the floor as a number. Above the door, one lamp per floor lights, and only the lamp of the current floor. Turning a number into one lit line out of many is what a decoder does.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="2-to-4 decoder" kind="def" def="A 2-to-4 decoder turns a two-bit number into one active output out of four. The output whose index equals the input number is 1, and the other three are 0." tex="Y_0 = \overline{A_1}\,\overline{A_0} \quad Y_1 = \overline{A_1}A_0 \quad Y_2 = A_1\overline{A_0} \quad Y_3 = A_1 A_0" symbols={[["A_1 A_0", "input number, 0 to 3", "bits"], ["Y_k", "output $k$, 1 only when the input is $k$", "bit"]]}>
+
+Each output is one minterm, so a decoder with an OR gate on the right outputs builds any function. A 3-to-8 decoder such as the 74HC138 reads three address bits and enables one of eight memory chips.
+
+</Formula>
+
+<Cards cols={3}>
+<Card title="Enable input" icon="🔌">Most decoders have an enable input that forces every output to the inactive level. The processor uses it to select no chip while the address is still changing.</Card>
+<Card title="Encoder" icon="🔁">An <Term id="encoder">encoder</Term> does the reverse: $2^n$ inputs, of which one is active, become an $n$-bit number.</Card>
+<Card title="Priority encoder" icon="🥇">It accepts several active inputs and outputs the number of the highest one. With $I_3 I_2 I_1 I_0 = 0110$ it outputs 10, the number 2. Keyboard and interrupt controllers use it.</Card>
+</Cards>
+
+### The 7-segment decoder
+
+<Columns>
+<Column>
+
+| Digit | Input | a | b | c | d | e | f | g |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 0000 | 1 | 1 | 1 | 1 | 1 | 1 | 0 |
+| 1 | 0001 | 0 | 1 | 1 | 0 | 0 | 0 | 0 |
+| 2 | 0010 | 1 | 1 | 0 | 1 | 1 | 0 | 1 |
+| 3 | 0011 | 1 | 1 | 1 | 1 | 0 | 0 | 1 |
+| 4 | 0100 | 0 | 1 | 1 | 0 | 0 | 1 | 1 |
+| 5 | 0101 | 1 | 0 | 1 | 1 | 0 | 1 | 1 |
+| 6 | 0110 | 1 | 0 | 1 | 1 | 1 | 1 | 1 |
+| 7 | 0111 | 1 | 1 | 1 | 0 | 0 | 0 | 0 |
+| 8 | 1000 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| 9 | 1001 | 1 | 1 | 1 | 1 | 0 | 1 | 1 |
+
+</Column>
+<Column>
+
+A digit display has seven LED segments, named a to g: a on top, b and c down the right side, d at the bottom, e and f up the left side, g across the middle. A 7-segment decoder reads a 4-bit number from 0 to 9 and lights the right segments.
+
+Each segment is one function of four inputs, so you can minimise it with a <Term id="karnaugh-map">Karnaugh map</Term>. The inputs 1010 to 1111 never occur, so their cells are "don't care" and you may count them as 1 when that makes a group larger.
+
+<Formula title="Segment a, minimised" kind="explain" def="This function says for which digits 0 to 9 the top segment of a 7-segment display lights up. It is short because the input codes 10 to 15 never occur, so they can be treated as either 0 or 1, whichever simplifies more." tex="a = A + C + BD + \overline{B}\,\overline{D}" symbols={[["A B C D", "input bits, A the most significant", "bits"]]}>
+
+Check digit 4, input 0100: A = 0, C = 0, BD = 0 and $\overline{B}\,\overline{D} = 0$, so a is off, as the table says.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<InShort>A decoder turns an $n$-bit number into one active line out of $2^n$. An encoder does the reverse, and a priority encoder reports the highest active input.</InShort>
+
+## Adding bits
+
+<Columns>
+<Column>
+
+Binary addition works like decimal addition on paper, column by column, with a carry. In one column, $1 + 1 = 10$: the sum bit is 0 and 1 is carried to the next column.
+
+A <Term id="half-adder">half adder</Term> adds two bits. A <Term id="full-adder">full adder</Term> also adds the carry from the column to its right, $C_{in}$. The two outputs, read as a 2-bit number $C_{out} S$, are the count of 1s on the inputs.
+
+</Column>
+<Column>
+
+<Analogy title="Adding on paper" icon="📝" limits="On paper you see all the columns at once. In hardware each carry needs time to travel, as the delay section shows.">
+
+To add 47 and 38 you add 7 and 8, write 5 and carry 1. The next column adds 4, 3 and the carried 1. A full adder is one column of that sum, in base 2.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Half adder" kind="def" def="A half adder adds two bits and gives a sum bit (XOR of the inputs) and a carry bit (AND of the inputs). It has no carry input, so it can add only the rightmost column of a number." tex="S = A \oplus B \qquad C = A \cdot B" symbols={[["A, B", "input bits", "bit"], ["S", "sum bit, 1 when exactly one input is 1", "bit"], ["C", "carry, 1 when both are 1", "bit"]]} />
+
+<Formula title="Full adder" kind="def" def="A full adder adds two bits and the carry coming from the column on its right, exactly like one column of addition on paper. It gives the sum bit of that column and the carry for the next one; $n$ full adders in a chain add two $n$-bit numbers." tex="S = A \oplus B \oplus C_{in} \qquad C_{out} = AB + C_{in}(A \oplus B)" symbols={[["C_{in}", "carry from the column to the right", "bit"], ["C_{out}", "carry to the next column", "bit"]]}>
+
+$S$ is 1 when an odd number of inputs is 1. $C_{out}$ is 1 when at least two are.
+
+</Formula>
+
+</Column>
+<Column>
+
+| A | B | $C_{in}$ | $C_{out}$ | S |
+|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | 0 |
+| 0 | 0 | 1 | 0 | 1 |
+| 0 | 1 | 0 | 0 | 1 |
+| 0 | 1 | 1 | 1 | 0 |
+| 1 | 0 | 0 | 0 | 1 |
+| 1 | 0 | 1 | 1 | 0 |
+| 1 | 1 | 0 | 1 | 0 |
+| 1 | 1 | 1 | 1 | 1 |
+
+</Column>
+</Columns>
+
+The lab below is a full adder made of two XOR gates, two AND gates and one OR gate. Set all three inputs to 1: the total is 3, binary 11, so both lights come on.
+
+<LogicGateLab mode="adder" />
+
+<Callout type="exercise" title="Three experiments with the full adder">
+
+1. Set A = 1 and B = 1 with Cin = 0. Which AND gate makes the carry?
+2. Now set A = 1, B = 0, Cin = 1. Which AND gate makes the carry this time?
+3. Find every row where Sum = 1. How many inputs are 1 in each?
+
+</Callout>
+
+### The ripple-carry adder
+
+<Columns>
+<Column>
+
+To add two $n$-bit numbers, chain $n$ full adders. Each one passes its $C_{out}$ to the $C_{in}$ of the next, and the first $C_{in}$ is 0. This is a <Term id="ripple-carry-adder">ripple-carry adder</Term>.
+
+The table adds $6 + 7$ in 4 bits, $0110 + 0111$, from bit 0 on the right. Read the sum bits from bit 3 to bit 0: 1101, which is $8 + 4 + 1 = 13$.
+
+</Column>
+<Column>
+
+| Bit | A | B | $C_{in}$ | Total | S | $C_{out}$ |
+|---|---|---|---|---|---|---|
+| 0 | 0 | 1 | 0 | 1 | 1 | 0 |
+| 1 | 1 | 1 | 0 | 2 | 0 | 1 |
+| 2 | 1 | 1 | 1 | 3 | 1 | 1 |
+| 3 | 0 | 0 | 1 | 1 | 1 | 0 |
+
+</Column>
+</Columns>
+
+<InShort>A full adder adds one column with its carry. Chain $n$ of them and the carries ripple from bit 0 to bit $n - 1$.</InShort>
+
+## Negative numbers and subtraction
+
+<Columns>
+<Column>
+
+<Analogy title="A car odometer running backwards" icon="🚗" limits="An odometer counts in base 10. Two's complement does the same trick in base 2.">
+
+Roll a 4-digit odometer back one step from 0000 and it shows 9999. So 9999 behaves like −1: add 1 and you are back at 0000. Two's complement uses this wrap-around to store negative numbers.
+
+</Analogy>
+
+</Column>
+<Column>
+
+Hardware stores negative numbers in <Term id="twos-complement">two's complement</Term>. In $n$ bits the top bit counts as $-2^{n-1}$ instead of $+2^{n-1}$, and the other bits keep their usual weights. With 4 bits the weights are −8, 4, 2 and 1.
+
+To negate a number, invert every bit and add 1. For −5 in 4 bits: 5 is 0101, inverted 1010, plus 1 gives 1011. Check it: $-8 + 2 + 1 = -5$.
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Value of an n-bit pattern" kind="def" def="In two's complement, the top bit has the negative weight $-2^{n-1}$ and the other bits their usual positive weights. So the top bit shows the sign: when it is 1, the number is negative. With $n$ bits the range is $-2^{n-1}$ to $2^{n-1} - 1$." tex="x = -b_{n-1}\,2^{n-1} + \sum_{k=0}^{n-2} b_k\,2^k" symbols={[["b_k", "bit number $k$", "bit"], ["n", "number of bits", ""]]}>
+
+Range: $-2^{n-1}$ to $2^{n-1} - 1$. With 4 bits, −8 to 7. With 8 bits, −128 to 127.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Subtraction with an adder" kind="explain" def="In two's complement, $-B$ is $B$ with all its bits inverted, plus 1. So $A - B$ is computed by adding $A$, the inverted $B$ and 1: the same adder subtracts, with XOR gates inverting $B$ and the 1 entering as the carry of the first column." tex="A - B = A + \overline{B} + 1" symbols={[["\\overline{B}", "B with every bit inverted", ""]]}>
+
+XOR gates invert B when a control bit SUB is 1, and the same SUB bit enters as $C_{in}$ of the first full adder. One adder then both adds and subtracts.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Steps title="7 − 5 in 4 bits">
+<Step title="Invert B">
+
+$B = 5 = 0101$, so $\overline{B} = 1010$.
+
+</Step>
+<Step title="Add with a carry in of 1">
+
+$0111 + 1010 + 1 = 10010$.
+
+</Step>
+<Step title="Keep 4 bits">
+
+The adder has 4 sum outputs, so the fifth bit falls off as $C_{out}$. The result is $0010 = 2$.
+
+</Step>
+</Steps>
+
+The same adder works for signed and unsigned numbers; only the reading of the result differs. A signed sum can overflow: $0111 + 0001 = 1000$ adds 7 and 1 and gives a pattern that reads as −8.
+
+<Columns>
+<Column>
+
+<Formula title="Signed overflow flag" kind="def" def="The overflow flag signals that the result of a signed addition does not fit in $n$ bits, for example when two large positive numbers give a negative-looking result. It happens exactly when the carry into the top bit differs from the carry out of it." tex="V = c_{n} \oplus c_{n-1}" symbols={[["c_{n-1}", "carry into the top bit", "bit"], ["c_n", "carry out of the top bit", "bit"], ["V", "1 when the signed result is wrong", "bit"]]}>
+
+One XOR gate on the two carries detects it. For $0111 + 0001$: $c_3 = 1$, $c_4 = 0$, so $V = 1$.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Compare title="Carry or overflow?" options={["Carry C", "Overflow V"]} rows={[["Meaning", "unsigned result too big", "signed result out of range"], ["Computed from", "carry out of the top bit", "carry in XOR carry out of the top bit"], ["200 + 100 in 8 bits", "1", "0"], ["100 + 50 in 8 bits", "0", "1"]]} verdict="The adder computes both flags. The program decides which one matters." />
+
+</Column>
+</Columns>
+
+<InShort>In two's complement the top bit weighs $-2^{n-1}$. Subtraction is $A + \overline{B} + 1$ on the same adder, and V flags a signed result that does not fit.</InShort>
+
+## Propagation delay
+
+<Columns>
+<Column>
+
+A gate does not answer at once. After its input changes, the output follows a short time later, the <Term id="propagation-delay">propagation delay</Term> $t_{pd}$. For a 74HC chip at 5 V it is about 10 ns. Inside a modern processor it is around 10 ps.
+
+</Column>
+<Column>
+
+<Analogy title="A row of dominoes" icon="⛓️" limits="Dominoes fall once. Gates switch again every time an input changes.">
+
+Each domino needs a moment to tip the next one. A long row takes longer to fall, even though each domino is fast. A carry passing through full adders behaves the same way.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Following the carry through a ripple adder">
+<Step title="All stages start together">
+
+$A \oplus B$ and $AB$ of every stage are ready after one gate delay, because A and B arrive at once.
+
+</Step>
+<Step title="The first carry">
+
+$C_{out}$ of bit 0 still needs an AND gate and an OR gate, so it is ready after 3 delays.
+
+</Step>
+<Step title="Every next stage adds 2">
+
+Each stage waits for its $C_{in}$, then needs one AND and one OR. Carry $n$ is ready after $2n + 1$ delays.
+
+</Step>
+<Step title="The worst case">
+
+$11111111 + 00000001$ makes a carry in every column, so it travels the whole way: 17 delays for 8 bits.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Ripple carry delay" kind="explain" def="In a ripple-carry adder the carry passes through the full adders one column at a time, so the delay grows in proportion to the number of bits. That is why long adders are slow and fast processors use carry look-ahead instead." tex="t_{c_n} = (2n + 1)\,t_{pd}" symbols={[["n", "number of bits", ""], ["t_{pd}", "delay of one gate", "s"], ["t_{c_n}", "time until the last carry is ready", "s"]]}>
+
+8 bits of 74HC: $17 \cdot 10 = 170$ ns. 64 bits would need 129 gate delays.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Fastest result rate" kind="explain" def="A combinational circuit can give a new result only after its slowest path, the critical path, has settled. The highest rate of new results per second is therefore one over the delay of that path." tex="f_{max} = \frac{1}{t_{crit}}" symbols={[["t_{crit}", "longest path through the gates", "s"], ["f_{max}", "new results per second", "Hz"]]}>
+
+For the 8-bit 74HC adder: $1 / 170\ \text{ns} = 5.9$ MHz.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Fast adders use carry-lookahead logic, which computes all carries in parallel. The number of gate delays then grows with $\log_2 n$ instead of $n$: for 64 bits, about 6 levels of lookahead instead of a 64-stage chain.
+
+<InShort>The longest path through the gates, not the number of gates, sets how often a block can produce a new result.</InShort>
+
+<UseCases title="Where you meet this" intro="These blocks sit between almost every two parts of a digital system.">
+<UseCase sector="Computing" icon="🖥️" title="Arithmetic unit" impact="Adders, muxes and decoders form the ALU.">A processor's arithmetic logic unit computes several results at once and a mux picks the one the instruction asks for. Its adder uses two's complement, so the same circuit adds and subtracts.</UseCase>
+<UseCase sector="Computing" icon="💾" title="Memory addressing" impact="A decoder enables one chip or one row.">A 3-to-8 decoder turns three address bits into one chip-select line. Inside a memory chip, a row decoder picks one row out of thousands.</UseCase>
+<UseCase sector="Consumer" icon="⏰" title="Digit displays" impact="A 7-segment decoder per digit.">Clocks, ovens and fuel pumps show digits with seven segments. A decoder chip such as the CD4511 turns a 4-bit number into the segment pattern.</UseCase>
+<UseCase sector="Telecom" icon="📡" title="Time-division multiplexing" impact="Many channels share one wire.">A fast mux sends samples from several channels one after another on one line, and a demux at the other end sorts them back. Telephone networks carried 30 voice channels on one E1 line this way.</UseCase>
+<UseCase sector="Automotive" icon="🚗" title="Sensor selection" impact="One ADC reads many sensors.">A car control unit routes a dozen temperature and pressure sensors through analog muxes, such as the 8-channel CD4051, into one ADC input, one after another.</UseCase>
+<UseCase sector="Industry" icon="🎛️" title="FPGAs" impact="Every logic cell is a small mux.">An FPGA lookup table is a 16-to-1 or 64-to-1 mux whose data inputs come from memory, so loading new bits changes the function.</UseCase>
+</UseCases>
+
+## Worked problems
+
+Four jobs these blocks do on real boards, with the chips you would buy for them. They go from easy to hard.
+
+<Problem title="An address decoder with a 74HC138" level={1} given={["16 address lines, $A_{15}$ to $A_0$", "$A_{15} A_{14} A_{13}$ on select inputs C, B, A", "address 0x6000"]} find={["the size of each block", "the output that goes low", "the range of that block"]}>
+<Step title="Block size">
+
+The whole space is $2^{16} = 65\,536$ bytes. The decoder splits it by 3 bits into 8 blocks, so each holds $2^{13} = 8192$ bytes, 0x2000 in hexadecimal.
+
+</Step>
+<Step title="The block of 0x6000">
+
+0x6000 is 0110 0000 0000 0000 in binary. The top three bits are 011, which is 3, so output $\overline{Y_3}$ goes low.
+
+</Step>
+<Step title="The range">
+
+Block 3 starts at $3 \cdot 0\text{x}2000 = 0\text{x}6000$ and ends one byte before 0x8000, at 0x7FFF.
+
+</Step>
+<Step title="Set the enables">
+
+The chip decodes only when $G_1 = 1$ and $\overline{G_{2A}} = \overline{G_{2B}} = 0$. Tie $G_1$ to $V_{CC}$, tie $\overline{G_{2B}}$ to ground, and drive $\overline{G_{2A}}$ with the processor's memory request line, so no chip is selected while the address is still changing.
+
+</Step>
+<Step title="Check on the bench">
+
+The outputs are active low, which matches the $\overline{CS}$ pin of memory chips. Put a logic analyser on $\overline{Y_3}$ and read 0x6000 in a loop: the line pulses low once per read.
+
+</Step>
+<Answer>Blocks of 8192 bytes (0x2000). Address 0x6000 pulls $\overline{Y_3}$ low, and that block covers 0x6000 to 0x7FFF.</Answer>
+</Problem>
+
+<Problem title="A 7-segment digit from an Arduino" level={2} given={["Arduino Uno, 5 V pins", "common-cathode red digit, 2.0 V per segment", "target 10 mA per segment", "ATmega328P: 40 mA per pin maximum, 20 mA recommended"]} find={["segment resistor $R$", "current in the common pin", "base resistor $R_B$"]}>
+<Step title="The lookup table">
+
+The decoder is a table in software, one byte per digit, bits $g f e d c b a$ from bit 6 to bit 0. Digit 0 is 0x3F, 1 is 0x06, 2 is 0x5B, 3 is 0x4F, 4 is 0x66, 5 is 0x6D, 6 is 0x7D, 7 is 0x07, 8 is 0x7F and 9 is 0x6F.
+
+</Step>
+<Step title="Segment resistor">
+
+$R = (5 - 2.0) / 10\ \text{mA} = 300$ Ω. The nearest E12 value above is 330 Ω, giving $3 / 330 = 9.1$ mA and $3 \cdot 9.1\ \text{mA} = 27$ mW in the resistor.
+
+</Step>
+<Step title="Current in the common pin">
+
+Digit 8 lights all 7 segments: $7 \cdot 9.1 = 64$ mA flow out of the common cathode. That is above the 40 mA maximum of one pin.
+
+</Step>
+<Step title="Add a transistor">
+
+Switch the cathode with a BC547 (100 mA maximum). For a forced gain of 10, $I_B = 6.4$ mA and $R_B = (5 - 0.7) / 6.4\ \text{mA} = 672$ Ω, so 680 Ω.
+
+</Step>
+<Step title="Check">
+
+The 0.2 V saturation voltage lowers each segment to $(5 - 2 - 0.2) / 330 = 8.5$ mA, so 59 mA in the transistor, well below 100 mA. The base current, $4.3 / 680 = 6.3$ mA, is fine for one pin.
+
+</Step>
+<Answer>330 Ω per segment, 64 mA in the common lead, so a BC547 with 680 Ω on its base. [Open it in the workshop](/en/playground?example=npn)</Answer>
+</Problem>
+
+<Problem title="A prime-digit detector from one 74HC151" level={2} given={["BCD digit ABCD, 0 to 9", "LED on for 2, 3, 5 and 7", "one 8-to-1 mux, 74HC151"]} find={["what each data input $D_0$ to $D_7$ gets"]}>
+<Step title="Put A, B, C on the selects">
+
+Each select value then covers two digits that differ only in D. For each pair, the data input gets 0, 1, D or $\overline{D}$.
+
+</Step>
+<Step title="Go through the pairs">
+
+ABC = 000 is 0 and 1, neither prime: $D_0 = 0$. 001 is 2 and 3, both prime: $D_1 = 1$. 010 is 4 and 5, only 5 with D = 1: $D_2 = D$. 011 is 6 and 7, only 7: $D_3 = D$. 100 is 8 and 9: $D_4 = 0$.
+
+</Step>
+<Step title="The unused codes">
+
+101 to 111 never occur in BCD. Tie $D_5 = D_6 = D_7 = 0$, and tie the active-low enable $\overline{E}$ to ground.
+
+</Step>
+<Step title="Check digits 9 and 5">
+
+Input 1001: ABC = 100 selects $D_4 = 0$, so the LED stays off. Input 0101: ABC = 010 selects $D_2 = D = 1$, so it lights.
+
+</Step>
+<Step title="Compare with gates">
+
+A Karnaugh map with the 6 don't-care cells gives $F = \overline{B}C + BD$: two AND gates, an OR gate and an inverter. That is three different chips, or all four gates of one 74HC00 in NAND form. The mux needs no extra design work: you copy the truth table onto its pins.
+
+</Step>
+<Answer>$D_0 = 0$, $D_1 = 1$, $D_2 = D_3 = D$, $D_4$ to $D_7 = 0$, enable to ground. One chip does the whole job.</Answer>
+</Problem>
+
+<Problem title="An average that comes out wrong" level={3} given={["two 8-bit ADC readings, 200 and 100", "their sum stored in a uint8_t", "then 100 + 50 in int8_t"]} find={["the stored average", "the flags C and V", "a fix"]}>
+<Step title="Add in 8 bits">
+
+$200 + 100 = 300$, but 8 bits hold at most 255. The adder keeps $300 - 256 = 44$ and sets the carry out C to 1.
+
+</Step>
+<Step title="Divide">
+
+$44 / 2 = 22$ instead of 150. Nothing crashes, the value is just wrong.
+
+</Step>
+<Step title="The signed case">
+
+In `int8_t`, $100 + 50$ is 01100100 + 00110010 = 10010110, which reads as $-128 + 16 + 4 + 2 = -106$.
+
+</Step>
+<Step title="Check the flags">
+
+The carry into bit 7 is 1 and the carry out is 0. They differ, so V = 1, while C = 0. The same 8 bits are right as unsigned (150) and wrong as signed.
+
+</Step>
+<Step title="Fix">
+
+Add in a 16-bit variable: $300 / 2 = 150$. Or use $a / 2 + b / 2$, which loses at most 1.
+
+</Step>
+<Answer>The firmware stores 22 instead of 150 (C = 1). In `int8_t`, 100 + 50 gives −106 with V = 1. Add in 16 bits.</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+In the 74HC138 address decoder above, which address range does $\overline{Y_5}$ select?
+
+<details>
+<summary>Show the answer</summary>
+
+5 is 101, so $A_{15} A_{14} A_{13} = 101$. The lowest address is 1010 0000 0000 0000 = 0xA000 and the block holds 0x2000 bytes, so the range is 0xA000 to 0xBFFF.
+
+</details>
+
+</Column>
+<Column>
+
+Add $-20$ and $-115$ in 8-bit two's complement. What pattern comes out, and which flags are set?
+
+<details>
+<summary>Show the answer</summary>
+
+$-20$ is 11101100 and $-115$ is 10001101. The sum is 1 01111001: the carry out C is 1, and the 8 bits read 01111001 = 121. The true answer, $-135$, is below $-128$. The carry into bit 7 is 0 and the carry out is 1, so V = 1 flags the overflow.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Forgetting the 74HC138 outputs are active low">The selected output goes to 0 V, the others sit at 5 V. Tie the enables too: floating enables make the outputs flicker.</Mistake>
+<Mistake wrong="One resistor in the common lead of a display">Digit 1 with 2 segments would glow much brighter than digit 8 with 7. Put one resistor on each segment.</Mistake>
+<Mistake wrong="Confusing carry and overflow">C is for unsigned numbers, V for signed ones. The adder updates both after every sum.</Mistake>
+<Mistake wrong="Wiring the select lines in reverse order">With $S_2$ and $S_0$ swapped, the mux picks $D_4$ when you meant $D_1$. Check which pin is the most significant.</Mistake>
+<Mistake wrong="Leaving don't-care cells as 0">On a Karnaugh map, count them as 1 when that makes a group larger. You get fewer gates.</Mistake>
+<Mistake wrong="Counting gates instead of the longest path">Speed comes from the longest chain of gates. A wide ripple adder is slow even though each stage is small.</Mistake>
+</Mistakes>
+
+## Simulate it in Python
+
+The cell builds a ripple-carry adder from full adders, checks $6 + 7$ and $7 - 5$, then follows when each carry arrives in a 16-bit adder, counted in gate delays.
+
+<CodeCell title="ripple.py">
+
+```python
+import matplotlib.pyplot as plt
+
+def full_add(a, b, c):
+    s = a ^ b ^ c
+    cout = (a & b) | (c & (a ^ b))
+    return s, cout
+
+def ripple_add(x, y, n, cin=0):
+    c = cin
+    out = 0
+    for k in range(n):                      # bit 0 first
+        s, c = full_add((x >> k) & 1, (y >> k) & 1, c)
+        out |= s << k
+    return out, c
+
+s, c = ripple_add(6, 7, 4)
+print(f"6 + 7 = {s:04b} = {s}, carry out {c}")
+d, c = ripple_add(7, ~5 & 0b1111, 4, cin=1)  # 7 + (NOT 5) + 1
+print(f"7 - 5 = {d:04b} = {d}, carry out {c}")
+
+# when does carry k arrive? (in gate delays)
+n = 16
+t_c = [0]                                   # c0 is ready at once
+for k in range(n):
+    t_p = 1                                 # A xor B and A and B take one gate
+    t_and = max(t_p, t_c[-1]) + 1           # Cin and (A xor B)
+    t_c.append(max(1, t_and) + 1)           # the OR gate
+t_pd = 10e-9
+print(f"{n}-bit carry out after {t_c[-1]} gate delays = {t_c[-1] * t_pd * 1e9:.0f} ns")
+
+plt.plot(range(n + 1), t_c, "o-")
+plt.xlabel("carry number k")
+plt.ylabel("arrival time (gate delays)")
+plt.grid(alpha=0.3)
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="comb-full-adder" title="A full adder">
+
+Write `full_adder(a, b, cin)` that returns the tuple `(s, cout)` for three input bits. Use the bit operators `^`, `&` and `|`.
+
+<Starter>
+
+```python
+def full_adder(a, b, cin):
+    # your code here
+    return (0, 0)
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: full_adder(0, 0, 0) == (0, 0), "0 + 0 + 0 = 00")
+check(lambda: full_adder(1, 0, 0) == (1, 0), "1 + 0 + 0 = 01")
+check(lambda: full_adder(1, 1, 0) == (0, 1), "1 + 1 + 0 = 10")
+check(lambda: full_adder(1, 1, 1) == (1, 1), "1 + 1 + 1 = 11")
+check(lambda: all(full_adder(a, b, c) == ((a + b + c) % 2, (a + b + c) // 2) for a in (0, 1) for b in (0, 1) for c in (0, 1)), "all 8 rows are right")
+```
+
+</Tests>
+
+<Hint>The sum is the XOR of all three inputs.</Hint>
+
+<Hint>cout = (a & b) | (cin & (a ^ b)).</Hint>
+
+<Solution>
+
+```python
+def full_adder(a, b, cin):
+    s = a ^ b ^ cin
+    cout = (a & b) | (cin & (a ^ b))
+    return (s, cout)
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="comb-twos" title="Two's complement code">
+
+Write `twos(x, n)` that returns the $n$-bit two's complement pattern of the integer `x`, as an integer from 0 to $2^n - 1$. For example `twos(-5, 4)` is 11, because the pattern is 1011. You may assume `x` fits in $n$ bits.
+
+<Starter>
+
+```python
+def twos(x, n):
+    # this only works for positive numbers
+    return x
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: twos(5, 4) == 5, "5 stays 0101")
+check(lambda: twos(-5, 4) == 11, "-5 is 1011 = 11")
+check(lambda: twos(-1, 8) == 255, "-1 in 8 bits is all ones")
+check(lambda: twos(-8, 4) == 8, "-8 is 1000")
+check(lambda: twos(0, 4) == 0, "0 is 0000")
+```
+
+</Tests>
+
+<Hint>A negative x is stored as x + 2^n.</Hint>
+
+<Hint>Python's x % (2 ** n) does exactly that for negative and positive x.</Hint>
+
+<Solution>
+
+```python
+def twos(x, n):
+    return x % (2 ** n)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="comb-twos-neg3"
+  question="What is −3 in 4-bit two's complement?"
+  options={["0011", "1011", "1100", "1101"]}
+  answer={3}
+  explanation="3 is 0011. Invert every bit to get 1100, then add 1: 1101. Check: −8 + 4 + 1 = −3."
+/>
+
+<KeyIdeas>
+
+- A multiplexer with $n$ select lines copies one of its $2^n$ data inputs to the output. With the truth table on its data inputs, it computes any function.
+- A decoder turns an $n$-bit number into one active line out of $2^n$. An encoder does the reverse, and a priority encoder reports the highest active input.
+- A full adder gives $S = A \oplus B \oplus C_{in}$ and $C_{out} = AB + C_{in}(A \oplus B)$. Chained, full adders add numbers of any width.
+- In two's complement the top bit weighs $-2^{n-1}$. Negate by inverting and adding 1, subtract with $A + \overline{B} + 1$, and watch V for signed overflow.
+- Every gate adds a propagation delay. A ripple-carry adder needs about $(2n + 1)\,t_{pd}$, so wide adders compute the carries in parallel.
+
+</KeyIdeas>

@@ -1,0 +1,651 @@
+Cu cele două reguli de aur din lecția anterioară, rezolvi un circuit cu amplificator operațional în trei rânduri. Lecția face asta pentru cele două amplificatoare de bază, inversorul și neinversorul, apoi pentru circuitele construite din ele: sumatorul, amplificatorul diferențial și integratorul. La final arată cele două lucruri care împiedică un amplificator să-și respecte formula: limitele de alimentare și produsul amplificare-bandă.
+
+Circuitele acestea apar oriunde un semnal trebuie scalat: etajul care aduce un senzor de temperatură LM35 la domeniul unui Arduino, senzorul de curent al unei benzi LED de 12 V sau al unei baterii auto, mixerul de canale al unei mese audio și integratorul din convertorul unui multimetru.
+
+<LessonMap recap={["Regulile de aur, cu reacție negativă: $v_- = v_+$ și niciun curent în intrări", "Prima lege a lui Kirchhoff: curenții care intră într-un nod au suma zero", "Divizorul de tensiune: $V_{out} = V \\cdot R_2 / (R_1 + R_2)$", "Legea condensatorului: $i = C \\, dv/dt$"]}>
+<Stage icon="🔄" title="Amplificatorul inversor">Amplificare −R_f / R_in în jurul unei mase virtuale</Stage>
+<Stage icon="➕" title="Amplificatorul neinversor">Amplificare 1 + R_f / R_g, în fază</Stage>
+<Stage icon="🎚️" title="Sumator și diferențial">Mixere și senzori de curent</Stage>
+<Stage icon="📐" title="Integratorul">Un condensator în reacție face rampe</Stage>
+<Stage icon="🧱" title="Limitarea și banda">Ce nu promit formulele</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">Arduino, bandă LED, audio</Stage>
+<Stage icon="🐍" title="Python">Limitarea și răspunsul în frecvență</Stage>
+</LessonMap>
+
+<Photos lesson="op-amp-amplifiers" />
+
+## Amplificatorul inversor
+
+<Columns>
+<Column>
+
+În <Term id="inverting-amplifier">amplificatorul inversor</Term>, semnalul intră printr-un rezistor $R_{in}$ în intrarea inversoare. Un rezistor de reacție $R_f$ leagă ieșirea înapoi la aceeași intrare. Intrarea neinversoare este legată la masă.
+
+După regula 1, intrarea inversoare are aceeași tensiune ca intrarea neinversoare: 0 V. Nu este legată la masă, dar se comportă ca și cum ar fi. Aceasta este <Term id="virtual-ground">masa virtuală</Term>.
+
+</Column>
+<Column>
+
+<Analogy title="Un balansoar" icon="🎠" limits="Un balansoar are un pivot fix. Masa virtuală rămâne la 0 V doar cât timp ieșirea este între limitele de alimentare.">
+
+Masa virtuală este pivotul. Intrarea stă la distanța $R_{in}$ de o parte, ieșirea la distanța $R_f$ de cealaltă. Ridici capătul intrării și capătul ieșirii coboară, de $R_f / R_{in}$ ori mai mult.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Deducerea amplificării">
+<Step title="Regula 1: masa virtuală">
+
+$v_- = v_+ = 0$ V.
+
+</Step>
+<Step title="Legea lui Ohm pe rezistorul de intrare">
+
+Tensiunea pe $R_{in}$ este $v_{in} - 0$, deci curentul este $i = v_{in} / R_{in}$.
+
+</Step>
+<Step title="Regula 2 și legea lui Kirchhoff pentru curenți">
+
+Niciun curent nu intră în AO, deci tot curentul $i$ merge mai departe prin $R_f$, de la intrarea inversoare spre ieșire.
+
+</Step>
+<Step title="Legea lui Ohm pe rezistorul de reacție">
+
+Ieșirea este cu $R_f \cdot i$ sub masa virtuală: $v_{out} = 0 - i R_f = -v_{in} R_f / R_{in}$.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Amplificatorul inversor" kind="explain" def="Reacția negativă menține intrarea inversoare la potențialul masei (masă virtuală), astfel încât întregul curent de intrare $v_{in}/R_{in}$ trece prin $R_f$. Amplificarea este $-R_f/R_{in}$: semnalul este amplificat și inversat, iar rezistența de intrare a etajului este egală cu $R_{in}$." tex="G = \frac{v_{out}}{v_{in}} = -\frac{R_f}{R_{in}} \qquad R_{\text{intrare}} = R_{in}" symbols={[["G","amplificarea în tensiune a etajului",""],["v_{in}, v_{out}","tensiunea de intrare și tensiunea de ieșire","V"],["R_{in}","rezistorul de intrare","Ω"],["R_f","rezistorul de reacție","Ω"],["R_{\\text{intrare}}","rezistența de intrare a etajului, văzută de sursă","Ω"]]}>
+
+Modulul amplificării poate avea orice valoare, chiar sub 1. Dacă sursa are o rezistență proprie, aceasta se adună la $R_{in}$.
+
+</Formula>
+
+</Column>
+<Column>
+
+Cu $R_{in} = 10$ kΩ, $R_f = 47$ kΩ și o sinusoidă cu vârful de $0{,}5$ V, curentul are vârful $0{,}5 / 10\,000 = 50$ µA, iar ieșirea $-50\,\mu\text{A} \cdot 47\text{ kΩ} = -2{,}35$ V. Amplificarea este $-4{,}7$. Semnul minus înseamnă că ieșirea este răsturnată, un defazaj de 180° pentru o sinusoidă.
+
+Rezistența de intrare este chiar $R_{in}$, aici 10 kΩ, destul de mică pentru a încărca o sursă slabă. O sursă cu rezistența Thevenin de $1$ kΩ se adună la $R_{in}$, iar amplificarea scade la $-47 / 11 = -4{,}27$.
+
+</Column>
+</Columns>
+
+Încearcă în laborator. Urmărește cum se răstoarnă ieșirea și mărește amplitudinea până când ieșirea atinge limitele.
+
+<OpAmpLab />
+
+<Callout type="exercise" title="Experimente">
+
+1. Pune $R_{in} = R_f$. Cât este amplificarea și ce face circuitul cu sinusoida?
+2. Cu $R_{in} = 10$ kΩ, $R_f = 47$ kΩ și $\pm 12$ V, mărește intrarea. La ce amplitudine începe limitarea? Verifică cu $12 / 4{,}7$.
+3. Treci pe neinversor cu aceleași rezistoare. Ce se schimbă la amplificare și la fază?
+
+</Callout>
+
+<InShort>Intrarea inversoare este o masă virtuală, deci tot curentul de intrare $v_{in}/R_{in}$ trece prin $R_f$: $G = -R_f/R_{in}$.</InShort>
+
+## Amplificatorul neinversor
+
+<Columns>
+<Column>
+
+În <Term id="non-inverting-amplifier">amplificatorul neinversor</Term>, semnalul intră direct în intrarea neinversoare. $R_f$ și un rezistor $R_g$ spre masă formează un divizor de la ieșire la intrarea inversoare.
+
+Este circuitul din lecția anterioară cu $\beta = R_g / (R_g + R_f)$ și $G = 1/\beta$.
+
+</Column>
+<Column>
+
+<Analogy title="O pârghie sprijinită la capăt" icon="🏗️" limits="O pârghie reală se îndoaie. AO păstrează raportul la fel de exact ca cele două rezistoare.">
+
+Fixează un capăt al unei pârghii pe sol și ridic-o dintr-un punct aproape de acel capăt. Capătul celălalt urcă mai mult, în același sens. Divizorul stabilește punctul de ridicare: ieșirea trebuie să urce de $1 + R_f/R_g$ ori mai mult, ca priza divizorului să urmărească intrarea.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Deducerea amplificării">
+<Step title="Regula 2: divizorul nu este încărcat">
+
+Niciun curent nu intră în intrarea inversoare, deci $R_f$ și $R_g$ sunt un divizor simplu: $v_- = v_{out} \cdot R_g / (R_g + R_f)$.
+
+</Step>
+<Step title="Regula 1">
+
+$v_- = v_+ = v_{in}$.
+
+</Step>
+<Step title="Rezolvă">
+
+$v_{out} = v_{in} \, \dfrac{R_g + R_f}{R_g}$, deci $G = 1 + \dfrac{R_f}{R_g}$
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Amplificatorul neinversor" kind="explain" def="Prin reacția negativă, o fracțiune din tensiunea de ieșire este readusă la intrarea inversoare, iar amplificarea etajului devine $1 + R_f/R_g$, determinată numai de cele două rezistoare. Amplificarea proprie a amplificatorului operațional, mare și imprecisă, nu mai influențează rezultatul. Ieșirea este în fază cu intrarea." tex="G = 1 + \frac{R_f}{R_g}" symbols={[["G","amplificarea în tensiune a etajului",""],["R_g","rezistorul de la intrarea inversoare la masă","Ω"],["R_f","rezistorul de reacție","Ω"]]}>
+
+Cu $R_g = 10$ kΩ și $R_f = 47$ kΩ, amplificarea este $1 + 4{,}7 = 5{,}7$, în fază. Cu $R_f = 0$ circuitul este repetorul de tensiune.
+
+</Formula>
+
+</Column>
+<Column>
+
+Amplificarea nu poate fi niciodată mai mică decât 1. Sursa este legată doar la intrarea AO, deci rezistența de intrare este cea a AO, de la megaohmi la teraohmi. Un senzor slab îl poate comanda fără să piardă nimic din tensiune.
+
+</Column>
+</Columns>
+
+<Compare
+  title="Inversor sau neinversor?"
+  options={["Inversor", "Neinversor"]}
+  rows={[["Amplificarea", "−Rf / Rin, de orice valoare, chiar sub 1", "1 + Rf / Rg, cel puțin 1"], ["Faza", "Inversată, 180°", "În fază, 0°"], ["Rezistența de intrare", "Rin, de obicei kiloohmi", "Cea a AO, megaohmi sau mai mult"], ["Intrările AO", "Ambele la 0 V", "Ambele urmăresc semnalul"], ["Se extinde la", "Sumator, integrator", "Repetor de tensiune, etaje tampon pentru senzori"]]}
+  verdict="Folosește neinversorul pentru o sursă slabă. Folosește inversorul ca să aduni semnale, ca să obții o amplificare sub 1 sau când vrei intrările la 0 V constant."
+/>
+
+<Quiz
+  id="oaa-inv-output"
+  question="Un amplificator inversor are Rin = 2,2 kΩ și Rf = 22 kΩ și este alimentat la ±12 V. Intrarea este o sinusoidă cu vârful de 0,3 V. Ieșirea este:"
+  options={["3,3 V la vârf, în fază", "3 V la vârf, inversată", "3,3 V la vârf, inversată", "12 V, limitată"]}
+  answer={1}
+  explanation="G = −22 / 2,2 = −10, deci ieșirea are 3 V la vârf și este răsturnată. 3,3 V ar fi amplificarea neinversorului, 1 + 10 = 11. 3 V este departe de limita de 12 V, deci nu există limitare."
+/>
+
+<InShort>Neinversorul are $G = 1 + R_f/R_g$, în fază, cu rezistența de intrare foarte mare a AO.</InShort>
+
+## Sumatorul și amplificatorul diferențial
+
+<Columns>
+<Column>
+
+Leagă mai multe intrări, fiecare prin rezistorul ei, la masa virtuală a unui amplificator inversor. Fiecare intrare trimite în nod curentul ei $v_k / R_k$, independent de celelalte, pentru că nodul rămâne la 0 V. Toți curenții se adună în $R_f$. Acesta este <Term id="summing-amplifier">sumatorul</Term>, inima unui mixer audio.
+
+</Column>
+<Column>
+
+<Analogy title="Burlane într-o singură gură de scurgere" icon="🌧️" limits="O gură de scurgere reală se poate înfunda. Masa virtuală rămâne la 0 V, deci niciun canal nu împinge înapoi în altul.">
+
+Mai multe burlane se varsă într-o gură de scurgere care nu se umple niciodată. Fiecare burlan aduce debitul lui, orice ar face celelalte, iar țeava de după gură duce suma. Rezistoarele stabilesc cât aduce fiecare burlan pe volt.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Term id="difference-amplifier">Amplificatorul diferențial</Term> folosește patru rezistoare în jurul unui singur AO. Pe partea inversoare, $R_1$ merge de la $v_1$ la intrarea inversoare, iar $R_2$ de acolo la ieșire. Pe partea neinversoare, un al doilea $R_1$ merge de la $v_2$ la intrarea neinversoare, iar un al doilea $R_2$ de acolo la masă. Tensiunea comună celor două intrări, <Term id="common-mode-voltage">tensiunea de mod comun</Term>, nu ajunge la ieșire.
+
+<Columns>
+<Column>
+
+<Formula title="Sumatorul inversor" kind="explain" def="Sumatorul este un amplificator inversor cu mai multe intrări. Curenții de intrare se însumează în nodul de masă virtuală și trec prin $R_f$, deci tensiunea de ieșire este suma ponderată a tensiunilor de intrare, cu semn schimbat; ponderea fiecărei intrări este $R_f/R_k$." tex="v_{out} = -R_f \left( \frac{v_1}{R_1} + \frac{v_2}{R_2} + \frac{v_3}{R_3} \right)" symbols={[["v_{out}","tensiunea de ieșire","V"],["v_k","tensiunea de intrare a canalului $k$","V"],["R_k","rezistorul de intrare al canalului $k$","Ω"],["R_f","rezistorul de reacție","Ω"]]}>
+
+Fiecare canal are amplificarea $-R_f / R_k$. Reglarea unui canal nu le schimbă pe celelalte.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Amplificatorul diferențial" kind="explain" def="Amplificatorul diferențial amplifică numai diferența dintre cele două tensiuni de intrare și rejectează tensiunea de mod comun. Rejecția este bună numai dacă cele două perechi de rezistoare au exact același raport; cu rezistoare de toleranță 1 %, o parte din tensiunea de mod comun ajunge totuși la ieșire." tex="v_{out} = \frac{R_2}{R_1} \,(v_2 - v_1)" symbols={[["v_{out}","tensiunea de ieșire","V"],["v_2 - v_1","diferența dintre tensiunile de intrare","V"],["R_2 / R_1","amplificarea diferențială, același raport pe ambele căi",""]]}>
+
+Este valabilă doar când cele două rapoarte sunt egale. Orice diferență lasă să treacă o parte din tensiunea de mod comun.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Cards cols={3}>
+<Card title="Un mixer cu două canale" icon="🎤">Ia $R_f = 20$ kΩ, un microfon de 0,1 V prin 10 kΩ și o chitară de 0,3 V prin 20 kΩ. Ieșirea este $-(2 \cdot 0{,}1 + 1 \cdot 0{,}3) = -0{,}5$ V. Canalul microfonului are amplificarea $-2$, cel al chitarei $-1$.</Card>
+<Card title="Un senzor de curent pentru motor" icon="⚙️">Un șunt de 0,1 Ω pe firul pozitiv al unui motor de 12 V conduce 2 A, deci capetele lui sunt la circa 12 V și 11,8 V. Diferența este 0,2 V, iar cu $R_2 / R_1 = 10$ ieșirea este 2 V, orice ar face cei 12 V.</Card>
+<Card title="Rezistoare împerecheate" icon="🎯">Dacă un raport este greșit cu 1 %, la amplificarea 10 trece circa 0,9 % din tensiunea de mod comun: 0,11 V din 12 V, o eroare de 5 % la citirea de 2 V. Amplificatoarele diferențiale integrate își ajustează rezistoarele pe cip.</Card>
+</Cards>
+
+<InShort>Sumatorul adună curenți în masa virtuală; amplificatorul diferențial scade două tensiuni și ignoră ce au ele în comun.</InShort>
+
+## Integratorul
+
+<Columns>
+<Column>
+
+Pune un condensator $C$ în locul lui $R_f$ în amplificatorul inversor. Curentul de intrare $v_{in} / R$ curge în continuare în masa virtuală și mai departe în condensator. Legea condensatorului $i = C \, dv/dt$ stabilește atunci cât de repede se mișcă ieșirea. Acesta este <Term id="op-amp-integrator">integratorul</Term>.
+
+</Column>
+<Column>
+
+<Analogy title="O găleată sub un robinet constant" icon="🪣" limits="O găleată se revarsă. Integratorul se oprește la o limită de alimentare și, fără rezistor în paralel cu C, ajunge acolo singur.">
+
+Un debit constant într-o găleată face nivelul să crească uniform. Dublezi debitul și nivelul crește de două ori mai repede. Nivelul este suma a tot ce a intrat: integrala debitului.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Deducerea integratorului">
+<Step title="Curentul de intrare">
+
+Intrarea − este o masă virtuală, deci $i = v_{in} / R$.
+
+</Step>
+<Step title="Tot curentul în C">
+
+După regula 2, $i$ intră în condensator. Tensiunea pe el este $0 - v_{out}$, deci $i = -C \, dv_{out}/dt$.
+
+</Step>
+<Step title="Panta ieșirii">
+
+$\dfrac{dv_{out}}{dt} = -\dfrac{v_{in}}{RC}$: o intrare constantă dă o rampă dreaptă.
+
+</Step>
+<Step title="Aduni în timp">
+
+Adunând variațiile ieșirii de la 0 la $t$, obții integrala intrării, înmulțită cu $-1/RC$.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Integratorul" kind="explain" def="Integratorul este un amplificator inversor cu un condensator în locul rezistorului de reacție. Curentul de intrare încarcă condensatorul, astfel încât tensiunea de ieșire este proporțională cu integrala în timp a tensiunii de intrare, cu semn schimbat: o tensiune de intrare constantă produce la ieșire o rampă, cu atât mai abruptă cu cât $RC$ este mai mic." tex="v_{out}(t) = -\frac{1}{RC} \int_0^t v_{in} \, dt" symbols={[["v_{out}","tensiunea de ieșire","V"],["v_{in}","tensiunea de intrare","V"],["RC","constanta de timp a integratorului","s"]]}>
+
+Aici ieșirea pornește de la 0 V; un circuit real pornește de unde a rămas condensatorul.
+
+</Formula>
+
+</Column>
+<Column>
+
+Cu $R = 10$ kΩ și $C = 100$ nF, $RC = 1$ ms. O intrare constantă de $1$ V face ieșirea să scadă cu $1$ V pe milisecundă, până ajunge la limita de $-12$ V după 12 ms. Un semnal dreptunghiular de $\pm 1$ V la 1 kHz dă un triunghi: fiecare semiperioadă de 0,5 ms mută ieșirea cu 0,5 V.
+
+</Column>
+</Columns>
+
+<Callout type="warning" title="Deriva">
+
+Un integrator real integrează și tensiunea de decalaj și curentul de intrare ale AO. Deși sunt foarte mici, ele duc ieșirea spre o limită în câteva secunde. Un rezistor mare în paralel cu $C$, de exemplu 1 MΩ, limitează amplificarea în curent continuu la $1\text{ MΩ} / R$, adică 100 cu $R = 10$ kΩ. Ieșirea se stabilizează atunci aproape de 0 V în loc să ajungă la o limită.
+
+</Callout>
+
+Integratorul stă la baza filtrelor active, a generatoarelor de semnal triunghiular și a convertorului cu dublă pantă dintr-un multimetru.
+
+<InShort>Cu un condensator în reacție, panta ieșirii este $-v_{in}/(RC)$: o intrare constantă dă o rampă, un semnal dreptunghiular un triunghi.</InShort>
+
+## Limitarea și banda
+
+<Columns>
+<Column>
+
+Formulele sunt valabile doar cât timp ieșirea rămâne între limitele de alimentare. Când $|G| \cdot V_{in}$ depășește cât poate atinge ieșirea, aceasta se oprește la limită, iar vârfurile sinusoidei sunt tăiate. Aceasta este <Term id="output-clipping">limitarea</Term>. Limitarea adaugă armonici, iar la un amplificator de chitară o auzi ca distorsiune.
+
+</Column>
+<Column>
+
+<Analogy title="Sărituri într-o cameră joasă" icon="🏠" limits="Tavanul este același pentru toți. Limita depinde de AO: un TL071 se oprește cu 1,5 V înainte, unul rail-to-rail cu câteva zeci de milivolți.">
+
+Sari tot mai sus într-o cameră cu tavan jos. Până la un punct, o săritură mai mare înseamnă capul mai sus. Dincolo de el, capul atinge tavanul și rămâne acolo o parte din săritură. Ieșirea face la fel la limita de alimentare.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Amplitudinea maximă a semnalului de intrare" kind="explain" def="Amplitudinea maximă a semnalului de intrare este cea pentru care ieșirea atinge tensiunea de saturație. Peste această valoare, vârfurile semnalului de ieșire sunt limitate (tăiate)." tex="V_{in,max} = \frac{V_{sat}}{|G|}" symbols={[["V_{in,max}","amplitudinea maximă a semnalului de intrare","V"],["V_{sat}","tensiunea de saturație a ieșirii AO, în modul","V"],["G","amplificarea în buclă închisă",""]]}>
+
+Exemplu: cu $|G| = 10$ și $V_{sat} = 12$ V, amplitudinea maximă la intrare este $12 / 10 = 1{,}2$ V. La o amplitudine de 1,5 V ieșirea ar trebui să ajungă la 15 V, deci vârfurile ei sunt tăiate la 12 V.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Banda de frecvență a etajului cu reacție" kind="explain" def="Pentru un AO cu compensare internă, produsul amplificare-bandă este constant, deci banda la −3 dB a unui etaj cu reacție este $GBW$ împărțit la $1 + R_f/R_{in}$, numit amplificare de zgomot. La etajul neinversor acest factor este chiar amplificarea, iar la etajul inversor este modulul amplificării plus 1." tex="f_{-3\,dB} = \frac{GBW}{1 + R_f / R_{in}}" symbols={[["f_{-3\\,dB}","frecvența de tăiere a etajului cu reacție","Hz"],["GBW","produsul amplificare-bandă al AO","Hz"],["1 + R_f/R_{in}","amplificarea de zgomot; la etajul neinversor este egală cu amplificarea",""]]}>
+
+Aici $R_{in}$ este rezistorul de la intrarea − spre sursă sau spre masă, deci la un etaj neinversor este $R_g$. La un neinversor, amplificarea de zgomot este chiar amplificarea. La un inversor cu amplificarea $-1$ ea este 2.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+| Circuitul, cu un AO de 1 MHz | Amplificarea de zgomot | Banda |
+|---|---|---|
+| Repetor | 1 | 1 MHz |
+| Inversor, amplificare −1 | 2 | 500 kHz |
+| Neinversor, amplificare 10 | 10 | 100 kHz |
+| Neinversor, amplificare 100 | 100 | 10 kHz |
+
+</Column>
+<Column>
+
+<Callout type="tip" title="Împarte o amplificare mare">
+
+O amplificare de 100 dintr-un singur etaj dă doar 10 kHz, prea puțin pentru audio. Două etaje cu amplificarea 10 dau aceeași amplificare totală, iar fiecare etaj are banda de 100 kHz. Împreună ajung la circa 64 kHz la punctul de $-3$ dB. Ultima problemă rezolvată verifică asta cu numere.
+
+</Callout>
+
+</Column>
+</Columns>
+
+<InShort>Amplificarea se obține în schimbul benzii: de zece ori mai multă amplificare de la un AO înseamnă de zece ori mai puțină bandă. Iar ieșirea nu trece niciodată de limitele de alimentare.</InShort>
+
+<UseCases title="Unde le întâlnești" intro="Aproape orice lanț de semnal analogic conține unul dintre aceste amplificatoare.">
+<UseCase sector="Audio" icon="🎚️" title="Mixere" impact="Un sumator pentru fiecare magistrală de ieșire.">Fiecare potențiometru de canal stabilește rezistorul spre masa virtuală a magistralei. Canalele nu se influențează între ele, pentru că nodul magistralei rămâne la 0 V.</UseCase>
+<UseCase sector="Auto" icon="🔋" title="Măsurarea curentului bateriei" impact="Un amplificator diferențial citește un șunt de milivolți peste tensiunea bateriei.">Sistemele de gestiune a bateriei măsoară curentul printr-un șunt de o fracțiune de miliohm. Un amplificator diferențial elimină tensiunea de mod comun și amplifică cei câțiva milivolți de pe șunt.</UseCase>
+<UseCase sector="Medical" icon="🩺" title="Etaje de intrare ECG" impact="Semnale cardiace de milivolți peste o tensiune de mod comun mare.">Electrozii de pe piele culeg semnalul inimii, de circa 1 mV, și un brum de rețea de până la un volt, același pe ambii. Un amplificator diferențial cu rezistoare foarte bine împerecheate îl păstrează pe primul și îl respinge pe al doilea.</UseCase>
+<UseCase sector="Măsurări" icon="📏" title="Condiționarea semnalului de la senzori" impact="Un etaj neinversor aduce senzorul la domeniul ADC-ului.">Un termocuplu dă circa 41 µV pe grad. Un amplificator neinversor cu amplificarea 100 face din asta 4,1 mV pe grad, pe care convertorul unui microcontroler îi poate citi.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Fiecare problemă alege rezistoare din seria E12 sau E24, apoi verifică rezultatul cu foaia de catalog a AO. Sunt ordonate de la ușor la greu.
+
+<Problem title="Adaptarea unui LM35 pentru un Arduino" level={1} given={["LM35: 10 mV/°C, de la 0 la 100 °C", "ADC Arduino Uno: 4,88 mV pe treaptă", "LM358 la 5 V, ieșire până la circa 3,5 V", "rezistoare de 1 %"]} find={["$R_f$, $R_g$", "rezoluția", "eroarea la 100 °C"]}>
+<Step title="Alege amplificarea">
+
+100 °C dau 1 V, iar ieșirea trebuie să rămână sub 3,5 V. O amplificare de circa 3,3 înseamnă $R_f / R_g = 2{,}3$. Cu valori E12, $R_g = 10$ kΩ și $R_f = 22$ kΩ dau $G = 1 + 2{,}2 = 3{,}2$, deci 100 °C dau 3,2 V.
+
+</Step>
+<Step title="Află rezoluția">
+
+Fără etaj, o treaptă a ADC-ului înseamnă $4{,}88 / 10 = 0{,}49$ °C. Cu etaj, ieșirea se schimbă cu 32 mV pe grad, iar o treaptă înseamnă $4{,}88 / 32 = 0{,}15$ °C, de trei ori mai fin.
+
+</Step>
+<Step title="Verifică toleranțele">
+
+Cu rezistoare de 1 %, amplificarea este între $1 + 22 \cdot 0{,}99 / 10{,}1 = 3{,}156$ și $1 + 22 \cdot 1{,}01 / 9{,}9 = 3{,}244$, deci la 100 °C citești între 98,6 °C și 101,4 °C. Decalajul tipic de 2 mV al lui LM358 adaugă $2 \cdot 3{,}2 = 6{,}4$ mV, adică 0,2 °C.
+
+</Step>
+<Step title="Verificare cu multimetrul">
+
+La 25 °C trebuie să citești 0,25 V pe pinul 3 și $0{,}25 \cdot 3{,}2 = 0{,}80$ V pe pinul 1. Raportul celor două citiri este amplificarea reală. Folosește-o în program în locul lui 3,2.
+
+</Step>
+<Answer>$R_g$ = 10 kΩ, $R_f$ = 22 kΩ: 0,15 °C pe treaptă. Înainte de calibrare, citirea la 100 °C are o eroare de cel mult ±1,4 °C din rezistoare, plus circa 0,2 °C din decalaj.</Answer>
+</Problem>
+
+<Problem title="Măsurarea curentului unei benzi LED de 12 V" level={2} given={["bandă: 12 V, până la 3 A", "șunt de 0,1 Ω de la minusul benzii la masă", "LM358 la 5 V, decalaj tipic 2 mV", "ADC Arduino: 4,88 mV pe treaptă"]} find={["puterea pe șunt", "circuitul și amplificarea", "curentul pe o treaptă a ADC-ului"]}>
+<Step title="Dimensionează șuntul">
+
+La 3 A șuntul are o cădere de $3 \cdot 0{,}1 = 0{,}3$ V, 2,5 % din cei 12 V, și disipă $3^2 \cdot 0{,}1 = 0{,}9$ W. Folosește un rezistor de 2 W, ca să lucreze sub jumătate din puterea nominală.
+
+</Step>
+<Step title="Alege circuitul">
+
+Tensiunea pe șunt este pozitivă și raportată la masă. Un etaj neinversor o păstrează pozitivă. Un etaj inversor ar avea nevoie de o ieșire negativă, pe care o alimentare simplă de 5 V nu o poate da.
+
+</Step>
+<Step title="Alege amplificarea">
+
+$3{,}3\text{ V} / 0{,}3\text{ V} = 11$, deci $R_f = 100$ kΩ și $R_g = 10$ kΩ. La 3 A ieșirea este 3,3 V, sub limita de 3,5 V. O treaptă a ADC-ului, de 4,88 mV, înseamnă $4{,}88 / (0{,}1 \cdot 11) = 4{,}4$ mA.
+
+</Step>
+<Step title="Elimină decalajul">
+
+Decalajul tipic de 2 mV devine 22 mV la ieșire și arată ca un curent de 20 mA. Citește ieșirea o dată cu banda oprită și scade valoarea în program. Metoda merge doar pentru un decalaj pozitiv. La un decalaj negativ, ieșirea rămâne la circa 0 V pentru curenți mici, deci curenții sub circa 20 mA se citesc ca zero. Verifică rezultatul cu un multimetru legat în serie cu banda.
+
+</Step>
+<Answer>Un șunt de 0,1 Ω și 2 W și un etaj neinversor cu 100 kΩ și 10 kΩ: 3,3 V la 3 A, 4,4 mA pe treaptă după eliminarea unui decalaj de 20 mA</Answer>
+</Problem>
+
+<Problem title="Un etaj inversor pentru nivel de linie" level={2} given={["TL071 la $\\pm 12$ V", "excursia ieșirii circa $\\pm 10{,}5$ V", "0,5 V vârf la intrare, amplificare de circa 20", "rezistența de intrare cel puțin 10 kΩ", "GBW 3 MHz, viteză de variație 13 V/µs"]} find={["$R_{in}$, $R_f$", "banda", "viteza de variație necesară la 20 kHz"]}>
+<Step title="Prima încercare">
+
+$R_{in} = 10$ kΩ și $R_f = 220$ kΩ dau amplificarea $-22$. Ieșirea ar avea nevoie de $0{,}5 \cdot 22 = 11$ V la vârf.
+
+</Step>
+<Step title="Verifică excursia">
+
+Un TL071 la $\pm 12$ V ajunge la circa $\pm 10{,}5$ V, deci un vârf de 11 V este limitat. Cea mai mare intrare curată cu amplificarea 22 este $10{,}5 / 22 = 0{,}48$ V la vârf.
+
+</Step>
+<Step title="A doua încercare">
+
+$R_f = 180$ kΩ dă $-18$ și 9 V la vârf, cu 1,5 V sub nivelul de limitare. Curentul prin $R_f$ este $9 / 180\,000 = 50$ µA.
+
+</Step>
+<Step title="Verifică viteza">
+
+Amplificarea de zgomot este $1 + 18 = 19$, deci banda este $3\text{ MHz} / 19 = 158$ kHz. O sinusoidă de 9 V la vârf și 20 kHz cere $2\pi \cdot 20\,000 \cdot 9 = 1{,}13$ V/µs, mult sub 13 V/µs. Pe osciloscop, ieșirea este o sinusoidă curată, de 18 V vârf la vârf, răsturnată.
+
+</Step>
+<Answer>$R_{in}$ = 10 kΩ și $R_f$ = 180 kΩ: amplificare −18, 9 V vârf la ieșire, 158 kHz de bandă</Answer>
+</Problem>
+
+<Problem title="Un preamplificator de microfon cu amplificarea 100" level={3} given={["microfon electret: 10 mV vârf", "amplificare totală de circa 100, până la 20 kHz", "LM358: GBW 1 MHz, viteză de variație 0,3 V/µs", "etaje neinversoare"]} find={["amplificarea la 20 kHz cu un etaj", "la fel cu două etaje", "verificarea vitezei de variație"]}>
+<Step title="Un singur etaj">
+
+$R_g = 1$ kΩ și $R_f = 100$ kΩ dau $G = 101$, deci banda este $1\text{ MHz} / 101 = 9{,}9$ kHz. La 20 kHz amplificarea este $101 / \sqrt{1 + (20 / 9{,}9)^2} = 44{,}8$, adică $-7{,}1$ dB. Se pierd înaltele.
+
+</Step>
+<Step title="Două etaje">
+
+Fiecare etaj are $R_g = 1$ kΩ și $R_f = 9{,}1$ kΩ (E24): $G = 10{,}1$, banda $1\text{ MHz} / 10{,}1 = 99$ kHz. Amplificarea totală este $10{,}1^2 = 102$.
+
+</Step>
+<Step title="Două etaje la 20 kHz">
+
+Fiecare etaj dă $10{,}1 / \sqrt{1 + (20 / 99)^2} = 9{,}90$, deci perechea dă 98,0, doar $-0{,}35$ dB. Perechea ajunge la $-3$ dB pe la 64 kHz.
+
+</Step>
+<Step title="Viteza de variație">
+
+Ieșirea are $10 \cdot 102 = 1{,}02$ V la vârf. La 20 kHz cere $2\pi \cdot 20\,000 \cdot 1{,}02 = 0{,}13$ V/µs, sub cei 0,3 V/µs ai lui LM358. Rămâne curată până la $0{,}3 \cdot 10^6 / (2\pi \cdot 1{,}02) = 47$ kHz.
+
+</Step>
+<Step title="Un singur cip ajunge">
+
+Un LM358 conține două AO, deci al doilea etaj nu cere alt cip, doar încă două rezistoare.
+
+</Step>
+<Answer>Un etaj: 44,8 la 20 kHz (−7,1 dB). Două etaje de 10,1: 98,0 la 20 kHz (−0,35 dB), viteza de variație este suficientă.</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Ai nevoie de o amplificare inversoare apropiată de $-4{,}7$, iar sursa trebuie să vadă cel puțin 20 kΩ. Ce pereche E12 alegi?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+Rezistența de intrare este $R_{in}$, deci $R_{in} \ge 20$ kΩ. Încearcă valorile E12: 22 kΩ cu 100 kΩ dau $-4{,}55$, 39 kΩ cu 180 kΩ dau $-4{,}62$, iar 47 kΩ cu 220 kΩ dau $-4{,}68$, la doar 0,4 % de țintă. 100 kΩ cu 470 kΩ dau exact $-4{,}70$ și merg și ele. Alege $R_{in} = 47$ kΩ și $R_f = 220$ kΩ: rezistoarele mai mici adaugă mai puțin zgomot și mai puțină eroare din curentul de intrare al AO.
+
+</details>
+
+</Column>
+<Column>
+
+Un integrator are $R = 100$ kΩ și $C = 1$ µF, iar ieșirea lui pornește de la 0 V. La intrare vine o tensiune constantă de 0,5 V. Când ajunge ieșirea la $-10$ V?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$RC = 100\,000 \cdot 10^{-6} = 0{,}1$ s. Ieșirea scade cu $0{,}5 / 0{,}1 = 5$ V pe secundă, deci ajunge la $-10$ V după $10 / 5 = 2$ s.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Folosești formula neinversorului la un etaj inversor">Acolo 10 kΩ și 47 kΩ dau $-4{,}7$, nu 5,7.</Mistake>
+<Mistake wrong="Uiți rezistența sursei">La un etaj inversor ea se adună la $R_{in}$ și micșorează amplificarea.</Mistake>
+<Mistake wrong="Te aștepți ca ieșirea să atingă limitele de alimentare">Un TL071 se oprește cu circa 1,5 V înainte, un LM358 alimentat la 5 V pe la 3,5 V.</Mistake>
+<Mistake wrong="Împarți GBW la amplificarea semnalului">Folosește amplificarea de zgomot $1 + R_f/R_{in}$: un inversor cu amplificarea $-1$ are amplificarea de zgomot 2.</Mistake>
+<Mistake wrong="Construiești un integrator fără rezistor în paralel cu C">Integrează decalajul și derivă spre o limită în câteva secunde.</Mistake>
+<Mistake wrong="Folosești rezistoare de 5 % într-un amplificator diferențial">Tensiunea de mod comun trece prin neîmperechere. Folosește rezistoare de 0,1 % sau un amplificator diferențial integrat.</Mistake>
+</Mistakes>
+
+## Calculează în Python
+
+Prima celulă comandă un amplificator inversor cu o sinusoidă și limitează rezultatul la tensiunile de alimentare. Intrarea are vârful de 1,5 V, peste limita de 1,2 V, așa că vârfurile ieșirii sunt plate. Pune `v_in` sub 1,2 V și ieșirea devine o sinusoidă curată.
+
+<CodeCell title="inverting.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+r_in, r_f, vs = 10e3, 100e3, 12.0     # ohmi, ohmi, alimentare +-V
+v_in = 1.5                            # vârful intrării (V)
+gain = -r_f / r_in
+
+t = np.linspace(0, 2e-3, 400)         # două perioade la 1 kHz
+vin = v_in * np.sin(2 * np.pi * 1e3 * t)
+vout = np.clip(gain * vin, -vs, vs)
+
+print(f"amplificare = {gain:.1f}, cea mai mare intrare curată = {vs / abs(gain):.2f} V la vârf")
+print(f"ieșirea ar cere {abs(gain) * v_in:.1f} V la vârf, primește {np.abs(vout).max():.1f} V")
+plt.plot(t * 1e3, vin, label="intrare")
+plt.plot(t * 1e3, vout, label="ieșire")
+plt.axhline(vs, ls="--", c="gray")
+plt.axhline(-vs, ls="--", c="gray")
+plt.xlabel("timp (ms)")
+plt.ylabel("V")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+A doua celulă modelează AO cu un singur pol: amplificarea în buclă închisă rămâne constantă până la produsul amplificare-bandă împărțit la amplificare, apoi scade cu 20 dB pe decadă.
+
+<CodeCell title="bandwidth.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+gbw = 1e6                                # Hz
+f = np.logspace(1, 7, 300)
+for g0 in (1, 10, 100):
+    fc = gbw / g0
+    g = g0 / np.abs(1 + 1j * f / fc)
+    plt.semilogx(f, 20 * np.log10(g), label=f"amplificare {g0}: banda {fc / 1e3:.0f} kHz")
+    print(f"amplificare {g0:3d}: -3 dB la {fc / 1e3:7.0f} kHz")
+
+plt.xlabel("frecvența (Hz)")
+plt.ylabel("amplificarea (dB)")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="oaa-gain" title="Amplificarea celor două amplificatoare">
+
+Scrie `amp_gain(kind, r1, rf)`, care returnează amplificarea ideală în tensiune. `kind` este `"inverting"` (inversor) sau `"non-inverting"` (neinversor), `r1` este $R_{in}$ sau $R_g$, iar `rf` este rezistorul de reacție, toate în ohmi. Amplificarea inversorului este negativă.
+
+<Starter>
+
+```python
+def amp_gain(kind, r1, rf):
+    # nu este corect pentru niciun amplificator: corectează
+    return rf / r1
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(amp_gain("inverting", 10e3, 47e3), -4.7), "inversor, 10 kΩ și 47 kΩ: -4,7")
+check(lambda: close(amp_gain("non-inverting", 10e3, 47e3), 5.7), "neinversor, 10 kΩ și 47 kΩ: 5,7")
+check(lambda: close(amp_gain("non-inverting", 10e3, 0), 1), "neinversor cu Rf = 0 este un repetor")
+check(lambda: close(amp_gain("inverting", 1e3, 1e3), -1), "inversor cu rezistoare egale: -1")
+```
+
+</Tests>
+
+<Hint>Folosește `if kind == "inverting":` ca să alegi formula.</Hint>
+
+<Solution>
+
+```python
+def amp_gain(kind, r1, rf):
+    if kind == "inverting":
+        return -rf / r1
+    return 1 + rf / r1
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="oaa-mixer" title="Un mixer audio cu limite de alimentare">
+
+Scrie `mixer_output(voltages, resistors, rf, rail)` pentru un sumator inversor. `voltages[k]` intră prin `resistors[k]`, `rf` este rezistorul de reacție, iar ieșirea nu poate trece de `-rail` sau `+rail`. Returnează tensiunea de ieșire.
+
+<Starter>
+
+```python
+def mixer_output(voltages, resistors, rf, rail):
+    # lipsesc semnul și limitele
+    return rf * sum(v / r for v, r in zip(voltages, resistors))
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(mixer_output([0.1, 0.3], [10e3, 20e3], 20e3, 12), -0.5), "microfonul și chitara dau -0,5 V")
+check(lambda: close(mixer_output([1, 1, 1], [10e3] * 3, 10e3, 12), -3), "trei canale egale se adună")
+check(lambda: close(mixer_output([5, 5], [1e3, 1e3], 2e3, 12), -12), "-20 V este limitat la -12 V")
+check(lambda: close(mixer_output([-1], [1e3], 2e3, 12), 2), "o intrare negativă dă o ieșire pozitivă")
+```
+
+</Tests>
+
+<Hint>Calculează întâi `-rf` înmulțit cu suma lui `v / r`. Apoi limitează rezultatul cu `max(-rail, min(rail, value))`.</Hint>
+
+<Solution>
+
+```python
+def mixer_output(voltages, resistors, rf, rail):
+    v = -rf * sum(v / r for v, r in zip(voltages, resistors))
+    return max(-rail, min(rail, v))
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="oaa-gbw"
+  question="Un AO cu produsul amplificare-bandă de 1 MHz este folosit ca amplificator neinversor cu amplificarea 50. Banda lui este aproximativ:"
+  options={["1 MHz", "50 kHz", "20 kHz", "50 MHz"]}
+  answer={2}
+  explanation="Banda este produsul amplificare-bandă împărțit la amplificarea de zgomot: 1 MHz / 50 = 20 kHz."
+/>
+
+<KeyIdeas>
+
+- Amplificatorul inversor: $G = -R_f / R_{in}$. Intrarea inversoare este o masă virtuală, ieșirea este răsturnată, iar rezistența de intrare este $R_{in}$.
+- Amplificatorul neinversor: $G = 1 + R_f / R_g$, în fază, cel puțin 1, cu rezistența de intrare foarte mare a AO.
+- Sumatorul adună curenți în masa virtuală: $v_{out} = -R_f \sum v_k / R_k$. Amplificatorul diferențial dă $(R_2 / R_1)(v_2 - v_1)$ și respinge tensiunea de mod comun.
+- Cu un condensator în reacție, amplificatorul inversor devine integrator: $v_{out} = -\frac{1}{RC} \int v_{in}\,dt$.
+- Ieșirea este limitată când $|G| \cdot V_{in}$ depășește tensiunile de alimentare. Banda este produsul amplificare-bandă împărțit la amplificarea de zgomot $1 + R_f / R_{in}$ ($R_g$ în loc de $R_{in}$ la etajul neinversor), deci o amplificare mare e mai bine împărțită pe două etaje.
+
+</KeyIdeas>

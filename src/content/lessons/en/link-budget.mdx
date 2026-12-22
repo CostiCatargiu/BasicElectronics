@@ -1,0 +1,610 @@
+How far can a Wi-Fi router reach, and how fast? Two numbers decide it: how wide the channel is, and how much of the transmitted power is left above the noise at the receiver. This lesson works out both in decibels, where every step is an addition or a subtraction, so you can add up a link budget and say how much margin is left.
+
+Every radio link is planned this way: an ESP32 sensor in the garden, a LoRa node 2 km from its gateway, a roof antenna, a satellite dish. It builds on [Digital modulation](/en/lessons/digital-modulation): a cleaner signal lets the radio use a constellation with more points, and so more bits per symbol.
+
+<LessonMap recap={["SNR as a power ratio and in dB", "Thermal noise: $-174$ dBm/Hz plus $10 \\log_{10} B$", "Wavelength: $\\lambda = c / f$", "Bits per symbol: $k = \\log_2 M$"]}>
+<Stage icon="🛣️" title="Bandwidth and channel capacity">Shannon's limit, C = B log2(1 + SNR)</Stage>
+<Stage icon="🧮" title="Decibels and dBm">Turning products into sums</Stage>
+<Stage icon="🌐" title="Path loss and antenna gain">Where the power goes on the way</Stage>
+<Stage icon="📋" title="The link budget">Received power, SNR and margin</Stage>
+<Stage icon="🛠️" title="Worked problems">ESP32, roof antenna, LoRa, satellite TV</Stage>
+<Stage icon="🐍" title="Python">Compute a budget, capacity and range</Stage>
+</LessonMap>
+
+## Bandwidth and channel capacity
+
+<Columns>
+<Column>
+
+The bandwidth $B$ of a channel is the width of the band of frequencies it may use, in hertz. A Wi-Fi channel is 20 MHz wide, an LTE carrier up to 20 MHz, an FM radio station about 200 kHz. A radio channel of width $B$ can carry at most about $B$ symbols per second without them smearing into each other. Each symbol has an $I$ and a $Q$ value, so that is $2B$ numbers per second.
+
+In 1948 Claude Shannon proved that noise sets a hard limit too. No coding can carry more than the <Term id="channel-capacity">channel capacity</Term> $C$ without errors, and good coding can come close to it.
+
+</Column>
+<Column>
+
+<Analogy title="A road with fog" icon="🛣️" limits="A road can always fit one more slow car. Shannon's limit is sharp: above C the errors cannot be made small.">
+
+The bandwidth is the number of lanes: twice the lanes, twice the traffic. The SNR is how clear the air is: in clear air drivers can follow each other closely, in fog they must leave big gaps. Clearing the fog helps, but much less than adding lanes.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Where the formula comes from (a sketch)">
+<Step title="Samples per second">
+
+A channel of bandwidth $B$ carries about $2B$ independent real samples per second (the sampling theorem). For a radio channel these are the $I$ and $Q$ values of $B$ symbols.
+
+</Step>
+<Step title="Levels you can tell apart">
+
+With noise, a receiver can tell apart about $\sqrt{1 + \text{SNR}}$ amplitude levels in each sample.
+
+</Step>
+<Step title="Bits per sample">
+
+That is $\log_2 \sqrt{1 + \text{SNR}} = \tfrac{1}{2}\log_2(1 + \text{SNR})$ bits per sample.
+
+</Step>
+<Step title="Multiply">
+
+$2B \cdot \tfrac{1}{2}\log_2(1 + \text{SNR}) = B \log_2(1 + \text{SNR})$ bit/s.
+
+</Step>
+</Steps>
+
+<Formula title="Shannon capacity" kind="def" def="The Shannon capacity is the highest data rate that can be sent through a noisy channel with as few errors as wanted. It depends only on the bandwidth and the signal-to-noise ratio, and no modulation or coding can exceed it." tex="C = B \log_2\left(1 + \mathrm{SNR}\right)" symbols={[["C", "largest error-free bit rate", "bit/s"], ["B", "bandwidth", "Hz"], ["\\mathrm{SNR}", "signal-to-noise ratio, plain power ratio", ""], ["C / B", "spectral efficiency", "bit/s/Hz"]]}>
+
+20 MHz Wi-Fi at 25 dB: $10^{2.5} = 316$, so $C = 20 \cdot 10^6 \cdot \log_2 317 = 20 \cdot 10^6 \cdot 8.31 \approx 166$ Mbit/s.
+
+</Formula>
+
+<Columns>
+<Column>
+
+| SNR | SNR as a ratio | $C / B$ | Capacity of 20 MHz |
+|---|---|---|---|
+| 0 dB | 1 | 1.00 bit/s/Hz | 20 Mbit/s |
+| 10 dB | 10 | 3.46 bit/s/Hz | 69 Mbit/s |
+| 20 dB | 100 | 6.66 bit/s/Hz | 133 Mbit/s |
+| 30 dB | 1000 | 9.97 bit/s/Hz | 199 Mbit/s |
+
+</Column>
+<Column>
+
+<Callout type="info" title="Capacity and constellations">
+
+Doubling the bandwidth doubles the capacity. Doubling the signal power adds only about 1 bit/s/Hz when the SNR is high. 16-QAM carries 4 bits per symbol, about 4 bit/s/Hz when the symbol rate equals the bandwidth: Shannon says that needs at least $2^4 - 1 = 15$, or 11.8 dB of SNR. Real 16-QAM with good coding needs a few dB more.
+
+</Callout>
+
+</Column>
+</Columns>
+
+<InShort>Capacity grows in proportion to the bandwidth $B$, but only with the logarithm of the SNR. The ratio $C / B$ is the <Term id="spectral-efficiency">spectral efficiency</Term>.</InShort>
+
+## Decibels and dBm
+
+<Columns>
+<Column>
+
+Radio powers span a huge range: a transmitter gives 0.1 W, the receiver gets a millionth of a millionth of that. Decibels turn these ratios into sums. A power ratio $r$ in dB is $10 \log_{10} r$: +3 dB doubles the power, +10 dB multiplies it by 10, −10 dB divides it by 10.
+
+<Term id="dbm">dBm</Term> is a power compared with 1 mW.
+
+</Column>
+<Column>
+
+<Analogy title="A bank statement" icon="🧾" limits="Money adds as amounts. dB add only because they are logarithms of ratios; two powers in dBm never add.">
+
+Your account starts with a balance (the transmit power in dBm). Each line on the statement is a deposit (an antenna gain) or a withdrawal (a loss). The final balance is the received power. You never multiply, you only add and subtract.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Power in dBm" kind="def" def="dBm expresses a power in decibels relative to 1 mW: 0 dBm is 1 mW, 30 dBm is 1 W, and each 10 dB more means ten times more power. On this scale the gains and losses of a link simply add." tex="P_{\text{dBm}} = 10 \log_{10}\left(\frac{P}{1\ \text{mW}}\right) \qquad P = 1\ \text{mW} \cdot 10^{P_{\text{dBm}}/10}" symbols={[["P", "power", "W"], ["P_{\\text{dBm}}", "power in dBm", "dBm"]]}>
+
+100 mW is 20 dBm. −70 dBm is $10^{-7}$ mW, 100 pW.
+
+</Formula>
+
+</Column>
+<Column>
+
+| Power | dBm | Typical |
+|---|---|---|
+| 1 W | 30 dBm | A hand-held radio |
+| 100 mW | 20 dBm | A Wi-Fi router |
+| 1 mW | 0 dBm | A low-power Bluetooth radio |
+| 1 µW | −30 dBm | A few metres from a router |
+| 1 nW | −60 dBm | Good Wi-Fi in the next room |
+| 1 pW | −90 dBm | The edge of Wi-Fi coverage |
+
+</Column>
+</Columns>
+
+<Steps title="The rules of dB arithmetic">
+<Step title="dBm plus dB is dBm">
+
+A power in dBm plus a gain, or minus a loss, in dB gives a power in dBm: $20\ \text{dBm} + 2\ \text{dB} = 22$ dBm.
+
+</Step>
+<Step title="dBm minus dBm is dB">
+
+The difference of two powers in dBm is a ratio in dB: $-66 - (-82) = 16$ dB of margin.
+
+</Step>
+<Step title="Never dBm plus dBm">
+
+Two powers of 0 dBm (1 mW each) together are 2 mW, which is 3 dBm, not 0 dBm + 0 dBm.
+
+</Step>
+</Steps>
+
+<InShort>In decibels, multiplying by gains and dividing by losses becomes adding and subtracting.</InShort>
+
+## Path loss and antenna gain
+
+<Columns>
+<Column>
+
+An antenna that radiates equally in all directions spreads its power over a sphere. At distance $d$ the sphere has an area of $4\pi d^2$, so the power per square metre falls with the square of the distance. The receiving antenna collects the power that falls on its effective area, and that area is proportional to $\lambda^2$. Together this gives the <Term id="free-space-path-loss">free-space path loss</Term>.
+
+</Column>
+<Column>
+
+<Analogy title="Spray paint on a wall" icon="🎨" limits="Paint stops at the wall. Radio waves also bounce, bend and pass through walls, so real paths differ from free space.">
+
+Hold a spray can close to a wall and you get a small, dark spot. Step back twice as far and the same paint covers four times the area, so each square centimetre gets a quarter of the paint. That is 6 dB less per doubling of the distance.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="From the sphere to the path loss">
+<Step title="Power density">
+
+At distance $d$, an isotropic transmitter of power $P_{tx}$ gives $P_{tx} / (4\pi d^2)$ watts per square metre.
+
+</Step>
+<Step title="The receiving area">
+
+An isotropic receiving antenna has an effective area of $\lambda^2 / (4\pi)$. A shorter wavelength means a smaller antenna that catches less.
+
+</Step>
+<Step title="Multiply">
+
+$P_{rx} = P_{tx} \cdot \dfrac{1}{4\pi d^2} \cdot \dfrac{\lambda^2}{4\pi} = P_{tx} \left(\dfrac{\lambda}{4\pi d}\right)^2$.
+
+</Step>
+<Step title="Write it with the frequency">
+
+With $\lambda = c / f$, the loss is $\left(4\pi d f / c\right)^2$.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Free-space path loss" kind="explain" def="Free-space path loss is the power lost between two antennas with nothing in between, because the wave spreads out over an ever larger area. It grows by 6 dB each time the distance or the frequency doubles." tex="\mathrm{FSPL}_{\text{dB}} = 20 \log_{10} d + 20 \log_{10} f - 147.55" symbols={[["d", "distance", "m"], ["f", "frequency", "Hz"], ["-147.55", "$20 \\log_{10}(4\\pi / c)$", "dB"]]}>
+
+2.4 GHz, 100 m: $40 + 187.60 - 147.55 = 80.05$ dB. With km and MHz the constant is +32.45.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Gain of a dish antenna" kind="def" def="The gain of an antenna says how many times more power it sends in its main direction than an antenna radiating equally in all directions. For a dish it grows with the square of its diameter measured in wavelengths." tex="G = \eta \left(\frac{\pi D}{\lambda}\right)^2" symbols={[["G", "gain over an isotropic antenna, as a ratio; $10 \\log_{10} G$ gives dBi", ""], ["D", "dish diameter", "m"], ["\\eta", "efficiency, about 0.65", ""]]}>
+
+A 60 cm dish at 12 GHz: $G = 3700$, or 35.7 dBi. A half-wave dipole has 2.15 dBi.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+| Distance at 2.4 GHz | 1 m | 10 m | 100 m | 1 km |
+|---|---|---|---|---|
+| FSPL | 40.0 dB | 60.0 dB | 80.0 dB | 100.0 dB |
+
+Every doubling of the distance adds 6 dB, and every factor of 10 adds 20 dB. The same 100 m at 5 GHz cost 86.4 dB. A geostationary satellite 36 000 km away, at 12 GHz, has 205.2 dB.
+
+</Column>
+<Column>
+
+<Callout type="tip" title="Gain is focus, not power">
+
+An antenna does not create power, but it can focus it. Its <Term id="antenna-gain">antenna gain</Term> compares the power it sends in its best direction with an isotropic antenna, in dBi. More gain in one direction means less in the others. dBi = dBd + 2.15.
+
+</Callout>
+
+</Column>
+</Columns>
+
+<Quiz
+  id="lb-doubling"
+  question="The free-space path loss at 2.4 GHz is 80 dB at 100 m. What is it at 200 m?"
+  options={["80 dB", "83 dB", "86 dB", "160 dB"]}
+  answer={2}
+  explanation="The loss grows with the square of the distance. Doubling d multiplies it by 4, and 10 log10 4 = 6 dB, so the loss is 86 dB."
+/>
+
+<InShort>Free space costs $20 \log_{10} d + 20 \log_{10} f - 147.55$ dB: 6 dB more per doubling of the distance. Antennas win some of it back by focusing.</InShort>
+
+## The link budget
+
+A <Term id="link-budget">link budget</Term> follows the power from the transmitter to the receiver, adding gains and subtracting losses in dB.
+
+<Columns>
+<Column>
+
+<Formula title="Link budget" kind="def" def="A link budget is the calculation of the power that reaches the receiver, starting from the power sent. In dB, the antenna gains are added, and the path loss and the losses in cables and walls are subtracted." tex="P_{rx} = P_{tx} + G_{tx} + G_{rx} - L_{\text{path}} - L_{\text{other}}" symbols={[["P_{tx}, P_{rx}", "transmitted and received power", "dBm"], ["G_{tx}, G_{rx}", "antenna gains", "dBi"], ["L", "path loss, walls, cables", "dB"]]}>
+
+Walls, bodies, cables and connectors all go into $L_{\text{other}}$.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Link margin" kind="def" def="The link margin is the difference, in dB, between the received power and the receiver's sensitivity. It is the reserve that covers fading and losses the budget did not foresee; it must be positive." tex="\text{margin} = P_{rx} - S \qquad S = -174 + 10 \log_{10} B + \text{NF} + \text{SNR}_{\text{min}}" symbols={[["S", "receiver sensitivity", "dBm"], ["\\text{NF}", "receiver noise figure", "dB"]]}>
+
+Datasheets list $S$ for each rate. Keep 10 dB or more for fading.
+
+</Formula>
+
+</Column>
+</Columns>
+
+The <Term id="receiver-sensitivity">receiver sensitivity</Term> $S$ is the weakest signal at which the receiver still works at a given rate, for example with fewer than 10 % of packets lost. A faster rate uses a denser constellation and needs a stronger signal. The <Term id="link-margin">link margin</Term> covers what the budget did not predict: a person walking past, a door closing, fading from reflections.
+
+<Steps title="A Wi-Fi link through two walls">
+<Step title="Gains and losses">
+
+A router sends 20 dBm (100 mW) through a 2 dBi antenna. The laptop is 100 m away with a 2 dBi antenna. Free space at 2.4 GHz costs 80.05 dB, and two walls about 10 dB more.
+
+</Step>
+<Step title="Received power">
+
+$P_{rx} = 20 + 2 + 2 - 80.05 - 10 = -66.05$ dBm, which is 0.25 nW.
+
+</Step>
+<Step title="Noise and SNR">
+
+In 20 MHz thermal noise is $-174 + 10 \log_{10}(2 \cdot 10^7) = -101$ dBm. A 6 dB noise figure raises it to −95 dBm, so the SNR is about 29 dB.
+
+</Step>
+<Step title="Margin and rate">
+
+802.11n must decode 6.5 Mbit/s at −82 dBm: 16 dB of margin. 65 Mbit/s needs −64 dBm: 2 dB short. The router settles on 39 Mbit/s, which needs −70 dBm, with 4 dB of margin.
+
+</Step>
+</Steps>
+
+Shannon allows $20 \cdot 10^6 \cdot \log_2(1 + 794) \approx 193$ Mbit/s at 29 dB, five times the 39 Mbit/s the link uses. Real links stay below the limit because they keep a margin for fading, use a fixed set of rates, and spend part of each frame on headers and pilots.
+
+The demo sets up this link. Each slider changes one line of the budget, and the constellation on the left shows what the received SNR does to the symbols.
+
+<ConstellationLab link />
+
+<Callout type="exercise" title="Experiments">
+
+1. Set 100 m and 10 dB of other losses, the worked example. Check the received power and the SNR.
+2. Keep 16-QAM and increase the distance until pink dots appear. What is the SNR there? Switch to QPSK: how many errors are left, and what bit rate do you give up?
+3. Lower the transmit power by 6 dB. How much closer must the receiver be to get the same SNR?
+
+</Callout>
+
+<InShort>Received power is the transmit power plus the gains minus the losses. The margin is how far it sits above the sensitivity of the rate you want.</InShort>
+
+## Worked problems
+
+The problems follow the budget from a garden sensor to a satellite dish. They go from easy to hard.
+
+<Problem title="An ESP32 sensor in the garden" level={1} given={["40 m, Wi-Fi channel 6, 2.437 GHz", "router 20 dBm, 2 dBi", "ESP32 PCB antenna 2 dBi", "one brick wall, 10 dB"]} find={["$P_{rx}$", "margin at 1 and 54 Mbit/s"]}>
+<Step title="Path loss">
+
+$20 \log_{10} 40 + 20 \log_{10}(2.437 \cdot 10^9) - 147.55 = 32.04 + 187.74 - 147.55 = 72.2$ dB.
+
+</Step>
+<Step title="Received power">
+
+$P_{rx} = 20 + 2 + 2 - 72.2 - 10 = -58.2$ dBm.
+
+</Step>
+<Step title="Margins">
+
+The ESP32 datasheet gives about −98 dBm at 1 Mbit/s (802.11b) and about −75 dBm at 54 Mbit/s (802.11g). The margins are 39.8 dB and 16.8 dB.
+
+</Step>
+<Step title="How far for 54 Mbit/s">
+
+Keep 10 dB for fading. That leaves 6.8 dB, and in free space the distance can grow by $10^{6.8/20} = 2.19$ times, to about 87 m.
+
+</Step>
+<Step title="Check in the sketch">
+
+`WiFi.RSSI()` should read about −58 dBm. A reading near −75 dBm means a loss the budget missed, such as a metal-coated window.
+
+</Step>
+<Answer>−58.2 dBm, with 39.8 dB of margin at 1 Mbit/s and 16.8 dB at 54 Mbit/s</Answer>
+</Problem>
+
+<Problem title="A roof antenna and the power limit" level={2} given={["router 20 dBm", "8 dBi antenna", "15 m of coax", "RG-58: 0.79 dB/m, LMR-400: 0.22 dB/m", "EU limit 20 dBm EIRP"]} find={["EIRP", "router setting", "receive advantage of LMR-400"]}>
+<Step title="Cable loss">
+
+RG-58: $15 \cdot 0.79 = 11.9$ dB. LMR-400: $15 \cdot 0.22 = 3.3$ dB.
+
+</Step>
+<Step title="EIRP">
+
+$\text{EIRP} = P_{tx} - L_{\text{cable}} + G$. With LMR-400: $20 - 3.3 + 8 = 24.7$ dBm, 4.7 dB over the limit.
+
+</Step>
+<Step title="Router setting">
+
+$20 + 3.3 - 8 = 15.3$ dBm, so set 15 dBm in its menu.
+
+</Step>
+<Step title="Receive side">
+
+No limit applies when receiving, and the cable loss counts again. LMR-400 gives 8.6 dB more received power than RG-58, which is $10^{8.6/20} = 2.7$ times the free-space range.
+
+</Step>
+<Answer>24.7 dBm EIRP, so turn the router down to 15 dBm. LMR-400 gives 2.7 times the receive range of RG-58</Answer>
+</Problem>
+
+<Problem title="A LoRa sensor 2 km away" level={2} given={["SX1276, 14 dBm, 868 MHz", "dipoles of 2.15 dBi at both ends", "2 km, obstacles add 40 dB"]} find={["$P_{rx}$", "spreading factor"]}>
+<Step title="Path loss">
+
+Free space: $20 \log_{10} 2000 + 20 \log_{10}(868 \cdot 10^6) - 147.55 = 97.2$ dB. With the obstacles, 137.2 dB.
+
+</Step>
+<Step title="Received power">
+
+$P_{rx} = 14 + 2.15 + 2.15 - 137.2 = -118.9$ dBm.
+
+</Step>
+<Step title="Compare with the noise">
+
+In 125 kHz with NF = 6 dB the noise floor is $-174 + 51.0 + 6 = -117.0$ dBm. The signal is 1.9 dB below it. LoRa still works because it spreads each symbol over many chips, $2^{SF}$ of them, and the receiver correlates them.
+
+</Step>
+<Step title="Rate against margin">
+
+The SX1276 sensitivity is −123 dBm at SF7 (5.5 kbit/s), −132 dBm at SF10 (977 bit/s) and −137 dBm at SF12 (293 bit/s). The margins are 4.1, 13.1 and 18.1 dB.
+
+</Step>
+<Answer>−118.9 dBm. SF7 is too close to the edge; SF10 leaves 13 dB for rain on the leaves and a parked van</Answer>
+</Problem>
+
+<Problem title="A satellite TV dish" level={3} given={["satellite EIRP 52 dBW (82 dBm)", "12 GHz, 36 000 km", "60 cm dish, efficiency 0.65", "27 MHz channel, system noise temperature 100 K", "assume QPSK 3/4 needs SNR ≈ 7 dB"]} find={["$P_{rx}$", "SNR", "margin"]}>
+<Step title="Path loss">
+
+$20 \log_{10}(3.6 \cdot 10^7) + 20 \log_{10}(1.2 \cdot 10^{10}) - 147.55 = 205.2$ dB.
+
+</Step>
+<Step title="Dish gain">
+
+$\lambda = 2.5$ cm, so $G = 0.65 \cdot (\pi \cdot 0.6 / 0.025)^2 = 3700$, or 35.7 dBi.
+
+</Step>
+<Step title="Received power">
+
+$P_{rx} = 82 + 35.7 - 205.2 = -87.5$ dBm, about 1.8 pW.
+
+</Step>
+<Step title="Noise and SNR">
+
+$N = kTB = 1.38 \cdot 10^{-23} \cdot 100 \cdot 27 \cdot 10^6$ W, which is −104.3 dBm. SNR $= -87.5 + 104.3 = 16.8$ dB.
+
+</Step>
+<Step title="Margin">
+
+$16.8 - 7 = 9.8$ dB. That is what heavy rain at 12 GHz can take away, so a 60 cm dish is about the smallest that keeps the picture in a storm.
+
+</Step>
+<Answer>−87.5 dBm, an SNR of 16.8 dB and about 10 dB of margin for rain</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+A Bluetooth Low Energy tag sends 0 dBm at 2.44 GHz. Both ends have 0 dBi chip antennas, the receiver sensitivity is −96 dBm, and you keep 15 dB for a body and walls. How far can it reach?
+
+<details>
+<summary>Show the answer</summary>
+
+The allowed path loss is $0 + 0 + 0 + 96 - 15 = 81$ dB. Then $20 \log_{10} d = 81 - 187.75 + 147.55 = 40.8$, so $d = 10^{40.8/20} = 110$ m.
+
+</details>
+
+</Column>
+<Column>
+
+A spectrum analyser with a 50 Ω input shows −70 dBm. What is that in watts, and what rms voltage is at the input?
+
+<details>
+<summary>Show the answer</summary>
+
+$P = 10^{-70/10}$ mW $= 10^{-7}$ mW $= 100$ pW. $V = \sqrt{P R} = \sqrt{10^{-10} \cdot 50} = 70.7$ µV.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Adding two powers in dBm">Only gains and losses in dB add to a dBm value. Two 0 dBm signals together are 3 dBm.</Mistake>
+<Mistake wrong="Putting km and MHz into the formula with −147.55">That constant needs metres and hertz. With km and MHz it is +32.45.</Mistake>
+<Mistake wrong="Forgetting cables and connectors">They count at both ends. 15 m of RG-58 at 2.4 GHz eats 11.9 dB.</Mistake>
+<Mistake wrong="Mixing dBd and dBi">dBi = dBd + 2.15. A 5 dBd antenna is 7.15 dBi.</Mistake>
+<Mistake wrong="Using the SNR in dB in Shannon's formula">Convert first: 30 dB is a ratio of 1000, so $\log_2 1001 = 9.97$, not $\log_2 31$.</Mistake>
+<Mistake wrong="Planning with zero margin">Fading, people and doors take 10 dB or more. A link with 0 dB of margin drops out half the time.</Mistake>
+</Mistakes>
+
+<UseCases title="Where you meet this" intro="Every radio link is planned with a budget before anyone climbs a mast.">
+<UseCase sector="Telecom" icon="📶" title="Wi-Fi planning" impact="Decides where access points go.">An installer adds wall losses to the free-space loss and places access points so that every desk keeps a margin of 10 dB or more above the sensitivity of the rate the users need.</UseCase>
+<UseCase sector="Space" icon="🛰️" title="Satellite TV" impact="205 dB of path loss, 36 dBi of dish.">The satellite's 82 dBm EIRP arrives as −87.5 dBm in a 60 cm dish, still about 17 dB above the noise of a 27 MHz channel.</UseCase>
+<UseCase sector="Telecom" icon="📱" title="Mobile networks" impact="Capacity grows with bandwidth.">Operators buy wider spectrum because Shannon's capacity grows in proportion to $B$ but only with the logarithm of the SNR. 5G adds carriers of 100 MHz.</UseCase>
+<UseCase sector="Industry" icon="📟" title="Sensor networks" impact="Low rates reach far.">LoRa sensors trade rate for range. At a few hundred bit/s their receivers work below −130 dBm, so a 14 dBm transmitter reaches several kilometres.</UseCase>
+</UseCases>
+
+## Practice in Python
+
+The cell computes the Wi-Fi example above and draws the received power against distance, with the sensitivity of two rates.
+
+<CodeCell title="link_budget.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+def fspl_db(d, f):
+    return 20 * np.log10(d) + 20 * np.log10(f) + 20 * np.log10(4 * np.pi / 299792458)
+
+p_tx, g_tx, g_rx, walls = 20, 2, 2, 10      # dBm, dBi, dBi, dB
+f = 2.4e9
+noise = -174 + 10 * np.log10(20e6) + 6      # dBm in 20 MHz, noise figure 6 dB
+
+d = 100
+p_rx = p_tx + g_tx + g_rx - fspl_db(d, f) - walls
+print(f"FSPL at {d} m: {fspl_db(d, f):.2f} dB")
+print(f"received power: {p_rx:.2f} dBm, noise: {noise:.1f} dBm, SNR: {p_rx - noise:.1f} dB")
+for rate, sens in [(6.5, -82), (39, -70), (65, -64)]:
+    print(f"{rate:5.1f} Mbit/s needs {sens} dBm: margin {p_rx - sens:5.1f} dB")
+
+dist = np.logspace(0, 3, 200)
+plt.semilogx(dist, p_tx + g_tx + g_rx - fspl_db(dist, f) - walls, label="received power")
+for rate, sens in [(6.5, -82), (65, -64)]:
+    plt.axhline(sens, linestyle="--", label=f"sensitivity for {rate} Mbit/s")
+plt.xlabel("distance (m)")
+plt.ylabel("power (dBm)")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="lb-shannon" title="Shannon capacity from an SNR in dB">
+
+Write `shannon_capacity(b_hz, snr_db)` that returns the capacity in bit/s of a channel of bandwidth `b_hz` hertz with an SNR of `snr_db` decibels.
+
+<Starter>
+
+```python
+import numpy as np
+
+def shannon_capacity(b_hz, snr_db):
+    # this uses the SNR in dB as if it were a ratio: fix it
+    return b_hz * np.log2(1 + snr_db)
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(shannon_capacity(1e6, 0), 1e6), "1 MHz at 0 dB carries 1 Mbit/s")
+check(lambda: close(shannon_capacity(20e6, 30), 199.3445e6, tol=1e3), "20 MHz at 30 dB carries about 199 Mbit/s")
+check(lambda: close(shannon_capacity(1e6, 10), 3.4594e6, tol=1e3), "1 MHz at 10 dB carries about 3.46 Mbit/s")
+check(lambda: close(shannon_capacity(3100, 30), 30898.4, tol=1), "a 3.1 kHz phone line at 30 dB carries about 31 kbit/s")
+```
+
+</Tests>
+
+<Hint>Convert first: snr = 10 ** (snr_db / 10).</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def shannon_capacity(b_hz, snr_db):
+    snr = 10 ** (snr_db / 10)
+    return b_hz * np.log2(1 + snr)
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="lb-max-range" title="The range of a link">
+
+Write `max_range(p_tx_dbm, g_tx_dbi, g_rx_dbi, sens_dbm, f_hz)` that returns the largest distance in metres at which the free-space link still delivers the sensitivity `sens_dbm`. First find the path loss the budget can afford, $L = P_{tx} + G_{tx} + G_{rx} - S$. Then solve the FSPL formula for $d$.
+
+<Starter>
+
+```python
+import numpy as np
+
+def max_range(p_tx_dbm, g_tx_dbi, g_rx_dbi, sens_dbm, f_hz):
+    loss = p_tx_dbm + g_tx_dbi + g_rx_dbi - sens_dbm
+    # your code here: turn the allowed loss into a distance
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(max_range(20, 2, 2, -82, 2.4e9), 1983.35, tol=0.5), "a Wi-Fi link at -82 dBm reaches about 2 km in free space")
+check(lambda: close(max_range(20, 0, 0, -60, 2.4e9), 99.40, tol=0.05), "80 dB of allowed loss at 2.4 GHz is about 100 m")
+check(lambda: close(max_range(26, 2, 2, -82, 2.4e9) / max_range(20, 2, 2, -82, 2.4e9), 1.9953, tol=1e-3), "6 dB more power almost doubles the range")
+check(lambda: close(max_range(20, 2, 2, -82, 5e9) / max_range(20, 2, 2, -82, 2.4e9), 0.48, tol=1e-6), "at 5 GHz the range is 2.4/5 of the 2.4 GHz range")
+```
+
+</Tests>
+
+<Hint>20 log10(d) = L - 20 log10(f) - 20 log10(4π/c).</Hint>
+
+<Hint>Then d = 10 ** (that / 20).</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def max_range(p_tx_dbm, g_tx_dbi, g_rx_dbi, sens_dbm, f_hz):
+    loss = p_tx_dbm + g_tx_dbi + g_rx_dbi - sens_dbm
+    k = 20 * np.log10(4 * np.pi / 299792458)
+    return 10 ** ((loss - 20 * np.log10(f_hz) - k) / 20)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="lb-margin"
+  question="A transmitter sends 14 dBm, both antennas have 3 dBi, the path loss is 95 dB and the receiver sensitivity is −90 dBm. What is the link margin?"
+  options={["5 dB", "15 dB", "25 dB", "−75 dB"]}
+  answer={1}
+  explanation="P_rx = 14 + 3 + 3 − 95 = −75 dBm. The margin is −75 − (−90) = 15 dB."
+/>
+
+<KeyIdeas>
+
+- The channel capacity $C = B \log_2(1 + \mathrm{SNR})$ grows in proportion to the bandwidth but only with the logarithm of the SNR.
+- dBm is power compared with 1 mW: 20 dBm is 100 mW and −90 dBm is 1 pW. Gains and losses in dB add to powers in dBm; two dBm values never add.
+- Free-space path loss in dB is $20 \log_{10} d + 20 \log_{10} f - 147.55$: 80 dB for 100 m at 2.4 GHz, plus 6 dB for each doubling of the distance.
+- The link budget is $P_{rx} = P_{tx} + G_{tx} + G_{rx} - L$. The margin is how far $P_{rx}$ is above the receiver sensitivity; keep 10 dB or more for fading.
+- A stronger received signal gives a higher SNR, which allows a denser constellation and a higher bit rate.
+
+</KeyIdeas>

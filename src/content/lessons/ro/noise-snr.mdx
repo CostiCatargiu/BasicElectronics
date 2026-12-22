@@ -1,0 +1,598 @@
+Orice receptor aude un fâșâit slab, chiar și când nu este acordat pe niciun post. El vine chiar de la electronii din rezistoare și tranzistoare, care nu se opresc niciodată din mișcare. Acest zgomot stabilește cel mai slab semnal pe care îl poți recepționa, așa că inginerii de radio măsoară totul în raport cu el. Lecția arată de unde vine zgomotul, cum îl calculezi și ce trucuri îl țin mic.
+
+Îl întâlnești în foaia de catalog a oricărui circuit radio: sensibilitatea unui modul LoRa, cifra de zgomot a unei antene GPS active, zgomotul de intrare al unui amplificator operațional dintr-un preamplificator de microfon. Tot din cauza lui sar citirile ADC-ului unui ESP32 și tot de aceea media a 64 de citiri le liniștește.
+
+<LessonMap recap={["Legea lui Ohm și divizorul de tensiune", "Puterea: $P = V^2 / R$, cu tensiuni efective", "Logaritmi: $\\log_{10} 100 = 2$, $\\log_{10} 2 \\approx 0{,}3$", "Valoarea efectivă a unei sinusoide: amplitudinea împărțită la $\\sqrt{2}$"]}>
+<Stage icon="🌧️" title="De unde vine zgomotul">Zgomotul termic, kTB și nivelul de zgomot</Stage>
+<Stage icon="🔩" title="Zgomotul unui rezistor">Tensiunea de zgomot √(4kTRB)</Stage>
+<Stage icon="📶" title="Raportul semnal-zgomot">SNR în decibeli, din puteri sau tensiuni</Stage>
+<Stage icon="🔗" title="Cifra de zgomot și etajele în cascadă">De ce contează cel mai mult primul amplificator</Stage>
+<Stage icon="➗" title="Medierea">Câștigi 10 log N dB, plătind cu timp</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">LoRa, receptor FM, microfon, LNA pe stâlp</Stage>
+<Stage icon="🐍" title="Python">Mediezi o sinusoidă zgomotoasă, calculezi zgomotul și Friis</Stage>
+</LessonMap>
+
+<Photos lesson="noise-snr" />
+
+## De unde vine zgomotul
+
+<Columns>
+<Column>
+
+În orice conductor aflat peste zero absolut, electronii se agită din cauza căldurii. În fiecare moment, puțin mai mulți se mișcă într-un sens decât în celălalt, așa că pe orice rezistor apare o mică tensiune aleatoare. Acesta este <Term id="thermal-noise">zgomotul termic</Term>, numit și zgomot Johnson. Are aceeași putere în fiecare hertz de bandă, de la curent continuu până în domeniul gigaherților, de aceea se numește zgomot alb.
+
+Puterea pe care o sursă de zgomot o poate da unei sarcini adaptate depinde doar de temperatură și de bandă.
+
+</Column>
+<Column>
+
+<Analogy title="Ploaia pe acoperiș" icon="🌧️" limits="Ploaia se oprește. Zgomotul termic nu se oprește niciodată și scade doar dacă răcești componenta.">
+
+Fiecare picătură este prea mică ca să se audă, dar milioane de picături fac un fâșâit continuu. Cu cât acoperișul este mai lat, cu atât aduni mai multe picături. La fel, cu cât banda unui receptor este mai largă, cu atât lasă să intre mai multă putere de zgomot.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Puterea zgomotului termic" kind="explain" def="Agitația termică a electronilor dintr-un rezistor produce o tensiune de zgomot aleatoare (zgomotul Johnson–Nyquist). Puterea maximă de zgomot pe care rezistorul o poate transmite unei sarcini adaptate este $kTB$: ea este proporțională cu temperatura absolută și cu lărgimea de bandă și nu depinde de valoarea rezistenței." tex="N = k T B" symbols={[["N","puterea de zgomot disponibilă","W"],["k","constanta lui Boltzmann, $1{,}38 \\cdot 10^{-23}$","J/K"],["T","temperatura absolută","K"],["B","lărgimea de bandă","Hz"]]}>
+
+La temperatura de referință $T_0 = 290$ K, $kT = 4{,}00 \cdot 10^{-21}$ W/Hz.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Nivelul de zgomot termic exprimat în dBm" kind="explain" def="Nivelul de zgomot termic este puterea zgomotului termic din banda unui receptor, la temperatura de referință de 290 K. El are valoarea de $-174$ dBm pentru o bandă de 1 Hz și crește cu 10 dB la fiecare creștere de zece ori a lărgimii de bandă." tex="N_{\text{dBm}} = -174 + 10 \log_{10} B" symbols={[["N_{\\text{dBm}}","puterea zgomotului termic în banda receptorului","dBm"],["-174","$kT$ la 290 K, exprimat în dBm pe hertz","dBm/Hz"],["B","lărgimea de bandă a receptorului","Hz"]]}>
+
+dBm înseamnă decibeli față de 1 mW: $10 \log_{10}(4{,}00 \cdot 10^{-21} / 10^{-3}) = -174$ dBm/Hz.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Ca să afli zgomotul dintr-o bandă, adună $10 \log_{10} B$ la $-174$. Suma este <Term id="noise-floor">nivelul de zgomot</Term> termic. Un receptor real adaugă peste el cifra lui de zgomot, cum arată lecția mai departe.
+
+<Columns>
+<Column>
+
+| Banda | Exemplu | $10 \log_{10} B$ | Nivelul de zgomot |
+|---|---|---|---|
+| 10 kHz | Audio AM | 40 dB | -134 dBm |
+| 125 kHz | Canal LoRa | 51 dB | -123 dBm |
+| 200 kHz | Canal radio FM | 53 dB | -121 dBm |
+| 1 MHz | | 60 dB | -114 dBm |
+| 20 MHz | Canal Wi-Fi | 73 dB | -101 dBm |
+
+</Column>
+<Column>
+
+<Cards cols={2}>
+<Card title="Zgomotul de alice" icon="🎯">Curentul printr-o joncțiune este format din electroni separați, deci fluctuează: $i_n = \sqrt{2 q I B}$. 1 mA în 1 MHz dă 17,9 nA efectivi.</Card>
+<Card title="Zgomotul de licărire" icon="🕯️">Tranzistoarele și amplificatoarele operaționale adaugă un zgomot a cărui densitate de putere crește ca $1/f$ spre frecvențele joase. Peste frecvența lui de colț, între zeci de herți și zeci de kiloherți, în funcție de componentă, domină zgomotul termic și cel de alice.</Card>
+</Cards>
+
+</Column>
+</Columns>
+
+<InShort>Zgomotul termic este $kTB$: $-174$ dBm în fiecare hertz, plus $10 \log_{10} B$ pentru bandă.</InShort>
+
+## Zgomotul unui rezistor
+
+Un rezistor $R$ se comportă ca un rezistor fără zgomot în serie cu o mică sursă de tensiune de zgomot. Valoarea ei efectivă (rms) crește cu rădăcina pătrată a rezistenței și a benzii.
+
+<Formula title="Tensiunea de zgomot termic a unui rezistor" kind="explain" def="Tensiunea de zgomot termic a unui rezistor este valoarea efectivă a tensiunii aleatoare care apare la bornele lui în gol, într-o bandă $B$. Ea este proporțională cu rădăcina pătrată a rezistenței și a lărgimii de bandă: un rezistor de 1 kΩ produce aproximativ 4 nV/√Hz la temperatura camerei." tex="v_n = \sqrt{4 k T R B}" symbols={[["v_n","valoarea efectivă a tensiunii de zgomot","V"],["k","constanta lui Boltzmann","J/K"],["T","temperatura absolută","K"],["R","rezistența","Ω"],["B","lărgimea de bandă","Hz"],["\\sqrt{4kTR}","densitatea spectrală a tensiunii de zgomot, 4,0 nV/√Hz pentru 1 kΩ","V/√Hz"]]}>
+
+La 290 K: 1 kΩ în 10 kHz dă $4{,}0 \cdot \sqrt{10^4} = 400$ nV. 1 MΩ în banda audio de 20 kHz dă 17,9 µV. 50 Ω, impedanța caracteristică obișnuită a cablurilor coaxiale de radiofrecvență, dă 0,89 µV în 1 MHz.
+
+</Formula>
+
+De ce orice rezistor adaptat dă aceeași putere, oricare i-ar fi valoarea? Urmărește divizorul:
+
+<Steps title="De la tensiunea de zgomot la kTB">
+<Step title="Sursa">
+
+Rezistorul zgomotos este o sursă $v_n$ cu rezistența internă $R$.
+
+</Step>
+<Step title="O sarcină adaptată">
+
+Leagă o sarcină fără zgomot, cu același $R$. Ea formează un divizor de tensiune și primește $v_n / 2$.
+
+</Step>
+<Step title="Puterea">
+
+$P = \dfrac{(v_n/2)^2}{R} = \dfrac{4kTRB}{4R} = kTB$
+
+</Step>
+<Step title="Rezistența se simplifică">
+
+Orice rezistor adaptat, de 50 Ω sau de 1 MΩ, dă aceeași putere de zgomot, $kTB$. Doar tensiunea diferă.
+
+</Step>
+</Steps>
+
+<Quiz
+  id="noise-floor-db"
+  question="Care este puterea zgomotului termic la 290 K într-o bandă de 1 MHz?"
+  options={["-174 dBm", "-144 dBm", "-114 dBm", "-84 dBm"]}
+  answer={2}
+  explanation="Densitatea de zgomot este -174 dBm/Hz. Banda de 1 MHz adaugă 10 · log10(10⁶) = 60 dB, deci nivelul de zgomot este -174 + 60 = -114 dBm."
+/>
+
+<InShort>Tensiunea depinde de R, puterea disponibilă nu: ea este mereu kTB.</InShort>
+
+## Raportul semnal-zgomot
+
+Nu zgomotul singur contează, ci cât de puternic este semnalul față de el. <Term id="signal-to-noise-ratio">Raportul semnal-zgomot</Term> (SNR) este raportul celor două puteri. El acoperă valori de la sub 1 până la peste un miliard, așa că îl scriem în <Term id="decibel">decibeli</Term>.
+
+<Formula title="Raportul semnal-zgomot" kind="def" def="Raportul semnal-zgomot este raportul dintre puterea semnalului util și puterea zgomotului din aceeași bandă de frecvență. Exprimat în decibeli, el se calculează cu factorul 10 pentru rapoarte de puteri și cu factorul 20 pentru rapoarte de tensiuni efective măsurate pe aceeași impedanță." tex="\text{SNR} = \frac{P_s}{P_n} \qquad \text{SNR}_{\text{dB}} = 10 \log_{10}\frac{P_s}{P_n} = 20 \log_{10}\frac{V_s}{V_n}" symbols={[["P_s, P_n", "puterea semnalului și a zgomotului", "W"], ["V_s, V_n", "tensiunea efectivă a semnalului și a zgomotului", "V"]]}>
+
+Puterea este proporțională cu pătratul tensiunii, deci rapoartele de tensiuni primesc factorul 20 în loc de 10. Exemplu: 1 mV efectiv de semnal față de 10 µV efectivi de zgomot este un raport de tensiuni de 100, adică 40 dB.
+
+</Formula>
+
+<Columns>
+<Column>
+
+| Semnalul | SNR |
+|---|---|
+| Audio CD, 16 biți | 98 dB |
+| Recepție FM bună | 50 până la 70 dB |
+| Wi-Fi cu 64-QAM are nevoie de circa | 25 dB |
+| GPS la antenă, -130 dBm în 2 MHz | -19 dB |
+
+</Column>
+<Column>
+
+<Callout type="tip" title="Decibeli pe care îi faci în minte">
+
+Fiecare 3 dB dublează raportul de puteri, fiecare 10 dB îl înmulțește cu 10. Un SNR negativ înseamnă că semnalul este mai slab decât zgomotul. GPS funcționează totuși, pentru că receptorul face corelația pe un cod lung, o formă a medierii prezentate mai departe în lecție.
+
+</Callout>
+
+</Column>
+</Columns>
+
+Laboratorul de mai jos trimite un semnal AM sau FM printr-un canal cu zgomot. Purtătoarea are amplitudinea de 1 V pe 1 Ω, deci duce 0,5 W. Filtrul receptorului lasă să treacă doar banda $B$, așa că puterea zgomotului care intră este $N = N_0 B$, unde $N_0$ este densitatea zgomotului în W/Hz.
+
+<ModulationLab noise />
+
+<Callout type="exercise" title="Experimente">
+
+1. În AM, crește densitatea zgomotului cu 10 dB. Cu cât scade SNR?
+2. Dublează frecvența mesajului. Banda se dublează. Ce se întâmplă cu SNR și de ce?
+3. Treci la FM cu $\beta = 4$. SNR în bandă este mai mic decât la AM. De ce sună totuși FM mai bine după demodulator?
+
+</Callout>
+
+<InShort>SNR este un raport de puteri: $10 \log_{10}$ din puteri sau $20 \log_{10}$ din tensiuni efective.</InShort>
+
+## Cifra de zgomot și etajele în cascadă
+
+<Columns>
+<Column>
+
+Orice amplificator adaugă și zgomot propriu, așa că SNR la ieșirea lui este mai mic decât la intrare. <Term id="noise-figure">Cifra de zgomot</Term> arată cu cât, cu zgomotul de intrare luat la $T_0 = 290$ K.
+
+Factorul de zgomot $F$ este raportul simplu. Cifra de zgomot NF este același raport în decibeli. Un amplificator de zgomot redus (LNA) cu NF = 1 dB are $F = 1{,}26$ și $T_e = 75$ K. Un mixer cu NF = 10 dB are $F = 10$.
+
+</Column>
+<Column>
+
+<Analogy title="Un lanț de oameni care își dau găleți" icon="🪣" limits="Apa vărsată se pierde definitiv. Într-un receptor câștigul compensează pierderea de semnal, dar nu și zgomotul deja adăugat.">
+
+Un șir de oameni își trec din mână în mână o găleată cu apă, și fiecare mai toarnă apă în ea. O cană vărsată la început, când găleata e aproape goală, înseamnă mult din apă. O cană vărsată spre sfârșit, când găleata e plină, aproape nu contează. Zgomotul fiecărui etaj este cana vărsată, iar câștigul dinaintea lui este apa deja strânsă în găleată.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Factorul de zgomot și cifra de zgomot" kind="def" def="Factorul de zgomot $F$ al unui etaj este raportul dintre raportul semnal-zgomot la intrare și cel la ieșire, cu sursa de semnal la temperatura de referință de 290 K. Cifra de zgomot este factorul de zgomot exprimat în decibeli; un etaj ideal, fără zgomot propriu, are $F = 1$, adică 0 dB." tex="F = \frac{\text{SNR}_{\text{in}}}{\text{SNR}_{\text{out}}} \qquad \text{NF} = 10 \log_{10} F" symbols={[["F", "factorul de zgomot, raport simplu", ""], ["\\text{NF}", "cifra de zgomot", "dB"]]}>
+
+Un amplificator perfect are $F = 1$, $\text{NF} = 0$ dB.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Temperatura echivalentă de zgomot" kind="def" def="Temperatura echivalentă de zgomot a unui etaj este temperatura la care ar trebui adus un rezistor conectat la intrarea unui etaj ideal, fără zgomot propriu, ca să apară la ieșire același zgomot suplimentar ca la etajul real. Ea se folosește mai ales pentru amplificatoarele de zgomot redus, la care factorul de zgomot este foarte apropiat de 1." tex="T_e = (F - 1)\,T_0" symbols={[["T_e","temperatura echivalentă de zgomot","K"],["F","factorul de zgomot, raport simplu",""],["T_0","temperatura de referință, 290","K"]]}>
+
+NF = 1 dB înseamnă $F = 10^{0{,}1} = 1{,}259$, deci $T_e = 0{,}259 \cdot 290 \approx 75$ K.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Un receptor are mai multe etaje în cascadă. Ca să le compari zgomotul, îl raportezi la antenă. Acolo semnalul nu a trecut încă prin niciun câștig, deci zgomotul adăugat de un etaj de mai departe se împarte la câștigul tuturor etajelor din fața lui:
+
+<Steps title="De ce domină primul etaj">
+<Step title="Raportezi tot zgomotul la intrare">
+
+Împarți zgomotul adăugat de fiecare etaj la câștigul total din fața lui, ca fiecare contribuție să fie măsurată la antenă.
+
+</Step>
+<Step title="Primul etaj">
+
+Nu are nimic în față, deci contează întreg: $F_1$.
+
+</Step>
+<Step title="Al doilea etaj">
+
+Zgomotul lui în plus, $F_2 - 1$, se împarte la $G_1$. Cu 20 dB de câștig în față, scade de 100 de ori.
+
+</Step>
+<Step title="Și așa mai departe">
+
+Al treilea etaj se împarte la $G_1 G_2$. După un LNA bun, etajele de mai târziu aproape nu mai contează.
+
+</Step>
+</Steps>
+
+<Formula title="Formula lui Friis" kind="explain" def="Formula lui Friis dă factorul de zgomot al unui lanț de etaje în cascadă: zgomotul suplimentar al fiecărui etaj se împarte la câștigul în putere al tuturor etajelor dinaintea lui. Primul etaj determină în mare măsură zgomotul total, de aceea el trebuie să aibă cifră de zgomot mică și câștig mare." tex="F = F_1 + \frac{F_2 - 1}{G_1} + \frac{F_3 - 1}{G_1 G_2} + \dots" symbols={[["F","factorul de zgomot al întregului lanț",""],["F_i","factorul de zgomot al etajului $i$, raport simplu",""],["G_i","câștigul în putere al etajului $i$, raport simplu",""]]}>
+
+Toate valorile sunt rapoarte simple, nu decibeli. O pierdere pasivă $L$ la 290 K (un cablu, un filtru) este un etaj cu $F = L$ și $G = 1/L$.
+
+</Formula>
+
+Un exemplu rezolvat. Un receptor are un LNA (NF 1 dB, câștig 20 dB), un mixer (NF 10 dB, câștig 10 dB) și un amplificator de frecvență intermediară (NF 15 dB). Ca rapoarte: $F_1 = 1{,}259$, $G_1 = 100$, $F_2 = 10$, $G_2 = 10$, $F_3 = 31{,}6$.
+
+$$
+F = 1{,}259 + \frac{10 - 1}{100} + \frac{31{,}6 - 1}{100 \cdot 10} = 1{,}259 + 0{,}090 + 0{,}031 = 1{,}380
+$$
+
+Asta înseamnă NF = 1,40 dB, foarte aproape de LNA-ul singur. Scoate LNA-ul și mixerul ajunge primul: $F = 10 + 30{,}6 / 10 = 13{,}1$, adică NF = 11,2 dB. LNA-ul scade cifra de zgomot cu aproape 10 dB.
+
+<Formula title="Sensibilitatea receptorului" kind="def" def="Sensibilitatea unui receptor este puterea minimă a semnalului de intrare pentru care acesta mai asigură calitatea cerută a recepției. Exprimată în dBm, ea este suma dintre nivelul de zgomot termic din banda receptorului, cifra lui de zgomot și raportul semnal-zgomot minim necesar demodulatorului." tex="S_{\text{dBm}} = -174 + 10 \log_{10} B + \text{NF} + \text{SNR}_{\text{min}}" symbols={[["S","puterea minimă a semnalului de intrare","dBm"],["B","lărgimea de bandă a receptorului","Hz"],["\\text{NF}","cifra de zgomot a receptorului","dB"],["\\text{SNR}_{\\text{min}}","raportul semnal-zgomot minim cerut de demodulator","dB"]]}>
+
+Un receptor cu banda de 1 MHz, $\text{NF} = 1{,}4$ dB și un SNR cerut de 10 dB are $S = -174 + 60 + 1{,}4 + 10 = -102{,}6$ dBm.
+
+</Formula>
+
+<InShort>Primul etaj stabilește cifra de zgomot. Pune un amplificator de zgomot redus, cu câștig mare, chiar la antenă, înaintea oricărei pierderi.</InShort>
+
+## Medierea îmbunătățește SNR
+
+<Columns>
+<Column>
+
+Când un semnal se repetă, îl poți înregistra de $N$ ori și poți face media înregistrărilor. Semnalul este același în fiecare înregistrare, deci se adună la de $N$ ori el însuși. Zgomotul este diferit de fiecare dată, deci se adună ca niște pași aleatori: valoarea lui efectivă crește doar de $\sqrt{N}$ ori.
+
+Prețul este timpul: 100 de înregistrări durează de 100 de ori mai mult. Osciloscoapele, radarele și receptoarele GPS folosesc toate acest procedeu.
+
+</Column>
+<Column>
+
+<Analogy title="Mulți oameni ghicesc o greutate" icon="⚖️" limits="Merge doar dacă erorile sunt aleatoare. Un cântar care arată mereu cu 1 kg mai mult păstrează eroarea, oricâte citiri ai media.">
+
+Cere unui singur om să ghicească greutatea unei cutii și poate greși cu 2 kg. Întreabă 100 de oameni și fă media: erorile aleatoare se anulează, iar media greșește doar cu circa 0,2 kg.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="Îmbunătățirea raportului semnal-zgomot prin mediere" kind="explain" def="Prin medierea a $N$ înregistrări sincronizate ale unui semnal repetitiv, semnalul se păstrează, iar zgomotul necorelat se reduce. Raportul semnal-zgomot în putere crește de $N$ ori, adică cu $10\log_{10} N$ dB." tex="\frac{V_s}{V_n}\ \text{crește de}\ \sqrt{N}\ \text{ori} \qquad \Delta\text{SNR}_{\text{dB}} = 10 \log_{10} N" symbols={[["N","numărul de înregistrări mediate",""],["V_s / V_n","raportul dintre valorile efective ale semnalului și zgomotului",""],["\\Delta\\text{SNR}_{\\text{dB}}","creșterea raportului semnal-zgomot","dB"]]}>
+
+16 înregistrări: zgomot de 4 ori mai mic, cu 12 dB mai bine. 100 de înregistrări: 20 dB. Este valabil doar pentru zgomot aleator, diferit în fiecare înregistrare.
+
+</Formula>
+
+Secțiunea Python de mai jos face o sinusoidă de 50 Hz cu zgomot și verifică acest număr pe eșantioane reale.
+
+<InShort>Media a $N$ înregistrări câștigă $10 \log_{10} N$ dB, plătiți cu un timp de măsurare de $N$ ori mai lung.</InShort>
+
+## Probleme rezolvate
+
+Problemele iau numerele din foi de catalog: un modul LoRa, un receptor FM, două amplificatoare operaționale și un LNA montat pe stâlp. Sunt ordonate de la ușor la greu.
+
+<Problem title="Sensibilitatea unui modul LoRa" level={1} given={["banda 125 kHz", "NF = 6 dB", "demodulează până la SNR = -20 dB (SF12)"]} find={["nivelul de zgomot", "sensibilitatea $S$"]}>
+<Step title="Zgomotul termic din bandă">
+
+$10 \log_{10}(125\,000) = 51{,}0$ dB, deci $-174 + 51{,}0 = -123{,}0$ dBm.
+
+</Step>
+<Step title="Adaugi cifra de zgomot">
+
+$-123{,}0 + 6 = -117{,}0$ dBm este nivelul de zgomot al receptorului.
+
+</Step>
+<Step title="Adaugi SNR-ul cerut">
+
+Împrăștierea spectrală îi permite LoRa să lucreze sub zgomot: $S = -117{,}0 - 20 = -137{,}0$ dBm.
+
+</Step>
+<Step title="Verifici cu foaia de catalog">
+
+Foaia de catalog a SX1276 dă $-137$ dBm la SF12 și 125 kHz, același număr.
+
+</Step>
+<Answer>Nivelul de zgomot -117 dBm, sensibilitatea -137 dBm: semnalul poate fi cu 20 dB sub zgomot</Answer>
+</Problem>
+
+<Problem title="Sensibilitatea unui receptor FM în microvolți" level={2} given={["filtru FI de 200 kHz", "NF = 6 dB", "demodulatorul cere SNR = 12 dB", "intrare de 50 Ω"]} find={["sensibilitatea în dBm", "și în µV"]}>
+<Step title="Nivelul de zgomot">
+
+$-174 + 10 \log_{10}(200\,000) = -174 + 53{,}0 = -121{,}0$ dBm. Cifra de zgomot îl ridică la $-115{,}0$ dBm.
+
+</Step>
+<Step title="Sensibilitatea">
+
+Adaugă SNR-ul cerut: $S = -115{,}0 + 12 = -103{,}0$ dBm, adică $5{,}0 \cdot 10^{-14}$ W.
+
+</Step>
+<Step title="Ca tensiune">
+
+$V = \sqrt{P R} = \sqrt{5{,}0 \cdot 10^{-14} \cdot 50} = 1{,}58$ µV efectivi.
+
+</Step>
+<Step title="Verificare în laborator">
+
+Reglează un generator de semnal la −103 dBm la intrarea de antenă. Foaia de catalog a unui receptor FM bun indică circa 1 până la 2 µV pentru acest tip de test.
+
+</Step>
+<Answer>−103 dBm, adică 1,58 µV efectivi pe 50 Ω</Answer>
+</Problem>
+
+<Problem title="Un preamplificator de microfon: TL071 sau LM358" level={2} given={["electret, 6,3 mV efectivi la 94 dB SPL", "vorbire la 1 m: 60 dB SPL", "rezistor de intrare de 10 kΩ", "banda audio de 20 kHz", "TL071: 18 nV/√Hz, LM358: 40 nV/√Hz"]} find={["SNR cu fiecare amplificator operațional"]}>
+<Step title="Semnalul">
+
+Vorbirea este cu 34 dB mai încet decât 94 dB SPL: $6{,}3\ \text{mV} \cdot 10^{-34/20} = 126$ µV efectivi.
+
+</Step>
+<Step title="Rezistorul">
+
+$v_R = 12{,}7\ \text{nV}/\sqrt{\text{Hz}} \cdot \sqrt{20\,000} = 1{,}79$ µV. Acesta este cazul cel mai rău, ca și cum toți cei 10 kΩ ar fi în serie cu semnalul.
+
+</Step>
+<Step title="Amplificatoarele operaționale">
+
+Înmulțești fiecare densitate cu $\sqrt{20\,000} = 141$: 2,55 µV la TL071 și 5,66 µV la LM358.
+
+</Step>
+<Step title="Le aduni ca valori efective">
+
+Sursele sunt independente, deci se adună puterile lor: $\sqrt{1{,}79^2 + 2{,}55^2} = 3{,}11$ µV și $\sqrt{1{,}79^2 + 5{,}66^2} = 5{,}93$ µV.
+
+</Step>
+<Step title="SNR și o verificare în laborator">
+
+TL071: $20 \log_{10}(126 / 3{,}11) = 32{,}1$ dB. LM358: $20 \log_{10}(126 / 5{,}93) = 26{,}5$ dB. Cu un câștig de 100 și microfonul scos, etajul cu TL071 trebuie să arate circa 311 µV efectivi la ieșire.
+
+</Step>
+<Answer>TL071: 32,1 dB, LM358: 26,5 dB. TL071 câștigă cu 5,6 dB</Answer>
+</Problem>
+
+<Problem title="Cablul înainte sau după amplificator" level={3} given={["antenă de 435 MHz pe stâlp", "10 m de RG-58, pierdere 3 dB", "receptor cu NF = 6 dB", "LNA: NF = 1 dB, câștig 20 dB"]} find={["NF fără LNA", "NF cu LNA-ul la antenă"]}>
+<Step title="Cablul ca etaj">
+
+Pentru 3 dB, $F = L = 1{,}995$ și $G = 1/L = 0{,}501$. Receptorul are $F = 10^{0{,}6} = 3{,}98$.
+
+</Step>
+<Step title="Fără LNA">
+
+$F = 1{,}995 + (3{,}98 - 1) / 0{,}501 = 7{,}94$, adică NF = 9,0 dB. Pierderea din cablu se adună direct la cifra de zgomot.
+
+</Step>
+<Step title="LNA-ul la antenă">
+
+$F = 1{,}259 + \dfrac{1{,}995 - 1}{100} + \dfrac{3{,}98 - 1}{100 \cdot 0{,}501} = 1{,}259 + 0{,}010 + 0{,}059 = 1{,}328$, adică NF = 1,23 dB.
+
+</Step>
+<Step title="Ce câștigi">
+
+Cu 7,8 dB mai bine. Cu 200 kHz de bandă și 12 dB de SNR, sensibilitatea se îmbunătățește de la −100,0 dBm la −107,8 dBm. LNA-ul primește alimentarea prin cablul coaxial, cu un bias tee la capătul dinspre receptor.
+
+</Step>
+<Answer>9,0 dB fără LNA, 1,23 dB cu el la antenă: pune LNA-ul înaintea cablului</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Un filtru RC trece-jos are $R = 1$ kΩ și $C = 220$ µF. Banda lui de zgomot este $1/(4RC)$. Ce tensiune efectivă de zgomot termic apare pe condensator? Ce dă aceeași formulă pentru condensatorul de eșantionare de 10 pF al unui ADC? [Deschide-l în atelier](/ro/playground?example=lowpass)
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$v_n^2 = 4kTR \cdot \frac{1}{4RC} = \frac{kT}{C}$, deci $R$ se simplifică și $v_n = \sqrt{kT/C}$. Pentru 220 µF: $\sqrt{4{,}00 \cdot 10^{-21} / (220 \cdot 10^{-6})} = 4{,}3$ nV. Pentru 10 pF: 20 µV, tot doar 1/40 dintr-o treaptă a unui ADC de 12 biți pe 3,3 V (806 µV).
+
+</details>
+
+</Column>
+<Column>
+
+Citirile ADC-ului unui ESP32 sar cu 8 LSB efectivi de zgomot. Câte citiri trebuie să mediezi ca să ajungi la 1 LSB efectiv și câți dB înseamnă asta?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+Zgomotul scade ca $\sqrt{N}$, deci $\sqrt{N} = 8$ și $N = 64$. Câștigul este $10 \log_{10} 64 = 18{,}1$ dB. Semnalul trebuie să rămână constant pe durata celor 64 de citiri.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Aduni direct tensiunile de zgomot">Zgomotele independente se adună ca puteri: $\sqrt{1{,}79^2 + 2{,}55^2} = 3{,}11$ µV, nu $1{,}79 + 2{,}55 = 4{,}34$ µV.</Mistake>
+<Mistake wrong="Pui valori în dB în formula lui Friis">Transformă întâi fiecare cifră de zgomot și fiecare câștig în raport simplu, apoi trece rezultatul înapoi în dB.</Mistake>
+<Mistake wrong="Compari valoarea de vârf a unei sinusoide cu zgomotul efectiv">Folosește și pentru semnal valoarea efectivă. Dacă le amesteci, greșești cu 3 dB.</Mistake>
+<Mistake wrong="Folosești banda mesajului">Zgomotul care intră este stabilit de banda filtrului receptorului, adesea mai largă decât mesajul.</Mistake>
+<Mistake wrong="Folosești 20 log pentru un raport de puteri">Puterile primesc $10 \log_{10}$, tensiunile $20 \log_{10}$. Un raport de puteri de 100 înseamnă 20 dB, nu 40 dB.</Mistake>
+<Mistake wrong="Pui LNA-ul după un cablu lung">Pierderea din cablu se adună atunci direct la cifra de zgomot. Montează LNA-ul la antenă.</Mistake>
+</Mistakes>
+
+<UseCases title="Unde o întâlnești" intro="Oriunde un semnal este slab, nivelul de zgomot și cifra de zgomot hotărăsc dacă poate fi folosit.">
+<UseCase sector="Telecom" icon="📡" title="Receptoare de satelit și de telefon" impact="LNA-ul stă chiar la antenă.">O antenă parabolică are amplificatorul de zgomot redus în cutia din focar, ca pierderile din cablu să vină după câștig. Formula lui Friis arată de ce: o pierdere înaintea LNA-ului se adună direct la cifra de zgomot.</UseCase>
+<UseCase sector="Spațiu" icon="🔭" title="Radioastronomie și spațiul îndepărtat" impact="Amplificatoare răcite la câțiva kelvini.">Receptoarele care aud sondele Voyager sunt răcite ca să scadă zgomotul termic, pentru că kTB scade odată cu temperatura.</UseCase>
+<UseCase sector="Măsurări" icon="📈" title="Osciloscoape și amplificatoare lock-in" impact="Medierea scoate semnalele din zgomot.">Media a 1000 de baleiaje îmbunătățește SNR cu 30 dB și arată un semnal repetitiv care nu se vede într-un singur baleiaj.</UseCase>
+<UseCase sector="Audio" icon="🎧" title="Preamplificatoare de microfon" impact="Rezistențe mici, zgomot mic.">Microfoanele de studio au circa 150 până la 200 Ω, iar preamplificatoarele lor au zgomotul de intrare aproape de 1 nV pe √Hz, așa că zgomotul propriu rămâne mult sub sunet.</UseCase>
+<UseCase sector="IoT" icon="🛰️" title="LoRa și GPS" impact="Lucrează sub zgomot.">LoRa decodează la un SNR de -20 dB, iar GPS la circa -19 dB. Amândouă împrăștie semnalul pe o bandă largă, iar receptorul îi strânge înapoi energia pe durata unui chirp lung sau a unui cod lung.</UseCase>
+</UseCases>
+
+## Calculează și verifică în Python
+
+Celula de mai jos face o sinusoidă de 50 Hz cu amplitudinea de 1 V și zgomot gaussian de 0,5 V efectivi. Puterea semnalului este $1^2/2 = 0{,}5$, iar puterea zgomotului este $0{,}5^2 = 0{,}25$, deci SNR ar trebui să fie $10 \log_{10} 2 = 3{,}0$ dB. După media a 100 de înregistrări ar trebui să fie circa 23 dB.
+
+<CodeCell title="noisy_sine.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(1)
+fs = 10_000                      # eșantioane pe secundă
+t = np.arange(2000) / fs         # 0,2 s, zece perioade de 50 Hz
+clean = 1.0 * np.sin(2 * np.pi * 50 * t)
+sigma = 0.5                      # zgomot, V efectivi
+
+def snr_db(noisy, clean):
+    noise = noisy - clean
+    return 10 * np.log10(np.mean(clean**2) / np.mean(noise**2))
+
+one = clean + rng.normal(0, sigma, t.size)
+print(f"SNR așteptat:      {10 * np.log10(0.5 / sigma**2):.1f} dB")
+print(f"o înregistrare:    {snr_db(one, clean):.1f} dB")
+
+N = 100
+records = clean + rng.normal(0, sigma, (N, t.size))
+avg = records.mean(axis=0)
+print(f"media a {N}: {snr_db(avg, clean):.1f} dB  (câștig așteptat {10 * np.log10(N):.0f} dB)")
+
+plt.plot(t * 1000, one, lw=0.6, alpha=0.6, label="o înregistrare")
+plt.plot(t * 1000, avg, lw=1.5, label=f"media a {N}")
+plt.xlabel("timp (ms)")
+plt.ylabel("tensiune (V)")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+În practică nu cunoști semnalul curat. Atunci măsori SNR din spectru: puterea din linia sinusoidei față de puterea întinsă pe toate celelalte linii.
+
+<Exercise id="noise-resistor" title="Tensiunea de zgomot a unui rezistor">
+
+Scrie `resistor_noise(r, b, t=290)`, care returnează tensiunea efectivă de zgomot termic, în volți, a unui rezistor `r` în ohmi, într-o bandă `b` în herți, la temperatura `t` în kelvini. Codul de pornire uită ceva.
+
+<Starter>
+
+```python
+K = 1.380649e-23   # constanta lui Boltzmann, J/K
+
+def resistor_noise(r, b, t=290):
+    # aceasta este tensiunea pătratică medie: corecteaz-o
+    return 4 * K * t * r * b
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(resistor_noise(1e3, 1e4) * 1e6, 0.40019, tol=1e-3), "1 kΩ în 10 kHz dă 0,40 µV")
+check(lambda: close(resistor_noise(1e6, 2e4) * 1e6, 17.897, tol=1e-2), "1 MΩ în 20 kHz dă 17,9 µV")
+check(lambda: close(resistor_noise(4e3, 1e4) / resistor_noise(1e3, 1e4), 2), "o rezistență de patru ori mai mare dă o tensiune de două ori mai mare")
+check(lambda: close(resistor_noise(1e3, 1e4, 0), 0), "la zero absolut nu există zgomot termic")
+```
+
+</Tests>
+
+<Hint>Formula este rădăcina pătrată din 4kTRB.</Hint>
+
+<Hint>Folosește (...) ** 0.5 sau math.sqrt.</Hint>
+
+<Solution>
+
+```python
+K = 1.380649e-23   # constanta lui Boltzmann, J/K
+
+def resistor_noise(r, b, t=290):
+    return (4 * K * t * r * b) ** 0.5
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="noise-friis" title="Cifra de zgomot a unui lanț de recepție">
+
+Scrie `friis(stages)`, care returnează cifra de zgomot totală, în dB, a unui lanț de etaje. `stages` este o listă de perechi `(nf_db, gain_db)`, în ordine de la antenă. Transformă valorile în rapoarte, aplică formula lui Friis și transformă rezultatul înapoi în dB. Codul de pornire se uită doar la primul etaj.
+
+<Starter>
+
+```python
+import math
+
+def friis(stages):
+    # doar primul etaj: adaugă-le pe celelalte
+    return stages[0][0]
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(friis([(3, 10)]), 3), "un singur etaj își păstrează cifra de zgomot")
+check(lambda: close(friis([(1, 20), (10, 10), (15, 0)]), 1.3974, tol=1e-3), "LNA, mixer și amplificator FI dau 1,40 dB")
+check(lambda: close(friis([(10, 10), (15, 0)]), 11.160, tol=1e-3), "fără LNA este 11,2 dB")
+check(lambda: friis([(1, 20), (10, 10)]) < friis([(10, 10), (1, 20)]), "etajul de zgomot redus trebuie să fie primul")
+```
+
+</Tests>
+
+<Hint>Un raport din dB: 10 ** (db / 10). Înapoi în dB: 10 * math.log10(raport).</Hint>
+
+<Hint>Ține un câștig cumulat g, pornind de la 1. Adună f pentru primul etaj și (f - 1) / g pentru celelalte, apoi înmulțește g cu câștigul etajului.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def friis(stages):
+    f_total = 0.0
+    g = 1.0
+    for i, (nf_db, gain_db) in enumerate(stages):
+        f = 10 ** (nf_db / 10)
+        f_total += f if i == 0 else (f - 1) / g
+        g *= 10 ** (gain_db / 10)
+    return 10 * math.log10(f_total)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="noise-averaging"
+  question="Faci media a 100 de înregistrări ale unui semnal repetitiv cu zgomot aleator. Cu cât se îmbunătățește SNR?"
+  options={["2 dB", "10 dB", "20 dB", "100 dB"]}
+  answer={2}
+  explanation="Tensiunea de zgomot scade de √100 = 10 ori, deci raportul de puteri crește de 100 de ori: 10 · log10(100) = 20 dB."
+/>
+
+<KeyIdeas>
+
+- Zgomotul termic vine din mișcarea termică a electronilor. O sursă adaptată dă $kTB$, adică $-174$ dBm/Hz la 290 K, plus $10 \log_{10} B$ pentru bandă. Un rezistor are tensiunea de zgomot $v_n = \sqrt{4kTRB}$: 4 nV pe $\sqrt{\text{Hz}}$ pentru 1 kΩ.
+- SNR este un raport de puteri, $10 \log_{10}(P_s/P_n)$, sau $20 \log_{10}(V_s/V_n)$ pentru tensiuni efective. Sursele de zgomot independente se adună ca puteri.
+- Factorul de zgomot este $F = \text{SNR}_{\text{in}} / \text{SNR}_{\text{out}}$, iar cifra de zgomot este $10 \log_{10} F$. Sensibilitatea este $-174 + 10 \log_{10} B + \text{NF} + \text{SNR}_{\text{min}}$.
+- Formula lui Friis, $F = F_1 + (F_2 - 1)/G_1 + \dots$, arată că primul etaj domină: pune primul un amplificator de zgomot redus cu câștig mare, înaintea oricărei pierderi din cablu.
+- Media a $N$ înregistrări îmbunătățește de $\sqrt{N}$ ori raportul tensiunilor efective, deci SNR crește cu $10 \log_{10} N$ dB.
+
+</KeyIdeas>

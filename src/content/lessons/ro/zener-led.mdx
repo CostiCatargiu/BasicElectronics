@@ -1,0 +1,748 @@
+O diodă obișnuită blochează în sens invers până la tensiunea ei nominală. Peste ea se străpunge și de obicei se distruge. O diodă Zener este construită să intre în străpungere inversă la o tensiune precisă, fără să se distrugă. De aceea poate fi folosită ca referință de tensiune simplă. Lecția privește mai atent și LED-ul: de ce fiecare culoare cere altă tensiune, cum îi alegi rezistorul și cum alimentezi mai multe LED-uri de la aceeași sursă.
+
+Le întâlnești pe aproape orice placă: o diodă Zener limitează o intrare care vine de pe un fir din mașină, o diodă Zener de 5,1 V ține referința unui monitor de baterie, iar fiecare LED de stare de pe o placă ESP32 sau Arduino are un rezistor ales după regulile de mai jos.
+
+<LessonMap recap={["O diodă conduce direct cu circa 0,7 V și blochează în sens invers", "Legea lui Ohm: $I = V / R$", "Prima lege a lui Kirchhoff: curenții care intră într-un nod sunt egali cu cei care ies", "Puterea: $P = V \\cdot I$"]}>
+<Stage icon="🧯" title="Străpungerea în sens invers">Ce face o diodă Zener peste tensiunea ei</Stage>
+<Stage icon="🔬" title="În interiorul diodei Zener">Cum alege dopajul tensiunea</Stage>
+<Stage icon="🛡️" title="Stabilizatorul paralel">Un rezistor și o diodă Zener țin o tensiune</Stage>
+<Stage icon="📐" title="Rezistorul serie">Cazuri limită, putere și stabilizare</Stage>
+<Stage icon="🌈" title="LED-uri: culoare și tensiune">De ce albastrul cere 3 V și roșul 2 V</Stage>
+<Stage icon="💡" title="În interiorul LED-ului">Pastilă, cupă, fir de aur și luminofor</Stage>
+<Stage icon="🔗" title="Alimentarea LED-urilor">Un rezistor sau un șir serie</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">ESP32, mașina de 12 V, intrare Arduino</Stage>
+<Stage icon="🐍" title="Python">Trasezi caracteristica stabilizatorului, dimensionezi componentele</Stage>
+</LessonMap>
+
+<Photos lesson="zener-led" />
+
+## Străpungerea în sens invers
+
+<Columns>
+<Column>
+
+În lecția anterioară, o diodă în <Term id="reverse-bias">polarizare inversă</Term> lăsa să treacă un curent aproape nul. Asta e adevărat doar până la o limită. Dacă mărești destul tensiunea inversă, câmpul din joncțiune devine atât de puternic încât curentul pornește brusc. Aceasta este străpungerea inversă.
+
+O <Term id="zener-diode">diodă Zener</Term> este o <Term id="diode">diodă</Term> dopată astfel încât străpungerea să apară la o tensiune aleasă și bine definită, <Term id="zener-voltage">tensiunea Zener</Term> $V_Z$. Se găsesc de la circa 2,4 V la 200 V, în trepte ca 3,3 V, 5,1 V, 6,2 V și 12 V.
+
+</Column>
+<Column>
+
+<Analogy title="O supapă de siguranță" icon="🧯" limits="O supapă se deschide la o anumită presiune și stă închisă sub ea. O diodă Zener reală are un cot rotunjit și o mică pantă: tensiunea ei mai crește puțin când crește curentul.">
+
+Un cazan are o supapă care stă închisă până când presiunea atinge un nivel stabilit. Peste acel nivel se deschide exact cât să lase să iasă aburul în plus, așa că presiunea rămâne la nivelul stabilit. Dioda Zener face la fel cu tensiunea: sub $V_Z$ nu ia curent, peste $V_Z$ ia exact curentul care ține tensiunea la $V_Z$.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Ce se întâmplă când crește tensiunea inversă">
+<Step title="Sub tensiunea Zener">
+
+Trece doar un curent de scurgere de ordinul microamperilor. Dioda Zener se poartă ca orice diodă polarizată invers.
+
+</Step>
+<Step title="La cot">
+
+Aproape de $V_Z$, câmpul din joncțiune devine destul de puternic ca să elibereze electroni, iar curentul începe să crească. Sub $I_{Z,\min}$, adesea 1 până la 5 mA, cotul este încă prea rotunjit ca să țină bine tensiunea.
+
+</Step>
+<Step title="În străpungere">
+
+Acum curentul crește abrupt, iar tensiunea aproape nu se mișcă. Circuitul din jur, nu dioda Zener, hotărăște cât curent trece.
+
+</Step>
+<Step title="În sens direct">
+
+Întoarsă invers, o diodă Zener este o diodă obișnuită, cu o cădere de circa 0,7 V.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Modelul diodei Zener în străpungere" kind="explain" def="În regiunea de străpungere, dioda Zener se modelează printr-o sursă de tensiune constantă $V_Z$ înseriată cu o rezistență mică $r_Z$, numită rezistență dinamică. Modelul este valabil cât timp curentul invers rămâne peste valoarea minimă $I_{Z,\min}$ necesară stabilizării." tex="V = V_Z + r_Z \, I_Z \qquad I_Z \gt I_{Z,\min}" symbols={[["V","tensiunea la bornele diodei Zener","V"],["V_Z","tensiunea Zener","V"],["r_Z","rezistența dinamică, panta caracteristicii","Ω"],["I_Z","curentul invers prin dioda Zener","A"],["I_{Z,\\min}","cel mai mic curent la care dioda încă stabilizează","A"]]}>
+
+Panta $r_Z$ este <Term id="dynamic-resistance">rezistența dinamică</Term>. O diodă 1N4733A (5,1 V, 1 W) are circa 7 Ω, deci 10 mA în plus îi cresc tensiunea cu doar 70 mV.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Compare title="Două feluri de străpungere" options={["Efect Zener", "Avalanșă"]} rows={[["Unde", "sub circa 5 V", "peste circa 6 V"], ["Mecanism", "electronii trec prin efect tunel printr-o joncțiune foarte subțire", "electronii rapizi eliberează alți electroni"], ["Cotul", "mai rotunjit", "mai abrupt"], ["La încălzire", "tensiunea scade", "tensiunea crește"]]} verdict="Ambele dau aceeași curbă abruptă, așa că toate aceste componente se numesc diode Zener. Pe la 5,6 V cele două efecte de temperatură se compensează, deci diodele de 5,1 până la 6,2 V variază cel mai puțin." />
+
+</Column>
+</Columns>
+
+<InShort>Peste $V_Z$, o diodă Zener ia orice curent care îi ține tensiunea aproape de $V_Z$, cu o pantă mică $r_Z$, de la câțiva ohmi la câteva zeci de ohmi.</InShort>
+
+## În interiorul diodei Zener
+
+<Columns>
+<Column>
+
+O diodă BZX55C5V1 este un tub de sticlă lung de circa 4 mm și gros de 2 mm, cu un inel negru la catod. Doi cilindri scurți din dumet strâng între ei pastila de siliciu, iar sticla este topită în jurul lor. Dumetul este un fir de fier-nichel placat cu cupru: se dilată la căldură cam cât sticla, așa că etanșarea nu crapă.
+
+</Column>
+<Column>
+
+Pastila arată ca a oricărei diode, dar ambele părți sunt puternic dopate, cu circa $10^{18}$ atomi de bor sau de fosfor pe cm³. Asta înseamnă de mii de ori mai mult decât în stratul N al unei diode 1N4007, iar dopajul stabilește tensiunea Zener.
+
+</Column>
+</Columns>
+
+<DiodeInsideAnimDiagram zener />
+
+<Steps title="De ce un dopaj puternic dă o tensiune Zener mică">
+<Step title="Un câmp critic">
+
+Electronii trec prin efect tunel direct prin joncțiune când câmpul din ea ajunge la circa 100 V/µm, adică 1 MV/cm.
+
+</Step>
+<Step title="Câmpul din tensiune și lățime">
+
+Pe o regiune de sarcină spațială de lățime $W$, o tensiune inversă $V$ creează un câmp de aproximativ $V / W$.
+
+</Step>
+<Step title="Ioni deși, regiune subțire">
+
+Dopajul puternic așază ionii ficși foarte aproape unii de alții, așa că ei construiesc câmpul pe o distanță mică, iar regiunea rămâne subțire.
+
+</Step>
+<Step title="Fabrica alege tensiunea">
+
+O regiune mai subțire atinge câmpul critic la o tensiune mai mică. Deci alegerea dopajului înseamnă alegerea lui $V_Z$.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Grosimea joncțiunii unei diode Zener" kind="explain" def="Diodele Zener cu tensiune mică au joncțiuni foarte puternic dopate, deci regiuni de sarcină spațială foarte înguste, de ordinul a câteva sutimi de micrometru. Câmpul electric din această regiune devine atât de intens încât electronii o traversează prin efect tunel (efectul Zener); la tensiuni mai mari de aproximativ 6 V predomină străpungerea prin avalanșă." tex="W \approx \frac{V_Z}{E_{crit}} = \frac{5{,}1\ \text{V}}{100\ \text{V}/\mu\text{m}} = 0{,}05\ \mu\text{m}" symbols={[["W","lățimea regiunii de sarcină spațială","µm"],["V_Z","tensiunea Zener","V"],["E_{crit}","intensitatea câmpului electric la care apare efectul tunel","V/µm"]]}>
+
+Adică de aproape 2000 de ori mai subțire decât cei 93 µm care țin 1000 V într-o diodă 1N4007.
+
+</Formula>
+
+</Column>
+<Column>
+
+La un dopaj mai slab regiunea este mai lată, iar câmpul pentru efectul tunel se atinge abia la o tensiune mai mare. Peste circa 6 V, electronii care traversează regiunea mai lată capătă destulă energie ca să elibereze alți electroni înainte să înceapă efectul tunel. Aceasta este avalanșa diodei Zener de 12 V din ultimul pas al animației și de aceea deriva cu temperatura își schimbă semnul pe la 5,6 V.
+
+</Column>
+</Columns>
+
+<Timeline title="De la teoria străpungerii la diodele Zener">
+<Milestone year="1934" title="Clarence Zener">Explică străpungerea electrică a izolatoarelor prin electroni care trec prin efect tunel peste o bandă interzisă. Diodele vor primi mai târziu numele lui.</Milestone>
+<Milestone year="1954" title="Kenneth McKay, Bell Labs">Măsoară multiplicarea în avalanșă în joncțiuni PN de siliciu și arată că la cele mai multe dintre ele străpungerea este o avalanșă, nu efect tunel.</Milestone>
+<Milestone year="1957" title="Leo Esaki">Dopează o joncțiune de germaniu atât de puternic încât electronii trec prin efect tunel chiar și în polarizare directă: dioda tunel.</Milestone>
+<Milestone year="1973" title="Premiul Nobel pentru fizică">Esaki împarte premiul pentru descoperirea experimentală a efectului tunel în semiconductoare.</Milestone>
+</Timeline>
+
+<InShort>Dopajul stabilește lățimea joncțiunii, iar lățimea stabilește tensiunea la care câmpul devine destul de puternic pentru străpungere.</InShort>
+
+## Stabilizatorul paralel
+
+<Columns>
+<Column>
+
+O diodă Zener nu poate fi legată direct la o sursă: peste $V_Z$ ar lua oricât curent poate da sursa. Un rezistor $R$ în serie limitează acest curent. Dioda Zener stă în paralel cu sarcina, de aceea circuitul se numește <Term id="shunt-regulator">stabilizator paralel</Term>.
+
+</Column>
+<Column>
+
+<Analogy title="Un rezervor cu preaplin" icon="🚰" limits="Preaplinul risipește apă tot timpul. Și stabilizatorul paralel risipește curent, chiar fără sarcină.">
+
+O țeavă umple un rezervor cu un debit fix. Robinetele de jos iau apă, iar o țeavă de preaplin de sus scurge restul. Nivelul rămâne la înălțimea preaplinului orice ar lua robinetele, până când iau mai mult decât aduce țeava.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Cum ține stabilizatorul ieșirea">
+<Step title="Intrarea stabilește curentul prin rezistor">
+
+Cu ieșirea la $V_Z$, pe rezistor este $V_{in} - V_Z$, deci curentul lui este fixat de intrare.
+
+</Step>
+<Step title="Curentul se împarte">
+
+Din <Term id="kirchhoff-current-law">prima lege a lui Kirchhoff</Term> în nodul de ieșire, acest curent merge în parte prin dioda Zener și în parte prin sarcină.
+
+</Step>
+<Step title="Dioda Zener ia ce rămâne">
+
+Dacă sarcina ia mai puțin, dioda Zener ia mai mult, și invers. Ieșirea rămâne la $V_Z$.
+
+</Step>
+<Step title="Până nu mai rămâne nimic">
+
+Când sarcina cere mai mult decât aduce rezistorul, curentul diodei Zener scade la zero și ieșirea coboară sub $V_Z$.
+
+</Step>
+</Steps>
+
+<Formula title="Curenții stabilizatorului parametric" kind="explain" def="Într-un stabilizator parametric cu diodă Zener, pe rezistorul serie cade diferența dintre tensiunea de intrare și tensiunea Zener, ceea ce îi determină curentul. Conform primei legi a lui Kirchhoff, acest curent se împarte între sarcină și dioda Zener, care preia tot curentul pe care sarcina nu îl consumă." tex="I_R = \frac{V_{in} - V_Z}{R} = I_Z + I_L" symbols={[["I_R","curentul prin rezistorul serie","A"],["V_{in}","tensiunea de intrare","V"],["V_Z","tensiunea Zener","V"],["R","rezistorul serie","Ω"],["I_Z","curentul prin dioda Zener","A"],["I_L","curentul de sarcină","A"]]}>
+
+Exemplu: 12 V la intrare, diodă Zener de 5,1 V, 180 Ω. Prin rezistor trec $6{,}9 / 180 = 38$ mA. Cu o sarcină de 20 mA, dioda Zener ia 18 mA.
+
+</Formula>
+
+<ZenerRegulatorLab />
+
+<Callout type="exercise" title="Trei experimente cu stabilizatorul">
+
+1. Alege 180 Ω și 330 Ω, apoi coboară intrarea de la 20 V la 0 V. Sub ce tensiune de intrare ieșirea pleacă de la 5,1 V?
+2. Apasă butonul care scoate sarcina. Ce se întâmplă cu curentul și puterea diodei Zener la 20 V?
+3. Scade rezistența de sarcină la 100 Ω. De ce începe acum stabilizarea la o tensiune de intrare mai mare?
+
+</Callout>
+
+Același circuit, cu 330 Ω și o sarcină de 1 kΩ, este gata în atelier, cu o diodă BZX55C5V1:
+
+<CircuitPlayground example="zener-reg" />
+
+<InShort>Intrarea fixează curentul prin rezistor. Dioda Zener ia ce lasă sarcina, iar ieșirea rămâne la $V_Z$ cât timp această parte rămâne peste $I_{Z,\min}$.</InShort>
+
+## Dimensionarea rezistorului serie
+
+Rezistorul trebuie să funcționeze la ambele capete ale domeniului. Fie o intrare care variază între 10 V și 14 V, o diodă Zener de 5,1 V, o sarcină care ia până la 20 mA și cel puțin 5 mA rămași pentru dioda Zener.
+
+<Steps title="Proiectarea unui stabilizator de 5,1 V">
+<Step title="Cazul cel mai rău pentru stabilizare">
+
+Cel mai mic curent prin $R$ apare la intrarea minimă, iar sarcina ia atunci cel mai mult. $R$ trebuie să lase totuși să treacă $I_{L,\max} + I_{Z,\min}$: $R \le \dfrac{10 - 5{,}1}{0{,}020 + 0{,}005} = 196\ \Omega$.
+
+</Step>
+<Step title="Alege o valoare standard">
+
+Următoarea valoare E12 mai mică este 180 Ω. La 10 V trec prin ea $(10 - 5{,}1)/180 = 27{,}2$ mA: 20 mA pentru sarcină și 7,2 mA pentru dioda Zener.
+
+</Step>
+<Step title="Cazul cel mai rău pentru dioda Zener">
+
+Dioda Zener primește cel mai mare curent la intrarea maximă, cu sarcina deconectată: $I_{Z,\max} = (14 - 5{,}1)/180 = 49{,}4$ mA, deci $P_Z = 5{,}1 \cdot 0{,}0494 = 0{,}25$ W. O diodă Zener de 0,5 W lucrează la jumătate din puterea nominală.
+
+</Step>
+<Step title="Puterea pe rezistor">
+
+La 14 V rezistorul preia 8,9 V la 49,4 mA, deci disipă 0,44 W. Un rezistor de 0,5 W ar lucra la 88 % din puterea nominală. Alege 1 W.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Valoarea maximă a rezistorului serie" kind="explain" def="Rezistorul serie are o valoare maximă admisă: peste ea, dioda Zener nu mai primește curentul minim necesar stabilizării. Valoarea se calculează pentru cazul cel mai defavorabil, adică tensiunea de intrare minimă împreună cu curentul de sarcină maxim." tex="R \le \frac{V_{in,\min} - V_Z}{I_{L,\max} + I_{Z,\min}}" symbols={[["R","rezistorul serie","Ω"],["V_{in,\\min}","tensiunea minimă de intrare","V"],["V_Z","tensiunea Zener","V"],["I_{L,\\max}","curentul maxim de sarcină","A"],["I_{Z,\\min}","curentul minim prin dioda Zener","A"]]}>
+
+Se alege valoarea standard imediat inferioară, astfel încât dioda să primească puțin mai mult decât curentul minim, niciodată mai puțin.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Puterea maximă disipată de dioda Zener" kind="explain" def="Dioda Zener disipă puterea maximă la tensiunea de intrare maximă și fără sarcină, când preia întregul curent al rezistorului serie. Puterea nominală a diodei trebuie să depășească această valoare, cu o rezervă." tex="P_{Z,\max} = V_Z \cdot \frac{V_{in,\max} - V_Z}{R}" symbols={[["P_{Z,\\max}","puterea disipată de dioda Zener fără sarcină","W"],["V_Z","tensiunea Zener","V"],["V_{in,\\max}","tensiunea maximă de intrare","V"],["R","rezistorul serie","Ω"]]}>
+
+Pentru o intrare maximă de 12 V, o diodă de 5,1 V și 180 Ω: $5{,}1 \cdot 6{,}9 / 180 = 0{,}20$ W. O diodă de 0,5 W are rezervă suficientă.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Două mărimi spun cât de bun este un stabilizator. <Term id="line-regulation">Stabilizarea la variația intrării</Term> arată cât se mișcă ieșirea când se schimbă intrarea. <Term id="load-regulation">Stabilizarea la variația sarcinii</Term> arată cât se mișcă ieșirea când se schimbă curentul de sarcină.
+
+<Columns>
+<Column>
+
+<Formula title="Stabilizarea la variația tensiunii de intrare" kind="def" def="Stabilizarea la variația tensiunii de intrare este raportul dintre variația tensiunii de ieșire și variația tensiunii de intrare care a produs-o. Pentru variații mici, rezistorul serie și rezistența dinamică a diodei formează un divizor, deci la ieșire ajunge numai fracțiunea $r_Z/(R + r_Z)$; sarcina, mult mai mare decât $r_Z$, se neglijează." tex="\frac{\Delta V_{out}}{\Delta V_{in}} = \frac{r_Z}{R + r_Z}" symbols={[["\\Delta V_{in}","variația tensiunii de intrare","V"],["\\Delta V_{out}","variația tensiunii de ieșire","V"],["r_Z","rezistența dinamică a diodei Zener","Ω"],["R","rezistorul serie","Ω"]]}>
+
+Pentru variații, $r_Z$ și $R$ formează un divizor. Cu 7 Ω și 180 Ω: $7/187 = 0{,}037$, deci o variație de 4 V a intrării mișcă ieșirea cu 0,15 V.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Stabilizarea la variația sarcinii" kind="explain" def="Când curentul de sarcină crește, tensiunea de ieșire scade ușor. Ieșirea stabilizatorului se comportă ca o sursă de tensiune cu rezistența internă egală cu rezistorul serie în paralel cu rezistența dinamică a diodei, valoare apropiată de $r_Z$." tex="\Delta V_{out} = -\left(R \parallel r_Z\right) \Delta I_L" symbols={[["\\Delta V_{out}","variația tensiunii de ieșire","V"],["R \\parallel r_Z","rezistorul serie în paralel cu rezistența dinamică $r_Z$","Ω"],["\\Delta I_L","variația curentului de sarcină","A"]]}>
+
+Văzute de la ieșire, 180 Ω și 7 Ω în paralel dau 6,7 Ω. Trecerea de la gol la 20 mA scade ieșirea cu $6{,}7 \cdot 0{,}020 = 0{,}13$ V.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Stabilizarea se termină când rezistorul nu mai poate da curentul sarcinii plus $I_{Z,\min}$. Cu 180 Ω și 20 mA asta se întâmplă sub $5{,}1 + 180 \cdot 0{,}025 = 9{,}6$ V. Sub 8,7 V prin dioda Zener nu mai trece deloc curent, iar ieșirea urmează divizorul format din $R$ și sarcină. O sarcină de 20 mA la 5,1 V înseamnă 255 Ω, iar acest divizor dă exact $8{,}7 \cdot 255/(180 + 255) = 5{,}1$ V la o intrare de 8,7 V. Demonstrația arată acest punct drept capătul zonei roz.
+
+<Callout type="warning" title="Putere pierdută">
+
+Un stabilizator paralel ia același curent de la intrare cu sau fără sarcină. La 12 V ia 38 mA, adică 0,46 W, ca să dea 0,10 W unei sarcini de 20 mA: randament de 22 %. Pentru sarcini de peste câteva zeci de miliamperi, folosește un stabilizator integrat.
+
+</Callout>
+
+<Quiz
+  id="zl-noload-current"
+  question="O diodă Zener de 5,1 V este alimentată de la 12 V printr-un rezistor de 180 Ω, fără sarcină. Curentul prin dioda Zener este aproximativ:"
+  options={["5,1 mA", "28 mA", "38 mA", "67 mA"]}
+  answer={2}
+  explanation="Rezistorul preia 12 - 5,1 = 6,9 V, deci prin el trec 6,9 / 180 = 38 mA. Fără sarcină, tot acest curent trece prin dioda Zener. 67 mA ar cere toți cei 12 V pe rezistor."
+/>
+
+<InShort>Intrarea minimă cu sarcina maximă stabilește R. Intrarea maximă fără sarcină stabilește puterea diodei Zener și a rezistorului.</InShort>
+
+## LED-uri: culoare și tensiune directă
+
+<Columns>
+<Column>
+
+Un <Term id="led">LED</Term> emite lumină când electronii traversează joncțiunea și se recombină cu golurile. Fiecare recombinare eliberează un foton. Energia fotonului este dată de banda interzisă a materialului, iar energia stabilește culoarea.
+
+Ca să treacă un electron peste această bandă, joncțiunea are nevoie de aproximativ atâția volți. Așadar <Term id="forward-voltage">tensiunea directă</Term> $V_f$ a unui LED este aproximativ energia fotonului în eV. La LED-urile albastre, albe și verzi din InGaN este cu câteva zecimi de volt mai mare, din cauza pierderilor din material și din contacte.
+
+</Column>
+<Column>
+
+<Analogy title="O bilă pe o scară" icon="🪜" limits="Un electron real nu dă mereu un foton: unii își cedează energia sub formă de căldură, de aceea LED-urile se încălzesc.">
+
+Fiecare electron este ridicat în vârful unei trepte și cade o dată pe ea, aruncând un foton când aterizează. O treaptă mai înaltă dă un foton mai energic, deci o culoare mai albastră. Ca să ridici electronul pe o treaptă mai înaltă îți trebuie o tensiune mai mare.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Energia fotonului și culoarea LED-ului" kind="explain" def="Energia unui foton este invers proporțională cu lungimea lui de undă (relația lui Planck, $E = hc/\lambda$); exprimând energia în electronvolți și lungimea de undă în nanometri, constanta $hc$ este aproximativ 1240 eV·nm. Energia fotonilor emiși de un LED este apropiată de lărgimea benzii interzise a semiconductorului, de aceea tensiunea directă a unui LED albastru este mai mare decât a unuia roșu." tex="E = \frac{h c}{\lambda} \approx \frac{1240}{\lambda}" symbols={[["E","energia fotonului","eV"],["\\lambda","lungimea de undă","nm"],["h c","produsul dintre constanta lui Planck și viteza luminii, circa 1240","eV·nm"]]}>
+
+Exemplu: roșul de 630 nm dă $1240 / 630 = 1{,}97$ eV, deci un LED roșu are nevoie de circa 2 V.
+
+</Formula>
+
+</Column>
+<Column>
+
+| Culoare | Lungime de undă | Energia fotonului | $V_f$ tipic la 20 mA |
+|---|---|---|---|
+| Infraroșu | 940 nm | 1,32 eV | 1,2 până la 1,4 V |
+| Roșu | 630 nm | 1,97 eV | 1,8 până la 2,1 V |
+| Galben | 590 nm | 2,10 eV | 2,0 până la 2,2 V |
+| Verde (GaP) | 570 nm | 2,18 eV | 2,1 până la 2,3 V |
+| Verde (InGaN) | 525 nm | 2,36 eV | 2,8 până la 3,3 V |
+| Albastru, alb | 465 nm | 2,67 eV | 2,8 până la 3,3 V |
+
+</Column>
+</Columns>
+
+Un LED alb este un LED albastru acoperit cu un luminofor care transformă o parte din albastru în galben, deci are tensiunea directă a unuia albastru. Ca la orice joncțiune PN, $V_f$ scade cu circa 2 mV pentru fiecare grad de încălzire.
+
+Pe placa de mai jos, patru LED-uri de culori diferite împart o baterie de 9 V, fiecare cu propriul rezistor de 330 Ω. Deschide-o în atelier și dă clic pe un LED ca să-i citești tensiunea și curentul. LED-ul albastru are cea mai mare tensiune directă, deci rezistorului lui îi rămâne cea mai mică tensiune și prin el trece cel mai mic curent.
+
+<CircuitPlayground example="led-colors" />
+
+<Callout type="exercise" title="Trei experimente în atelier">
+
+1. Citește curentul LED-ului roșu și al celui albastru la 9 V. De ce trece mai puțin prin cel albastru?
+2. Coboară bateria la 3,3 V. Care LED-uri mai luminează?
+3. Schimbă rezistorul LED-ului albastru cu 220 Ω. Duce acum mai mult sau mai puțin curent decât cel roșu?
+
+</Callout>
+
+<InShort>Culoarea fixează energia fotonului, iar energia fotonului în eV este cam tensiunea directă: 2 V pentru roșu, 3 V pentru albastru și alb.</InShort>
+
+## În interiorul LED-ului
+
+<Columns>
+<Column>
+
+Un LED de 5 mm este o cupolă de epoxid cu diametrul de 5 mm și înaltă de 8,6 mm, turnată în jurul a două terminale metalice. La cele mai multe LED-uri, terminalul catodului se termină cu o nicovală lată cu o cupă reflectorizantă lustruită, iar terminalul anodului cu un stâlp subțire. Pastila, un cip de circa 0,3 mm pe latură, este lipită în cupă cu epoxid conductor. Un fir de aur gros de 25 µm, o treime dintr-un fir de păr, leagă contactul ei de sus de stâlp.
+
+</Column>
+<Column>
+
+Lumina vine dintr-un strat gros de doar câțiva micrometri din joncțiunea pastilei, iar la cipurile moderne de InGaN din straturi de câțiva nanometri. Tot restul ține pastila, îi aduce curentul și scoate lumina afară. Un LED alb mai are un luminofor: o pulbere galbenă de YAG dopat cu ceriu, amestecată în silicon sau epoxid și pusă peste o pastilă albastră.
+
+</Column>
+</Columns>
+
+<LedInsideAnimDiagram />
+
+<Cards cols={3}>
+<Card title="GaAs, infraroșu" icon="🌑">Arseniura de galiu are o bandă interzisă de 1,42 eV și dă infraroșu la $1240 / 1{,}42 = 873$ nm.</Card>
+<Card title="GaAsP, roșu" icon="🔴">Dacă o parte din arsen este înlocuită cu fosfor, banda se lărgește la circa 1,9 eV: roșu.</Card>
+<Card title="InGaN, albastru" icon="🔵">Nitrura de galiu are 3,4 eV, în ultraviolet. Adaosul de indiu o îngustează la 2,67 eV: albastru.</Card>
+</Cards>
+
+<Columns>
+<Column>
+
+<Formula title="Limita puterii optice a unui LED" kind="explain" def="Fiecare electron care traversează joncțiunea unui LED poate produce cel mult un foton. Puterea optică emisă nu poate depăși deci numărul de electroni pe secundă, $I/e$, înmulțit cu energia unui foton. Raportul dintre puterea reală și această limită este legat de randamentul cuantic al LED-ului." tex="P_{lum} \le I \cdot \frac{E_{f}}{e}" symbols={[["P_{lum}","puterea optică emisă","W"],["I","curentul prin LED","A"],["E_{f}","energia unui foton","J"],["e","sarcina elementară, $1{,}6 \\times 10^{-19}$","C"]]}>
+
+La 20 mA trec $1{,}25 \times 10^{17}$ electroni pe secundă. Dacă fiecare ar da un foton roșu de 1,91 eV (650 nm), lumina ar fi $0{,}02 \cdot 1{,}91 = 38$ mW, din $0{,}02 \cdot 2{,}0 = 40$ mW putere electrică.
+
+</Formula>
+
+</Column>
+<Column>
+
+LED-urile roșii reale dau mult mai puțin, pentru că majoritatea fotonilor nu ies niciodată din pastilă. Semiconductorul are un indice de refracție de circa 3,5, așa că lumina care îi atinge suprafața la mai mult de circa 17° față de normală este reflectată înapoi, iar o mare parte din ea este absorbită. Cupa și cupola de epoxid, cu un indice de circa 1,5, lasă să iasă mai multă.
+
+</Column>
+</Columns>
+
+<Timeline title="De la un cristal care strălucește la LED-urile albe">
+<Milestone year="1907" title="Henry Joseph Round">La Marconi, vede un cristal de carbură de siliciu care emite o lumină gălbuie când trece un curent printr-un contact punctiform.</Milestone>
+<Milestone year="1927" title="Oleg Losev">Publică studii detaliate despre lumina contactelor pe carbură de siliciu și o leagă de contactul redresor.</Milestone>
+<Milestone year="1962" title="Nick Holonyak Jr.">La General Electric, face primul LED cu lumină vizibilă: roșu, din GaAsP.</Milestone>
+<Milestone year="1968" title="Monsanto">Începe producția de masă a LED-urilor roșii de GaAsP pentru lămpi de semnalizare.</Milestone>
+<Milestone year="1993" title="Shuji Nakamura">La Nichia, face primul LED albastru strălucitor, din InGaN.</Milestone>
+<Milestone year="1996" title="Nichia">Prezintă primele LED-uri albe: o pastilă albastră de InGaN sub un luminofor galben de YAG.</Milestone>
+<Milestone year="2014" title="Premiul Nobel pentru fizică">Isamu Akasaki, Hiroshi Amano și Shuji Nakamura împart premiul pentru LED-urile albastre eficiente, care au făcut posibil iluminatul cu LED-uri albe.</Milestone>
+</Timeline>
+
+<InShort>Materialul stabilește banda interzisă și deci culoarea. Capsula există ca să alimenteze pastila și să scoată lumina din ea.</InShort>
+
+## Alimentarea LED-urilor
+
+Peste $V_f$ curentul prin LED crește abrupt, deci o mică schimbare de tensiune dă o mare schimbare de curent. De aceea curentul îl fixează un rezistor serie, nu tensiunea. Cu $n$ LED-uri identice în serie, rezistorul preia ce lasă LED-urile.
+
+<Formula title="LED-uri legate în serie" kind="explain" def="LED-urile legate în serie sunt străbătute de același curent, stabilit de un singur rezistor pe care cade diferența dintre tensiunea de alimentare și suma tensiunilor directe ale celor $n$ LED-uri. Randamentul $\eta$ este fracțiunea din puterea sursei care ajunge în LED-uri; cu cât LED-urile preiau o parte mai mare din tensiunea de alimentare, cu atât pierderile în rezistor sunt mai mici." tex="R = \frac{V_s - n V_f}{I} \qquad \eta = \frac{n V_f}{V_s}" symbols={[["R","rezistorul de limitare","Ω"],["V_s","tensiunea sursei","V"],["n","numărul de LED-uri în serie",""],["V_f","tensiunea directă a unui LED","V"],["I","curentul dorit","A"],["\\eta","fracțiunea din puterea sursei care ajunge în LED-uri",""]]}>
+
+Restul puterii încălzește rezistorul. Șirul se aprinde doar dacă $n V_f \lt V_s$.
+
+</Formula>
+
+<Columns>
+<Column>
+
+Fie o sursă de 12 V și LED-uri albe cu $V_f$ = 3,1 V la 20 mA:
+
+| | Un LED | Trei în serie |
+|---|---|---|
+| Rezistorul | 445 Ω | 135 Ω |
+| Partea care ajunge în LED-uri | 26 % | 77,5 % |
+| Puterea pe rezistor | 178 mW | 54 mW |
+| Curentul, $V_f$ de la 3,2 V la 3,0 V | 20,5 până la 20,9 mA (430 Ω) | 18,5 până la 23,1 mA (130 Ω) |
+
+Există și un preț. Cu trei LED-uri, rezistorului îi rămân doar 2,7 V. O schimbare de 0,2 V a fiecărui $V_f$ schimbă tensiunea șirului cu 0,6 V și mută curentul între 18,5 și 23,1 mA, cum arată ultimul rând. Când pe rezistor rămân mai puțin de 1 până la 2 V, curentul devine greu de controlat.
+
+</Column>
+<Column>
+
+<Compare title="Șir serie sau câte un rezistor" options={["Câte un rezistor pentru fiecare LED", "Șir serie"]} rows={[["Curentul fiecărui LED", "stabilit de propriul rezistor", "același în toate"], ["Puterea pierdută la 12 V", "mare", "mică"], ["Sensibil la dispersia lui Vf", "puțin", "mai mult, dacă rămâne puțină tensiune"], ["Dacă un LED se întrerupe", "celelalte rămân aprinse", "tot șirul se stinge"]]} verdict="Un șir serie economisește putere când tensiunile LED-urilor însumate sunt aproape de cea a sursei. Câte un rezistor pentru fiecare LED este mai simplu și mai tolerant." />
+
+</Column>
+</Columns>
+
+<Cards cols={3}>
+<Card title="Câte un rezistor pentru fiecare LED" icon="✅">Fiecare LED primește un curent stabilit de propriul rezistor. Simplu și sigur, dar la o sursă mare cea mai mare parte din putere ajunge în rezistoare.</Card>
+<Card title="LED-uri în serie" icon="🔗">Prin toate trece același curent, deci luminează la fel. Eficient când $n V_f$ este aproape de tensiunea sursei, cât timp rămân un volt sau doi pentru rezistor.</Card>
+<Card title="În paralel cu un singur rezistor" icon="⚠️">Evită. LED-ul cu cel mai mic $V_f$ ia cea mai mare parte din curent, se încălzește, $V_f$ al lui scade și mai mult și ia și mai mult curent.</Card>
+</Cards>
+
+O sursă de lumină se judecă după eficacitatea luminoasă: lumeni de lumină pe watt de putere electrică. Un bec cu incandescență dă circa 15 lm/W. Un LED alb bun dă 100 până la 200 lm/W, pentru că transformă în lumină aproximativ 30 până la 40 % din putere, nu 2 până la 3 %. Rezistorul lui tot pierde putere, de aceea lămpile LED mari folosesc un driver de curent în comutație.
+
+<InShort>Rezistorul stabilește curentul prin LED. Pune LED-urile în serie ca să pierzi mai puțină putere, dar lasă cel puțin un volt sau doi pe rezistor.</InShort>
+
+<UseCases title="Unde o întâlnești" intro="Diodele Zener țin o tensiune pe loc. LED-urile transformă un curent în lumină.">
+<UseCase sector="Industrie" icon="📏" title="Referințe de tensiune" impact="O tensiune fixă cu care să compari.">Un comparator care urmărește o baterie are nevoie de un prag cunoscut. O diodă Zener cu un rezistor dă câțiva volți care aproape nu se schimbă cu tensiunea bateriei.</UseCase>
+<UseCase sector="Auto" icon="🛡️" title="Protecția intrărilor" impact="Limitează vârfurile de pe o linie de semnal.">O diodă Zener pe intrarea unui microcontroler ține pinul sub limita lui când sosește un vârf de pe un cablu lung. Electronica auto folosește aceeași idee împotriva supratensiunilor de tip load dump.</UseCase>
+<UseCase sector="Consum" icon="📺" title="Iluminarea ecranelor" impact="Șiruri lungi de LED-uri în serie.">Ecranul unui laptop este luminat de șiruri de LED-uri albe în serie. Un circuit driver stabilește câte un curent pentru fiecare șir, așa că toate LED-urile luminează la fel.</UseCase>
+<UseCase sector="Telecom" icon="📡" title="Legături optice" impact="LED-urile infraroșii transportă date.">O telecomandă de televizor aprinde intermitent un LED infraroșu de 940 nm. Și legăturile scurte prin fibră optică folosesc LED-uri, comutate de milioane de ori pe secundă.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Problemele folosesc componente din orice sertar de laborator: LED-uri pe un pin de microcontroler, o baterie auto, o diodă Zener BZX55C5V1 (5,1 V, 500 mW, toleranță 5 %) și o diodă Zener 1N4733A (5,1 V, 1 W). Sunt ordonate de la ușor la greu.
+
+<Problem title="Un LED roșu și unul albastru pe un ESP32" level={1} given={["tensiunea pinului: 3,3 V", "roșu: $V_f \\approx 2{,}0$ V", "albastru: $V_f$ între 2,9 și 3,2 V", "$I \\approx 5$ mA"]} find={["$R$ pentru fiecare LED", "dispersia curentului"]}>
+<Step title="LED-ul roșu">
+
+$R = (3{,}3 - 2{,}0)/0{,}005 = 260$ Ω. Următoarea valoare E12 mai mare este 270 Ω, care dă $1{,}3/270 = 4{,}8$ mA. Dacă $V_f$ este de fapt 1,8 V sau 2,1 V, curentul devine 5,6 sau 4,4 mA. LED-ul arată la fel în toate cele trei cazuri.
+
+</Step>
+<Step title="LED-ul albastru">
+
+Cu valoarea tipică de 3,0 V, $R = 0{,}3/0{,}005 = 60$ Ω, deci iei următoarea valoare E12 mai mare, 68 Ω. La 2,9 V curentul este $0{,}4/68 = 5{,}9$ mA, la 3,2 V doar $0{,}1/68 = 1{,}5$ mA. Două LED-uri din aceeași pungă diferă de patru ori în curent.
+
+</Step>
+<Step title="Soluția">
+
+Alimentează LED-ul albastru de la linia USB de 5 V și comută-l cu un tranzistor. Acum $R = (5 - 3{,}0)/0{,}005 = 400$ Ω, deci iei 390 Ω.
+
+</Step>
+<Step title="Verificare">
+
+Cu 390 Ω, dispersia lui $V_f$ mută curentul doar între 5,4 și 4,6 mA. Pe rezistor ai măsura circa $5 - 3{,}0 = 2{,}0$ V, puțin mai puțin, pentru că tranzistorul păstrează 0,1 până la 0,2 V.
+
+</Step>
+<Answer>Roșu: 270 Ω pe pinul de 3,3 V. Albastru: 390 Ω de la 5 V, printr-un tranzistor. [Deschide placa cu culori în atelier](/ro/playground?example=led-colors)</Answer>
+</Problem>
+
+<Problem title="Trei LED-uri roșii pe bateria unei mașini" level={2} given={["12 V cu motorul oprit, 14,4 V la încărcare", "1N4007 în serie: 0,7 V", "trei LED-uri roșii, 2,0 V fiecare", "$I \\le 15$ mA"]} find={["$R$", "domeniul curentului", "$P_R$"]}>
+<Step title="Proiectezi la tensiunea maximă">
+
+Curentul este cel mai mare la 14,4 V: $R = \dfrac{14{,}4 - 0{,}7 - 3 \cdot 2{,}0}{0{,}015} = \dfrac{7{,}7}{0{,}015} = 513$ Ω. Iei următoarea valoare E12 mai mare, 560 Ω: $7{,}7/560 = 13{,}8$ mA.
+
+</Step>
+<Step title="Tensiunea minimă">
+
+Cu motorul oprit, $(12 - 6{,}7)/560 = 9{,}5$ mA. LED-urile primesc cu 31 % mai puțin curent, ceea ce ochiul abia observă.
+
+</Step>
+<Step title="Puterea">
+
+La 14,4 V rezistorul disipă $7{,}7 \cdot 0{,}0138 = 0{,}11$ W. Un rezistor de 0,25 W lucrează la 42 % din puterea nominală.
+
+</Step>
+<Step title="Verificare cu multimetrul">
+
+Măsoară pe rezistorul de 560 Ω: 7,7 V înseamnă 13,8 mA. Nu alege 470 Ω pentru că e mai aproape: dă 16,4 mA la 14,4 V, peste limita ta.
+
+</Step>
+<Answer>560 Ω, 0,25 W. Curentul rămâne între 9,5 și 13,8 mA.</Answer>
+</Problem>
+
+<Problem title="Un întrerupător de 12 V pe o intrare Arduino de 5 V" level={2} given={["contactul ușii: până la 14,4 V", "1 kΩ în serie", "BZX55C5V1 de la pin la masă", "limita pinului: 5,5 V"]} find={["tensiunea pe pin", "$P_Z$ și $P_R$", "un vârf de 40 V"]}>
+<Step title="Intrarea normală">
+
+La 14,4 V dioda Zener ține pinul la 5,1 V, iar prin rezistor trec $(14{,}4 - 5{,}1)/1000 = 9{,}3$ mA. Dioda Zener disipă $5{,}1 \cdot 0{,}0093 = 47$ mW, iar rezistorul 86 mW.
+
+</Step>
+<Step title="Toleranța">
+
+Litera C din BZX55C înseamnă 5 %, deci $V_Z$ este între 4,85 și 5,36 V. Chiar și valoarea cea mai mare este sub limita de 5,5 V a pinului.
+
+</Step>
+<Step title="Un vârf de 40 V">
+
+Curentul este $(40 - 5{,}1)/1000 = 34{,}9$ mA. Dioda Zener preia 0,18 W, tot sub 500 mW. Rezistorul preia 1,2 W, ceea ce merge câteva milisecunde, dar nu mult timp. O supratensiune de tip load dump poate dura sute de milisecunde, de aceea intrările auto adaugă și o diodă TVS.
+
+</Step>
+<Step title="Verificare: doar digital">
+
+Montajul merge pentru o intrare digitală. Pentru o citire analogică, cotul rotunjit al diodei Zener lasă deja să treacă curent sub $V_Z$ și strică măsurarea, deci acolo folosești un divizor de tensiune.
+
+</Step>
+<Answer>Pinul rămâne între 4,85 și 5,36 V. În funcționare normală, dioda Zener disipă 47 mW și rezistorul 86 mW.</Answer>
+</Problem>
+
+<Problem title="O alimentare de 5,1 V pentru un senzor auto" level={3} given={["12 până la 14,4 V, apoi o 1N4007 (0,7 V)", "1N4733A, presupui $r_Z = 7$ Ω", "senzor: 10 mA", "$I_{Z,\\min} = 5$ mA"]} find={["$R$ și puterea lui", "$P_{Z,\\max}$", "cât se mișcă ieșirea"]}>
+<Step title="Domeniul intrării după diodă">
+
+Stabilizatorul vede de la 12 - 0,7 = 11,3 V până la 14,4 - 0,7 = 13,7 V.
+
+</Step>
+<Step title="Rezistorul">
+
+$R \le \dfrac{11{,}3 - 5{,}1}{0{,}010 + 0{,}005} = 413$ Ω, deci iei 390 Ω. La 11,3 V trec prin el 15,9 mA: 10 mA pentru senzor și 5,9 mA pentru dioda Zener.
+
+</Step>
+<Step title="Puterea în cazul cel mai rău">
+
+La 13,7 V, cu senzorul deconectat, $I_Z = 8{,}6/390 = 22{,}1$ mA. $P_Z = 5{,}1 \cdot 0{,}0221 = 0{,}11$ W și $P_R = 8{,}6^2/390 = 0{,}19$ W. Un rezistor de 0,25 W ar lucra la 76 %, deci iei 0,5 W.
+
+</Step>
+<Step title="Stabilizarea">
+
+La variația intrării: $2{,}4 \cdot \dfrac{7}{397} = 42$ mV. La variația sarcinii: $390 \parallel 7 = 6{,}9$ Ω, iar $6{,}9 \cdot 0{,}010 = 69$ mV.
+
+</Step>
+<Step title="Verificare">
+
+Cea mai mare variație totală este de circa 0,11 V, adică 2 % din 5,1 V. Valoarea de 7 Ω din foaia de catalog este dată la 49 mA; între 6 și 22 mA panta reală este mai mare, deci măsoară înainte să te bazezi pe ultima zecimală.
+
+</Step>
+<Answer>390 Ω, 0,5 W. Dioda Zener disipă cel mult 0,11 W, iar ieșirea rămâne în circa 0,11 V. [Deschide un stabilizator asemănător în atelier](/ro/playground?example=zener-reg)</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Un LED verde InGaN ($V_f$ = 3,0 V) este alimentat din USB la 5 V, la 10 mA. Alege rezistorul E12 și puterea lui.
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$R = (5 - 3{,}0)/0{,}010 = 200$ Ω. Următoarea valoare E12 mai mare este 220 Ω, care dă $2{,}0/220 = 9{,}1$ mA. Rezistorul disipă $2{,}0 \cdot 0{,}0091 = 18$ mW, deci orice rezistor de 0,125 W este bun.
+
+</details>
+
+</Column>
+<Column>
+
+O baterie de 9 V scade de la 9,6 V la 7,0 V pe măsură ce se descarcă. Ea alimentează un stabilizator cu diodă Zener de 5,1 V pentru un senzor care ia 5 mA, iar dioda Zener are nevoie de cel puțin 5 mA. Află $R$, cea mai mare putere pe dioda Zener și cât ține o baterie de 500 mAh.
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$R \le (7{,}0 - 5{,}1)/(0{,}005 + 0{,}005) = 190$ Ω, deci iei 180 Ω. La 9,6 V, cu senzorul deconectat, $I_Z = (9{,}6 - 5{,}1)/180 = 25$ mA și $P_Z = 5{,}1 \cdot 0{,}025 = 0{,}13$ W. Bateria dă acest curent orice ar face senzorul: 25 mA când e nouă, $(7{,}0 - 5{,}1)/180 = 10{,}6$ mA spre final. Deci 500 mAh țin doar 20 până la 47 de ore. Un stabilizator paralel este o alegere proastă pentru o baterie.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Montezi dioda Zener invers">Polarizată direct, ține doar 0,7 V. Inelul marchează catodul, care merge spre plus.</Mistake>
+<Mistake wrong="Rotunjești în jos rezistorul unui LED">Curentul crește peste limita ta. Rezistorul unui LED se rotunjește în sus, iar rezistorul serie al unei diode Zener în jos.</Mistake>
+<Mistake wrong="Folosești Vf tipic când rămâne puțină tensiune">Cu sub 1 V pe rezistor, dispersia lui $V_f$ stabilește curentul. Verifică ambele capete ale domeniului din foaia de catalog.</Mistake>
+<Mistake wrong="Verifici puterea diodei Zener cu sarcina conectată">Cazul cel mai rău este intrarea maximă fără sarcină. Atunci dioda Zener duce tot curentul rezistorului.</Mistake>
+<Mistake wrong="Pui un singur rezistor pentru LED-uri în paralel">LED-ul cu cel mai mic $V_f$ ia cea mai mare parte din curent și se supraîncălzește. Dă fiecărui LED propriul rezistor.</Mistake>
+<Mistake wrong="Uiți puterea rezistorului">Rezistorul serie al unui stabilizator paralel poate disipa o jumătate de watt. Calculează $(V_{in,\max} - V_Z)^2/R$ și alege o putere nominală cu rezervă.</Mistake>
+</Mistakes>
+
+## Calculează în Python
+
+Celula folosește modelul diodei Zener cu $V_Z$ = 5,1 V și $r_Z$ = 7 Ω. Trasează ieșirea în funcție de intrare, cu și fără sarcina de 20 mA, și afișează valorile proiectului de mai sus. Schimbă `R` și rulează din nou.
+
+<CodeCell title="zener.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+VZ, RZ = 5.1, 7.0     # tensiunea Zener (V) și rezistența dinamică (ohmi)
+R = 180.0             # rezistorul serie (ohmi)
+
+def regulator(vin, r, rl):
+    """Tensiunea de ieșire și curentul prin Zener. rl=None înseamnă fără sarcină."""
+    vth = vin if rl is None else vin * rl / (r + rl)
+    rth = r if rl is None else r * rl / (r + rl)
+    iz = np.maximum(vth - VZ, 0) / (rth + RZ)
+    vout = np.where(iz > 0, VZ + RZ * iz, vth)
+    return vout, iz
+
+vin = np.linspace(0, 16, 400)
+for rl, name in [(None, "fără sarcină"), (255.0, "sarcină de 20 mA")]:
+    vout, iz = regulator(vin, R, rl)
+    plt.plot(vin, vout, label=name)
+
+for v in (10, 12, 14):
+    vo, iz = regulator(v, R, 255.0)
+    print(f"Vin = {v} V: Vies = {float(vo):.3f} V, Iz = {float(iz) * 1000:.1f} mA")
+vo, iz = regulator(14, R, None)
+print(f"14 V, fără sarcină: Iz = {float(iz) * 1000:.1f} mA, Pz = {float(vo * iz):.3f} W")
+
+plt.axhline(VZ, color="gray", linestyle="--")
+plt.xlabel("tensiunea de intrare (V)")
+plt.ylabel("tensiunea de ieșire (V)")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+Ieșirea se schimbă cu circa 0,15 V între 10 V și 14 V, cum a prezis stabilizarea la variația intrării. Cu $r_Z$ inclus, curentul prin dioda Zener la 10 V este 6,8 mA, puțin mai mic decât cei 7,2 mA ai modelului simplu.
+
+<Exercise id="zl-series-r" title="Cel mai mare rezistor serie">
+
+Scrie `zener_resistor(vin_min, vz, il_max, iz_min)`, care returnează cel mai mare rezistor serie, în ohmi, care încă ține dioda Zener în stabilizare. Intrarea poate scădea până la `vin_min` volți, tensiunea Zener este `vz`, sarcina ia până la `il_max` amperi, iar dioda Zener are nevoie de cel puțin `iz_min` amperi.
+
+<Starter>
+
+```python
+def zener_resistor(vin_min, vz, il_max, iz_min):
+    # aici lipsește curentul minim al diodei Zener: corectează
+    return (vin_min - vz) / il_max
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(zener_resistor(10, 5.1, 0.02, 0.005), 196), "10 V, Zener de 5,1 V, sarcină de 20 mA și minim 5 mA dau 196 ohmi")
+check(lambda: close(zener_resistor(12, 5.1, 0.0, 0.01), 690), "fără sarcină, rezistorul alimentează doar dioda Zener")
+check(lambda: close(zener_resistor(9, 3.3, 0.05, 0.005), 5.7 / 0.055), "9 V, Zener de 3,3 V, sarcină de 50 mA dau circa 104 ohmi")
+check(lambda: close(zener_resistor(15, 12, 0.01, 0.002), 250), "de la 15 V la 12 V, cu 12 mA în total, dau 250 ohmi")
+```
+
+</Tests>
+
+<Hint>La intrarea minimă, rezistorul trebuie să ducă împreună curentul sarcinii și curentul minim al diodei Zener.</Hint>
+
+<Solution>
+
+```python
+def zener_resistor(vin_min, vz, il_max, iz_min):
+    return (vin_min - vz) / (il_max + iz_min)
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="zl-led-string" title="Un șir de LED-uri">
+
+Scrie `led_string(vs, vf, n, i)` pentru `n` LED-uri identice în serie cu un singur rezistor, pe o sursă de `vs` volți. Fiecare LED are tensiunea directă `vf`, iar curentul dorit este `i` amperi. Returnează un tuplu `(r, eta)`: rezistorul în ohmi și partea din puterea sursei care ajunge în LED-uri. Dacă LED-urile cer toată tensiunea sursei sau mai mult, șirul nu se poate aprinde: returnează `None`.
+
+<Starter>
+
+```python
+def led_string(vs, vf, n, i):
+    # aici șirul este tratat ca un singur LED: corectează
+    r = (vs - vf) / i
+    return r, vf / vs
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(led_string(12, 3.1, 3, 0.02)[0], 135), "trei LED-uri albe pe 12 V la 20 mA cer 135 ohmi")
+check(lambda: close(led_string(12, 3.1, 3, 0.02)[1], 0.775), "și folosesc 77,5 % din putere")
+check(lambda: close(led_string(5, 2.0, 1, 0.01)[0], 300), "un LED de 2 V pe 5 V la 10 mA cere 300 ohmi")
+check(lambda: led_string(9, 3.1, 3, 0.02) is None, "trei LED-uri albe cer 9,3 V, mai mult de 9 V")
+check(lambda: close(led_string(24, 3.0, 6, 0.35)[1], 0.75), "șase LED-uri de 3 V pe 24 V folosesc 75 % din putere")
+```
+
+</Tests>
+
+<Hint>LED-urile împreună preiau n * vf. Rezistorul preia restul.</Hint>
+
+<Hint>Verifică mai întâi n * vf >= vs și returnează None în acest caz.</Hint>
+
+<Solution>
+
+```python
+def led_string(vs, vf, n, i):
+    v_leds = n * vf
+    if v_leds >= vs:
+        return None
+    return (vs - v_leds) / i, v_leds / vs
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="zl-parallel-leds"
+  question="De ce nu trebuie ca LED-uri în paralel să împartă un singur rezistor serie?"
+  options={["Își împart curentul în mod egal, deci rezistorul este prea mic", "LED-ul cu cea mai mică tensiune directă ia cea mai mare parte din curent și se poate supraîncălzi", "Rezistorul ar trebui să fie de n ori mai mare", "LED-urile în paralel nu se aprind deloc"]}
+  answer={1}
+  explanation="LED-urile de același tip diferă cu o zecime de volt sau mai mult. Cel cu cea mai mică tensiune directă ia cea mai mare parte din curent, se încălzește, tensiunea lui directă scade și mai mult și ia și mai mult curent. Dă fiecărui LED propriul rezistor sau pune-le în serie."
+/>
+
+<KeyIdeas>
+
+- O diodă Zener intră în străpungere inversă la tensiunea ei Zener și o menține, cu o rezistență dinamică mică, de la câțiva ohmi la câteva zeci de ohmi.
+- Într-un stabilizator paralel, un rezistor serie stabilește curentul, iar dioda Zener ia ce lasă sarcina: $I_R = I_Z + I_L$.
+- Dimensionează R la intrarea minimă și sarcina maximă: $R \le (V_{in,\min} - V_Z)/(I_{L,\max} + I_{Z,\min})$. Verifică puterea diodei Zener la intrarea maximă, fără sarcină.
+- Tensiunea directă a unui LED urmează energia fotonului: circa 2 V pentru roșu, circa 3 V pentru albastru și alb.
+- LED-urile în serie au același curent și pierd mai puțină putere în rezistor, cât timp rămân un volt sau doi pe el. Nu pune niciodată un singur rezistor pentru mai multe LED-uri în paralel.
+
+</KeyIdeas>

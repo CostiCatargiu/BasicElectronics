@@ -1,0 +1,779 @@
+O mașină de spălat, o telecomandă și motorul unei mașini au ceva în comun: un calculator mic pe un singur cip, care citește butoane și senzori și comandă motoare, ventile și lumini. Acest cip este un <Term id="microcontroller">microcontroler</Term>. Lecția deschide unul, urmărește o singură instrucțiune din memorie până la un LED aprins și arată cum ajunge un program pe cip.
+
+Microcontrolerele costă de la circa 0,10 € la câțiva euro, pornesc în câteva milisecunde și pot funcționa ani de zile cu o baterie pastilă. Le găsești pe un Arduino Uno, pe o placă ESP32 sau pe un Raspberry Pi Pico și în aproape orice aparat cu un buton: telecomenzi, termostate, încărcătoare, drone și cele peste 50 de unități de control ale unei mașini moderne.
+
+<LessonMap recap={["Porți logice și bistabile: un registru este un șir de bistabile", "Binar și hexazecimal: 0x2C = 0010 1100", "Legea lui Ohm: $I = V / R$", "Curent, capacitate și timp: mAh împărțit la mA dă ore"]}>
+<Stage icon="🧠" title="Ce este un microcontroler">Un calculator întreg pe un cip</Stage>
+<Stage icon="🔬" title="În interiorul cipului">Extragere, decodificare, execuție și registre la adrese</Stage>
+<Stage icon="🧩" title="Familii și plăci">8 sau 32 de biți, AVR, ARM, ESP32, ce placă</Stage>
+<Stage icon="📝" title="De la cod la cip">Compilare, încărcare, reset, watchdog</Stage>
+<Stage icon="🔋" title="Alimentare și ceas">Limitele pinilor, decuplare, somn și durata bateriei</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">LED-uri, un senzor de ușă, memorie, un ESP32 pe baterie</Stage>
+<Stage icon="🐍" title="Python">Un CPU minuscul și un calculator de baterie</Stage>
+</LessonMap>
+
+<Photos lesson="microcontroller-intro" />
+
+## Ce este un microcontroler
+
+<Columns>
+<Column>
+
+Un microcontroler (MCU) este un calculator întreg într-un singur <Term id="integrated-circuit">circuit integrat</Term>. Are un procesor, memorie pentru program și pentru date, un ceas și pini care ies în lumea de afară, toate pe aceeași bucată de siliciu.
+
+Adaugi o alimentare, unul sau doi condensatori și ce vrei să comanzi. Nu mai trebuie nimic altceva. Treaba lui este să citească intrările, să decidă și să comande ieșirile la timp, iar și iar, cât timp are alimentare.
+
+</Column>
+<Column>
+
+<Analogy title="Un atelier cu un singur meșter" icon="🏭" limits="Un meșter poate improviza. Cipul face doar ce scrie în program, instrucțiune după instrucțiune.">
+
+Meșterul este CPU. Un raft cu fișe de instrucțiuni este memoria Flash, un carnet pentru calcule este SRAM, iar un caiet de evidență dintr-un sertar este EEPROM. Un metronom dă ritmul (ceasul), iar ferestrele și manetele spre exterior sunt pinii.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Cards cols={3}>
+<Card title="Nucleul CPU" icon="⚙️">Execută instrucțiunile programului una după alta, în ritmul ceasului.</Card>
+<Card title="Flash" icon="💾">Memoria <Term id="flash-memory">Flash</Term> ține programul. Rămâne când dispare alimentarea.</Card>
+<Card title="SRAM" icon="📝">Memoria <Term id="sram">SRAM</Term> ține variabilele și stiva. Se pierde când dispare alimentarea.</Card>
+<Card title="EEPROM" icon="🗄️">Memoria <Term id="eeprom">EEPROM</Term> păstrează setări și valori de calibrare la o cădere de tensiune, octet cu octet.</Card>
+<Card title="Ceasul" icon="⏱️">Un <Term id="clock-signal">ceas</Term> de la un cuarț sau de la un oscilator intern dă ritmul: 16 MHz pe un Arduino Uno.</Card>
+<Card title="Pini și periferice" icon="📌">Pini de intrare și ieșire, timere, un <Term id="adc">ADC</Term>, ieșiri <Term id="pwm">PWM</Term> și porturi seriale.</Card>
+</Cards>
+
+<Quiz
+  id="mcu-intro-memory"
+  question="Un Arduino Uno rămâne o clipă fără alimentare și pornește din nou. Ce memorie și-a pierdut conținutul?"
+  options={["Flash", "SRAM", "EEPROM", "Niciuna"]}
+  answer={1}
+  explanation="SRAM este făcută din bistabile și are nevoie de alimentare ca să-și păstreze biții, deci variabilele pornesc din nou de la valorile inițiale. Flash păstrează programul, iar EEPROM păstrează setările."
+/>
+
+<Columns>
+<Column>
+
+<Steps title="Ce face o telecomandă când apeși o tastă">
+<Step title="Doarme">
+
+Cipul și-a oprit ceasul și consumă circa 1 µA. Două baterii AAA abia îl simt.
+
+</Step>
+<Step title="Se trezește">
+
+Tasta închide un contact pe un pin de intrare. Schimbarea nivelului de pe pin trezește CPU în câteva microsecunde.
+
+</Step>
+<Step title="Citește și decide">
+
+Programul baleiază matricea de taste și află ce tastă a fost, de exemplu „volum sus”.
+
+</Step>
+<Step title="Comandă ieșirea">
+
+Aprinde și stinge LED-ul infraroșu pe 38 kHz, după codul acelei taste, timp de circa 50 ms.
+
+</Step>
+<Step title="Adoarme din nou">
+
+Nu mai are nimic de făcut, deci oprește ceasul și așteaptă tasta următoare.
+
+</Step>
+</Steps>
+
+</Column>
+<Column>
+
+<Cards cols={2}>
+<Card title="Mașina de spălat" icon="🧺">Citește încuietoarea ușii, nivelul apei și turația tamburului; comandă motorul, pompa și ventilele.</Card>
+<Card title="Automobilul" icon="🚗">Zeci de unități de control (ECU), adesea peste 50, pentru motor, frâne, airbaguri, geamuri și lumini.</Card>
+<Card title="Telecomanda" icon="📺">Doarme la circa 1 µA și se trezește când apeși o tastă, deci două baterii AAA țin ani de zile.</Card>
+<Card title="Termostatul" icon="🌡️">Citește un senzor de temperatură la câteva secunde și pornește sau oprește centrala.</Card>
+<Card title="Drona" icon="🚁">Citește giroscopul și corectează cele patru motoare de mii de ori pe secundă.</Card>
+<Card title="Priza inteligentă" icon="🔌">Un cip din familia ESP, cu Wi-Fi, comută un releu când îi cere telefonul.</Card>
+</Cards>
+
+</Column>
+</Columns>
+
+Un microcontroler nu este procesorul unui PC și nici un Raspberry Pi. Procesorul unui PC este doar unitatea centrală: are nevoie de gigaocteți de RAM extern, de un disc și de un sistem de operare. Un calculator pe o singură placă pune un astfel de procesor, cipuri de RAM și un card microSD pe aceeași placă și rulează Linux.
+
+| | Microcontroler (ATmega328P) | Microprocesor (CPU de PC) | Calculator pe o placă (Raspberry Pi 4) |
+|---|---|---|---|
+| Pe cip | CPU, Flash, SRAM, EEPROM, periferice | nucleele CPU și memoria cache, fără RAM și fără memorie pentru program | un cip procesor pe o placă, cu cipuri RAM separate |
+| Ceas | 16 MHz | 3 până la 5 GHz | 1,5 până la 1,8 GHz, 4 nuclee |
+| Memorie | 32 KB Flash, 2 KB SRAM | 8 până la 64 GB RAM extern, un SSD | 1 până la 8 GB RAM, un card microSD |
+| Putere | circa 0,05 W, sub 1 µW în somn | 15 până la 150 W | circa 3 până la 6 W |
+| Pornește în | câteva milisecunde | zeci de secunde | zeci de secunde (Linux) |
+| Software | un singur program, fără sistem de operare | Windows, Linux, macOS | Linux |
+| Temporizare | exactă la un ciclu de ceas | variază cu încărcarea | variază cu încărcarea |
+| Preț | circa 2 € cipul | 100 € și peste | circa 35 până la 80 € |
+| Potrivit pentru | comandă, senzori, motoare, aparate pe baterii | desktopuri, servere | camere, ecrane, rețea |
+
+<InShort>Folosește un microcontroler când trebuie să citești intrări și să comanzi ieșiri la timp, ieftin și cu consum mic. Folosește un calculator când ai nevoie de un sistem de operare, de un ecran sau de gigaocteți de memorie.</InShort>
+
+## În interiorul cipului
+
+<Columns>
+<Column>
+
+Nucleul CPU este logica digitală din lecțiile trecute, pusă cap la cap. <Term id="register">Registrele</Term> lui sunt șiruri de bistabile. <Term id="program-counter">Numărătorul de program</Term> (PC) este un numărător care ține adresa instrucțiunii următoare. ALU este un bloc de sumatoare și porți care calculează AND, OR, adunări și scăderi.
+
+<Term id="decoder">Decodorul</Term> este o logică combinațională care transformă biții unei instrucțiuni în semnale de comandă. Un <Term id="finite-state-machine">automat cu stări finite</Term> duce nucleul prin aceeași buclă la fiecare instrucțiune: <Term id="fetch-decode-execute">ciclul extragere, decodificare, execuție</Term>.
+
+</Column>
+<Column>
+
+<Analogy title="Un bucătar cu o rețetă" icon="🧑‍🍳" limits="Un bucătar poate amesteca și vorbi în același timp. Un nucleu simplu lucrează la o singură instrucțiune odată. AVR suprapune un singur lucru: extrage instrucțiunea următoare cât o execută pe cea curentă.">
+
+Numărătorul de program este degetul bucătarului pe rețetă. Bucătarul citește rândul de sub deget (extragere), înțelege ce cere (decodificare) și îl face (execuție), apoi coboară degetul. Un rând ca „întoarce-te la pasul 3 până când aluatul e neted” urcă degetul: acesta este un salt.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="O instrucțiune, trei faze">
+<Step title="Extragerea">
+
+CPU citește din Flash instrucțiunea de la adresa din PC și adună 1 la PC. Pe nucleul AVR al lui ATmega328P majoritatea instrucțiunilor ocupă un cuvânt de 16 biți, iar PC numără în cuvinte.
+
+</Step>
+<Step title="Decodificarea">
+
+Decodorul se uită la biții codului de operație și pune liniile de comandă: ce registre se citesc, ce face ALU, unde merge rezultatul.
+
+</Step>
+<Step title="Execuția">
+
+ALU calculează, iar rezultatul ajunge într-un registru, în SRAM sau, pe magistrala de date, în registrul unui periferic. Un salt scrie în schimb o adresă nouă în PC.
+
+</Step>
+</Steps>
+
+<Formula title="Timpul de execuție al unei secvențe de cod" kind="explain" def="Perioada ceasului este inversul frecvenței lui. O secvență de $N$ instrucțiuni care necesită în medie câte $c$ cicluri de ceas se execută în $Nc$ perioade, adică în $Nc/f$ secunde; dublarea frecvenței ceasului înjumătățește timpul de execuție." tex="T_{clk} = \frac{1}{f} \qquad\qquad t = \frac{N \cdot c}{f}" symbols={[["f","frecvența ceasului","Hz"],["T_{clk}","perioada ceasului, durata unui ciclu","s"],["N","numărul de instrucțiuni executate",""],["c","numărul mediu de cicluri pe instrucțiune",""],["t","timpul de execuție","s"]]}>
+
+Nucleul AVR extrage instrucțiunea următoare în timp ce o execută pe cea curentă, deci majoritatea instrucțiunilor durează un ciclu ($c = 1$). La 16 MHz un ciclu durează 62,5 ns, deci 1000 de instrucțiuni de un ciclu durează 62,5 µs. Un RP2040 la 133 MHz, tot cu $c = 1$, execută 1000 de instrucțiuni în 7,5 µs.
+
+</Formula>
+
+Animația urmărește o instrucțiune, `sbi PORTB, 5`, din Flash până la un LED aprins, apoi arată o întrerupere de timer și o citire de ADC.
+
+<McuInsideAnimDiagram />
+
+<Callout type="exercise" title="Trei lucruri de urmărit în animație">
+
+1. La ce pas se schimbă PC și cu cât?
+2. Ce calculează ALU ca să pună pe 1 bitul 5 din PORTB și de ce ceilalți șapte biți rămân cum erau?
+3. Timer0 numără 16 MHz împărțit la 64, de la 0 la 255. Verifică faptul că depășește (trece din 255 în 0) la fiecare 1,024 ms.
+
+</Callout>
+
+### Perifericele sunt adrese de memorie
+
+CPU nu are fire speciale spre fiecare pin. Fiecare periferic are câteva registre aflate la adrese fixe în memoria de date, lângă SRAM. Când scrii un octet la o astfel de adresă, schimbi ce face hardware-ul, de exemplu nivelul unui pin. Aceasta se numește I/O mapat în memorie.
+
+<Columns>
+<Column>
+
+| Adresa (ATmega328P) | Ce se află acolo |
+|---|---|
+| 0x0000 până la 0x001F | cele 32 de registre CPU, R0 până la R31 |
+| 0x0020 până la 0x005F | 64 de registre I/O, de exemplu PINB la 0x23, DDRB la 0x24, PORTB la 0x25 |
+| 0x0060 până la 0x00FF | încă 160 de registre I/O: ADC, UART, timerele 1 și 2 |
+| 0x0100 până la 0x08FF | 2048 de octeți de SRAM: variabilele și stiva |
+
+</Column>
+<Column>
+
+<Formula title="Setarea, ștergerea și inversarea bitului n" kind="explain" def="O mască în care numai bitul $n$ este 1 permite modificarea doar a acelui bit dintr-un registru, ceilalți rămânând neschimbați: SAU cu masca îl pune pe 1, ȘI cu masca negată îl pune pe 0, iar SAU-exclusiv cu masca îl inversează. În limbajul C masca se obține deplasând valoarea 1 spre stânga cu $n$ poziții." tex="R \lor 2^{n} \qquad R \land \lnot 2^{n} \qquad R \oplus 2^{n}" symbols={[["R", "valoarea registrului, 8 biți", ""], ["2^{n}", "masca: un singur 1 în bitul $n$, scrisă 1 << n în C", ""], ["\\lor, \\land, \\oplus", "OR setează, AND cu masca inversată șterge, XOR inversează", ""]]}>
+
+Exemplu: PORTB = 0b00100000 și $n = 2$. OR cu 0b00000100 dă 0b00100100. Bitul 5 rămâne pe 1.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Portul B are trei registre. Un 1 în bitul 5 din DDRB face din pinul PB5 o ieșire. Un 1 în bitul 5 din PORTB duce apoi pinul la tensiunea de alimentare, iar un 0 îl duce la 0 V. PINB citește ce văd pinii. Pe un Arduino Uno, PB5 este pinul marcat 13, cu LED-ul de pe placă. În C schimbi un singur bit cu o mască și îi lași pe ceilalți șapte neschimbați:
+
+```cpp
+DDRB  |= (1 << 5);   // PB5 devine ieșire: 0b00100000
+PORTB |= (1 << 5);   // OR cu masca: bitul 5 devine 1, LED aprins
+PORTB &= ~(1 << 5);  // AND cu masca inversată 0b11011111: bitul 5 devine 0, LED stins
+PORTB ^= (1 << 5);   // XOR: bitul 5 se inversează
+```
+
+Compilatorul transformă a doua linie într-o singură instrucțiune, `sbi PORTB, 5`, pe care o urmărește animația.
+
+### Trei cipuri des folosite
+
+| | ATmega328P | RP2040 | ESP32 |
+|---|---|---|---|
+| Placa | Arduino Uno, Arduino Nano | Raspberry Pi Pico | ESP32 DevKit |
+| Nucleu | AVR de 8 biți, 1 nucleu | ARM Cortex-M0+ de 32 de biți, 2 nuclee | Xtensa LX6 de 32 de biți, 2 nuclee |
+| Ceas | 16 MHz pe Uno (cel mult 20 MHz) | 133 MHz | 240 MHz |
+| Flash | 32 KB pe cip | nimic pe cip, 2 MB alături pe Pico | extern, de obicei 4 MB în modul |
+| SRAM | 2 KB | 264 KB | 520 KB |
+| EEPROM | 1 KB | nu are, setările merg în Flash | nu are, setările merg în Flash |
+| Alimentare | 1,8 până la 5,5 V | 3,3 V | 3,3 V |
+| ADC | 6 intrări, 10 biți | 4 intrări, 12 biți | până la 18 intrări, 12 biți |
+| Radio | nu are | nu are | Wi-Fi și Bluetooth |
+
+RP2040 are de 132 de ori mai multă SRAM decât ATmega328P, iar ceasul lui este de circa 8 ori mai rapid. ESP32 adaugă un radio, dar cât folosește Wi-Fi consumă 100 mA sau mai mult, de zece ori cât consumă ATmega328P.
+
+<InShort>CPU repetă extragerea, decodificarea și execuția, iar la AVR majoritatea instrucțiunilor durează un ciclu. Perifericele sunt registre la adrese fixe, deci a aprinde un LED înseamnă a scrie un bit.</InShort>
+
+## Familii și plăci
+
+| Familia | Lățimea | Exemple | Unde o întâlnești |
+|---|---|---|---|
+| 8051 | 8 biți | Intel 8051 și multele lui copii | încă în multe cipuri ieftine: tastaturi, dispozitive USB, contoare |
+| PIC | 8, 16, 32 de biți | PIC16F84, PIC16F877A, PIC18 | electrocasnice, industrie, laboratoare școlare |
+| AVR | 8 biți | ATmega328P, ATtiny85 | Arduino, proiecte de hobby, electrocasnice |
+| ARM Cortex-M | 32 de biți | STM32, RP2040, nRF52 | majoritatea proiectelor noi, de la ceasuri la mașini |
+| ESP32 | 32 de biți | ESP32, ESP32-S3 | aparate cu Wi-Fi și Bluetooth |
+| RISC-V | 32 de biți | ESP32-C3, CH32V003 | un set de instrucțiuni deschis; unele cipuri costă circa 0,10 € |
+
+Un nucleu de 8 biți lucrează cu un octet pe instrucțiune, deci pentru a aduna două numere de 32 de biți are nevoie de circa patru adunări. Un nucleu de 32 de biți o face dintr-una. Azi cipurile de 32 de biți costă cam cât cele de 8 biți, iar cele de 8 biți rămân acolo unde ajung câțiva kiloocteți de cod și o alimentare de 5 V.
+
+<Columns>
+<Column>
+
+<Formula title="Cel mai mare număr fără semn pe n biți" kind="explain" def="Cel mai mare număr fără semn reprezentabil pe $n$ biți are toți biții 1 și este egal cu $2^n - 1$: 255 pe 8 biți, 65 535 pe 16 biți." tex="N_{max} = 2^{n} - 1" symbols={[["n", "numărul de biți", ""], ["N_{max}", "cea mai mare valoare fără semn", ""]]}>
+
+Pe 8 biți se reprezintă numerele de la 0 la 255, pe 16 biți de la 0 la 65 535, pe 32 de biți de la 0 la 4 294 967 295. Un rezultat al ADC pe 10 biți (de la 0 la 1023) nu încape într-un octet, deci un procesor de 8 biți îl transferă în doi octeți.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Compare title="Nucleu de 8 sau de 32 de biți" options={["8 biți (ATmega328P)", "32 de biți (RP2040, STM32)"]} rows={[["Aduni două numere de 32 de biți", "circa 4 adunări", "1 adunare"], ["Ceas obișnuit", "8 până la 20 MHz", "48 până la 240 MHz"], ["SRAM obișnuită", "0,5 până la 8 KB", "20 până la 520 KB"], ["Alimentare", "adesea 5 V", "de obicei 3,3 V"]]} verdict="Alege 32 de biți pentru proiecte noi cu calcule, audio sau rețea. 8 biți se potrivesc încă la sarcini simple pe 5 V." />
+
+</Column>
+</Columns>
+
+Același cip se vinde în capsule diferite. ATmega328P există în capsulă DIP-28, lungă de 35 mm, cu pini la 2,54 mm care intră într-un breadboard, în TQFP-32 de 7 × 7 mm, cu pini la 0,8 mm, și în QFN-32 de 5 × 5 mm, cu pad-uri la 0,5 mm sub capsulă. Cele mici cer un cablaj imprimat și o mână sigură la lipit.
+
+Ca să înveți și să faci prototipuri cumperi o placă de dezvoltare: cipul cu alimentarea, cuarțul, conexiunea USB și pinii scoși pe barete.
+
+| Placa | Cipul | Nivel logic | Observații |
+|---|---|---|---|
+| Arduino Uno | ATmega328P, 16 MHz | 5 V | 14 pini digitali, 6 intrări analogice, cipul pe soclu |
+| Arduino Nano | ATmega328P, 16 MHz | 5 V | același cip pe 18 × 45 mm, intră în breadboard |
+| ESP32 DevKit | ESP32, 240 MHz | 3,3 V | Wi-Fi, Bluetooth, circa 5 până la 10 € |
+| Raspberry Pi Pico | RP2040, 133 MHz | 3,3 V | 26 de pini utilizabili, 2 MB Flash, circa 4 € |
+| STM32 „Blue Pill” | STM32F103C8, Cortex-M3, 72 MHz | 3,3 V | 64 KB Flash, 20 KB SRAM, foarte ieftină |
+
+<Cards cols={3}>
+<Card title="Pini" icon="📌">Numără intrările și ieșirile de care ai nevoie, plus câteva de rezervă. Verifică ce pini au ADC, PWM, UART, SPI sau I2C.</Card>
+<Card title="Memorie" icon="💾">2 KB de SRAM se umplu repede cu text și tablouri. Doar memoria de imagine a unui afișaj monocrom de 128 × 64 de pixeli ocupă 1 KB.</Card>
+<Card title="Viteză" icon="⏱️">16 MHz ajung pentru butoane și senzori. Audio, comanda motoarelor și prelucrarea rapidă a semnalelor cer 32 de biți și 100 MHz sau mai mult.</Card>
+<Card title="Consum" icon="🔋">Pentru baterie compară curentul de somn: de la sub 1 µA până la câțiva mA, de la un cip sau o placă la alta.</Card>
+<Card title="Comunicație fără fir" icon="📶">Wi-Fi sau Bluetooth pe cip (ESP32, nRF52, Pico W) te scutește de un modul și de multă muncă.</Card>
+<Card title="Preț și unelte" icon="🧰">Prețul cipului contează la 10 000 de bucăți. Pentru un singur proiect contează mai mult bibliotecile și exemplele bune.</Card>
+</Cards>
+
+<Timeline title="De la primul microprocesor la placa de 4 €">
+<Milestone year="1971" title="Intel 4004">Primul microprocesor: un CPU de 4 biți cu circa 2300 de tranzistoare. Avea încă nevoie de cipuri separate pentru memoria de program, RAM și I/O.</Milestone>
+<Milestone year="1974" title="TMS1000">Texas Instruments vinde prima familie de microcontrolere: un CPU de 4 biți, ROM, RAM și I/O pe un singur cip, folosit în calculatoare de buzunar și jucării.</Milestone>
+<Milestone year="1980" title="Intel 8051">După 8048 din 1976, 8051 de la Intel aduce 4 KB de ROM, 128 de octeți de RAM, două timere și un port serial. Setul lui de instrucțiuni se folosește și azi.</Milestone>
+<Milestone year="1996" title="Atmel AVR">Un nucleu de 8 biți gândit pentru limbajul C, cu memorie de program Flash care poate fi rescrisă în circuit. În 2005 placa Arduino, făcută la Ivrea, în Italia, se construiește pe el.</Milestone>
+<Milestone year="2004" title="ARM Cortex-M3">ARM prezintă un nucleu de 32 de biți pentru microcontrolere. Din 2007 urmează cipuri ca STM32, iar Cortex-M ajunge în majoritatea proiectelor noi.</Milestone>
+<Milestone year="2016" title="ESP32">După ESP8266 din 2014, ESP32 de la Espressif pune două nuclee de 240 MHz, Wi-Fi și Bluetooth pe un singur cip ieftin.</Milestone>
+<Milestone year="2021" title="RP2040">Primul cip propriu al Raspberry Pi, cu două nuclee Cortex-M0+ și 264 KB de SRAM, apare pe placa Pico la 4 dolari.</Milestone>
+</Timeline>
+
+<InShort>Alegi cipul după pini, memorie, viteză, curent de somn și radio, apoi începi cu el pe o placă de dezvoltare. Nucleele ARM și RISC-V de 32 de biți costă azi cam cât cele de 8 biți.</InShort>
+
+## De la cod la cip
+
+<Steps title="Drumul unui program">
+<Step title="Scrii">
+
+În Arduino IDE scrii C++ pentru un Uno sau MicroPython pentru un Pico ori un ESP32. Alte unelte, ca PlatformIO sau STM32CubeIDE, fac același lucru pentru proiecte mai mari.
+
+</Step>
+<Step title="Compilezi">
+
+Compilatorul (avr-gcc pentru Uno) transformă textul în cod mașină: instrucțiunile de 16 biți pe care le înțelege decodorul. Blink ocupă circa 900 de octeți din cei 32 256 liberi pe un Uno.
+
+</Step>
+<Step title="Încarci">
+
+IDE-ul resetează cipul prin legătura USB. Timp de circa o secundă după reset, un <Term id="bootloader">bootloader</Term> mic, de 512 octeți, aflat la capătul memoriei Flash, ascultă pe portul serial. Primește programul nou la 115 200 baud și îl scrie în Flash pagină cu pagină.
+
+</Step>
+<Step title="Rulezi">
+
+Bootloader-ul sare la adresa 0, programul pornește și rulează până dispare alimentarea. La următoarea pornire începe din nou din Flash.
+
+</Step>
+</Steps>
+
+Un program Arduino are două funcții. `setup()` rulează o dată după reset. `loop()` rulează apoi iar și iar, la nesfârșit. Primul program clasic face să clipească LED-ul de pe pinul 13:
+
+```cpp
+// Blink: LED-ul de pe pinul 13 stă aprins 1 s, apoi stins 1 s
+void setup() {
+  pinMode(LED_BUILTIN, OUTPUT);     // pinul 13 (PB5) devine ieșire
+}
+
+void loop() {
+  digitalWrite(LED_BUILTIN, HIGH);  // pinul la 5 V: LED-ul se aprinde
+  delay(1000);                      // așteaptă 1000 ms
+  digitalWrite(LED_BUILTIN, LOW);   // pinul la 0 V: LED-ul se stinge
+  delay(1000);                      // așteaptă din nou: 2 s pe clipire
+}
+```
+
+| Linia | Ce face cipul |
+|---|---|
+| `pinMode(LED_BUILTIN, OUTPUT)` | pune pe 1 bitul 5 din DDRB |
+| `digitalWrite(LED_BUILTIN, HIGH)` | pune pe 1 bitul 5 din PORTB; pinul trece la 5 V |
+| `delay(1000)` | așteaptă până când `millis()` crește cu 1000; Timer0 numără milisecundele cu o întrerupere la fiecare 1,024 ms |
+| `digitalWrite(LED_BUILTIN, LOW)` | șterge bitul 5 din PORTB; pinul trece la 0 V |
+| sfârșitul lui `loop()` | funcția ascunsă `main()` apelează din nou `loop()` |
+
+<Columns>
+<Column>
+
+<Formula title="Timpul de încărcare pe o legătură serială" kind="explain" def="Pe o legătură serială asincronă, fiecare octet ocupă linia pe durata a 10 biți, deoarece i se adaugă un bit de start și un bit de stop. Timpul de încărcare a programului este deci proporțional cu dimensiunea acestuia; timpul real este puțin mai mare din cauza protocolului și a scrierii în memoria flash." tex="t_{inc} \approx \frac{10 \cdot N_{octeti}}{\text{baud}}" symbols={[["t_{inc}","timpul de încărcare a programului","s"],["N_{octeti}","dimensiunea programului","B"],["\\text{baud}","viteza legăturii","bit/s"]]}>
+
+Fiecare octet se transmite ca 10 biți: un bit de start, 8 biți de date și un bit de stop. La 115 200 baud, programul Blink (900 de octeți) se încarcă în cel puțin 0,08 s, iar memoria plină a unui Uno (32 256 de octeți) în cel puțin 2,8 s.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Perioada de depășire a temporizatorului" kind="def" def="Perioada de depășire a unui temporizator pe $n$ biți este timpul în care numărătorul lui parcurge toate cele $2^n$ valori și revine la zero. Un prescalor cu factorul $p$ divizează frecvența ceasului temporizatorului și mărește această perioadă de $p$ ori." tex="T_{ovf} = \frac{p \cdot 2^{n}}{f}" symbols={[["T_{ovf}","perioada de depășire, timpul dintre două depășiri","s"],["p","factorul prescalorului (prescaler)",""],["n","numărul de biți ai numărătorului","bit"],["f","frecvența ceasului sistemului","Hz"]]}>
+
+Timer0 pe Uno: $p = 64$, $n = 8$ și $f = 16$ MHz dau $64 \cdot 256 / 16\,000\,000 = 1{,}024$ ms. Pe întreruperea de depășire a lui Timer0 se bazează funcțiile `millis()` și `delay()`.
+
+</Formula>
+
+</Column>
+</Columns>
+
+`digitalWrite()` verifică numărul pinului și durează câteva microsecunde. Scrierea în registru `PORTB |= (1 << 5)` durează 2 cicluri de ceas, adică 125 ns. Pe un Raspberry Pi Pico sau pe un ESP32 poți scrie același program în MicroPython. Pe Pico, care are LED-ul pe pinul 25, scrii `led = Pin(25, Pin.OUT)` și apoi `led.toggle()` într-o buclă. Este mai scurt, dar îl rulează un interpretor de pe cip, de multe ori mai încet decât codul compilat.
+
+### Resetul și watchdog-ul
+
+<Cards cols={3}>
+<Card title="Resetul la pornire" icon="🔌">La pornire, un circuit de reset ține cipul oprit până se stabilizează alimentarea. Apoi PC este 0, registrele I/O au valorile implicite și toți pinii sunt intrări.</Card>
+<Card title="Brown-out" icon="📉">Detectorul de cădere de tensiune, reglat la 2,7 V pe Uno, resetează din nou cipul ori de câte ori alimentarea scade sub acest nivel, ca să nu ruleze cu o alimentare prea mică pentru ceasul lui.</Card>
+<Card title="Watchdog" icon="🐕"><Term id="watchdog-timer">Temporizatorul watchdog</Term> merge de pe propriul oscilator de 128 kHz și resetează cipul dacă programul nu îl resetează la timp cu `wdt_reset()`. Timpul de așteptare este de 16 ms până la 8 s pe ATmega328P.</Card>
+</Cards>
+
+Pentru că după reset toți pinii sunt intrări, un tranzistor sau un MOSFET comandat de la un pin are nevoie de un rezistor care îl ține blocat până când programul configurează pinul. Un program se poate și bloca: un senzor nu răspunde niciodată și o buclă așteaptă la nesfârșit. Cu `wdt_enable(WDTO_2S)` în `setup()` și `wdt_reset()` la începutul lui `loop()`, un program blocat 2 s pornește din nou de la reset.
+
+<InShort>Compilatorul face codul mașină, bootloader-ul îl scrie în Flash, `setup()` rulează o dată și `loop()` la nesfârșit. Resetul face din nou toți pinii intrări, iar watchdog-ul repornește un program blocat.</InShort>
+
+## Alimentare și ceas
+
+<Columns>
+<Column>
+
+**Tensiunea de alimentare.** ATmega328P merge de la 1,8 la 5,5 V: până la 4 MHz de la 1,8 V, 10 MHz de la 2,7 V și 20 MHz de la 4,5 V. RP2040 și ESP32 merg la 3,3 V, iar pinii lor nu acceptă 5 V: un semnal de 5 V are nevoie de un divizor sau de un convertor de nivel.
+
+**Curentul pe pin.** Un pin al lui ATmega328P permite cel mult 40 mA, iar recomandat este 20 mA. Toți pinii împreună pot lua cel mult 200 mA. Un pin al lui RP2040 dă 2 până la 12 mA, reglabil din program. Un pin poate aprinde un LED, dar un motor, un releu sau o bandă LED au nevoie de un tranzistor.
+
+</Column>
+<Column>
+
+**Decuplarea.** Când CPU comută, absoarbe curent în impulsuri scurte. Un <Term id="bypass-capacitor">condensator de decuplare</Term> ceramic de 100 nF lângă fiecare pin de alimentare dă aceste impulsuri, iar alimentarea de pe cip rămâne curată. Fără el, cipul se poate reseta la întâmplare.
+
+**Sursa de ceas.** Oscilatorul RC intern al lui ATmega328P merge la 8 MHz cu o abatere de circa 10 %. Un <Term id="uart">UART</Term> are nevoie de un ceas precis la circa 2 %, așa că Uno folosește un rezonator extern de 16 MHz. Un cuarț este și mai bun, la circa 0,005 %.
+
+</Column>
+</Columns>
+
+Un pin nu este o sursă de alimentare. Ca să comuți o sarcină mai mare de circa 20 mA, pinul comandă grila unui MOSFET, iar MOSFET-ul duce curentul. Circuitul din atelier de mai jos arată un astfel de comutator.
+
+<CircuitPlayground example="nmos" />
+
+<Callout type="exercise" title="Trei experimente în atelier">
+
+1. Închide întrerupătorul. Compară curentul prin LED cu cel prin rezistorul de grilă de 1 kΩ. Pe care dintre ele ar trebui să-l dea un pin?
+2. Deschide întrerupătorul. Ce rezistor trage grila la 0 V și ce s-ar întâmpla cu LED-ul fără el?
+3. Închipuie-ți că întrerupătorul este un pin care, imediat după reset, este încă intrare. De ce contează atunci rezistorul de 100 kΩ?
+
+</Callout>
+
+### Modurile de somn
+
+Un aparat pe baterie nu are nimic de făcut cea mai mare parte a timpului. În modul power-down, ATmega328P își oprește ceasul și consumă circa 0,1 µA la 3 V, sau circa 4 µA cu watchdog-ul pornit ca să-l trezească. Treaz, la 16 MHz și 5 V, consumă circa 10 mA. Curentul mediu depinde de <Term id="duty-cycle">factorul de umplere</Term> $D$, fracțiunea din timp în care cipul este treaz.
+
+<Columns>
+<Column>
+
+<Formula title="Curentul mediu absorbit" kind="explain" def="Curentul mediu al unui dispozitiv care alternează între funcționarea activă și starea de repaus este media celor doi curenți, ponderată cu fracțiunea de timp petrecută în fiecare stare; $D$ este fracțiunea de timp activă. Pentru valori mici ale lui $D$, curentul de repaus are o contribuție importantă și nu poate fi neglijat." tex="I_{med} = D \, I_{activ} + (1 - D) \, I_{somn}" symbols={[["I_{med}","curentul mediu","mA"],["D","fracțiunea de timp activă: durata activă împărțită la perioadă",""],["I_{activ}","curentul în funcționare activă","mA"],["I_{somn}","curentul în starea de repaus","mA"]]}>
+
+Ambii curenți se scriu în aceeași unitate: 5 µA înseamnă 0,005 mA. Exemplu: 20 mA activ timp de 1 ms din fiecare secundă ($D = 0{,}001$) și 5 µA în repaus dau $0{,}02 + 0{,}005 \approx 0{,}025$ mA; curentul de repaus reprezintă aici o cincime din total.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Durata de funcționare a bateriei" kind="explain" def="Durata de funcționare a unei baterii se estimează ca raport între capacitatea ei, exprimată în mAh, și curentul mediu absorbit, exprimat în mA. Rezultatul este o limită superioară: autodescărcarea, temperatura scăzută și tensiunea minimă de funcționare a circuitului reduc capacitatea utilizabilă." tex="t = \frac{C}{I_{med}}" symbols={[["t","durata de funcționare a bateriei","h"],["C","capacitatea bateriei","mAh"],["I_{med}","curentul mediu absorbit","mA"]]}>
+
+Exemplu: 2000 mAh la 0,025 mA dau 80 000 h; împărțind la 8760 de ore pe an se obțin circa 9 ani. Autodescărcarea bateriei, de câteva procente pe an, face ca aproximativ 10 ani să fie o limită practică.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Un senzor se trezește la fiecare 8 s, lucrează 5 ms la 4 mA și doarme la 5 µA. Factorul de umplere este $D = 5\,\text{ms} / 8\,\text{s} = 0{,}000625$. Media este $0{,}000625 \cdot 4 + 0{,}999375 \cdot 0{,}005 = 0{,}0075$ mA, adică 7,5 µA. O baterie pastilă CR2032 de 225 mAh ține $225 / 0{,}0075 = 30\,000$ h, circa 3,4 ani. Același cip, treaz tot timpul, ține 56 de ore. Trezirile mai rare de una pe minut aproape că nu mai ajută: doar cu 5 µA în somn bateria ține 5,1 ani.
+
+<Callout type="warning" title="O placă nu este un cip">
+
+O placă Arduino Uno consumă tot circa 35 mA când cipul ei doarme: cipul USB, regulatorul și LED-ul de alimentare continuă să meargă. Pentru un proiect pe baterie folosește cipul singur, fără placă, sau o placă făcută pentru consum mic.
+
+</Callout>
+
+<InShort>Respectă alimentarea (5 V sau 3,3 V) și limitele pinilor, pune 100 nF la fiecare pin de alimentare și lasă cipul să doarmă. Durata bateriei este capacitatea împărțită la $D\,I_{activ} + (1 - D)\,I_{somn}$.</InShort>
+
+<UseCases title="Unde lucrează microcontrolerele" intro="Majoritatea procesoarelor fabricate în fiecare an sunt microcontrolere, nu procesoare de PC sau de telefon.">
+<UseCase sector="Auto" icon="🚗" title="Motor și frâne" impact="Zeci de ECU-uri într-o mașină.">Controlerul motorului citește poziția arborelui cotit și deschide fiecare injector cu o precizie de microsecunde. Unitatea ABS verifică vitezele celor patru roți la câteva milisecunde.</UseCase>
+<UseCase sector="Casă" icon="🧺" title="Electrocasnice" impact="Un cip înlocuiește un programator mecanic.">Controlerul unei mașini de spălat rulează programul ca un automat cu stări și măsoară turația tamburului printr-o intrare de timer.</UseCase>
+<UseCase sector="Consum" icon="📺" title="Telecomenzi" impact="Ani de zile cu două baterii AAA.">Cipul doarme la circa 1 µA, se trezește la apăsarea unei taste, trimite un cod infraroșu pe 38 kHz și adoarme din nou.</UseCase>
+<UseCase sector="Aeronautică" icon="🚁" title="Drone" impact="Mii de corecții pe secundă.">Un controler de zbor cu Cortex-M citește giroscopul și reglează turația celor patru motoare prin PWM la fiecare ciclu al buclei de reglare.</UseCase>
+<UseCase sector="IoT" icon="🔌" title="Prize inteligente" impact="Wi-Fi într-un cip de 2 €.">Un cip din familia ESP intră în rețeaua casei, comută un releu și raportează puterea măsurată de un cip de măsurare.</UseCase>
+<UseCase sector="Industrie" icon="🏭" title="Senzori și contoare" impact="Un cip pentru fiecare senzor.">Un contor de gaz sau un traductor de presiune își citește senzorul cu ADC, îl corectează cu valorile de calibrare din EEPROM și trimite rezultatul pe o magistrală serială.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Problemele de mai jos folosesc limitele și formulele din lecție: curenții pe pin și pe cip, mărimile memoriilor și curentul mediu cu somn. Sunt ordonate de la ușor la greu.
+
+<Problem title="Opt LED-uri pe un port" level={1} given={["8 LED-uri roșii, $V_f = 2$ V", "PORTD al unui Uno (D0 până la D7), 5 V", "circa 15 mA pe LED", "limite: 20 mA pe pin, 200 mA pe cip"]} find={["rezistorul $R$", "curentul total"]}>
+<Step title="Rezistorul">
+
+$R = \dfrac{5 - 2}{0{,}015} = 200$ Ω. Următoarea valoare E12 este 220 Ω, care dă $3 / 220 = 13{,}6$ mA.
+
+</Step>
+<Step title="Pe pin">
+
+13,6 mA este sub cei 20 mA recomandați pe pin. Tensiunea pinului pe HIGH scade puțin sub sarcină, deci curentul real este ceva mai mic.
+
+</Step>
+<Step title="Pe tot cipul">
+
+Toate 8 aprinse: $8 \cdot 13{,}6 = 109$ mA, sub limita de 200 mA a cipului. Încă opt LED-uri pe celelalte porturi ar adăuga 109 mA și ar depăși limita.
+
+</Step>
+<Step title="Toate deodată">
+
+`PORTD = 0b00001111;` aprinde cele patru LED-uri de jos în același moment, cu o singură scriere în port. Compilatorul o face din două instrucțiuni, încărcare și scriere, care durează 125 ns. Opt apeluri `digitalWrite()` durează zeci de microsecunde. D0 și D1 sunt și portul serial, deci LED-urile pâlpâie în timpul încărcării programului.
+
+</Step>
+<Step title="Verificare">
+
+$13{,}6\ \text{mA} \cdot 220\ \text{Ω} = 3{,}0$ V pe rezistor, iar $3{,}0 + 2 = 5$ V, adică tensiunea de alimentare. Teorema a doua a lui Kirchhoff se verifică.
+
+</Step>
+<Answer>220 Ω pe fiecare LED, câte 13,6 mA și 109 mA pentru toate opt, în ambele limite.</Answer>
+</Problem>
+
+<Problem title="Un senzor de ușă pe baterie pastilă" level={2} given={["ATmega328P simplu, 8 MHz, 3 V", "CR2032, 225 mAh", "treaz 5 ms la 4 mA, o dată pe secundă", "în somn la 5 µA"]} find={["$I_{med}$", "durata bateriei $t$"]}>
+<Step title="Factorul de umplere">
+
+$D = 5\,\text{ms} / 1\,\text{s} = 0{,}005$.
+
+</Step>
+<Step title="Curentul mediu">
+
+$I_{med} = 0{,}005 \cdot 4 + 0{,}995 \cdot 0{,}005 = 0{,}020 + 0{,}004975 = 0{,}024975$ mA, circa 25 µA. Timpul treaz dă 20 µA, iar somnul 5 µA.
+
+</Step>
+<Step title="Durata">
+
+$t = 225 / 0{,}024975 = 9009$ h, circa 1 an.
+
+</Step>
+<Step title="Îmbunătățire">
+
+Trezește-l la fiecare 8 s: $I_{med} = 7{,}5$ µA și 3,4 ani. Și mai bine, lasă contactul ușii să trezească cipul cu o întrerupere la schimbarea pinului și renunță la trezirile regulate.
+
+</Step>
+<Step title="Verificare cu limita de sus">
+
+Doar în somn, bateria ar ține $225 / 0{,}005 = 45\,000$ h, adică 5,1 ani. Ambele răspunsuri rămân sub această valoare, cum trebuie.
+
+</Step>
+<Answer>Circa 9000 h, adică 1 an. Cu trezire la 8 s, 3,4 ani.</Answer>
+</Problem>
+
+<Problem title="Încap datele în memorie?" level={2} given={["Arduino Uno, ATmega328P", "o temperatură pe minut", "păstrezi ultimele 500 de citiri", "2048 B SRAM, 1024 B EEPROM"]} find={["un tip de date care încape", "cât ține EEPROM-ul"]}>
+<Step title="Ca float">
+
+500 de citiri a câte 4 octeți ocupă 2000 de octeți. SRAM are 2048 de octeți, iar doar portul Serial ocupă peste 128 pentru cele două buffere ale lui. Cu stiva, nu încape: programul s-ar bloca la întâmplare.
+
+</Step>
+<Step title="Ca valori brute de ADC">
+
+ADC dă 10 biți, care încap într-un întreg de 2 octeți: $500 \cdot 2 = 1000$ de octeți. Rămân 1048 de octeți pentru bufferele portului Serial, stivă și celelalte variabile.
+
+</Step>
+<Step title="Păstrate la o cădere de tensiune">
+
+EEPROM-ul de 1 KB ține $1024 / 2 = 512$ citiri, adică 8,5 ore de date la una pe minut.
+
+</Step>
+<Step title="Uzura EEPROM-ului">
+
+Fiecare celulă rezistă la circa 100 000 de scrieri. Scrise în inel, fiecare celulă primește o scriere la 8,5 ore, deci 100 000 de scrieri țin circa 97 de ani.
+
+</Step>
+<Answer>Păstrezi valorile brute de ADC pe 2 octeți: 1000 de octeți în SRAM sau 512 citiri în EEPROM, care rezistă la circa 97 de ani de scrieri.</Answer>
+</Problem>
+
+<Problem title="O stație meteo cu ESP32 pe baterie" level={3} given={["acumulator Li-ion, 3000 mAh", "treaz 3 s cu Wi-Fi la circa 120 mA (presupus)", "un raport la 10 min", "deep sleep circa 10 µA (presupus, cip și regulator)"]} find={["durata bateriei", "un interval de raportare pentru peste un an"]}>
+<Step title="Factorul de umplere">
+
+$D = 3\,\text{s} / 600\,\text{s} = 0{,}005$.
+
+</Step>
+<Step title="Curentul mediu">
+
+$I_{med} = 0{,}005 \cdot 120 + 0{,}995 \cdot 0{,}010 = 0{,}600 + 0{,}010 = 0{,}610$ mA.
+
+</Step>
+<Step title="Durata">
+
+$t = 3000 / 0{,}610 = 4918$ h, circa 205 zile.
+
+</Step>
+<Step title="Ce domină">
+
+Wi-Fi dă 0,600 din cei 0,610 mA, adică 98 %. Dacă înjumătățești curentul de somn, aproape nu se schimbă nimic. Cu un raport la 30 min, $D = 0{,}00167$, $I_{med} = 0{,}210$ mA și $3000 / 0{,}210 = 14\,286$ h, circa 595 de zile.
+
+</Step>
+<Step title="Verifică placa">
+
+Un regulator obișnuit AMS1117 consumă singur circa 5 mA. Atunci acumulatorul ține doar $3000 / 5 = 600$ h, adică 25 de zile, orice ar face cipul. Plăcile pentru baterie folosesc un regulator cu un curent propriu de câțiva µA.
+
+</Step>
+<Answer>Circa 205 zile la un raport la 10 min și circa 595 de zile (1,6 ani) la unul la 30 min, dacă placa însăși doarme la 10 µA.</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+O telecomandă merge cu două baterii AAA, circa 1000 mAh. Doarme la 1 µA și lucrează la 5 mA timp de 50 ms la fiecare apăsare, de 100 de ori pe zi. Cât țin bateriile?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+Treaz $100 \cdot 0{,}05 = 5$ s pe zi, deci $D = 5 / 86\,400 = 0{,}0000579$. $I_{med} = 0{,}0000579 \cdot 5 + 0{,}001 = 0{,}00129$ mA. $t = 1000 / 0{,}00129 = 775\,600$ h, circa 88 de ani. Bateriile se descarcă singure și se usucă mult mai devreme, în 5 până la 10 ani, deci nu cipul este limita.
+
+</details>
+
+</Column>
+<Column>
+
+Un program scrie `PORTB = 0x2C;` pe un Uno. Ce pini ai portului B sunt în 1 și ce pini Arduino sunt? (PB0 până la PB5 sunt D8 până la D13.)
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$\text{0x2C} = 0010\,1100$: biții 5, 3 și 2, adică PB5, PB3 și PB2, care sunt D13, D11 și D10. Toți ceilalți pini ai portului B sunt în 0, pentru că `=` scrie tot octetul, spre deosebire de `|=`.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Pui 5 V pe un cip de 3,3 V">Pinii lui ESP32 și RP2040 nu acceptă 5 V. Folosește un divizor sau un convertor de nivel.</Mistake>
+<Mistake wrong="Comanzi un motor sau un releu direct de la pin">Un pin dă 20 mA. Comandă un tranzistor sau un MOSFET și adaugă o diodă de descărcare pentru o bobină.</Mistake>
+<Mistake wrong="Lipsesc condensatoarele de 100 nF">Fără ele, sau cu fire lungi de breadboard spre alimentare, cipul se poate reseta la întâmplare.</Mistake>
+<Mistake wrong="Uiți pinMode()">Pinul rămâne intrare, iar `digitalWrite(HIGH)` doar îi pornește rezistorul de <Term id="pull-up-resistor">pull-up</Term> de 20 până la 50 kΩ, deci LED-ul abia luminează.</Mistake>
+<Mistake wrong="Umpli cei 2 KB de SRAM">Tablourile mari și șirurile de text împing stiva peste variabile, iar programul se poartă ciudat.</Mistake>
+<Mistake wrong="Lași un pin de intrare neconectat">Rămâne în gol și citește valori aleatoare. Folosește un rezistor de pull-up sau de pull-down.</Mistake>
+</Mistakes>
+
+## Calculează în Python
+
+Prima celulă este un CPU minuscul cu patru registre, un numărător de program și șapte instrucțiuni în Flash. Adună 5 + 4 + 3 + 2 + 1 într-o buclă și scrie suma în PORTB, cu câte o linie afișată pentru fiecare instrucțiune. Schimbă programul din `flash` și urmărește cum sare PC.
+
+<CodeCell title="tiny_cpu.py">
+
+```python
+flash = [
+    ("LDI", 0, 0),      # 0: R0 = 0   (suma)
+    ("LDI", 1, 5),      # 1: R1 = 5   (contorul)
+    ("ADD", 0, 1),      # 2: R0 = R0 + R1
+    ("DEC", 1, None),   # 3: R1 = R1 - 1, Z = 1 când R1 ajunge la 0
+    ("BRNE", 2, None),  # 4: dacă Z este 0, sare înapoi la adresa 2
+    ("OUT", 0, None),   # 5: PORTB = R0
+    ("HALT", None, None),
+]
+
+R = [0, 0, 0, 0]
+pc, z, portb, count = 0, False, 0, 0
+while True:
+    op, a, b = flash[pc]    # extrage instrucțiunea spre care arată PC
+    pc += 1                 # PC trece la adresa următoare
+    if op == "HALT":
+        break
+    count += 1
+    if op == "LDI":         # decodifică și execută
+        R[a] = b
+    elif op == "ADD":
+        R[a] = (R[a] + R[b]) & 0xFF
+    elif op == "DEC":
+        R[a] = (R[a] - 1) & 0xFF
+        z = R[a] == 0
+    elif op == "BRNE" and not z:
+        pc = a
+    elif op == "OUT":
+        portb = R[a]
+    print(f"{count:2d}  {op:4s}  PC={pc}  R0={R[0]:2d}  R1={R[1]}  Z={int(z)}")
+
+print(f"PORTB = {portb} = 0b{portb:08b} după {count} instrucțiuni,")
+print(f"{count * 62.5:.1f} ns la 16 MHz dacă fiecare durează un ciclu")
+```
+
+</CodeCell>
+
+A doua celulă desenează durata bateriei CR2032 a senzorului din secțiunea despre alimentare, în funcție de timpul dintre treziri.
+
+<CodeCell title="battery_life.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+capacity, active_mA, awake_s, sleep_uA = 225.0, 4.0, 0.005, 5.0   # CR2032, 4 mA timp de 5 ms, 5 uA în somn
+
+def life_years(period_s):
+    d = awake_s / period_s
+    return capacity / (d * active_mA + (1 - d) * sleep_uA / 1000) / 8760
+
+print(f"trezire la 1 s: {life_years(1):.2f} ani, la 8 s: {life_years(8):.2f}, la 60 s: {life_years(60):.2f}")
+period = np.logspace(-1, 2, 200)   # 0,1 s până la 100 s
+plt.loglog(period, life_years(period), label="factor de umplere și somn")
+plt.axhline(capacity / (sleep_uA / 1000) / 8760, ls="--", color="gray", label="doar curentul de somn")
+plt.xlabel("timpul dintre treziri (s)")
+plt.ylabel("durata bateriei (ani)")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="mcu-intro-battery" title="Durata bateriei cu somn">
+
+Scrie `battery_life(mAh, active_mA, sleep_uA, duty)` care returnează durata bateriei în ore. Cipul este treaz o fracțiune `duty` din timp (între 0 și 1) și consumă `active_mA` miliamperi, iar în somn consumă `sleep_uA` microamperi.
+
+<Starter>
+
+```python
+def battery_life(mAh, active_mA, sleep_uA, duty):
+    # aici lipsește somnul cipului: corectează
+    avg_mA = active_mA
+    return mAh / avg_mA
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(battery_life(1000, 10, 0, 1.0), 100), "mereu treaz la 10 mA: 1000 mAh țin 100 de ore")
+check(lambda: close(battery_life(225, 4, 5, 0.005), 9009.0, tol=1e-3), "baterie pastilă, treaz 5 ms în fiecare secundă: circa 9009 ore")
+check(lambda: close(battery_life(225, 4, 5, 0), 45000), "mereu în somn la 5 uA: 45 000 de ore")
+check(lambda: close(battery_life(2000, 20, 10, 0.01), 9528.35, tol=1e-3), "2000 mAh, treaz 1 % la 20 mA, 10 uA în somn")
+```
+
+</Tests>
+
+<Hint>Fă media celor doi curenți cu factorul de umplere ca pondere și transformă microamperii în miliamperi împărțind la 1000.</Hint>
+
+<Solution>
+
+```python
+def battery_life(mAh, active_mA, sleep_uA, duty):
+    avg_mA = duty * active_mA + (1 - duty) * sleep_uA / 1000
+    return mAh / avg_mA
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="mcu-intro-bits" title="Setează, șterge și inversează un bit">
+
+Scrie `bit_op(reg, bit, op)` pentru valoarea `reg` a unui registru de 8 biți. Funcția returnează valoarea nouă după ce `op` este `"set"` (bitul devine 1), `"clear"` (bitul devine 0) sau `"toggle"` (bitul se inversează). Ceilalți biți rămân cum erau, iar rezultatul rămâne între 0 și 255. Exact asta fac `PORTB |= 1 << 5`, `PORTB &= ~(1 << 5)` și `PORTB ^= 1 << 5`.
+
+<Starter>
+
+```python
+def bit_op(reg, bit, op):
+    mask = 1 << bit
+    if op == "set":
+        return reg | mask
+    # adaugă "clear" și "toggle"
+    return reg
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: bit_op(0x00, 5, "set") == 0x20, "setarea bitului 5 din 0 dă 0x20: LED-ul de pe PB5 se aprinde")
+check(lambda: bit_op(0xFF, 5, "clear") == 0xDF, "ștergerea bitului 5 din 0xFF dă 0xDF")
+check(lambda: bit_op(0x20, 5, "toggle") == 0x00 and bit_op(0x00, 5, "toggle") == 0x20, "toggle inversează bitul 5 în ambele sensuri")
+check(lambda: bit_op(0b00001001, 3, "clear") == 0b00000001, "se schimbă doar bitul 3")
+check(lambda: bit_op(0x80, 0, "set") == 0x81, "ceilalți biți rămân cum erau")
+```
+
+</Tests>
+
+<Hint>Ștergi cu AND și masca inversată, `reg & ~mask & 0xFF`. Inversezi cu XOR, `reg ^ mask`.</Hint>
+
+<Solution>
+
+```python
+def bit_op(reg, bit, op):
+    mask = 1 << bit
+    if op == "set":
+        return (reg | mask) & 0xFF
+    if op == "clear":
+        return reg & ~mask & 0xFF
+    if op == "toggle":
+        return (reg ^ mask) & 0xFF
+    return reg
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="mcu-intro-portb"
+  question="PORTB conține 0b00100000. Programul execută PORTB |= 1 << 2. Ce conține acum PORTB?"
+  options={["0b00000100", "0b00100100", "0b00100000", "0b00100010"]}
+  answer={1}
+  explanation="1 << 2 este masca 0b00000100. OR cu masca pune pe 1 bitul 2 și lasă bitul 5 cum era: 0b00100100."
+/>
+
+<KeyIdeas>
+
+- Un microcontroler este un calculator întreg pe un singur cip: nucleu CPU, Flash pentru program, SRAM pentru date, EEPROM, un ceas, pini și periferice.
+- CPU repetă extragerea, decodificarea și execuția. Numărătorul de program arată spre instrucțiunea următoare, iar la 16 MHz o instrucțiune de un ciclu durează 62,5 ns.
+- Perifericele sunt registre la adrese fixe. Măștile cu OR, AND și XOR setează, șterg sau inversează un singur bit, de exemplu bitul 5 din PORTB pentru LED-ul de pe pinul 13.
+- Programul este compilat în cod mașină și scris în Flash de un bootloader. `setup()` rulează o dată, `loop()` la nesfârșit, iar un watchdog resetează un program blocat.
+- Respectă alimentarea, 20 mA pe pin și 100 nF la fiecare pin de alimentare. Durata bateriei este $C / I_{med}$, cu $I_{med} = D\,I_{activ} + (1 - D)\,I_{somn}$.
+
+</KeyIdeas>

@@ -1,0 +1,644 @@
+Tranzistorul bipolar are nevoie de un curent de bază ca să rămână deschis. Tranzistorul MOS nu are nevoie de niciunul: o tensiune pe o grilă izolată creează sub ea un canal conductor, iar curentul de drenă urmează această tensiune. Lecția arată ce se află în interiorul tranzistorului n-MOS, descrie cele trei regiuni de funcționare și îl folosește ca amplificator, ca întrerupător și într-un inversor CMOS.
+
+Datorită acestei proprietăți, un cip poate avea miliarde de tranzistoare care consumă aproape nimic cât timp așteaptă. Același dispozitiv, făcut mare, comută benzi LED de 5 A de la un pin de Arduino, lucrează în convertorul c.c.-c.c. al unui încărcător de telefon și deconectează în microsecunde un acumulator scurtcircuitat.
+
+<LessonMap recap={["O joncțiune PN conduce în polarizare directă și blochează în polarizare inversă", "Un condensator stochează $Q = C \\cdot V$", "A doua lege a lui Kirchhoff pe o buclă", "Dreapta de sarcină a unui etaj bipolar: $V_{CE} = V_{CC} - I_C R_C$"]}>
+<Stage icon="🚧" title="În interiorul tranzistorului MOS">Cum face tensiunea de grilă un canal</Stage>
+<Stage icon="🔬" title="În interiorul unui MOSFET real">Planar, FinFET și celule de putere</Stage>
+<Stage icon="📐" title="Cele trei regiuni">Blocare, triodă, saturație și legea pătratică</Stage>
+<Stage icon="📈" title="Dreapta de sarcină">Unde se așază circuitul</Stage>
+<Stage icon="🔌" title="Întrerupătorul">Rezistența în conducție și sarcina de grilă</Stage>
+<Stage icon="🔁" title="Inversorul CMOS">De ce logica consumă doar când comută</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">Arduino, bandă LED, 74HC00, amplificator</Stage>
+<Stage icon="🐍" title="Python">Caracteristici de ieșire și punctul Q</Stage>
+</LessonMap>
+
+<Photos lesson="mos-transistor" />
+
+## În interiorul tranzistorului MOS
+
+<Columns>
+<Column>
+
+Un <Term id="mosfet">MOSFET</Term> cu canal n pornește de la o bucată de siliciu de tip p, substratul. În ea se fac două insule de tip n puternic dopate: sursa (S) și drena (D). Între ele, la suprafață, se află un strat de dioxid de siliciu gros de doar câțiva nanometri, <Term id="gate-oxide">oxidul de grilă</Term>. Peste oxid stă grila (G), un strat de metal sau de polisiliciu dopat.
+
+</Column>
+<Column>
+
+<Analogy title="Un canal săpat de grilă" icon="🚧" limits="Apa nu are prag: canalul apare doar peste V_th, iar strangularea de lângă drenă nu are o imagine hidraulică simplă.">
+
+Gândește-te la tensiunea de grilă ca la adâncimea unui canal între două lacuri, sursa și drena. Sub prag nu există niciun canal. Peste prag, fiecare volt în plus de $V_{GS}$ adâncește canalul și lasă să treacă mai multă apă. Tensiunea de drenă este diferența de nivel dintre lacuri.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Cum face grila un canal">
+<Step title="Grila la 0 V">
+
+Grila, oxidul și siliciul de dedesubt formează un mic condensator. Drumul de la sursă la drenă este n, p, n: două diode în opoziție, deci nu trece curent.
+
+</Step>
+<Step title="O grilă pozitivă atrage electroni">
+
+Aplică o tensiune pozitivă $V_{GS}$ între grilă și sursă. Câmpul atrage electroni din sursă spre suprafața de sub oxid.
+
+</Step>
+<Step title="Peste prag, un canal">
+
+Când $V_{GS}$ depășește <Term id="threshold-voltage">tensiunea de prag</Term> $V_{th}$, electronii sunt destui ca să formeze un strat subțire de tip n: canalul. Acum curentul poate trece de la drenă la sursă.
+
+</Step>
+<Step title="Fără curent continuu de grilă">
+
+Oxidul este izolator, deci grila ia curent doar cât timp i se schimbă tensiunea, ca armătura unui condensator.
+
+</Step>
+</Steps>
+
+<Cards cols={3}>
+<Card title="Sursa" icon="⬇️">Terminalul din care vin electronii. La un n-MOS este de obicei legată la masă, iar toate tensiunile se măsoară față de ea.</Card>
+<Card title="Grila" icon="🎛️">Izolată de oxid. Nu absoarbe curent continuu: comandă canalul printr-un câmp electric, ca armătura unui condensator.</Card>
+<Card title="Drena" icon="⬆️">Terminalul prin care pleacă electronii. La un n-MOS este la tensiunea mai mare, legată printr-o sarcină la alimentare.</Card>
+</Cards>
+
+Pentru că la $V_{GS} = 0$ nu există canal, acest dispozitiv este un n-MOS <Term id="enhancement-mosfet">cu canal indus</Term>: este normal blocat, iar tensiunea de grilă induce canalul. Pragurile tipice sunt de 0,3 până la 0,7 V pentru tranzistoarele din cipuri și de 1 până la 4 V pentru MOSFET-urile de putere discrete. Un p-MOS este imaginea în oglindă: substrat de tip n, sursă și drenă de tip p, și se deschide când grila este cu mai mult de $|V_{th}|$ sub sursă.
+
+<InShort>O tensiune de grilă peste $V_{th}$ atrage destui electroni sub oxid ca să formeze un canal între sursă și drenă. Grila nu absoarbe curent continuu.</InShort>
+
+## În interiorul unui MOSFET real
+
+<Columns>
+<Column>
+
+Un MOSFET dintr-un circuit logic și un MOSFET de putere discret arată foarte diferit în interior. Într-un circuit logic ca 74HC00, fiecare MOSFET este planar: sursa, canalul și drena stau una lângă alta pe suprafața cipului, iar toate împart aceeași bucată de siliciu. În procesoarele de azi canalul are câteva zeci de nanometri lungime, iar izolatorul de grilă câțiva nanometri grosime. În cipurile din anii 1970, oxidul de grilă avea circa 100 nm.
+
+</Column>
+<Column>
+
+Un MOSFET de putere ca IRLZ44N, în capsulă TO-220, este construit pe verticală. Cipul lui este lipit pe plăcuța de cupru a capsulei, deci plăcuța este drena. Sursa este un strat gros de aluminiu deasupra, legat de terminalul sursei prin fire groase de aluminiu. Între ele lucrează în paralel mii de celule late de câțiva micrometri. Fiecare celulă are propriul corp P, propria sursă N+ și un canal scurt, iar curentul ei coboară printr-un strat de drift N− spre drena de pe spate. Stratul de drift susține tensiunea de drenă, 55 V la IRLZ44N.
+
+</Column>
+</Columns>
+
+<MosfetInsideAnimDiagram />
+
+<Columns>
+<Column>
+
+<Formula title="Capacitatea specifică a oxidului de grilă" kind="def" def="Grila, oxidul de sub ea și canalul formează un condensator plan; $C_{ox}$ este capacitatea acestuia pe unitatea de arie, egală cu permitivitatea oxidului împărțită la grosimea lui. Cu cât oxidul este mai subțire, cu atât sarcina indusă în canal de fiecare volt aplicat pe grilă este mai mare, iar tranzistorul conduce mai bine." tex="C_{ox} = \frac{\varepsilon_{ox}}{t_{ox}} = \frac{3{,}9 \cdot 8{,}85 \cdot 10^{-12}}{2 \cdot 10^{-9}} = 17{,}3\ \text{fF}/\mu\text{m}^2" symbols={[["C_{ox}", "capacitatea pe unitatea de arie", "F/m²"], ["\\varepsilon_{ox}", "permitivitatea SiO₂, $3{,}9\\,\\varepsilon_0$", "F/m"], ["t_{ox}", "grosimea oxidului", "m"]]}>
+
+O grilă lată de 1 µm și lungă de 0,1 µm are aria 0,1 µm², deci 1,7 fF. La 1 V peste tensiunea de prag, sarcina indusă în canal este 1,7 fC, adică circa 10 800 de electroni.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Celulele în paralel ale tranzistorului MOS de putere" kind="explain" def="Un tranzistor MOS de putere este format din mii de celule elementare identice, conectate în paralel pe același cip. Rezistența lui în conducție este rezistența unei celule împărțită la numărul de celule, deci un cip mai mare are o rezistență în conducție mai mică." tex="R_{DS(on)} = \frac{R_{cel}}{N}" symbols={[["R_{DS(on)}","rezistența în conducție a tranzistorului","Ω"],["R_{cel}","rezistența în conducție a unei celule","Ω"],["N","numărul de celule",""]]}>
+
+Un cip cu 20 000 de celule care conduc fiecare ca o rezistență de 500 Ω dă $500 / 20\,000 = 25$ mΩ.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Un oxid de 100 nm ar da de 50 de ori mai puțini electroni pe aceeași arie. De aceea $k = \mu_n C_{ox} W / L$ crește când oxidul se subțiază, și de aceea producătorii l-au subțiat până când electronii au început să treacă prin el prin efect tunel.
+
+<Cards cols={3}>
+<Card title="MOSFET planar" icon="🔲">Canalul stă pe suprafața plană. Cipurile l-au folosit din anii 1960, procesoarele de vârf până în jurul lui 2012, iar cipurile mai simple îl folosesc și azi.</Card>
+<Card title="FinFET" icon="🔳">Canalul este o aripioară verticală subțire, cu grila pe trei laturi, așa că grila controlează încă un canal lung de câteva zeci de nm. Procesoarele de după 2012.</Card>
+<Card title="MOSFET de putere vertical" icon="⬇️">Mii de celule în paralel, curent de sus în jos, plăcuța capsulei ca drenă. Miliohmi la zeci sau sute de volți.</Card>
+</Cards>
+
+<Timeline title="De la un brevet la miliarde de tranzistoare">
+<Milestone year="1925" title="Ideea efectului de câmp">Julius Lilienfeld depune un brevet pentru un dispozitiv în care tensiunea de pe o armătură comandă curentul dintr-un strat subțire de dedesubt. Materialele vremii nu îl pot face să funcționeze.</Milestone>
+<Milestone year="1959" title="MOSFET-ul">Mohamed Atalla și Dawon Kahng, la Bell Labs, cresc un strat curat de dioxid de siliciu pe siliciu și construiesc primul MOSFET funcțional.</Milestone>
+<Milestone year="1963" title="CMOS">Frank Wanlass și Chih-Tang Sah, la Fairchild, pun în pereche un n-MOS și un p-MOS, astfel că o poartă logică nu consumă aproape nimic cât timp așteaptă.</Milestone>
+<Milestone year="1971" title="Intel 4004">Primul microprocesor pe un singur cip are circa 2300 de tranzistoare MOS, cu detalii de 10 µm.</Milestone>
+<Milestone year="2007" title="Dielectric high-k și grilă metalică">Cipurile Intel de 45 nm înlocuiesc dioxidul de siliciu, ajuns prea subțire și cu scurgeri, cu un izolator pe bază de hafniu și o grilă de metal.</Milestone>
+<Milestone year="2012" title="FinFET">Intel livrează procesoare de 22 nm ale căror canale sunt aripioare verticale, cu grila pe trei laturi.</Milestone>
+</Timeline>
+
+<InShort>Un oxid mai subțire dă grilei mai mult control pe volt. Un MOSFET de putere își obține miliohmii din mii de celule în paralel.</InShort>
+
+## Cele trei regiuni
+
+Două tensiuni hotărăsc ce face tranzistorul: $V_{GS}$ stabilește cât de puternic este canalul, iar $V_{DS}$ trage electronii de-a lungul lui. Diferența $V_{ov} = V_{GS} - V_{th}$, adică cu cât depășește grila pragul, se numește supratensiunea de comandă (în engleză, overdrive).
+
+<Steps title="De la blocat la complet deschis">
+<Step title="Blocare">
+
+$V_{GS} \le V_{th}$. Nu există canal și $I_D = 0$, oricât ar fi $V_{DS}$.
+
+</Step>
+<Step title="Triodă">
+
+$V_{GS} \gt V_{th}$ și $V_{DS} \lt V_{ov}$. Canalul se întinde de la sursă până la drenă. Pentru $V_{DS}$ mic se comportă ca un rezistor a cărui valoare o stabilește grila. Aceasta este <Term id="triode-region">regiunea de triodă</Term>, numită și regiunea liniară sau ohmică.
+
+</Step>
+<Step title="Saturație">
+
+$V_{GS} \gt V_{th}$ și $V_{DS} \ge V_{ov}$. Lângă drenă tensiunea dintre grilă și canal scade sub $V_{th}$, deci canalul se strangulează acolo. O tensiune de drenă mai mare nu mai adaugă curent: $I_D$ depinde doar de $V_{GS}$. Aceasta este <Term id="mos-saturation">regiunea de saturație</Term>, în care tranzistorul amplifică.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Regiunea liniară (de triodă)" kind="explain" def="În regiunea liniară (de triodă), tensiunea drenă-sursă este mai mică decât tensiunea de comandă efectivă $V_{ov} = V_{GS} - V_{th}$, iar canalul este continuu între sursă și drenă. Pentru $V_{DS}$ mic, curentul de drenă este proporțional cu $V_{DS}$: canalul se comportă ca o rezistență comandată de tensiunea de grilă." tex="I_D = k \left( V_{ov} V_{DS} - \frac{V_{DS}^2}{2} \right) \qquad V_{DS} \lt V_{ov}" symbols={[["I_D","curentul de drenă","A"],["k","$\\mu_n C_{ox} W / L$, factorul de proces și de geometrie","A/V²"],["V_{ov}","tensiunea efectivă de comandă, $V_{GS} - V_{th}$","V"],["V_{DS}","tensiunea drenă-sursă","V"]]}>
+
+$k$ crește cu lățimea $W$ și scade cu lungimea $L$ a canalului.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Regiunea de saturație" kind="explain" def="În regiunea de saturație ($V_{DS} \ge V_{ov}$), canalul este strangulat în apropierea drenei, iar curentul de drenă depinde aproape numai de $V_{ov}$, fiind proporțional cu pătratul acesteia. Tensiunea drenă-sursă influențează curentul doar slab, prin termenul $\lambda V_{DS}$, care modelează modularea lungimii canalului." tex="I_D = \frac{k}{2} \, V_{ov}^2 \, (1 + \lambda V_{DS}) \qquad V_{DS} \ge V_{ov}" symbols={[["I_D","curentul de drenă","A"],["k","$\\mu_n C_{ox} W / L$, factorul de proces și de geometrie","A/V²"],["V_{ov}","tensiunea efectivă de comandă, $V_{GS} - V_{th}$","V"],["V_{DS}","tensiunea drenă-sursă","V"],["\\lambda","coeficientul de modulare a lungimii canalului","1/V"]]}>
+
+$\lambda$, adesea 0,01 până la 0,1 pe volt, este mic: punctul de strangulare se mută spre sursă când $V_{DS}$ crește, deci curentul mai crește puțin. Sub prag, $I_D = 0$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Fie $k = 2\,\text{mA/V}^2$ și $V_{th} = 1$ V, valorile din demonstrația de mai jos, cu $\lambda = 0$.
+
+<Cards cols={3}>
+<Card title="VGS = 3 V" icon="2️⃣">Supratensiune de 2 V. În saturație $I_D = 1\,\text{mA/V}^2 \times 2^2 = 4$ mA.</Card>
+<Card title="VGS = 4 V" icon="3️⃣">Supratensiune de 3 V, deci $I_D = 1 \times 9 = 9$ mA. De 1,5 ori supratensiunea dă de $1{,}5^2 = 2{,}25$ ori curentul: legea pătratică.</Card>
+<Card title="La margine" icon="🔗">La $V_{DS} = V_{ov}$ ambele formule dau același curent, deci curbele se îmbină fără salt.</Card>
+</Cards>
+
+<Quiz
+  id="mos-square-law"
+  question="Un n-MOS în saturație are V_th = 1 V. La V_GS = 2 V conduce 1 mA. Cât conduce la V_GS = 3 V, tot în saturație?"
+  options={["1,5 mA", "2 mA", "4 mA", "9 mA"]}
+  answer={2}
+  explanation="Supratensiunea se dublează, de la 1 V la 2 V. Curentul merge cu pătratul supratensiunii, deci crește de 4 ori, la 4 mA."
+/>
+
+<InShort>Sub prag este blocat. Cu o tensiune de drenă mică este un rezistor. Cu o tensiune de drenă mare este o sursă de curent comandată de grilă.</InShort>
+
+## Caracteristicile de ieșire și dreapta de sarcină
+
+<Columns>
+<Column>
+
+Curentul de drenă în funcție de $V_{DS}$, câte o curbă pentru fiecare tensiune de grilă, formează caracteristicile de ieșire. Fiecare curbă urcă abrupt în regiunea de triodă, apoi se curbează și merge aproape orizontal în saturație. Parabola punctată $V_{DS} = V_{ov}$ desparte cele două regiuni.
+
+</Column>
+<Column>
+
+<Formula title="Dreapta de sarcină" kind="def" def="Dreapta de sarcină reprezintă perechile de valori $(V_{DS}, I_D)$ permise de rezistorul de drenă și de tensiunea de alimentare: cu cât curentul de drenă este mai mare, cu atât tensiunea rămasă pe tranzistor este mai mică. Punctul de funcționare se află la intersecția ei cu caracteristica de ieșire corespunzătoare tensiunii $V_{GS}$." tex="V_{DS} = V_{DD} - I_D R_D" symbols={[["V_{DS}","tensiunea drenă-sursă","V"],["I_D","curentul de drenă","A"],["V_{DD}","tensiunea de alimentare","V"],["R_D","rezistorul de drenă","Ω"]]}>
+
+Dreapta intersectează axa curentului la $V_{DD}/R_D$ și axa tensiunii la $V_{DD}$. Punctul static de funcționare se află la intersecția ei cu caracteristica de ieșire a tranzistorului.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Într-un circuit real drena merge la alimentarea $V_{DD}$ printr-un rezistor $R_D$, iar <Term id="kirchhoff-voltage-law">a doua lege a lui Kirchhoff</Term> dă o dreaptă în același grafic: <Term id="load-line">dreapta de sarcină</Term>. Tranzistorul trebuie să stea pe curba lui și rezistorul pe dreapta lui, deci circuitul se așază unde se intersectează cele două.
+
+<MosfetCurveLab />
+
+<Callout type="exercise" title="Experimente">
+
+1. Pornește de la $V_{GS} = 3$ V, $V_{DD} = 12$ V, $R_D = 1{,}5$ kΩ. Verifică că citești 4 mA și 6 V, iar regiunea este saturație.
+2. Crește $R_D$ la 4,7 kΩ. Dreapta de sarcină devine mai plată, iar punctul alunecă în regiunea de triodă. Cât este acum $V_{DS}$?
+3. Pune $V_{GS}$ la 5 V cu 4,7 kΩ. Cât de mic devine $V_{DS}$ și câtă putere disipă tranzistorul?
+4. Activează modularea lungimii canalului. Care curbe se schimbă cel mai mult?
+
+</Callout>
+
+<Steps title="Rezolvi de mână cele două cazuri">
+<Step title="Presupui saturație">
+
+Cu 1,5 kΩ: $I_D = 4$ mA, deci $V_{DS} = 12 - 4\,\text{mA} \times 1{,}5\,\text{k}\Omega = 6$ V. Este mai mult decât $V_{ov} = 2$ V, deci presupunerea a fost corectă.
+
+</Step>
+<Step title="Presupunerea nu merge">
+
+Cu 4,7 kΩ aceeași presupunere dă $V_{DS} = 12 - 18{,}8 = -6{,}8$ V, ceea ce e imposibil. Tranzistorul este în triodă.
+
+</Step>
+<Step title="Refaci cu formula de triodă">
+
+Cu $I_D$ în mA și $V_{DS}$ în volți, trioda dă $I_D = 4 V_{DS} - V_{DS}^2$. Introdusă în $V_{DS} = 12 - 4{,}7 I_D$: $4{,}7 V_{DS}^2 - 19{,}8 V_{DS} + 12 = 0$.
+
+</Step>
+<Step title="Alegi rădăcina bună">
+
+Rădăcinile sunt 0,73 V și 3,48 V. A doua este peste $V_{ov}$ și nu aparține regiunii de triodă, deci $V_{DS} = 0{,}73$ V și $I_D = 2{,}40$ mA.
+
+</Step>
+</Steps>
+
+<Callout type="tip" title="Presupui, apoi verifici">
+
+Ca să rezolvi de mână un circuit cu MOS, presupui saturație, calculezi $I_D$ și apoi $V_{DS}$. Dacă $V_{DS} \ge V_{ov}$, ai terminat. Dacă nu, refaci calculul cu formula de triodă.
+
+</Callout>
+
+<InShort>Punctul de funcționare este unde dreapta de sarcină taie caracteristica de ieșire. Presupui saturație, apoi verifici că $V_{DS} \ge V_{ov}$.</InShort>
+
+## MOSFET-ul ca întrerupător
+
+<Columns>
+<Column>
+
+Un întrerupător trebuie să aibă o cădere de tensiune cât mai mică atunci când este închis și să nu lase curent când este deschis. n-MOS-ul face ambele lucruri. Cu $V_{GS}$ la 0 V este blocat. Cu un $V_{GS}$ mare stă adânc în regiunea de triodă, unde pentru $V_{DS}$ mic termenul pătratic este neglijabil și canalul este un rezistor.
+
+Foile de catalog dau această valoare ca <Term id="rds-on">rezistență în conducție</Term> $R_{DS(on)}$, la o tensiune de grilă precizată.
+
+</Column>
+<Column>
+
+<Analogy title="Un robinet cu o manetă grea" icon="🚰" limits="Maneta unui robinet rămâne unde o lași. O grilă lăsată în aer derivă, deci are nevoie de un rezistor spre masă.">
+
+Robinetul deschis nu cere niciun efort ca să rămână deschis, dar trebuie să împingi maneta grea ca să-l miști. Grila face la fel: nu-ți trebuie curent ca să ții tranzistorul deschis, dar la fiecare comutare trebuie mutată o sarcină.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Rezistența în conducție" kind="def" def="Rezistența în conducție $R_{DS(on)}$ este rezistența dintre drenă și sursă a unui tranzistor MOS complet deschis, adică în regiunea liniară, la $V_{DS}$ mic. Ea scade când tensiunea grilă-sursă crește. Puterea disipată în conducție este produsul dintre pătratul curentului de drenă și $R_{DS(on)}$." tex="R_{DS(on)} \approx \frac{1}{k \, V_{ov}} \qquad P = I_D^2 \, R_{DS(on)}" symbols={[["R_{DS(on)}","rezistența drenă-sursă în conducție","Ω"],["k","factorul de proces și de geometrie","A/V²"],["V_{ov}","tensiunea efectivă de comandă, $V_{GS} - V_{th}$","V"],["I_D","curentul de drenă","A"],["P","puterea disipată în conducție","W"]]}>
+
+Tranzistorul din demonstrație dă 250 Ω la $V_{GS} = 3$ V și 56 Ω la 10 V. Un MOSFET de putere cu 10 mΩ la 10 A are o cădere de 0,1 V și pierde 1 W. Un tranzistor bipolar cu 0,2 V ar pierde 2 W.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Sarcina de grilă și puterea de comandă" kind="explain" def="Pentru a deschide complet un tranzistor MOS, circuitul de comandă trebuie să furnizeze grilei sarcina totală $Q_g$, indicată în foaia de catalog. Timpul de comutare este aproximativ $Q_g$ împărțit la curentul de comandă, iar puterea consumată de circuitul de comandă crește proporțional cu frecvența de comutare." tex="t_{com} \approx \frac{Q_g}{I_G} \qquad I_{med} = Q_g f \qquad P_{\text{cdă}} = Q_g V f" symbols={[["t_{com}","timpul de comutare","s"],["Q_g","sarcina totală de grilă","C"],["I_G","curentul de comandă al grilei","A"],["I_{med}","curentul mediu absorbit de circuitul de comandă","A"],["P_{\\text{cdă}}","puterea consumată de circuitul de comandă","W"],["V","tensiunea de comandă a grilei","V"],["f","frecvența de comutare","Hz"]]}>
+
+Cu $Q_g = 20$ nC: 1 A îl deschide în 20 ns. La 100 kHz, de la un driver de 10 V: 2 mA în medie și 20 mW putere de comandă.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Grila nu absoarbe curent continuu, dar este un condensator și trebuie încărcată ca tranzistorul să se deschidă. Foile de catalog dau <Term id="gate-charge">sarcina de grilă</Term> totală $Q_g$.
+
+Încearcă în atelier: în acest circuit o baterie de 2,3 V comandă grila unui MOSFET care aprinde un LED albastru. MOSFET-ul din simulator are $V_{th} = 2$ V și $k = 0{,}1\,\text{A/V}^2$, deci grila este cu doar 0,3 V peste prag. În saturație rezultă circa $I_D = 0{,}05 \times 0{,}3^2 = 4{,}5$ mA.
+
+<CircuitPlayground example="nmos-gate" />
+
+<Callout type="exercise" title="Trei experimente în atelier">
+
+1. Apasă pe tranzistor și citește-i curentul. Este aproape de 4,5 mA?
+2. Apasă pe bateria de grilă și ridic-o la 4 V. Tranzistorul trece în regiunea de triodă: cine stabilește acum curentul, grila sau rezistorul de 470 Ω și LED-ul?
+3. Coboară bateria de grilă la 1,9 V. În ce regiune este tranzistorul?
+
+</Callout>
+
+<InShort>Ca întrerupător, MOSFET-ul stă adânc în triodă, cu un $R_{DS(on)}$ mic. Ca să-l deschizi, muți sarcina de grilă $Q_g$.</InShort>
+
+## Inversorul CMOS
+
+<Columns>
+<Column>
+
+<Term id="cmos">CMOS</Term> (MOS complementar) pune un n-MOS și un p-MOS în serie între alimentare și masă, cu grilele legate împreună ca intrare și drenele legate împreună ca ieșire.
+
+- Intrare în 1: n-MOS-ul conduce, p-MOS-ul este blocat. Ieșirea este trasă la 0 V.
+- Intrare în 0: n-MOS-ul este blocat, p-MOS-ul conduce. Ieșirea este trasă la $V_{DD}$.
+
+În oricare stare stabilă unul dintre tranzistoare este blocat, deci nu trece curent de la alimentare la masă.
+
+</Column>
+<Column>
+
+| Intrare | n-MOS | p-MOS | Ieșire |
+|---|---|---|---|
+| 0 V | blocat | conduce | $V_{DD}$ |
+| $V_{DD}$ | conduce | blocat | 0 V |
+
+<Formula title="Puterea dinamică a circuitelor CMOS" kind="explain" def="Puterea dinamică a unei porți CMOS se datorează încărcării și descărcării capacității de sarcină de la ieșire la fiecare comutare. Ea este proporțională cu frecvența de comutare, cu capacitatea și cu pătratul tensiunii de alimentare; curenții de scurgere sunt neglijați." tex="P = C \, V_{DD}^2 \, f" symbols={[["P","puterea dinamică","W"],["C","capacitatea de sarcină de la ieșire","F"],["V_{DD}","tensiunea de alimentare","V"],["f","frecvența de comutare (cicluri de încărcare și descărcare pe secundă)","Hz"]]}>
+
+O poartă care comandă 1 fF la 1 V, cu o ieșire care urcă și coboară de $10^9$ ori pe secundă, consumă $10^{-15} \times 1^2 \times 10^9 = 1$ µW.
+
+</Formula>
+
+</Column>
+</Columns>
+
+În afară de un mic curent de scurgere, puterea se consumă doar cât timp ieșirea încarcă sau descarcă capacitatea firelor și a grilelor pe care le comandă. De aceea un procesor cu miliarde de tranzistoare merge de pe bateria unui telefon și de aceea scăderea tensiunii de alimentare aduce economii mari: puterea scade cu pătratul lui $V_{DD}$. Porțile NAND și NOR folosesc aceeași idee, cu două sau mai multe tranzistoare de fiecare tip.
+
+<InShort>În CMOS, un tranzistor din fiecare pereche este blocat cât timp intrarea nu se schimbă. Puterea se consumă doar cât timp ieșirea comută: $P = C V_{DD}^2 f$.</InShort>
+
+<UseCases title="Unde îl întâlnești" intro="Același dispozitiv lucrează ca întrerupător logic, ca întrerupător de putere și ca amplificator.">
+<UseCase sector="Calculatoare" icon="🖥️" title="Procesoare și memorii" impact="Miliarde de perechi CMOS pe un cip.">Fiecare poartă logică, registru și celulă SRAM este făcută din tranzistoare n-MOS și p-MOS. Ele consumă curent doar când comută.</UseCase>
+<UseCase sector="Energie" icon="🔋" title="Convertoare c.c.-c.c." impact="Randament de peste 90 %.">Un convertor coborâtor (buck) deschide și închide un MOSFET de putere de sute de mii de ori pe secundă. O rezistență în conducție mică și o sarcină de grilă mică țin pierderile jos.</UseCase>
+<UseCase sector="Auto" icon="🚗" title="Comanda motoarelor și a sarcinilor" impact="Zeci de amperi prin câțiva miliohmi.">Ventilatoarele, pompele și motoarele de geamuri sunt comutate de MOSFET-uri pe care un microcontroler le comandă printr-un driver de grilă.</UseCase>
+<UseCase sector="Consum" icon="📱" title="Protecția bateriei" impact="Deconectează un scurtcircuit în microsecunde.">Un acumulator de telefon conține două MOSFET-uri în opoziție. Un cip mic le blochează când curentul sau tensiunea ies din domeniul sigur.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Două MOSFET-uri discrete acoperă cele mai multe montaje de amator. 2N7000 este mic: 60 V, 200 mA, 400 mW, $V_{th}$ între 0,8 și 3 V și $R_{DS(on)}$ de cel mult 5,3 Ω cu 4,5 V pe grilă. IRLZ44N este un tranzistor de putere cu comandă la nivel logic, în capsulă TO-220: 55 V, $R_{DS(on)}$ de cel mult 25 mΩ cu 5 V pe grilă, $Q_g$ de cel mult 48 nC și 62 °C/W de la cip la aer, fără radiator. Problemele sunt ordonate de la ușor la greu.
+
+<Problem title="Un 2N7000 între un Arduino și un buzzer de 12 V" level={1} given={["pin de Arduino Uno: 5 V", "buzzer de 12 V: 60 mA", "1 kΩ spre grilă, 100 kΩ de la grilă la masă", "2N7000: cel mult 5,3 Ω la 4,5 V"]} find={["ajung 5 V", "$V_{DS}$ și $P$"]}>
+<Step title="Ajung 5 V?">
+
+Chiar și cel mai slab exemplar, cu $V_{th}$ = 3 V, are 2 V supratensiune de comandă. Divizorul de 1 kΩ și 100 kΩ dă grilei $5 \cdot 100/101 = 4{,}95$ V, peste cei 4,5 V la care $R_{DS(on)}$ este garantat.
+
+</Step>
+<Step title="Căderea de tensiune și puterea">
+
+$V_{DS} = 0{,}06 \cdot 5{,}3 = 0{,}32$ V cel mult și $P = 0{,}06^2 \cdot 5{,}3 = 19$ mW, 5 % din cei 400 mW nominali.
+
+</Step>
+<Step title="Rezistorul de la grilă la masă">
+
+În timpul resetului și la pornire, pinul de Arduino este intrare și rămâne în aer. Fără cei 100 kΩ, sarcina rămasă pe grilă poate ține buzzerul pornit. Rezistorul costă $5/100\,000 = 50$ µA cât timp grila este în 1.
+
+</Step>
+<Step title="Verificare: un ESP32 în loc">
+
+La 3,3 V, un 2N7000 cu $V_{th}$ = 3 V are doar 0,3 V supratensiune, iar foaia de catalog nu dă $R_{DS(on)}$ la 3,3 V. Cu aceeași piesă, comutarea nu mai este garantată.
+
+</Step>
+<Answer>Da: cel mult 0,32 V și 19 mW. Păstrează rezistorul de 100 kΩ spre masă. [Deschide-l în atelier](/ro/playground?example=nmos)</Answer>
+</Problem>
+
+<Problem title="Un IRLZ44N comută o bandă LED de 5 A" level={2} given={["bandă LED de 12 V, 60 W: 5 A", "PWM de Arduino la 490 Hz, 5 V", "IRLZ44N: 25 mΩ, 48 nC, 62 °C/W", "limita pinului de Arduino: 40 mA"]} find={["pierderile în conducție", "temperatura cipului", "rezistorul de grilă", "timpul de comutare"]}>
+<Step title="Pierderile în conducție">
+
+$P = I^2 R_{DS(on)} = 5^2 \cdot 0{,}025 = 0{,}63$ W. $R_{DS(on)}$ crește când cipul se încălzește. Pentru cazul cel mai rău, înmulțește cu 1,5: 0,94 W.
+
+</Step>
+<Step title="Temperatura">
+
+Fără radiator, cipul urcă cu $0{,}94 \cdot 62 = 58$ °C peste aer: 83 °C într-o cameră de 25 °C. Este sub limita de 175 °C, dar prea fierbinte ca să-l atingi.
+
+</Step>
+<Step title="Rezistorul de grilă">
+
+Grila se comportă ca un condensator mare. Printr-un rezistor de 100 Ω, un pin de 5 V ar da 50 mA în primul moment, peste limita de 40 mA. Cu 220 Ω vârful este $5/220 = 23$ mA.
+
+</Step>
+<Step title="Timpul de comutare">
+
+În timpul comutării grila stă pe la 3 V, deci prin rezistor trec circa $(5 - 3)/220 = 9{,}1$ mA. Ca să muți 48 nC îți trebuie $48\ \text{nC}/9{,}1\ \text{mA} = 5{,}3$ µs.
+
+</Step>
+<Step title="Verificare față de perioada PWM">
+
+O perioadă durează $1/490 = 2{,}04$ ms, deci cele două fronturi iau 0,5 % din ea. Cu o sarcină rezistivă, fiecare front pierde circa $V I t / 6 = 12 \cdot 5 \cdot 5{,}3\ \mu\text{s} / 6 = 53$ µJ, deci pierderile de comutare sunt $2 \cdot 53\ \mu\text{J} \cdot 490 = 0{,}05$ W, puțin față de 0,94 W. Nu pune în loc un IRFZ44N: $R_{DS(on)}$ al lui este dat doar la 10 V, iar pragul poate ajunge la 4 V.
+
+</Step>
+<Answer>Circa 0,9 W și 83 °C fără radiator, un rezistor de grilă de 220 Ω și fronturi de 5,3 µs. [Deschide un MOSFET comandat în PWM în atelier](/ro/playground?example=pwm-led)</Answer>
+</Problem>
+
+<Problem title="Puterea de comutare a unui 74HC00" level={2} given={["o poartă comandă 50 pF", "1 MHz, 5 V", "$C_{PD}$ = 22 pF pe poartă"]} find={["$P$", "curentul mediu de alimentare", "$P$ la 3,3 V"]}>
+<Step title="Capacitatea totală">
+
+$C_{PD}$ intern și sarcina se adună: $22 + 50 = 72$ pF.
+
+</Step>
+<Step title="Puterea">
+
+$P = (C_{PD} + C_L) V^2 f = 72\ \text{pF} \cdot 5^2 \cdot 10^6 = 1{,}8$ mW.
+
+</Step>
+<Step title="Curentul de alimentare">
+
+$I = C V f = 72\ \text{pF} \cdot 5\ \text{V} \cdot 1\ \text{MHz} = 0{,}36$ mA, pe care îl citește direct un multimetru legat în serie cu alimentarea.
+
+</Step>
+<Step title="Verificare la 3,3 V">
+
+$72\ \text{pF} \cdot 3{,}3^2 \cdot 10^6 = 0{,}78$ mW, de 2,3 ori mai puțin. Raportul este exact $(5/3{,}3)^2$, cum cere termenul $V_{DD}^2$ din formulă.
+
+</Step>
+<Answer>1,8 mW și 0,36 mA la 5 V; 0,78 mW la 3,3 V.</Answer>
+</Problem>
+
+<Problem title="Polarizarea unui amplificator cu sursă comună" level={3} given={["$k$ = 2 mA/V², $V_{th}$ = 1 V", "$V_{DD}$ = 12 V", "grila ținută la 2,5 V", "ținta: $V_{DS} \\approx 6$ V"]} find={["$R_D$", "amplificarea", "efectul unei dispersii a pragului de ±0,2 V"]}>
+<Step title="Curentul de drenă">
+
+Presupui saturație: $I_D = 1\ \text{mA/V}^2 \cdot (2{,}5 - 1)^2 = 2{,}25$ mA.
+
+</Step>
+<Step title="Rezistorul de drenă">
+
+$R_D = 6\ \text{V}/2{,}25\ \text{mA} = 2{,}67$ kΩ, deci iei 2,7 kΩ. Atunci $V_{DS} = 12 - 2{,}25 \cdot 2{,}7 = 5{,}93$ V, peste $V_{ov}$ = 1,5 V: saturația se confirmă.
+
+</Step>
+<Step title="Amplificarea">
+
+$g_m = k V_{ov} = 3$ mS, iar amplificarea este $-g_m R_D = -0{,}003 \cdot 2700 = -8{,}1$.
+
+</Step>
+<Step title="Dispersia pragului">
+
+$V_{th}$ = 0,8 V: 2,89 mA și 4,20 V. $V_{th}$ = 1,2 V: 1,69 mA și 7,44 V. O abatere de doar ±0,2 V mută $V_{DS}$ cu peste 1,5 V în fiecare sens.
+
+</Step>
+<Step title="Verificare: o piesă reală">
+
+Un 2N7000 real are pragul între 0,8 și 3 V, deci o tensiune de grilă fixă nu îl poate polariza. Circuitele reale adaugă un rezistor în sursă, care lucrează ca rezistorul din emitor al unui etaj bipolar.
+
+</Step>
+<Answer>2,7 kΩ, amplificare de circa $-8{,}1$, dar $V_{DS}$ variază între 4,2 și 7,4 V cu pragul. Folosește un rezistor în sursă. [Deschide polarizarea cu divizor și rezistor în sursă în atelier](/ro/playground?example=nmos-divider-bias)</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+IRLZ44N-ul de mai sus duce acum 10 A, cu 5 V pe grilă și fără radiator. Este în siguranță?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$P = 10^2 \cdot 0{,}025 = 2{,}5$ W chiar și la rece. Cipul urcă cu $2{,}5 \cdot 62 = 155$ °C peste aer: 180 °C într-o cameră de 25 °C, peste limita de 175 °C. Are nevoie de radiator. Cu 15 °C/W de la cip la aer, încălzirea este $2{,}5 \cdot 15 = 37{,}5$ °C.
+
+</details>
+
+</Column>
+<Column>
+
+Un 2N7000 cu 4,5 V pe grilă duce 200 mA. Află $V_{DS}$ și puterea în cazul cel mai rău.
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$V_{DS} = 0{,}2 \cdot 5{,}3 = 1{,}06$ V și $P = 0{,}2^2 \cdot 5{,}3 = 0{,}21$ W, 53 % din cei 400 mW nominali. Merge, dar sarcina pierde un volt, iar 200 mA este deja limita de curent a piesei.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Lași grila în aer">Cât timp pornește microcontrolerul, pinul lui este în aer, iar grila păstrează sarcina pe care o avea. Pune 10 până la 100 kΩ între grilă și sursă.</Mistake>
+<Mistake wrong="Iei Vth drept tensiunea de deschidere">$V_{th}$ se măsoară la doar 0,25 până la 1 mA. Folosește rândul cu $R_{DS(on)}$ pentru tensiunea ta de grilă.</Mistake>
+<Mistake wrong="Comanzi o piesă de 10 V de la un pin logic">Un IRFZ44N la 5 V sau 3,3 V conduce slab și se supraîncălzește. Alege o piesă cu comandă la nivel logic, ca IRLZ44N.</Mistake>
+<Mistake wrong="Inversezi drena cu sursa">Dioda internă conduce atunci tot timpul, iar grila nu mai comandă nimic.</Mistake>
+<Mistake wrong="Fără rezistor de grilă la un MOSFET mare">Grila este un condensator mare. În primul moment ia cât poate da pinul. 100 până la 470 Ω limitează vârful.</Mistake>
+<Mistake wrong="Presupui saturație și nu verifici">Dacă $V_{DS}$ calculat este sub $V_{ov}$ sau negativ, tranzistorul este în triodă. Refă calculul cu formula de triodă.</Mistake>
+</Mistakes>
+
+## Calculează în Python
+
+Celula desenează caracteristicile de ieșire ale tranzistorului din demonstrație, adaugă dreapta de sarcină pentru $V_{DD} = 12$ V și $R_D = 1{,}5$ kΩ și găsește unde taie curba pentru $V_{GS} = 3$ V.
+
+<CodeCell title="mos_curves.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+k, vth = 2e-3, 1.0          # A/V^2, V
+vdd, rd, vgs_q = 12.0, 1500.0, 3.0
+
+def i_d(vgs, vds):
+    vov = vgs - vth
+    if vov <= 0:
+        return 0.0
+    if vds < vov:
+        return k * (vov * vds - vds**2 / 2)
+    return k / 2 * vov**2
+
+vds = np.linspace(0, 15, 301)
+for vgs in [2, 3, 4, 5]:
+    plt.plot(vds, [i_d(vgs, v) * 1000 for v in vds], label=f"VGS = {vgs} V")
+
+load = (vdd - vds) / rd
+plt.plot(vds, load * 1000, "k--", label="dreapta de sarcină")
+
+# punctul de funcționare: unde se intersectează curba și dreapta de sarcină
+gap = np.array([i_d(vgs_q, v) for v in vds]) - load
+n = np.argmin(np.abs(gap))
+print(f"Punctul Q: VDS = {vds[n]:.2f} V, ID = {i_d(vgs_q, vds[n]) * 1000:.2f} mA")
+
+plt.ylim(0, 20)
+plt.xlabel("VDS (V)")
+plt.ylabel("ID (mA)")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="mos-region" title="Ce regiune?">
+
+Scrie `mos_region(vgs, vds, vth)`, care returnează șirul `"cut-off"` (blocare), `"triode"` (triodă) sau `"saturation"` (saturație) pentru un n-MOS cu pragul `vth`. Consideră $V_{GS} = V_{th}$ blocare și $V_{DS} = V_{GS} - V_{th}$ saturație.
+
+<Starter>
+
+```python
+def mos_region(vgs, vds, vth):
+    # scrie codul tău aici
+    return "saturation"
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: mos_region(0.5, 5, 1) == "cut-off", "sub prag nu există canal")
+check(lambda: mos_region(1, 5, 1) == "cut-off", "exact la prag este încă blocat")
+check(lambda: mos_region(3, 1, 1) == "triode", "VDS = 1 V este sub supratensiunea de 2 V: triodă")
+check(lambda: mos_region(3, 5, 1) == "saturation", "VDS = 5 V este peste supratensiune: saturație")
+check(lambda: mos_region(3, 2, 1) == "saturation", "la VDS = VGS - Vth se consideră saturație")
+```
+
+</Tests>
+
+<Hint>Compară întâi vgs cu vth. Apoi compară vds cu supratensiunea vgs - vth.</Hint>
+
+<Solution>
+
+```python
+def mos_region(vgs, vds, vth):
+    if vgs <= vth:
+        return "cut-off"
+    if vds < vgs - vth:
+        return "triode"
+    return "saturation"
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="mos-drain-current" title="Modelul pătratic">
+
+Scrie `drain_current(vgs, vds, k, vth)`, care returnează curentul de drenă în amperi al unui n-MOS după modelul pătratic, cu $\lambda = 0$: zero în blocare, $k(V_{ov} V_{DS} - V_{DS}^2/2)$ în triodă și $\frac{k}{2} V_{ov}^2$ în saturație.
+
+<Starter>
+
+```python
+def drain_current(vgs, vds, k, vth):
+    # aceasta este doar formula de saturație: corecteaz-o
+    return k / 2 * (vgs - vth) ** 2
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(drain_current(3, 6, 2e-3, 1), 4e-3), "VGS = 3 V în saturație dă 4 mA")
+check(lambda: close(drain_current(4, 10, 2e-3, 1), 9e-3), "VGS = 4 V în saturație dă 9 mA")
+check(lambda: close(drain_current(0.8, 5, 2e-3, 1), 0), "sub prag curentul este zero")
+check(lambda: close(drain_current(3, 1, 2e-3, 1), 3e-3), "VGS = 3 V, VDS = 1 V este triodă: 3 mA")
+check(lambda: close(drain_current(3, 2, 2e-3, 1), 4e-3), "la margine ambele formule dau 4 mA")
+```
+
+</Tests>
+
+<Hint>Calculează vov = vgs - vth. Dacă vov este zero sau mai mic, returnează 0.</Hint>
+
+<Hint>Dacă vds este mai mic decât vov, folosește formula de triodă, altfel pe cea de saturație.</Hint>
+
+<Solution>
+
+```python
+def drain_current(vgs, vds, k, vth):
+    vov = vgs - vth
+    if vov <= 0:
+        return 0.0
+    if vds < vov:
+        return k * (vov * vds - vds ** 2 / 2)
+    return k / 2 * vov ** 2
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="mos-switch-region"
+  question="Un MOSFET folosit ca întrerupător închis, cu o tensiune de grilă mare și doar 0,1 V între drenă și sursă, lucrează în:"
+  options={["Blocare", "Regiunea de triodă", "Saturație", "Străpungere inversă"]}
+  answer={1}
+  explanation="V_DS este mult mai mic decât supratensiunea V_GS - V_th, deci canalul ajunge până la drenă și se comportă ca un rezistor mic, R_DS(on). Aceasta este regiunea de triodă."
+/>
+
+<KeyIdeas>
+
+- La un n-MOS, o tensiune de grilă peste pragul $V_{th}$ atrage electroni sub oxid și formează un canal. Grila nu absoarbe curent continuu.
+- Blocare pentru $V_{GS} \le V_{th}$, triodă pentru $V_{DS} \lt V_{GS} - V_{th}$, altfel saturație. În saturație $I_D = \frac{k}{2}(V_{GS} - V_{th})^2$: dublarea supratensiunii dă de patru ori curentul.
+- Dreapta de sarcină $V_{DS} = V_{DD} - I_D R_D$ taie caracteristica de ieșire în punctul de funcționare. Presupui saturație, apoi verifici $V_{DS}$.
+- Ca întrerupător, MOSFET-ul stă adânc în triodă, cu un $R_{DS(on)}$ mic. Ca să-l deschizi, încarci grila cu $Q_g$.
+- Un inversor CMOS împerechează un n-MOS și un p-MOS. Cu intrarea stabilă unul dintre ele este blocat, deci puterea se consumă doar când ieșirea comută: $P = C V_{DD}^2 f$.
+
+</KeyIdeas>

@@ -1,0 +1,910 @@
+Un microcontroler comunică cu lumea prin pinii lui, iar blocurile din spatele pinilor sunt perifericele lui. Un pin GPIO aprinde un LED sau citește un buton. ADC-ul transformă o tensiune într-un număr, PWM-ul imită o tensiune analogică prin impulsuri rapide, timerele măsoară timpul fără să oprească programul, iar UART, I2C și SPI duc octeți spre senzori, afișaje și carduri de memorie. Lecția îți dă numerele de care ai nevoie ca să legi fiecare bloc în siguranță.
+
+Exemplele sunt un Arduino Uno (ATmega328P la 5 V) și un ESP32 (3,3 V). Aceleași blocuri se află într-un termostat, în modulul unei uși de mașină, în controlerul de zbor al unei drone și într-o brățară de fitness: câțiva pini, un ADC, câteva timere și două sau trei magistrale seriale.
+
+<LessonMap recap={["Legea lui Ohm și rezistorul LED-ului: $R = (V - V_f) / I$", "Divizorul de tensiune: $V_{out} = V_{in} \\cdot R_2 / (R_1 + R_2)$", "Constanta de timp RC: $\\tau = R \\cdot C$", "Registre, biți și ceasul de 16 MHz al lui Uno"]}>
+<Stage icon="💡" title="Ieșirea GPIO">Un pin este un comutator: LED-uri, limite, tranzistoare</Stage>
+<Stage icon="🔘" title="Intrarea GPIO">Praguri, pull-up, vibrații, 5 V și 3,3 V</Stage>
+<Stage icon="📏" title="ADC-ul">De la o tensiune la un număr, pas cu pas</Stage>
+<Stage icon="〰️" title="PWM">O tensiune medie din impulsuri rapide</Stage>
+<Stage icon="⏲️" title="Timere și întreruperi">Măsori timpul fără să oprești programul</Stage>
+<Stage icon="🔗" title="Magistrale de comunicație">UART, I2C și SPI</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">Termometru, releu, servomotor, înregistrator meteo</Stage>
+<Stage icon="🐍" title="Python">Debounce, filtru și medie</Stage>
+</LessonMap>
+
+<Photos lesson="mcu-peripherals" />
+
+## Ieșirea GPIO
+
+<Columns>
+<Column>
+
+GPIO înseamnă intrare/ieșire de uz general. Configurat ca ieșire, un pin este un comutator spre alimentare sau spre masă: `digitalWrite(13, HIGH)` pune circa 5 V pe pinul 13 al unui Uno, iar `LOW` pune 0 V. Un pin de ESP32 dă 3,3 V.
+
+Un <Term id="led">LED</Term> pe un pin are nevoie de un rezistor serie, ca în orice circuit cu LED. Pe un LED roșu cad circa 2 V, deci pe un pin de 5 V pe rezistor cad restul de 3 V, iar rezistorul fixează curentul.
+
+</Column>
+<Column>
+
+<Analogy title="Un robinet, nu un castel de apă" icon="🚰" limits="Un robinet adevărat doar limitează debitul. Un pin forțat peste 40 mA se poate strica, iar tensiunea lui de ieșire scade mult înainte de asta.">
+
+Un pin este un robinet mic pe propria alimentare cu apă a cipului. Poate umple un pahar (un LED), dar nu o cadă (un motor). Pentru cadă deschizi o vană mare pe o țeavă separată, iar pinul doar învârte vana: acea vană este un tranzistor.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="Rezistorul LED-ului comandat de un pin" kind="explain" def="Caracteristica unui LED este exponențială: peste tensiunea directă, o creștere mică a tensiunii produce o creștere mare a curentului. De aceea LED-ul se alimentează printr-un rezistor de limitare, pe care cade diferența dintre tensiunea pinului și tensiunea directă $V_f$; rezistorul fixează curentul direct, uzual între 5 și 20 mA." tex="R = \frac{V_{pin} - V_f}{I}" symbols={[["R","rezistența rezistorului de limitare","Ω"],["V_{pin}","tensiunea pinului în starea HIGH: 5 V la Uno, 3,3 V la ESP32","V"],["V_f","tensiunea directă a LED-ului, circa 2 V pentru roșu","V"],["I","curentul dorit prin LED","A"]]}>
+
+Exemplu: $(5 - 2) / 0{,}015 = 200$ Ω. Următoarea valoare standard în sus este 220 Ω, care dă $3 / 220 = 13{,}6$ mA.
+
+</Formula>
+
+Demonstrația de mai jos are patru moduri: Blink, buton, ADC și PWM. Secțiunea aceasta folosește primul mod, iar secțiunile următoare revin la celelalte.
+
+<McuPinLab />
+
+<Callout type="exercise" title="Trei experimente în modul Blink">
+
+1. Pune rezistorul pe 100 Ω. De ce se face roșu curentul?
+2. Găsește cel mai mic rezistor care ține curentul sub 20 mA. Se potrivește cu $3\ \text{V} / 20\ \text{mA}$?
+3. Schimbă perioada de clipire. Depinde curentul prin LED de ea?
+
+</Callout>
+
+Un pin nu este o sursă de alimentare. Fiecare are o limită de curent, la fel ca un grup de pini și cipul întreg.
+
+<Columns>
+<Column>
+
+| Limita | ATmega328P (Uno) | ESP32 |
+|---|---|---|
+| Tensiunea pinului pe HIGH | 5 V | 3,3 V |
+| Curent recomandat pe pin | 20 mA | 20 mA |
+| Maxim absolut pe pin | 40 mA | 40 mA |
+| Totalul pe grup sau pe cip | 100 mA pe grup de pini, 200 mA pe cip | 1,1 A însumat pe toți pinii |
+
+</Column>
+<Column>
+
+<Compare title="Sarcina direct pe pin sau printr-un tranzistor" options={["Direct pe pin", "Printr-un tranzistor"]} rows={[["Potrivit pentru", "un LED, până la circa 20 mA", "relee, motoare, benzi LED"], ["Alimentarea sarcinii", "cei 5 V sau 3,3 V ai cipului", "a ei, de exemplu 12 V"], ["Curentul dat de pin", "tot curentul sarcinii", "doar curentul de bază sau de grilă"], ["Bobină sau motor", "niciodată", "cu diodă de descărcare"]]} verdict="Pinul comandă tranzistorul, iar tranzistorul duce sarcina." />
+
+</Column>
+</Columns>
+
+Orice sarcină mai mare decât un LED, de exemplu un releu, un motor sau o bandă LED de 12 V, trece printr-un <Term id="transistor">tranzistor</Term> sau printr-un <Term id="mosfet">MOSFET</Term> pentru nivel logic. Pinul comandă doar baza sau grila, iar sarcina își ia curentul de la sursa ei. Bobina unui <Term id="relay">releu</Term> sau un motor au nevoie și de o <Term id="flyback-diode">diodă de descărcare</Term> în paralel: când tranzistorul se blochează, curentul bobinei continuă prin diodă în loc să facă un vârf care poate ajunge la sute de volți. Lecția [Relee, motoare și difuzoare](/ro/lessons/relays-motors-speakers) face calculul complet.
+
+<Callout type="warning" title="Niciun motor pe un pin">
+
+Un motor mic de 5 V consumă 100 până la 300 mA și mult mai mult la pornire. Legat direct la un pin, depășește limita de 40 mA și poate distruge pinul, iar vârfurile lui de tensiune pot reseta cipul.
+
+</Callout>
+
+<InShort>Un pin de ieșire este un comutator spre alimentare sau spre masă, bun pentru circa 20 mA. Un LED primește un rezistor serie, $R = (V_{pin} - V_f) / I$, iar orice sarcină mai mare primește un tranzistor.</InShort>
+
+## Intrarea GPIO
+
+<Columns>
+<Column>
+
+Ca intrare, un pin măsoară o tensiune și raportează 1 sau 0. Cipul o compară cu două praguri, <Term id="logic-level">nivelurile logice</Term>. La un ATmega328P de 5 V, orice sub 1,5 V se citește 0, iar orice peste 3 V se citește 1. Între ele rezultatul nu este definit.
+
+Un pin de intrare nu absoarbe aproape niciun curent, sub 1 µA. Lăsat neconectat, adică în gol, capătă sarcini electrice de la mână și de la firele din jur și citește valori la întâmplare. Fiecare intrare are nevoie de un nivel definit: un <Term id="pull-up-resistor">rezistor de pull-up</Term> la alimentare sau un rezistor de pull-down la masă.
+
+</Column>
+<Column>
+
+<Analogy title="O ușă cu arc" icon="🚪" limits="Un arc nu are practic întârziere. Contactele metalice ale unui buton vibrează milisecunde întregi, iar cipul vede asta.">
+
+Pull-up-ul este un arc care ține ușa închisă (pinul citește 1). Apăsarea butonului deschide ușa împotriva arcului (pinul citește 0). Fără arc, ușa se bălăngăne la orice curent de aer: aceasta este o intrare în gol.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Pragurile logice ale microcontrolerului ATmega328P" kind="def" def="Pragurile logice ale unei intrări digitale sunt tensiunea sub care intrarea este citită garantat ca 0 ($V_{IL}$) și tensiunea peste care este citită garantat ca 1 ($V_{IH}$). La ATmega328P ele sunt fracțiuni din tensiunea de alimentare; pentru tensiuni cuprinse între cele două praguri, rezultatul citirii nu este garantat." tex="V_{IL} = 0{,}3 \, V_{DD} \qquad V_{IH} = 0{,}6 \, V_{DD}" symbols={[["V_{DD}", "tensiunea de alimentare", "V"], ["V_{IL}", "cea mai mare tensiune citită încă 0", "V"], ["V_{IH}", "cea mai mică tensiune citită 1", "V"]]}>
+
+La 5 V: 0 sub 1,5 V, 1 peste 3 V. ESP32 folosește $0{,}25\,V_{DD}$ și $0{,}75\,V_{DD}$: 0,83 V și 2,48 V la 3,3 V.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Divizorul pentru adaptarea nivelului de la 5 V la 3,3 V" kind="explain" def="Un divizor rezistiv furnizează la ieșire o fracțiune fixă din tensiunea de intrare. Aici el coboară nivelul unui semnal logic de 5 V la aproximativ 3,3 V, nivelul logic al pinilor unui ESP32, care nu suportă 5 V. Soluția este potrivită pentru semnale lente; pentru semnale rapide se folosesc circuite de translatare a nivelului." tex="V_{out} = V_{in} \, \frac{R_2}{R_1 + R_2}" symbols={[["V_{in}","tensiunea semnalului de intrare","V"],["V_{out}","tensiunea aplicată pinului","V"],["R_1","rezistorul serie, dinspre semnalul de 5 V","Ω"],["R_2","rezistorul spre masă","Ω"]]}>
+
+10 kΩ în serie și 20 kΩ la masă dau $5 \cdot 20 / 30 = 3{,}33$ V, sub limita de 3,6 V a unui pin de ESP32 și peste pragul lui de 2,48 V.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Callout type="info" title="Pull-up-ul intern">
+
+`pinMode(2, INPUT_PULLUP)` leagă în ATmega328P un rezistor de circa 20 până la 50 kΩ de la pin la 5 V. Un buton de la pin la masă dă atunci 1 când este liber și 0 când este apăsat. Cu butonul apăsat, prin rezistor trec doar $5 / 35\,\text{k}\Omega \approx 0{,}14$ mA.
+
+</Callout>
+
+```cpp
+const int BUTTON = 2;
+const int LED = 13;
+
+void setup() {
+  pinMode(BUTTON, INPUT_PULLUP);   // liber = HIGH, apăsat = LOW
+  pinMode(LED, OUTPUT);
+}
+
+void loop() {
+  bool pressed = digitalRead(BUTTON) == LOW;
+  digitalWrite(LED, pressed ? HIGH : LOW);
+}
+```
+
+<Quiz
+  id="mcup-pullup"
+  question="Un buton leagă pinul 2 la masă, iar pinul este configurat cu INPUT_PULLUP. Ce returnează digitalRead(2) cât timp butonul este apăsat?"
+  options={["HIGH, pentru că pull-up-ul ține pinul la 5 V", "LOW, pentru că butonul leagă pinul la masă", "O valoare la întâmplare, pentru că pinul este în gol", "HIGH cât timp este apăsat, LOW după eliberare"]}
+  answer={1}
+  explanation="Pull-up-ul intern de circa 20 până la 50 kΩ ține pinul la 5 V doar cât timp butonul este deschis. Apăsat, butonul leagă pinul la masă, deci se citește LOW, iar prin pull-up trec circa 0,1 până la 0,25 mA."
+/>
+
+Contactele metalice ale unui buton nu se închid curat. Se lovesc, sar înapoi și se lovesc din nou timp de câteva milisecunde, deci o apăsare poate da 5 până la 10 fronturi. Această <Term id="contact-bounce">vibrație a contactelor</Term> este prea rapidă pentru ochi, dar nu și pentru un cip care citește pinul de un milion de ori pe secundă.
+
+<Steps title="De ce sare un numărător de apăsări și cum îl repară debounce-ul">
+<Step title="Apăsarea">
+
+Butonul se închide la $t = 0$. Pinul coboară de la 5 V la 0 V.
+
+</Step>
+<Step title="Vibrația">
+
+Timp de circa 5 ms contactele se deschid și se închid din nou. Pinul arată mai multe fronturi descrescătoare, iar un numărător de fronturi sare cu 4 sau 5.
+
+</Step>
+<Step title="Debounce în software">
+
+Accepți o valoare nouă doar după ce pinul a stat neschimbat 10 până la 50 ms. O vibrație scurtă nu durează niciodată atât, deci este ignorată.
+
+</Step>
+<Step title="Debounce în hardware">
+
+Un filtru RC de circa 10 kΩ și 100 nF ($\tau = 1$ ms) netezește fronturile, iar un <Term id="schmitt-trigger">trigger Schmitt</Term> transformă curba lentă înapoi într-un singur front curat.
+
+</Step>
+</Steps>
+
+<Callout type="exercise" title="Înapoi în demonstrație: modul buton">
+
+1. Ține butonul apăsat circa o jumătate de secundă, cu vibrația pornită, apoi eliberează-l. Câte fronturi descrescătoare arată pinul brut și câte apăsări numără valoarea cu debounce?
+2. Oprește vibrația. Cele două numere sunt acum egale?
+
+</Callout>
+
+**5 V și 3,3 V împreună.** Un pin de ESP32 nu are voie să vadă mai mult de 3,6 V, deci un semnal de 5 V spre el are nevoie de divizorul de mai sus. Invers, o ieșire de 3,3 V spre un Uno de 5 V se citește 1, pentru că 3,3 V este peste pragul de 3 V, dar cu o rezervă de doar 0,3 V. O ieșire încărcată care scade sub 3 V nu mai dă un 1 sigur. Pentru linii bidirecționale, ca la I2C, sau pentru semnale rapide, folosești un translator de nivel: un MOSFET și două pull-up-uri pe linie (circuitul cu BSS138) sau un cip ca TXS0108E.
+
+<InShort>O intrare nu trebuie lăsată niciodată în gol: îi dai un pull-up sau un pull-down. Fiecare buton are nevoie de debounce, iar pe un pin de 3,3 V nu pui niciodată 5 V.</InShort>
+
+## ADC-ul
+
+<Columns>
+<Column>
+
+<Term id="adc">ADC-ul</Term> compară tensiunea pinului cu o tensiune de referință și dă un număr întreg. Un ADC cu $n$ biți are $2^n$ pași. ADC-ul de 10 biți al lui Uno are 1024 de pași pe o referință de 5 V, deci un pas este $5 / 1024 = 4{,}88$ mV. ESP32 are un ADC de 12 biți: 4096 de pași pe circa 3,3 V, de câte 0,81 mV. Rotunjirea la pași întregi este <Term id="quantisation">cuantizarea</Term>.
+
+</Column>
+<Column>
+
+<Analogy title="O riglă cu diviziuni de milimetru" icon="📏" limits="O riglă nu derivă. Un ADC real adaugă și zgomot, iar la ESP32 se curbează lângă capetele domeniului.">
+
+Referința este lungimea riglei, iar biții spun câte diviziuni are. Citești ultima diviziune pe care a depășit-o marginea, nu lungimea exactă. O riglă de 10 biți pe 5 V are 1024 de diviziuni, la 4,88 mV una de alta.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+ADC-ul lui ATmega328P găsește codul prin aproximări succesive: încearcă câte un bit, de la cel mai mare, ca într-un joc cu „mai mare” și „mai mic”. Iată pașii pentru 1,465 V pe o referință de 5 V:
+
+<Steps title="Aproximări succesive pentru 1,465 V">
+<Step title="Bitul 9: încearcă 512">
+
+Codul 512 înseamnă 2,5 V. Intrarea este mai mică, deci bitul 9 este 0.
+
+</Step>
+<Step title="Bitul 8: încearcă 256">
+
+Codul 256 înseamnă 1,25 V. Intrarea este mai mare, deci bitul 8 este 1. Codul este acum 256.
+
+</Step>
+<Step title="Biții 7 până la 0">
+
+Încearcă 384 (1,875 V, nu), 320 (1,563 V, nu), 288 (1,406 V, da), 304 (1,484 V, nu), 296 (1,445 V, da), 300 (1,465 V, da), 302 și 301 (nu).
+
+</Step>
+<Step title="Rezultatul">
+
+După 10 comparații codul este 300. Pe Uno, fiecare conversie durează 13 tacte ADC la 125 kHz, adică 104 µs.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Conversia tensiune-cod și invers" kind="explain" def="Un convertor analog-numeric pe $n$ biți împarte intervalul de la 0 la tensiunea de referință în $2^n$ trepte egale și furnizează numărul treptei în care se află tensiunea de intrare. Înmulțind codul cu mărimea unei trepte se reconstituie tensiunea, cu o eroare de cel mult o treaptă." tex="N = \left\lfloor \frac{V_{in}}{V_{ref}} \cdot 2^{n} \right\rfloor \qquad V \approx N \cdot \frac{V_{ref}}{2^{n}}" symbols={[["N","codul furnizat de ADC",""],["V_{in}","tensiunea de intrare","V"],["V","tensiunea reconstituită din cod","V"],["n","numărul de biți",""],["V_{ref}","tensiunea de referință","V"]]}>
+
+Pe Uno ($n = 10$, $V_{ref} = 5$ V), $N = 512$ înseamnă 2,5 V, iar $N = 300$ înseamnă 1,465 V. Un ESP32 ($n = 12$, $V_{ref} = 3{,}3$ V) dă codul 1818 pentru aceeași tensiune de 1,465 V.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Reducerea zgomotului prin medierea citirilor" kind="explain" def="Medierea a $N$ citiri afectate de zgomot aleator independent reduce abaterea standard a zgomotului de $\sqrt{N}$ ori. Pentru a înjumătăți zgomotul sunt necesare de patru ori mai multe citiri; erorile sistematice, de exemplu decalajul, nu se reduc prin mediere." tex="\sigma_{N} = \frac{\sigma}{\sqrt{N}}" symbols={[["\\sigma", "zgomotul aleator al unei citiri", "V"], ["\\sigma_N", "zgomotul mediei", "V"], ["N", "numărul de citiri din medie", ""]]}>
+
+16 citiri reduc zgomotul de la 8 mV la 2 mV și durează $16 \cdot 0{,}1 = 1{,}6$ ms pe Uno. Media nu elimină un decalaj (offset) și nici o derivă lentă.
+
+</Formula>
+
+</Column>
+</Columns>
+
+ADC-ul lui Uno dă cel mult circa 10 000 de citiri pe secundă: aceasta este <Term id="sampling-rate">rata lui de eșantionare</Term>. Ajunge pentru temperatură sau pentru un potențiometru, dar este prea puțin pentru audio. ESP32 citește mai repede, dar ADC-ul lui se curbează lângă 0 V și lângă capătul de sus al domeniului, deci ține semnalele importante la mijloc.
+
+```cpp
+void setup() {
+  Serial.begin(9600);
+  pinMode(9, OUTPUT);
+}
+
+void loop() {
+  int code = analogRead(A0);                  // 0 ... 1023
+  float volts = code * 5.0 / 1024;            // 4,88 mV pe pas
+  int level = map(code, 0, 1023, 0, 255);     // scalează la 0 ... 255
+  analogWrite(9, level);                      // luminozitatea LED-ului urmează potențiometrul
+  Serial.println(volts);
+  delay(50);
+}
+```
+
+Un <Term id="potentiometer">potențiometru</Term> între 5 V și masă, cu cursorul pe A0, este cea mai simplă intrare analogică: la mijloc codul este 512, iar `map(512, 0, 1023, 0, 255)` dă 127, pentru că `map` din Arduino lucrează cu numere întregi. Un <Term id="ntc-thermistor">termistor NTC</Term> de 10 kΩ într-un <Term id="voltage-divider">divizor de tensiune</Term> cu un rezistor fix de 10 kΩ dă 2,5 V și codul 512 la 25 °C. Lecția [Senzori și traductoare](/ro/lessons/sensors-transducers) transformă codul înapoi în grade. Citirile reale sar cu câteva coduri din cauza zgomotului de pe alimentare și de pe fire, iar un condensator de 100 nF de la pin la masă ajută.
+
+<Callout type="exercise" title="Înapoi în demonstrație: modul ADC">
+
+1. Mișcă potențiometrul până când codul se schimbă cu unu. Câți milivolți a fost nevoie pe Uno și câți pe ESP32?
+2. Pune intrarea la 1,465 V pe Uno. Obții codul 300 din pașii de mai sus?
+
+</Callout>
+
+<InShort>Un ADC de $n$ biți împarte referința în $2^n$ pași și dă pasul în care cade intrarea: 4,88 mV pe pas pe Uno, 0,81 mV pe ESP32. Media a $N$ citiri reduce zgomotul de $\sqrt{N}$ ori.</InShort>
+
+## PWM
+
+<Columns>
+<Column>
+
+Un pin digital nu are o stare „pe jumătate pornit”. <Term id="pwm">PWM</Term>, modulația în lățime a impulsurilor, îl pornește și îl oprește rapid și schimbă partea din fiecare perioadă petrecută la 5 V. Această parte este <Term id="duty-cycle">factorul de umplere</Term> $D$.
+
+`analogWrite(pin, valoare)` primește o valoare de la 0 la 255. Pe Uno, pinii 3, 9, 10 și 11 lucrează la circa 490 Hz, iar pinii 5 și 6 la circa 980 Hz.
+
+</Column>
+<Column>
+
+<Analogy title="Un întrerupător apăsat foarte repede" icon="💡" limits="Ochiul face media peste circa 100 Hz. O sarcină lentă face și ea media, dar una rapidă, ca intrarea unui amplificator audio, vede fiecare front.">
+
+Aprinde o lampă o secundă și stinge-o trei, iar și iar, și camera primește în medie un sfert din lumină. Fă asta de 490 de ori pe secundă și ochiul nu mai vede comutarea, ci doar o lampă mai slabă.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De la factorul de umplere la o tensiune constantă">
+<Step title="Pinul">
+
+Pinul stă la 5 V timp de $D \cdot T$ și la 0 V în restul fiecărei perioade $T$.
+
+</Step>
+<Step title="Media">
+
+Pe o perioadă, media este $D \cdot 5$ V: 25 % dau 1,25 V.
+
+</Step>
+<Step title="O sarcină lentă face singură media">
+
+Un LED comutat la 490 Hz pare aprins continuu și mai slab. Un motor de curent continuu are inerție și răspunde la medie, deci PWM-ul îi stabilește turația. Amândouă trec printr-un tranzistor când au nevoie de mai mult de 20 mA.
+
+</Step>
+<Step title="Un filtru RC pentru o tensiune adevărată">
+
+Un <Term id="low-pass-filter">filtru trece-jos</Term> păstrează media și elimină cea mai mare parte din comutare. Cu 10 kΩ și 1 µF, <Term id="time-constant">constanta de timp</Term> este 10 ms, iar <Term id="cutoff-frequency">frecvența de tăiere</Term> este 15,9 Hz, mult sub 490 Hz.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Media unui semnal PWM" kind="explain" def="Un semnal PWM comută periodic între 0 și tensiunea $V_{pin}$; factorul de umplere $D$ este raportul dintre durata impulsului și perioadă. Valoarea medie a tensiunii este $D \cdot V_{pin}$. Inductanța și inerția unui motor netezesc impulsurile, astfel încât motorul răspunde la această valoare medie." tex="V_{med} = D \cdot V_{pin} = \frac{\text{valoare}}{255} \cdot V_{pin}" symbols={[["V_{med}","valoarea medie a tensiunii","V"],["D","factorul de umplere, fracțiunea din perioadă în starea HIGH",""],["V_{pin}","tensiunea pinului în starea HIGH","V"],["\\text{valoare}","argumentul funcției analogWrite, de la 0 la 255",""]]}>
+
+`analogWrite(9, 64)` dă $D = 64/255 = 25{,}1$ % și, la 5 V, o medie de 1,25 V.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Ondulația după filtrul RC" kind="explain" def="După filtrul RC, tensiunea obținută din semnalul PWM nu este perfect continuă: în fiecare perioadă ea crește și scade puțin în jurul valorii medii. Această ondulație este maximă pentru un factor de umplere de 50 % și scade când constanta de timp $RC$ este mult mai mare decât perioada semnalului PWM." tex="\Delta V \approx V_{pin} \, D (1 - D) \, \frac{T}{\tau} \qquad f_c = \frac{1}{2 \pi \tau}" symbols={[["\\Delta V","ondulația, vârf la vârf","V"],["V_{pin}","amplitudinea semnalului PWM","V"],["D","factorul de umplere",""],["T","perioada semnalului PWM, $1 / f$","s"],["\\tau","constanta de timp $R C$ a filtrului","s"],["f_c","frecvența de tăiere a filtrului","Hz"]]}>
+
+Este valabilă când $T$ este mult mai mic decât $\tau$. Exemplu: $V_{pin} = 5$ V, $D = 50$ % și $\tau = 10$ ms dau 0,26 V la 490 Hz și 0,13 V la 980 Hz. Un condensator mai mare dă o <Term id="ripple">ondulație</Term> mai mică, dar un răspuns mai lent.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Circuitul din atelier este aceeași idee, încetinită ca s-o poți urmări: un PWM de 25 % la 50 Hz într-un filtru de 10 kΩ și 10 µF ($\tau = 0{,}1$ s).
+
+<CircuitPlayground example="pwm-duty" />
+
+<Callout type="exercise" title="Experimente cu PWM">
+
+1. În atelier, citește tensiunea pe condensator după ce s-a stabilizat. Este $0{,}25 \cdot 5 = 1{,}25$ V? Cât durează până ajunge acolo?
+2. Estimează ondulația cu formula ($T = 20$ ms, $\tau = 0{,}1$ s) și compar-o cu ce arată osciloscopul.
+3. Înapoi în demonstrația de sus, modul PWM: pornește filtrul RC și pune 50 %. Compară ondulația la 490 Hz și la 980 Hz.
+
+</Callout>
+
+<Callout type="info" title="Impulsuri pentru servomotor">
+
+Un servomotor de modelism citește lățimea unui impuls care se repetă la fiecare 20 ms: 1 ms pentru un capăt, 1,5 ms pentru mijloc și 2 ms pentru celălalt capăt. Este un factor de umplere de 5 până la 10 % la 50 Hz, pe care biblioteca `Servo` îl face cu un timer.
+
+</Callout>
+
+Pe un ESP32, aceleași idei arată așa în MicroPython. PWM-ul lui poate lucra la aproape orice frecvență, iar ADC-ul dă 12 biți.
+
+```python
+from machine import Pin, ADC, PWM
+import time
+
+led = PWM(Pin(2), freq=1000)            # PWM de 1 kHz pe GPIO2
+pot = ADC(Pin(34))                      # un canal ADC1 pe GPIO34
+pot.atten(ADC.ATTN_11DB)                # citește până la circa 3,3 V
+
+while True:
+    code = pot.read()                   # 0 ... 4095
+    led.duty(code // 4)                 # factor de umplere de la 0 la 1023
+    print(code, code * 3.3 / 4096)
+    time.sleep_ms(100)
+```
+
+<InShort>PWM-ul fixează o tensiune medie $D \cdot V_{pin}$ cu un pin care stă doar la 0 V sau la 5 V. O sarcină lentă face singură media, iar un filtru RC o transformă într-o tensiune constantă cu o ondulație mică.</InShort>
+
+## Timere și întreruperi
+
+<Columns>
+<Column>
+
+`delay(500)` oprește tot programul o jumătate de secundă: niciun buton nu este citit și niciun octet primit nu este prelucrat. Un timer este un numărător hardware care merge singur, de la <Term id="clock-signal">ceasul</Term> sistemului. `millis()` din Arduino citește unul dintre ele și dă milisecundele de la pornire.
+
+Programul verifică timpul și face fiecare treabă când îi vine rândul, deci mai multe treburi împart aceeași buclă. Numărătorul trece prin zero după $2^{32}$ ms, adică 49,7 zile; scăderea `now - last` funcționează corect și peste acest punct.
+
+</Column>
+<Column>
+
+```cpp
+const unsigned long PERIOD = 500;   // ms
+unsigned long last = 0;
+bool ledOn = false;
+
+void setup() { pinMode(13, OUTPUT); }
+
+void loop() {
+  unsigned long now = millis();
+  if (now - last >= PERIOD) {       // blink fără delay
+    last = now;
+    ledOn = !ledOn;
+    digitalWrite(13, ledOn);
+  }
+  // restul treburilor rulează aici la fiecare trecere
+}
+```
+
+</Column>
+</Columns>
+
+Un timer numără rar direct ceasul de 16 MHz. De obicei un <Term id="timer-prescaler">prescaler</Term> îl divide mai întâi, iar un registru de comparare repornește numărarea la o valoare aleasă, la egalitate (compare match). Așa obții un tact cu orice frecvență ai nevoie.
+
+<Steps title="Un tact de 1 kHz pe Uno">
+<Step title="Prescalerul">
+
+16 MHz împărțit la 64 dă 250 kHz: timerul numără o dată la 4 µs.
+
+</Step>
+<Step title="Egalitatea">
+
+Numeri de la 0 la 249, adică 250 de impulsuri, apoi o iei de la capăt: $250\,\text{kHz} / 250 = 1$ kHz.
+
+</Step>
+<Step title="Valoarea din registru">
+
+Scrii 249 în registrul de comparare, OCR2A pentru timerul 2 (timerul 0 este deja folosit de `millis()`). Timerul setează un indicator (flag) la fiecare 1 ms.
+
+</Step>
+<Step title="Tacte mai lente">
+
+Pentru 1 Hz folosești timerul 1 de 16 biți și împarți la 1024: $16\,\text{MHz} / 1024 = 15\,625$ de impulsuri pe secundă, deci valoarea de comparare este 15 624.
+
+</Step>
+</Steps>
+
+<Formula title="Frecvența evenimentelor temporizatorului în modul de comparare" kind="explain" def="În modul de comparare, temporizatorul numără de la zero până la valoarea registrului de comparare OCR, apoi reia numărarea și generează un eveniment, de exemplu o întrerupere. Frecvența acestor evenimente este frecvența ceasului împărțită la factorul prescalorului și la $\text{OCR} + 1$." tex="f_{tact} = \frac{f_{clk}}{p \cdot (\text{OCR} + 1)}" symbols={[["f_{tact}","frecvența evenimentelor de comparare","Hz"],["f_{clk}","frecvența ceasului sistemului, 16 MHz la Uno","Hz"],["p","factorul prescalorului: 1, 8, 64, 256 sau 1024",""],["\\text{OCR}","valoarea din registrul de comparare",""]]}>
+
+Verificare: cu $p = 64$ și $\text{OCR} = 249$, $16\,000\,000 / (64 \cdot 250) = 1000$ Hz. OCR trebuie să fie reprezentabil în temporizator: de la 0 la 255 la un temporizator de 8 biți, de la 0 la 65 535 la Timer1.
+
+</Formula>
+
+<Columns>
+<Column>
+
+O întrerupere face cipul să lase ce face și să ruleze o funcție scurtă, <Term id="interrupt-service-routine">rutina de tratare a întreruperii</Term> (ISR), chiar în momentul unui eveniment: o egalitate la timer, un octet sosit sau un pin care se schimbă. `attachInterrupt` o pregătește pentru un pin, astfel încât un impuls rapid nu se pierde nici când bucla este ocupată.
+
+O ISR trebuie să dureze doar câteva microsecunde: setează un indicator sau incrementează un contor și lasă `loop()` să facă munca lentă. În ISR, `delay()` nu funcționează, iar `Serial.print` se poate bloca. Declară `volatile` variabilele folosite și de ISR, ca codul compilat să le citească din memorie de fiecare dată, nu dintr-o copie veche ținută într-un registru.
+
+</Column>
+<Column>
+
+<Analogy title="O sonerie în loc să verifici ușa" icon="🔔" limits="Poți ignora o sonerie. Cipul răspunde mereu la o întrerupere activată, în câteva cicluri de ceas.">
+
+Interogarea (polling) înseamnă să mergi la ușă în fiecare minut ca să vezi dacă e cineva. O întrerupere este o sonerie: îți vezi de treabă, iar soneria te cheamă chiar când sosește musafirul. Deschizi, iei coletul și te întorci, fără să începi o discuție lungă pe hol.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+```cpp
+volatile unsigned long pulses = 0;
+
+void onPulse() { pulses++; }        // ISR: scurtă, fără delay, fără Serial
+
+void setup() {
+  pinMode(2, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(2), onPulse, FALLING);
+}
+```
+
+<InShort>Timerele numără un ceas divizat, $f_{clk} / (p \cdot (\text{OCR} + 1))$: 16 MHz, 64 și 250 dau 1 kHz. Folosește `millis()` în loc de `delay()` și ține ISR-urile la câteva microsecunde.</InShort>
+
+## Magistrale de comunicație
+
+Perifericele mută și octeți. Trei magistrale seriale acoperă aproape orice senzor, afișaj sau modul pe care îl legi la un microcontroler.
+
+<Cards cols={3}>
+<Card title="UART" icon="📟">
+
+Două fire, TX și RX, încrucișate: TX-ul unui dispozitiv merge la RX-ul celuilalt. Nu există linie de ceas: ambele părți stabilesc dinainte <Term id="baud-rate">viteza în baud</Term>. Fiecare octet pleacă cu un bit de start, 8 biți de date și un bit de stop, deci 9600 baud mută 960 de octeți pe secundă.
+
+</Card>
+<Card title="I2C" icon="🔗">
+
+Două fire, SDA (date) și SCL (ceas), comune pentru mai multe dispozitive. Fiecare dispozitiv are o adresă de 7 biți, de exemplu 0x76 pentru un BME280 sau 0x3C pentru un OLED. Ambele linii au nevoie de pull-up-uri, de obicei de 4,7 kΩ. Viteza: 100 kHz standard, 400 kHz în modul rapid.
+
+</Card>
+<Card title="SPI" icon="⚡">
+
+Patru fire: MOSI, MISO, SCK și CS (selecția cipului). Un master trimite și primește date în același timp, cu 8 MHz pe Uno și până la 80 MHz pe ESP32. Fiecare dispozitiv are linia lui CS, pe care o tragi la 0 ca să vorbești cu el.
+
+</Card>
+</Cards>
+
+<Term id="uart">UART-ul</Term> trimite fiecare bit pentru un timp fix, iar receptorul îl eșantionează pe la mijloc, deci cele două ceasuri trebuie să fie egale cu o toleranță de circa 2 %. <Term id="i2c-bus">Magistrala I2C</Term> trage liniile la 0 și lasă pull-up-urile să le ridice. Niciun dispozitiv nu forțează o linie în 1, deci două dispozitive nu pot pune niciodată o linie în scurtcircuit între alimentare și masă. <Term id="spi-bus">Magistrala SPI</Term> este un <Term id="shift-register">registru de deplasare</Term> întins peste două cipuri: fiecare impuls de ceas mută câte un bit în fiecare sens.
+
+<Columns>
+<Column>
+
+<Formula title="Durata transmiterii unui octet prin UART" kind="explain" def="În formatul uzual 8N1 (8 biți de date, fără bit de paritate, un bit de stop), fiecare octet transmis prin UART este încadrat de un bit de start și un bit de stop, deci ocupă linia pe durata a 10 biți. La 9600 baud se transmit astfel aproximativ 960 de octeți pe secundă." tex="t_{octet} = \frac{10}{\text{baud}}" symbols={[["t_{octet}","durata transmiterii unui octet: bitul de start, 8 biți de date și bitul de stop","s"],["\\text{baud}","viteza de transmisie","bit/s"]]}>
+
+La 9600 baud un bit durează $1 / 9600 = 104$ µs, iar un octet 1,04 ms, deci prin legătură trec 960 de octeți pe secundă.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Timpul de creștere al unei linii I2C" kind="def" def="Timpul de creștere al unei linii I2C este intervalul în care tensiunea liniei crește de la 30 % la 70 % din tensiunea de alimentare, în timp ce rezistorul de ridicare (pull-up) încarcă capacitatea magistralei. El este proporțional cu produsul dintre rezistență și capacitate, iar standardul I2C îl limitează la 1000 ns pentru 100 kHz și la 300 ns pentru 400 kHz." tex="t_r \approx 0{,}85 \, R_p \, C_b" symbols={[["R_p", "rezistorul de pull-up", "Ω"], ["C_b", "capacitatea cablajului și a pinilor", "F"], ["t_r", "timpul de la 30 % la 70 % din alimentare", "s"]]}>
+
+Cu 200 pF, 4,7 kΩ dau 0,8 µs: se încadrează în limita de 1 µs la 100 kHz, dar depășesc limita de 0,3 µs la 400 kHz, unde este potrivit 1,5 kΩ (0,25 µs).
+
+</Formula>
+
+</Column>
+</Columns>
+
+| | UART | I2C | SPI |
+|---|---|---|---|
+| Fire (plus masa) | 2: TX, RX | 2: SDA, SCL | 3 + câte un CS pe dispozitiv |
+| Ceas | niciunul, viteză stabilită | de la master, pe SCL | de la master, pe SCK |
+| Viteză tipică | 9600 până la 115 200 baud | 100 sau 400 kHz | 1 până la 80 MHz |
+| Dispozitive pe magistrală | 2 | mai multe, fiecare cu adresa lui (7 biți) | câte unul pe linie CS |
+| Pinii pe Uno | 0 (RX), 1 (TX) | A4 (SDA), A5 (SCL) | 11, 12, 13, 10 (CS) |
+| Dispozitive tipice | modul GPS, modul Bluetooth, monitorul serial al PC-ului | senzor BME280, afișaj OLED, ceas de timp real | card SD, afișaj TFT, ADC rapid |
+
+<Timeline title="De la primul cip UART la ESP32">
+<Milestone year="1971" title="UART pe un singur cip">Western Digital vinde WD1402A, unul dintre primele emițătoare-receptoare seriale pe un singur cip.</Milestone>
+<Milestone year="1980" title="Intel 8051">Intel pune timere, un UART și porturi de intrare/ieșire lângă procesor, pe același cip. Variante ale lui 8051 se fabrică și azi.</Milestone>
+<Milestone year="1982" title="I2C">Philips proiectează magistrala I2C pe două fire, ca să lege cipurile din televizoare.</Milestone>
+<Milestone year="anii 1980" title="SPI">Motorola introduce magistrala SPI pe patru fire, împreună cu microcontrolerele ei.</Milestone>
+<Milestone year="2005" title="Arduino">O echipă de la Interaction Design Institute Ivrea, din Italia, pornește Arduino, o placă AVR ieftină cu un mediu de programare simplu.</Milestone>
+<Milestone year="2016" title="ESP32">Espressif lansează ESP32: două nuclee, Wi-Fi, Bluetooth, un ADC de 12 biți și multe timere pentru câțiva dolari.</Milestone>
+</Timeline>
+
+<InShort>UART folosește două fire încrucișate și o viteză stabilită dinainte, I2C două fire comune cu pull-up-uri și adrese, iar SPI patru fire rapide cu câte un CS pe dispozitiv.</InShort>
+
+<UseCases title="Unde întâlnești aceste periferice" intro="Orice produs embedded combină aceleași câteva blocuri.">
+<UseCase sector="Casă" icon="🌡️" title="Termostat" impact="ADC, I2C, GPIO și PWM.">Un NTC pe ADC sau un senzor pe I2C măsoară camera, butoanele de pe GPIO stabilesc ținta, iar un releu sau o vană comandată prin PWM face încălzirea.</UseCase>
+<UseCase sector="Auto" icon="🚗" title="Modul de caroserie" impact="Timere, PWM și magistrale.">Un microcontroler din ușă citește comutatoare, reglează luminile prin PWM și comunică cu restul mașinii pe o magistrală CAN, pe două fire, comună pentru zeci de module.</UseCase>
+<UseCase sector="Drone" icon="🚁" title="Controler de zbor" impact="SPI la câțiva MHz.">Giroscopul este citit pe SPI de mii de ori pe secundă, timerele fac PWM-ul pentru cele patru regulatoare de motor, iar GPS-ul vine pe un UART.</UseCase>
+<UseCase sector="Purtabile" icon="⌚" title="Brățară de fitness" impact="Întreruperile economisesc bateria.">Cipul doarme până când o întrerupere de la senzorul de mișcare sau de la un timer îl trezește, deci o baterie mică ține zile întregi.</UseCase>
+<UseCase sector="Industrie" icon="🏭" title="Traductor de proces" impact="ADC și UART pe cabluri lungi.">Un traductor de presiune își citește senzorul în punte cu ADC-ul, face media citirilor și le trimite pe un UART transformat în RS-485, care ajunge la sute de metri.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Problemele folosesc formulele din lecție: divizorul și codul ADC, comanda unui tranzistor, impulsurile unui timer și timpii pe magistrale. Sunt ordonate de la ușor la greu.
+
+<Problem title="Un termometru de cameră pe A0" level={1} given={["NTC 10 kΩ la 25 °C, B = 3950 K, de la A0 la masă", "10 kΩ de la 5 V la A0", "Uno: 10 biți, referință de 5 V"]} find={["codurile la 20, 25 și 30 °C", "rezoluția în °C"]}>
+<Step title="La 25 °C">
+
+NTC-ul are 10 kΩ, deci $V = 5 \cdot 10 / 20 = 2{,}5$ V, iar codul este $\lfloor 2{,}5 / 5 \cdot 1024 \rfloor = 512$.
+
+</Step>
+<Step title="La 20 °C și 30 °C">
+
+NTC-ul are 12,5 kΩ și 8,04 kΩ. Tensiunile sunt 2,78 V și 2,23 V, iar codurile 569 și 456.
+
+</Step>
+<Step title="Rezoluția">
+
+$569 - 456 = 113$ coduri pe 10 °C înseamnă 11,3 coduri pe grad, deci un cod valorează circa 0,09 °C. Zgomotul de câteva coduri limitează citirea, nu ADC-ul.
+
+</Step>
+<Step title="Media și verificarea">
+
+Citești de 16 ori și faci media: zgomotul scade de 4 ori, iar citirea durează 1,6 ms. Verificare: un NTC mai cald are rezistență mai mică, deci tensiunea și codul scad, exact cum arată valorile de mai sus.
+
+</Step>
+<Answer>Codurile 569, 512 și 456 la 20, 25 și 30 °C, circa 0,09 °C pe cod.</Answer>
+</Problem>
+
+<Problem title="Un releu de 5 V comandat de la un pin" level={2} given={["bobina releului 5 V, 70 Ω", "tranzistor NPN (BC337), $V_{BE} = 0{,}7$ V, $V_{CE(sat)} = 0{,}2$ V", "pin de Uno, 5 V", "saturare cu $I_B = I_C / 10$"]} find={["rezistorul de bază $R_B$", "curentul pinului", "ce îi mai trebuie bobinei"]}>
+<Step title="Curentul bobinei">
+
+$5 / 70 = 71$ mA, peste maximul absolut de 40 mA al unui pin. Este nevoie de un tranzistor.
+
+</Step>
+<Step title="Curentul de bază">
+
+Ca să fii sigur că tranzistorul se saturează, iei $I_B = 71 / 10 = 7{,}1$ mA.
+
+</Step>
+<Step title="Rezistorul de bază">
+
+$R_B = (5 - 0{,}7) / 0{,}0071 = 605$ Ω. Cea mai apropiată valoare E12 de dedesubt este 560 Ω, care dă $4{,}3 / 560 = 7{,}7$ mA.
+
+</Step>
+<Step title="Dioda de descărcare">
+
+Un 1N4148 sau un 1N4007 în paralel cu bobina, cu catodul spre +5 V. Ea preia cei 69 mA ai bobinei când tranzistorul se blochează.
+
+</Step>
+<Step title="Verificare">
+
+Pinul dă 7,7 mA, sub 20 mA. Bobina primește $5 - 0{,}2 = 4{,}8$ V și 69 mA, iar $69 / 7{,}7 = 9$ este mult sub amplificarea în curent a unui BC337 (cel puțin 100), deci tranzistorul se saturează.
+
+</Step>
+<Answer>$R_B$ = 560 Ω, 7,7 mA din pin, 69 mA în bobină și o diodă de descărcare pe bobină.</Answer>
+</Problem>
+
+<Problem title="Un servomotor comandat de timerul 1" level={2} given={["Uno, 16 MHz, timerul 1 de 16 biți", "un impuls la fiecare 20 ms", "1 ms pentru 0°, 2 ms pentru 180°"]} find={["prescalerul și valoarea maximă", "valorile de comparare", "unghiul pe impuls"]}>
+<Step title="Prescalerul">
+
+16 MHz împărțit la 8 dă 2 MHz: un impuls de numărare la fiecare 0,5 µs.
+
+</Step>
+<Step title="Perioada">
+
+20 ms înseamnă $0{,}02 \cdot 2\,000\,000 = 40\,000$ de impulsuri, deci valoarea maximă este 39 999. Încape în 16 biți (până la 65 535).
+
+</Step>
+<Step title="Lățimea impulsului">
+
+1 ms înseamnă 2000 de impulsuri, 1,5 ms 3000, iar 2 ms 4000. Valoarea de comparare se mută între 2000 și 4000.
+
+</Step>
+<Step title="Rezoluția unghiului">
+
+2000 de impulsuri acoperă 180°, deci un impuls valorează 0,09°, mai fin decât poate urmări orice servomotor de modelism.
+
+</Step>
+<Step title="Verificare cu formula tactului">
+
+$16\,000\,000 / (8 \cdot 40\,000) = 50$ Hz, un cadru la fiecare 20 ms.
+
+</Step>
+<Answer>Prescaler 8, valoarea maximă 39 999, compararea între 2000 și 4000, 0,09° pe impuls.</Answer>
+</Problem>
+
+<Problem title="Un înregistrator meteo cu ESP32" level={3} given={["BME280 pe I2C la 100 kHz", "GPS pe UART la 9600 baud, circa 350 octeți/s", "card SD pe SPI la 20 MHz", "o linie de jurnal pe secundă", "magistrala I2C circa 200 pF (presupus)"]} find={["cât de ocupată e fiecare magistrală", "un pull-up pentru 400 kHz"]}>
+<Step title="GPS">
+
+La 9600 baud, UART-ul duce 960 de octeți pe secundă, deci este ocupat $350 / 960 = 36$ % din timp.
+
+</Step>
+<Step title="BME280">
+
+O citire înseamnă circa 11 octeți pe magistrală, de câte 9 impulsuri de ceas cu bitul de confirmare: 99 de biți la 100 kHz durează circa 1 ms, adică 0,1 % din fiecare secundă.
+
+</Step>
+<Step title="Cardul SD">
+
+Un bloc de 512 octeți are 4096 de biți, care durează 205 µs la 20 MHz, adică 0,02 % din fiecare secundă.
+
+</Step>
+<Step title="I2C mai rapid">
+
+La 400 kHz timpul de creștere trebuie să rămână sub 0,3 µs. Cu 200 pF, 4,7 kΩ dau 0,8 µs, prea lent. 1,5 kΩ dau $0{,}85 \cdot 1500 \cdot 200 \cdot 10^{-12} = 0{,}25$ µs.
+
+</Step>
+<Step title="Verificare">
+
+Toate magistralele, în afară de legătura GPS, rămân ocupate sub 1 % din timp, deci un singur nucleu ESP32 le ține pe toate trei cu rezervă.
+
+</Step>
+<Answer>UART 36 %, I2C 0,1 %, SPI 0,02 %. Pentru I2C la 400 kHz folosești pull-up-uri de 1,5 kΩ.</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Un LED verde ($V_f = 2{,}2$ V) pe un pin de ESP32 trebuie să lucreze la 8 mA. Alege rezistorul din seria E12 și află curentul real.
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$R = (3{,}3 - 2{,}2) / 0{,}008 = 137{,}5$ Ω. Cele mai apropiate valori E12 sunt 120 Ω și 150 Ω. 120 Ω ar da 9,2 mA, peste țintă. 150 Ω dă $1{,}1 / 150 = 7{,}3$ mA, aproape de 8 mA și cu mult sub 20 mA.
+
+</details>
+
+</Column>
+<Column>
+
+Ai nevoie de un tact de 50 Hz din ceasul de 16 MHz al lui Uno, cu un timer de 16 biți și un prescaler de 64. Care este valoarea de comparare?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$16\,\text{MHz} / 64 = 250$ kHz, iar $250\,000 / 50 = 5000$ de impulsuri, deci valoarea de comparare este 4999. Încape în 16 biți, dar nu în 8.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Lași o intrare în gol">Folosește `INPUT_PULLUP` sau un rezistor extern de pull-up sau pull-down, ca pinul să aibă mereu un nivel definit.</Mistake>
+<Mistake wrong="Numeri apăsările fără debounce">O apăsare vibrează în 5 până la 10 fronturi. Așteaptă 10 până la 50 ms de nivel stabil înainte s-o accepți.</Mistake>
+<Mistake wrong="Pui 5 V pe un pin de ESP32">Pinii lui suportă cel mult 3,6 V. Folosește un divizor sau un translator de nivel.</Mistake>
+<Mistake wrong="Un motor sau un releu direct pe pin">Comandă un tranzistor sau un MOSFET și pune o diodă de descărcare pe fiecare bobină.</Mistake>
+<Mistake wrong="delay() unde programul trebuie să reacționeze">Folosește `millis()` în buclă. Într-o ISR nu apela niciodată `delay()` sau `Serial.print`.</Mistake>
+<Mistake wrong="TX la TX sau fără pull-up-uri I2C">Încrucișează TX și RX, pune pull-up-uri pe SDA și SCL și leagă masele celor două plăci.</Mistake>
+</Mistakes>
+
+## Calculează și verifică în Python
+
+Prima celulă construiește o apăsare cu patru vibrații, eșantionată la fiecare 0,1 ms, și aplică același debounce cu numărător ca în demonstrație.
+
+<CodeCell title="debounce.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(1)
+dt = 0.1e-3                          # un eșantion la fiecare 0,1 ms
+t = np.arange(0, 0.06, dt)           # 60 ms
+pin = np.ones_like(t)                # pull-up: 1 cât timp butonul e liber
+pin[t >= 0.010] = 0                  # butonul se apasă la 10 ms
+
+# vibrația contactelor: pinul revine la 1 de patru ori în următoarele 4 ms
+for start in [0.0105, 0.0118, 0.0127, 0.0139]:
+    width = rng.uniform(0.2e-3, 0.5e-3)
+    pin[(t >= start) & (t < start + width)] = 1
+
+def debounce(x, dt, stable=0.005):
+    """Urmează x doar după ce a fost diferit de ieșire timp de `stable` secunde."""
+    need = round(stable / dt)
+    out = np.empty_like(x)
+    state, count = x[0], 0
+    for i, v in enumerate(x):
+        if v != state:
+            count += 1
+            if count >= need:
+                state, count = v, 0
+        else:
+            count = 0
+        out[i] = state
+    return out
+
+clean = debounce(pin, dt)
+
+def falls(x):
+    return int(np.sum((x[:-1] == 1) & (x[1:] == 0)))
+
+print("fronturi descrescătoare pe pinul brut:", falls(pin))
+print("fronturi descrescătoare după debounce:", falls(clean))
+
+plt.step(t * 1000, pin + 1.5, where="post", label="pinul brut (mutat în sus)")
+plt.step(t * 1000, clean, where="post", label="cu debounce, 5 ms")
+plt.xlabel("timp (ms)")
+plt.yticks([0, 1, 1.5, 2.5], ["0", "1", "0", "1"])
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+A doua celulă trimite un semnal PWM de 25 % la 490 Hz într-un filtru de 10 kΩ și 1 µF, apoi citește o tensiune de senzor care variază lent cu un ADC de 10 biți și face media a câte 16 citiri.
+
+<CodeCell title="pwm_adc.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+vcc, f_pwm, duty = 5.0, 490.0, 0.25
+tau = 10e3 * 1e-6                       # 10 kOhm și 1 uF: 10 ms
+dt = 4e-6
+t = np.arange(0, 0.06, dt)              # 60 ms
+pwm = np.where((t * f_pwm) % 1 < duty, vcc, 0.0)
+
+a = 1 - np.exp(-dt / tau)               # filtru RC trece-jos, pas cu pas
+v = np.zeros_like(t)
+for i in range(1, len(t)):
+    v[i] = v[i - 1] + a * (pwm[i - 1] - v[i - 1])
+
+late = t > 0.05                         # după 5 constante de timp
+print(f"media după filtru: {v[late].mean():.3f} V")
+print(f"riplul: {(v[late].max() - v[late].min()) * 1000:.0f} mV")
+
+rng = np.random.default_rng(0)
+ts = np.arange(200) * 0.01              # 200 de citiri, la 10 ms una de alta
+true_v = 2.0 + 0.02 * np.sin(2 * np.pi * 0.5 * ts)
+noisy = true_v + rng.normal(0, 0.008, ts.size)        # 8 mV de zgomot
+codes = np.clip(np.floor(noisy / vcc * 1024), 0, 1023)
+volts = codes * vcc / 1024
+avg = np.convolve(volts, np.ones(16) / 16, mode="same")
+inner = slice(16, -16)
+print(f"zgomotul citirilor simple: {np.std((volts - true_v)[inner]) * 1000:.1f} mV")
+print(f"zgomotul mediilor a 16 citiri: {np.std((avg - true_v)[inner]) * 1000:.1f} mV")
+
+fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(7, 6))
+ax1.plot(t * 1000, pwm, lw=0.8, label="pinul PWM")
+ax1.plot(t * 1000, v, lw=2, label="după RC")
+ax1.set_xlabel("timp (ms)")
+ax1.set_ylabel("V")
+ax1.legend()
+ax2.step(ts, volts * 1000, where="post", lw=0.8, label="citiri pe 10 biți")
+ax2.plot(ts[inner], avg[inner] * 1000, lw=2, label="media a 16")
+ax2.plot(ts, true_v * 1000, "k--", lw=1, label="tensiunea reală")
+ax2.set_xlabel("timp (s)")
+ax2.set_ylabel("mV")
+ax2.legend()
+plt.tight_layout()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="adc-to-volts" title="De la codul ADC la volți">
+
+Scrie `adc_to_volts(code, bits, vref)`, care returnează tensiunea în volți pentru o citire `code` a unui ADC cu `bits` biți și referința de `vref` volți. Folosește un pas $= V_{ref} / 2^{n}$, ca în foaia de catalog a lui ATmega328P.
+
+<Starter>
+
+```python
+def adc_to_volts(code, bits, vref):
+    # scrie codul tău aici
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(adc_to_volts(512, 10, 5.0), 2.5), "512 pe un ADC de 10 biți și 5 V înseamnă 2,5 V")
+check(lambda: close(adc_to_volts(1, 10, 5.0), 0.0048828125), "un pas pe Uno este 4,88 mV")
+check(lambda: close(adc_to_volts(2048, 12, 3.3), 1.65), "2048 pe un ADC de 12 biți și 3,3 V înseamnă 1,65 V")
+check(lambda: close(adc_to_volts(0, 12, 3.3), 0.0), "codul 0 înseamnă 0 V")
+```
+
+</Tests>
+
+<Hint>Un ADC cu n biți are 2 ** n pași. Înmulțește codul cu mărimea unui pas.</Hint>
+
+<Solution>
+
+```python
+def adc_to_volts(code, bits, vref):
+    return code * vref / 2 ** bits
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="timer-ticks" title="Impulsuri pe perioada unui timer">
+
+Un timer numără ceasul `f_clk` (în herți) împărțit la `prescaler`. Scrie `timer_ticks(f_clk, prescaler, f_target)`, care returnează câte impulsuri fac o perioadă de `f_target`, rotunjit la un număr întreg. Valoarea scrisă în registrul de comparare este cu unu mai mică.
+
+<Starter>
+
+```python
+def timer_ticks(f_clk, prescaler, f_target):
+    # aici lipsește prescalerul: corectează
+    return round(f_clk / f_target)
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: timer_ticks(16e6, 64, 1000) == 250, "16 MHz / 64 pentru 1 kHz înseamnă 250 de impulsuri")
+check(lambda: timer_ticks(16e6, 1024, 1) == 15625, "16 MHz / 1024 pentru 1 Hz înseamnă 15625 de impulsuri")
+check(lambda: timer_ticks(16e6, 8, 50) == 40000, "un cadru de servomotor de 50 Hz cu /8 înseamnă 40000 de impulsuri")
+check(lambda: timer_ticks(80e6, 80, 1000) == 1000, "80 MHz / 80 pentru 1 kHz înseamnă 1000 de impulsuri")
+```
+
+</Tests>
+
+<Hint>Află mai întâi cât de repede numără timerul, f_clk / prescaler, apoi împarte la frecvența dorită.</Hint>
+
+<Solution>
+
+```python
+def timer_ticks(f_clk, prescaler, f_target):
+    return round(f_clk / prescaler / f_target)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="mcup-pwm-average"
+  question="Un Uno rulează analogWrite(9, 191). Care este tensiunea medie pe pinul 9?"
+  options={["1,25 V", "2,5 V", "3,75 V", "4,9 V"]}
+  answer={2}
+  explanation="Factorul de umplere este 191 / 255 = 74,9 %, deci media este 0,749 · 5 V = 3,75 V. Pinul însuși stă doar la 0 V sau la 5 V."
+/>
+
+<KeyIdeas>
+
+- O ieșire GPIO este un comutator bun pentru circa 20 mA. Un LED are nevoie de $R = (V_{pin} - V_f) / I$, iar orice sarcină mai mare trece printr-un tranzistor sau un MOSFET, cu diodă de descărcare pentru bobine.
+- O intrare nu trebuie lăsată niciodată în gol: folosește un pull-up sau un pull-down. Fă debounce la butoane și ține semnalele de 5 V departe de pinii de 3,3 V.
+- Un ADC de $n$ biți împarte referința în $2^n$ pași: 4,88 mV pe Uno, 0,81 mV pe ESP32. Media a $N$ citiri reduce zgomotul de $\sqrt{N}$ ori.
+- PWM-ul fixează o medie $D \cdot V_{pin}$, iar un filtru RC o transformă într-o tensiune constantă. Timerele dau un tact cu frecvența $f_{clk} / (p \cdot (\text{OCR} + 1))$, deci folosește `millis()` în loc de `delay()` și ține ISR-urile scurte.
+- UART folosește două fire încrucișate și o viteză stabilită dinainte, I2C două fire comune cu pull-up-uri și adrese, iar SPI patru fire rapide cu câte un CS pe dispozitiv.
+
+</KeyIdeas>

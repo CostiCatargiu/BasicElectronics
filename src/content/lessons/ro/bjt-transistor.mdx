@@ -1,0 +1,626 @@
+Modulul despre componente a arătat că un curent mic în bază lasă să treacă un curent de colector mult mai mare. Lecția aceasta arată ce se întâmplă în interiorul tranzistorului bipolar și de ce, apoi descrie cele trei regiuni în care poate lucra. La final folosește tranzistorul în două feluri: ca întrerupător, complet blocat sau complet deschis, și ca amplificator, care face un semnal mic de câteva ori mai mare.
+
+Tranzistoarele bipolare sunt pe majoritatea plăcilor care comandă ceva: BC547 care lasă un pin de ESP32 să comute un releu de 12 V, 2N2222A care comandă un electromagnet, primul etaj al unui preamplificator de microfon și intrarea cu zgomot mic a unui radio FM.
+
+<LessonMap recap={["O joncțiune PN conduce în polarizare directă (circa 0,7 V) și blochează în polarizare inversă", "Legea lui Ohm: $I = V / R$", "A doua lege a lui Kirchhoff: căderile de pe o buclă se adună la tensiunea sursei", "Un divizor $R_1$, $R_2$ dă $V \\cdot R_2 / (R_1 + R_2)$ fără sarcină"]}>
+<Stage icon="⚛️" title="În interiorul tranzistorului NPN">De ce un curent mic de bază comandă unul mare</Stage>
+<Stage icon="🔬" title="În interiorul unui BC547">Cum stabilește baza subțire β</Stage>
+<Stage icon="📈" title="Trei regiuni">Blocare, activă, saturație și dreapta de sarcină</Stage>
+<Stage icon="🔌" title="Întrerupătorul">Rezistorul de bază cu suprasaturare</Stage>
+<Stage icon="🎚️" title="Amplificatorul">Emitor comun, amplificare dată de două rezistoare</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">Releu, lampă, etaj de 9 V</Stage>
+<Stage icon="🐍" title="Python">Caracteristici de ieșire și punctul Q</Stage>
+</LessonMap>
+
+<Photos lesson="bjt-transistor" />
+
+## În interiorul tranzistorului NPN
+
+<Columns>
+<Column>
+
+Un <Term id="bjt">tranzistor bipolar</Term> NPN are trei straturi de <Term id="semiconductor">semiconductor</Term>: un emitor de tip n puternic dopat, o bază de tip p foarte subțire și un colector de tip n slab dopat. Conține două <Term id="pn-junction">joncțiuni PN</Term>, bază-emitor și bază-colector.
+
+În funcționarea normală, joncțiunea bază-emitor este în <Term id="forward-bias">polarizare directă</Term>, iar joncțiunea bază-colector în <Term id="reverse-bias">polarizare inversă</Term>.
+
+</Column>
+<Column>
+
+<Analogy title="O poartă păzită" icon="🚪" limits="În tranzistor curentul de bază nu deschide nimic. El este mica parte din electronii emitorului care se recombină în bază și crește odată cu fluxul principal.">
+
+O mulțime merge de la o gară, printr-o piață îngustă, spre un stadion. Aproape toată lumea trece direct. O persoană din o sută se oprește în piață și trebuie înlocuită de un ghid trimis din lateral. Mai trimiți un ghid și trec încă o sută de oameni.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Drumul electronilor">
+<Step title="Emitorul injectează">
+
+Joncțiunea bază-emitor polarizată direct lasă emitorul puternic dopat să împingă un flux de electroni în bază.
+
+</Step>
+<Step title="Baza e prea subțire ca să-i oprească">
+
+Baza are adesea sub un micrometru grosime, așa că aproape niciun electron nu întâlnește acolo un gol.
+
+</Step>
+<Step title="Colectorul colectează">
+
+Electronii ajung la joncțiunea bază-colector, iar câmpul ei de polarizare inversă îi trage în colector.
+
+</Step>
+<Step title="Câțiva se pierd: curentul de bază">
+
+Câțiva electroni se recombină totuși în bază. Golurile consumate astfel trebuie înlocuite din exterior: acesta este curentul de bază. Pentru fiecare electron pierdut, circa o sută ajung în colector: acest raport este <Term id="current-gain">factorul de amplificare în curent</Term> β.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Curenții tranzistorului NPN" kind="explain" def="În regiunea activă normală, curentul de colector al tranzistorului NPN este de $\beta$ ori mai mare decât curentul de bază, iar curentul de emitor este suma celor doi. Factorul $\alpha$, foarte apropiat de 1, este fracțiunea din curentul de emitor care ajunge în colector." tex="I_C = \beta \, I_B \qquad I_E = (\beta + 1) I_B \qquad \alpha = \frac{\beta}{\beta + 1}" symbols={[["I_B", "curentul de bază", "A"], ["I_C", "curentul de colector", "A"], ["I_E", "curentul de emitor, $I_B + I_C$", "A"], ["\\beta", "factorul de amplificare în curent", ""], ["\\alpha", "partea din $I_E$ care ajunge în colector", ""]]}>
+
+Cu β = 100, α = 0,99: 99 % din curentul de emitor ajunge în colector.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Dependența curentului de colector de tensiunea bază-emitor" kind="explain" def="În regiunea activă, curentul de colector crește exponențial cu tensiunea bază-emitor; tensiunea termică $V_T = kT/q$ este aproximativ 26 mV la temperatura camerei. Curentul crește de zece ori la fiecare aproximativ 60 mV, de aceea tensiunea bază-emitor rămâne în jur de 0,6–0,7 V într-un domeniu larg de curenți." tex="I_C = I_S \, e^{V_{BE}/V_T} \qquad V_T = \frac{k T}{q}" symbols={[["I_C","curentul de colector","A"],["I_S","curentul de saturație, parametru al tranzistorului","A"],["V_{BE}","tensiunea bază-emitor","V"],["V_T","tensiunea termică, 25,9 mV la 300 K","V"],["k","constanta lui Boltzmann, $1{,}38 \\times 10^{-23}$","J/K"],["T","temperatura absolută","K"],["q","sarcina elementară, $1{,}6 \\times 10^{-19}$","C"]]}>
+
+Un curent de zece ori mai mare cere doar $V_T \ln 10 = 60$ mV în plus pe bază.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Pe domeniul util, de la circa 10 µA la 100 mA, $V_{BE}$ rămâne între aproximativ 0,55 V și 0,8 V. De aceea calculele de mână iau $V_{BE} \approx 0{,}7$ V și lucrează cu curenții. Ca la o diodă, la același curent $V_{BE}$ scade cu circa 2 mV pentru fiecare grad de încălzire.
+
+<InShort>O joncțiune bază-emitor polarizată direct trimite electroni într-o bază subțire. Cei mai mulți trec în colector, iar puținii care se recombină formează un curent de bază de β ori mai mic.</InShort>
+
+## În interiorul unui BC547
+
+<Columns>
+<Column>
+
+Un BC547 vine într-o capsulă TO-92: un corp negru din epoxid, de circa 5 mm, cu trei terminale pentru colector, bază și emitor. În interior, un cadru de cupru ține un cip de siliciu mai mic de 1 mm. Spatele cipului este colectorul și este lipit pe terminalul colectorului. Fire de aur groase de circa 25 µm leagă zonele de contact ale bazei și emitorului, de deasupra cipului, de celelalte două terminale.
+
+</Column>
+<Column>
+
+Cipul este un tranzistor planar, construit de la suprafață în jos. Cea mai mare parte a cipului, groasă de câteva sute de micrometri, este siliciu N+ puternic dopat. Deasupra ei se află un strat N subțire și slab dopat, iar cele două formează împreună colectorul. Baza P este un strat puțin adânc făcut în suprafața lui, iar emitorul N+ este un strat și mai subțire făcut în interiorul bazei. Sub emitor rămâne mai puțin de 1 µm de bază. Emitorul este dopat de circa 100 de ori mai puternic decât baza. Dioxidul de siliciu acoperă suprafața, iar contactele de aluminiu ajung la emitor și la bază prin ferestre deschise în el.
+
+</Column>
+</Columns>
+
+<BjtInsideAnimDiagram />
+
+Baza subțire stabilește β. Un electron care intră în baza P rătăcește până întâlnește un gol. Distanța medie pe care o parcurge până atunci este lungimea lui de difuzie $L$, adesea în jur de 20 µm într-o bază.
+
+<Columns>
+<Column>
+
+<Formula title="Recombinarea electronilor în bază" kind="explain" def="O mică parte din electronii injectați de emitor se recombină în bază înainte de a ajunge la colector. Fracțiunea pierdută este cu atât mai mică cu cât grosimea bazei $W$ este mai mică față de lungimea de difuzie $L$ a electronilor; o bază subțire înseamnă un factor $\beta$ mare." tex="\text{pierduți} \approx \frac{W^2}{2L^2}" symbols={[["\\text{pierduți}","fracțiunea electronilor injectați care se recombină în bază",""],["W","grosimea bazei","µm"],["L","lungimea de difuzie a electronilor în bază","µm"]]}>
+
+Cu $W$ = 0,5 µm și $L$ = 20 µm: $0{,}25 / 800 = 0{,}03$ %, deci doar recombinarea ar permite un β de circa 3200.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Cards cols={2}>
+<Card title="De ce doar 200 până la 450" icon="↩️">Un BC547B are β între 200 și 450, pentru că baza împinge și goluri înapoi în emitor. Doparea puternică a emitorului ține această parte mică.</Card>
+<Card title="De ce baza e subțire" icon="📏">La 1 µm pierderea crește de patru ori, la 0,13 %. Baza se face atât de subțire cât permite procesul.</Card>
+</Cards>
+
+</Column>
+</Columns>
+
+În animație, 2 mA de curent de colector cer 10 µA de curent de bază: β = 200.
+
+<Timeline title="De la contactul punctiform la tranzistorul planar">
+<Milestone year="1947" title="Tranzistorul cu contact punctiform">John Bardeen și Walter Brattain, la Bell Labs, apasă două contacte de aur pe un cristal de germaniu și obțin prima amplificare cu un tranzistor.</Milestone>
+<Milestone year="1948" title="Tranzistorul cu joncțiuni">William Shockley propune un sandviș de straturi n, p și n: tranzistorul bipolar din această lecție.</Milestone>
+<Milestone year="1951" title="Primele tranzistoare cu joncțiuni">Bell Labs face tranzistoare cu joncțiuni funcționale din cristale de germaniu crescute. Sunt mai robuste și mai puțin zgomotoase decât cele cu contact punctiform.</Milestone>
+<Milestone year="1954" title="Tranzistorul de siliciu">Gordon Teal, la Texas Instruments, face tranzistoare din siliciu, care funcționează la temperaturi la care germaniul cedează.</Milestone>
+<Milestone year="1956" title="Premiul Nobel">Shockley, Bardeen și Brattain împart Premiul Nobel pentru Fizică pentru tranzistor.</Milestone>
+<Milestone year="1959" title="Procesul planar">Jean Hoerni, la Fairchild, face straturile prin ferestre într-un strat de dioxid de siliciu și lasă oxidul ca protecție. Un BC547 se face și azi așa.</Milestone>
+</Timeline>
+
+<InShort>O bază subțire și slab dopată, sub un emitor puternic dopat, pierde foarte puțini electroni, iar asta dă un β de câteva sute.</InShort>
+
+## Trei regiuni și dreapta de sarcină
+
+Un tranzistor dintr-un circuit este mereu într-una din trei regiuni, stabilite de felul în care sunt polarizate cele două joncțiuni ale lui.
+
+| Regiunea | Bază-emitor | Bază-colector | Ce măsori |
+|---|---|---|---|
+| <Term id="cutoff-region">Blocare</Term> | Sub circa 0,5 V | Inversă | $I_B \approx 0$, $I_C \approx 0$: un întrerupător deschis |
+| <Term id="active-region">Activă</Term> | Circa 0,7 V, directă | Inversă | $I_C = \beta I_B$, $V_{CE}$ peste circa 0,3 V: un amplificator |
+| <Term id="saturation-region">Saturație</Term> | Circa 0,7 V, directă | Directă | $V_{CE} \approx 0{,}1$ până la 0,2 V, $I_C$ mai mic decât $\beta I_B$: un întrerupător închis |
+
+<Columns>
+<Column>
+
+<Analogy title="Un robinet pe o țeavă de la rezervor" icon="🚿" limits="Un robinet nu amplifică. În tranzistor, un curent de bază foarte mic mișcă maneta.">
+
+Curentul de bază este cât deschizi robinetul. Sub un anumit punct nu curge nimic (blocare). Între limite, debitul urmează maneta (regiunea activă). Deschide-l peste punctul în care țeava însăși limitează debitul și orice rotire în plus nu mai schimbă nimic (saturație).
+
+</Analogy>
+
+</Column>
+<Column>
+
+În saturație, circuitul de colector nu poate da de β ori curentul de bază. Tensiunea de colector scade până când conduce și joncțiunea bază-colector, iar curentul de bază suplimentar nu mai crește $I_C$.
+
+Regiunea depinde de circuitul din jurul tranzistorului. Fie un rezistor de colector $R_C$ de la $V_{CC}$ la colector și un rezistor de emitor $R_E$ de la emitor la masă. <Term id="kirchhoff-voltage-law">A doua lege a lui Kirchhoff</Term> pe bucla colectorului, cu $I_E \approx I_C$, dă <Term id="load-line">dreapta de sarcină</Term>.
+
+</Column>
+</Columns>
+
+<Formula title="Dreapta de sarcină statică" kind="def" def="Dreapta de sarcină statică reprezintă toate perechile de valori ale curentului de colector și ale tensiunii colector-emitor permise de circuitul exterior; ecuația ei rezultă din a doua lege a lui Kirchhoff pe ochiul colectorului. Ea unește punctul de blocare ($I_C = 0$, $V_{CE} = V_{CC}$) cu punctul de saturație ($V_{CE} \approx 0$). Punctul static de funcționare se află la intersecția ei cu caracteristica tranzistorului." tex="V_{CE} = V_{CC} - I_C \,(R_C + R_E)" symbols={[["V_{CE}","tensiunea colector-emitor","V"],["I_C","curentul de colector","A"],["V_{CC}","tensiunea de alimentare","V"],["R_C","rezistorul de colector","Ω"],["R_E","rezistorul de emitor","Ω"]]}>
+
+Dreapta unește punctul de blocare ($I_C = 0$, $V_{CE} = V_{CC}$) cu punctul de saturație ($V_{CE} = 0$, $I_C = V_{CC} / (R_C + R_E)$). Cu 12 V, 4,7 kΩ și 1 kΩ, capetele dreptei sunt 12 V și 2,1 mA.
+
+</Formula>
+
+Tranzistorul poate sta doar pe această dreaptă. Curentul de bază alege punctul. Acel punct, fără semnal aplicat, este <Term id="operating-point">punctul static de funcționare</Term>, sau punctul Q. Un întrerupător sare între cele două capete ale dreptei. Un amplificator stă pe la mijloc, ca semnalul să aibă loc să se miște în ambele sensuri.
+
+În atelierul de mai jos, un rezistor de bază de 220 kΩ dă bazei circa 38 µA, iar două ampermetre citesc curentul de bază și pe cel de colector. LED-ul verde și rezistorul lui de 470 Ω sunt sarcina.
+
+<CircuitPlayground example="npn-gain" />
+
+<Callout type="exercise" title="Trei experimente în atelier">
+
+1. Citește ambele ampermetre și împarte. Ce β are tranzistorul simulat?
+2. Schimbă rezistorul de bază cu 47 kΩ. Mai crește curentul de colector de β ori? În ce regiune este acum?
+3. Schimbă-l cu 2,2 MΩ. Cât se apropie $V_{CE}$ de tensiunea de alimentare?
+
+</Callout>
+
+<InShort>Circuitul desenează o dreaptă de sarcină, curentul de bază alege un punct pe ea, iar punctul îți spune regiunea: un capăt este blocarea, celălalt saturația, mijlocul amplifică.</InShort>
+
+## Tranzistorul ca întrerupător
+
+Un întrerupător trebuie să fie complet deschis sau complet închis. Blocarea este ușoară: fără curent de bază. Conducția completă înseamnă saturație, cu destul curent de bază încât $\beta I_B$ să fie mult peste ce poate cere sarcina. Pentru că β variază de la un exemplar la altul și cu temperatura, proiectanții folosesc cel mai mic β din foaia de catalog și adaugă un factor de suprasaturare $k$ de 2 până la 5.
+
+<Steps title="Un pin logic de 3,3 V comută o sarcină de 12 V">
+<Step title="Curentul de colector în conducție">
+
+Sarcina are 120 Ω pe 12 V, iar $V_{CE,sat}$ = 0,2 V: $I_{C,sat} = (12 - 0{,}2)/120 = 98{,}3$ mA.
+
+</Step>
+<Step title="Curentul de bază cu suprasaturare">
+
+Foaia de catalog dă β de cel puțin 100, deci baza are nevoie de 0,98 mA doar ca să ajungă la saturație. Cu $k$ = 3: $I_B = 3 \cdot 98{,}3\ \text{mA} / 100 = 2{,}95$ mA.
+
+</Step>
+<Step title="Rezistorul de bază">
+
+Pinul dă 3,3 V, iar baza ține 0,7 V: $R_B = 2{,}6\ \text{V} / 2{,}95\ \text{mA} = 881$ Ω. Ia valoarea standard imediat mai mică, 820 Ω. Ea dă 3,17 mA, deci $I_C / I_B$ este circa 31, mult sub β: tranzistorul este saturat.
+
+</Step>
+<Step title="Puterea pe tranzistor">
+
+În conducție completă, disipă $0{,}2 \cdot 0{,}098 = 20$ mW. La jumătatea dreptei de sarcină, la 6 V și 50 mA, ar disipa 0,3 W, de cincisprezece ori mai mult. Un întrerupător trebuie să treacă repede prin mijloc.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Curentul de bază în regim de comutație" kind="explain" def="Pentru un tranzistor folosit în comutație, curentul de bază se alege de 2 până la 5 ori mai mare decât curentul de colector de saturație împărțit la valoarea minimă a lui $\beta$ din foaia de catalog. Această rezervă, numită suprasaturare, asigură saturarea tranzistorului indiferent de dispersia parametrilor și de temperatură." tex="I_B = k \, \frac{I_{C,sat}}{\beta_{\min}} \qquad I_{C,sat} = \frac{V_{CC} - V_{CE,sat}}{R_{\text{sarcină}}}" symbols={[["I_B","curentul de bază","A"],["k","factorul de suprasaturare, 2 până la 5",""],["I_{C,sat}","curentul de colector în saturație","A"],["\\beta_{\\min}","cel mai mic β din foaia de catalog",""],["V_{CC}","tensiunea de alimentare","V"],["V_{CE,sat}","tensiunea colector-emitor în saturație, circa 0,2","V"],["R_{\\text{sarcină}}","rezistența sarcinii din colector","Ω"]]}>
+
+β minim acoperă orice exemplar din lot; $k$ acoperă temperatura și îmbătrânirea.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Rezistorul de bază" kind="explain" def="Rezistorul de bază stabilește curentul de bază pornind de la tensiunea de comandă, de exemplu tensiunea unui pin logic. Pe el cade tensiunea de comandă minus tensiunea bază-emitor, de aproximativ 0,7 V." tex="R_B = \frac{V_{\text{cdă}} - V_{BE}}{I_B}" symbols={[["R_B","rezistorul de bază","Ω"],["V_{\\text{cdă}}","tensiunea de comandă, nivelul logic 1 al pinului","V"],["V_{BE}","tensiunea bază-emitor, circa 0,7","V"],["I_B","curentul de bază dorit","A"]]}>
+
+Se alege valoarea standard imediat inferioară: un $R_B$ mai mic dă un curent de bază puțin mai mare, deci saturarea rămâne asigurată.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Callout type="warning" title="Bobinele au nevoie de o diodă">
+
+Bobina unui releu sau un motor se opune opririi bruște a curentului. Când tranzistorul se blochează, tensiunea pe bobină sare mult peste tensiunea de alimentare și poate distruge tranzistorul. O <Term id="flyback-diode">diodă de descărcare</Term> la bornele bobinei îi dă curentului un drum sigur.
+
+</Callout>
+
+<Quiz
+  id="bjt-region"
+  question="Un tranzistor cu β = 200 are 0,15 V între colector și emitor, iar Ic / Ib este doar 20. Tranzistorul este în:"
+  options={["Blocare", "Regiunea activă", "Saturație", "Străpungere inversă"]}
+  answer={2}
+  explanation="Tensiunea colector-emitor este sub 0,3 V, iar curentul de colector este mult mai mic decât β înmulțit cu curentul de bază. Circuitul de colector limitează curentul, deci tranzistorul este saturat: un întrerupător închis."
+/>
+
+<InShort>Pentru un întrerupător, dă bazei de $k$ ori curentul cerut de cel mai mic β. Atunci $V_{CE}$ este circa 0,2 V, iar tranzistorul rămâne rece.</InShort>
+
+## Amplificatorul cu emitor comun
+
+În regiunea activă, o mică schimbare a curentului de bază produce o schimbare de β ori mai mare a curentului de colector. Rezistorul $R_C$ transformă această schimbare de curent într-o schimbare de tensiune pe colector. Acesta este <Term id="common-emitter">amplificatorul cu emitor comun</Term>: emitorul este comun buclei de intrare și buclei de ieșire.
+
+<Steps title="Cum găsești punctul static">
+<Step title="Divizorul de bază">
+
+Circuitul folosește $V_{CC}$ = 12 V, un divizor de bază de 47 kΩ și 10 kΩ, $R_C$ = 4,7 kΩ și $R_E$ = 1 kΩ. Divizorul singur ar da bazei 2,1 V, iar micul curent de bază o coboară la circa 2,05 V.
+
+</Step>
+<Step title="Emitorul urmează baza">
+
+Emitorul stă cu 0,7 V mai jos, la 1,35 V, deci curentul de emitor este 1,35 V / 1 kΩ = 1,35 mA.
+
+</Step>
+<Step title="Colectorul">
+
+Cu β = 200, curentul de colector este 1,34 mA, iar colectorul stă la $12 - 4{,}7 \cdot 1{,}34 = 5{,}7$ V.
+
+</Step>
+<Step title="De ce β contează puțin">
+
+Dacă $I_C$ ar încerca să crească, $V_E$ ar crește, $V_{BE}$ ar scădea și ar trage $I_C$ înapoi. Aceasta este o reacție negativă prin $R_E$.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+| β | $I_C$ | $V_{CE}$ |
+|---|---|---|
+| 100 | 1,29 mA | 4,66 V |
+| 200 | 1,34 mA | 4,34 V |
+| 300 | 1,36 mA | 4,22 V |
+
+Triplarea lui β schimbă $I_C$ cu 6 %.
+
+</Column>
+<Column>
+
+<Compare title="Doar rezistor de bază sau divizor cu rezistor de emitor" options={["Un rezistor de bază", "Divizor și RE"]} rows={[["Ic când β trece de la 100 la 300", "0,67 până la 2,0 mA", "1,29 până la 1,36 mA"], ["Depinde de", "β", "rezistoare"], ["Amplificarea", "mare, dar variază", "circa $-R_C/R_E$, fixă"]]} verdict="Rezistorul de emitor sacrifică din amplificare pentru un punct static pe care îl atinge orice tranzistor de acel tip." />
+
+</Column>
+</Columns>
+
+Acum adaugă un semnal mic pe bază printr-un condensator, care lasă să treacă variația și blochează componenta continuă. O variație $\Delta v_{in}$ pe bază apare și pe emitor, pentru că $V_{BE}$ rămâne aproape de 0,7 V. Ea produce o variație de curent $\Delta v_{in} / R_E$ prin emitor, iar aproape aceeași variație trece prin $R_C$. Tensiunea de colector se mișcă în sens opus.
+
+<Formula title="Amplificarea în tensiune a etajului cu emitor comun" kind="def" def="Amplificarea în tensiune a unui etaj este raportul dintre variația tensiunii de ieșire și variația tensiunii de intrare. La etajul cu emitor comun cu rezistor în emitor, ea este negativă, deoarece semnalul de ieșire este în opoziție de fază cu cel de intrare, și depinde în principal de raportul $R_C/R_E$." tex="A_v = \frac{\Delta v_{out}}{\Delta v_{in}} \approx -\frac{R_C}{R_E + r_e} \approx -\frac{R_C}{R_E} \qquad r_e = \frac{V_T}{I_C}" symbols={[["A_v","amplificarea în tensiune",""],["\\Delta v_{out}, \\Delta v_{in}","variațiile tensiunilor de ieșire și de intrare","V"],["r_e","rezistența dinamică a emitorului, $V_T/I_C$","Ω"],["V_T","tensiunea termică, circa 26 mV","V"],["I_C","curentul de colector în punctul static de funcționare","A"],["R_C","rezistorul de colector","Ω"],["R_E","rezistorul de emitor, nedecuplat","Ω"]]}>
+
+Cu $R_C = 4{,}7$ kΩ și $R_E = 1$ kΩ, $A_v \approx -4{,}7$; semnul minus arată că ieșirea este în opoziție de fază cu intrarea. La 1,34 mA, $r_e = 19$ Ω, iar amplificarea devine $-4{,}6$.
+
+</Formula>
+
+Amplificarea este stabilită de două rezistoare, nu de β, deci orice tranzistor de acel tip dă aceeași amplificare. Atelierul rulează exact acest circuit, cu o intrare de 0,1 V. Osciloscopul arată intrarea și tensiunea pe $R_C$, care variază cu circa 0,46 V vârf. Această tensiune crește când crește intrarea, deci tensiunea de colector, adică 12 V minus ea, scade: etajul inversează.
+
+<CircuitPlayground example="ce-amplifier" />
+
+<Callout type="exercise" title="Experimente">
+
+1. Selectează $R_E$ și schimbă-l la 2,2 kΩ. Ce se întâmplă cu amplitudinea ieșirii? Se potrivește cu $-R_C / R_E$?
+2. Crește amplitudinea intrării pas cu pas. La ce intrare ieșirea nu mai arată ca o sinusoidă?
+
+</Callout>
+
+Un condensator în paralel cu $R_E$ îl elimină pentru semnal, dar îl păstrează pentru punctul static. Amplificarea crește atunci la circa $-R_C / r_e$, aproape $-240$ aici, dar depinde din nou de curent. [Lecția despre regimul de semnal mic](/ro/lessons/small-signal) face acest calcul.
+
+<InShort>Un divizor și un rezistor de emitor fixează punctul static oricare ar fi β. Amplificarea este atunci circa $-R_C / R_E$, cu inversare.</InShort>
+
+<UseCases title="Unde o întâlnești" intro="Tranzistoarele discrete încă comută sarcini și amplifică semnale acolo unde un circuit integrat este prea slab sau prea scump.">
+<UseCase sector="Industrie" icon="⚙️" title="Comanda releelor și electromagneților" impact="Un pin logic controlează amperi.">Un pin de microcontroler dă câțiva miliamperi. Un tranzistor și un rezistor de bază îl lasă să comute bobina unui releu de 100 mA sau mai mult, cu o diodă de descărcare la bornele bobinei.</UseCase>
+<UseCase sector="Consum" icon="🎤" title="Preamplificatoare de microfon" impact="Milivolții devin un semnal utilizabil.">Un microfon dă câțiva milivolți. Un etaj cu emitor comun îi crește înainte să ajungă la un amplificator operațional sau la un convertor.</UseCase>
+<UseCase sector="Telecom" icon="📡" title="Etaje de intrare radio" impact="Amplificare la frecvență înaltă.">Tranzistoarele bipolare mici amplifică semnale de sute de megahertzi în receptoare, unde contează zgomotul lor mic.</UseCase>
+<UseCase sector="Auto" icon="💡" title="Comanda lămpilor și LED-urilor" impact="Comutare la câțiva wați.">Lămpile de semnalizare și grupurile de LED-uri dintr-o mașină sunt adesea comutate de un tranzistor bipolar sau MOSFET comandat de modulul de control al caroseriei.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Problemele folosesc două tranzistoare mici foarte răspândite. BC547 suportă până la 100 mA și 45 V, are β între 110 și 800, după litera din denumire (A, B sau C), și disipă cel mult 500 mW. 2N2222A suportă până la 600 mA și are β de cel puțin 100 la 150 mA. Problemele sunt ordonate de la ușor la greu.
+
+<Problem title="Citești β de pe două ampermetre" level={1} given={["alimentare 9 V", "rezistor de bază 220 kΩ", "LED verde (2,1 V) și 470 Ω în colector", "$I_B = 37{,}7$ µA, $I_C = 3{,}77$ mA"]} find={["β", "$V_{CE}$", "regiunea"]}>
+<Step title="Factorul de amplificare">
+
+$\beta = I_C / I_B = 3{,}77\ \text{mA} / 37{,}7\ \mu\text{A} = 100$.
+
+</Step>
+<Step title="Curentul de bază din circuit">
+
+$I_B = (9 - 0{,}7)/220\ \text{kΩ} = 37{,}7$ µA, la fel ca pe aparat.
+
+</Step>
+<Step title="Tensiunea colector-emitor">
+
+$V_{CE} = 9 - 2{,}1 - 470 \cdot 0{,}00377 = 5{,}13$ V.
+
+</Step>
+<Step title="Verifici regiunea">
+
+$V_{CE}$ este mult peste 0,3 V, iar cu tranzistorul saturat sarcina ar putea lua $(9 - 2{,}1 - 0{,}2)/470 = 14{,}3$ mA, mai mult de 3,77 mA. Deci tranzistorul este în regiunea activă. Cu 47 kΩ ar cere 17,7 mA și s-ar satura.
+
+</Step>
+<Answer>β = 100, $V_{CE}$ = 5,1 V, regiunea activă. [Deschide-l în atelier](/ro/playground?example=npn-gain)</Answer>
+</Problem>
+
+<Problem title="Un ESP32 comandă un releu de 12 V" level={2} given={["bobina releului: 400 Ω pe 12 V", "pinul ESP32: 3,3 V", "BC547, $\\beta_{\\min} = 110$", "$k = 3$"]} find={["$R_B$", "dioda de descărcare"]}>
+<Step title="Curentul prin bobină">
+
+$I_{C,sat} = (12 - 0{,}2)/400 = 29{,}5$ mA, mult sub limita de 100 mA a lui BC547.
+
+</Step>
+<Step title="Curentul de bază">
+
+$I_B = 3 \cdot 29{,}5\ \text{mA}/110 = 0{,}80$ mA.
+
+</Step>
+<Step title="Rezistorul de bază">
+
+$R_B = (3{,}3 - 0{,}7)/0{,}80\ \text{mA} = 3{,}23$ kΩ. Iei valoarea E12 imediat mai mică, 2,7 kΩ, care dă $2{,}6/2700 = 0{,}96$ mA. $I_C/I_B = 31$ este mult sub β: saturat.
+
+</Step>
+<Step title="Dioda de descărcare">
+
+Pune o diodă 1N4148 sau 1N4007 la bornele bobinei, cu catodul la +12 V. La blocare, cei 29,5 mA continuă prin diodă, deci colectorul urcă doar la $12 + 0{,}7 = 12{,}7$ V, mult sub limita de 45 V.
+
+</Step>
+<Step title="Verificarea practică">
+
+Tranzistorul disipă $0{,}2 \cdot 0{,}0295 = 6$ mW. Cu releul anclanșat, $V_{CE}$ trebuie să fie sub 0,2 V. 1 sau 2 V înseamnă prea puțin curent de bază. Masa ESP32-ului și masa de 12 V trebuie legate împreună.
+
+</Step>
+<Answer>2,7 kΩ și o diodă 1N4148 la bornele bobinei. [Deschide un întrerupător asemănător în atelier](/ro/playground?example=npn)</Answer>
+</Problem>
+
+<Problem title="O comandă de lampă care se încălzește" level={2} given={["lampă de 12 V, 6 W: 0,5 A, 24 Ω la cald", "pin de Arduino de 5 V", "rezistor de bază 10 kΩ", "BC547, β tipic = 200"]} find={["de ce lampa abia luminează", "puterea pe tranzistor", "o soluție"]}>
+<Step title="Curentul de bază">
+
+$I_B = (5 - 0{,}7)/10\,000 = 0{,}43$ mA.
+
+</Step>
+<Step title="Ce permite curentul de bază">
+
+$I_C = 200 \cdot 0{,}43\ \text{mA} = 86$ mA. Lampa are nevoie de 500 mA, deci tranzistorul nu este saturat. Stă în regiunea activă și limitează curentul.
+
+</Step>
+<Step title="Puterea pe tranzistor">
+
+$V_{CE} = 12 - 0{,}086 \cdot 24 = 9{,}9$ V și $P = 9{,}9 \cdot 0{,}086 = 0{,}85$ W. Filamentul rece are mult sub 24 Ω, deci valoarea reală este aproape de $12 \cdot 0{,}086 = 1{,}0$ W. BC547 suportă 500 mW.
+
+</Step>
+<Step title="Soluția">
+
+BC547 nu poate duce deloc 500 mA. Un MOSFET cu comandă la nivel logic, cum este IRLZ44N, are cel mult 25 mΩ cu 5 V pe grilă și disipă $0{,}5^2 \cdot 0{,}025 = 6$ mW. Merge și o pereche Darlington, cu un β total de peste 1000, dacă rezistorul de bază coboară la circa 2,2 kΩ, dar are o cădere de circa 1 V și disipă circa 0,5 W.
+
+</Step>
+<Answer>Tranzistorul nu este saturat și disipă circa 1 W. Folosește un MOSFET cu comandă la nivel logic. [Deschide o comandă de lampă cu Darlington în atelier](/ro/playground?example=darlington)</Answer>
+</Problem>
+
+<Problem title="Polarizarea unui etaj cu BC547 la 9 V" level={3} given={["baterie de 9 V", "$I_C \\approx 1$ mA", "BC547, β între 110 și 450", "rezistoare E12"]} find={["$R_E$, $R_1$, $R_2$, $R_C$", "$I_C$ și $V_{CE}$ pe domeniul lui β", "amplificarea"]}>
+<Step title="Rezistorul de emitor">
+
+Pune circa 1 V pe $R_E$. Atunci o derivă de 0,1 V a lui $V_{BE}$, adică o încălzire cu 50 °C, mută $I_C$ cu doar 10 %: $R_E = 1\ \text{V}/1\ \text{mA} = 1$ kΩ. Baza trebuie să stea la 1,7 V.
+
+</Step>
+<Step title="Divizorul de bază">
+
+Lasă să treacă prin divizor de circa 10 ori cel mai mare curent de bază, $1\ \text{mA}/110 = 9{,}1$ µA, deci 91 µA. $R_2 = 1{,}7/91\ \mu\text{A} = 18{,}7$ kΩ, deci 18 kΩ. Prin $R_1$ trec curentul divizorului și curentul de bază, circa 100 µA: $R_1 = (9 - 1{,}7)/100\ \mu\text{A} = 73$ kΩ, deci 68 kΩ.
+
+</Step>
+<Step title="Rezistorul de colector">
+
+Așază colectorul cam la jumătatea distanței dintre emitor (1 V) și alimentare (9 V), pe la 5 V. $R_C = 4\ \text{V}/1\ \text{mA} = 4$ kΩ, deci iei 3,9 kΩ.
+
+</Step>
+<Step title="Verificare cu Thévenin">
+
+$V_{TH} = 9 \cdot 18/86 = 1{,}88$ V, $R_{TH} = 68 \parallel 18 = 14{,}2$ kΩ. β = 110: 1,04 mA, $V_{CE}$ = 3,90 V. β = 200: 1,10 mA, 3,60 V. β = 450: 1,14 mA, 3,39 V.
+
+</Step>
+<Step title="Amplificarea și verificarea practică">
+
+$r_e = 25{,}9/1{,}10 = 24$ Ω, deci $A_v = -3{,}9/(1 + 0{,}024) = -3{,}8$. $V_E$ = 0 V cu $V_C$ = 9 V înseamnă că nu conduce: verifică terminalele. $V_C$ cu doar 0,1 până la 0,2 V peste $V_E$ înseamnă saturație.
+
+</Step>
+<Answer>$R_1$ = 68 kΩ, $R_2$ = 18 kΩ, $R_C$ = 3,9 kΩ, $R_E$ = 1 kΩ. $I_C$ rămâne între 1,04 și 1,14 mA, iar amplificarea este circa $-3{,}8$. [Deschide polarizarea cu divizor în atelier](/ro/playground?example=bjt-divider-bias)</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Un pin de Arduino de 5 V comandă un 2N2222A care comută un electromagnet de 12 V cu bobina de 80 Ω. Ia $\beta_{\min}$ = 100 și $k$ = 3. Alege rezistorul de bază din seria E12.
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$I_{C,sat} = (12 - 0{,}2)/80 = 147{,}5$ mA. $I_B = 3 \cdot 147{,}5/100 = 4{,}43$ mA. $R_B = (5 - 0{,}7)/4{,}43\ \text{mA} = 972$ Ω. 1 kΩ dă $k = 2{,}9$, destul de aproape; 820 Ω dă 5,2 mA și $k = 3{,}6$. Ambele merg, iar pinul rămâne mult sub cei 20 mA ai lui. Pune o diodă 1N4007 la bornele bobinei.
+
+</details>
+
+</Column>
+<Column>
+
+În etajul de 9 V, cineva înlocuiește $R_C$ cu 8,2 kΩ ca să obțină mai multă amplificare. Ce se întâmplă?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+La 1,1 mA noul rezistor ar cere $1{,}1\ \text{mA} \cdot 8{,}2\ \text{k}\Omega = 9{,}0$ V, toată tensiunea de alimentare. Colectorul nu poate coborî sub emitor, deci tranzistorul se saturează și $V_{CE}$ scade la circa 0,2 V. Ieșirea nu mai poate coborî, iar etajul nu mai amplifică.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Comanzi baza direct de la pin">Fără rezistor, joncțiunea bază-emitor ia cât poate da pinul și îi poate distruge pe amândoi. Folosește mereu $R_B$.</Mistake>
+<Mistake wrong="Dimensionezi rezistorul de bază cu β tipic">Unele exemplare au jumătate din β tipic. Folosește $\beta_{\min}$ și o suprasaturare de 2 până la 5.</Mistake>
+<Mistake wrong="Te bazezi pe memorie pentru terminale">BC547 este C-B-E, multe PN2222A sunt E-B-C. Verifică foaia de catalog a componentei exacte.</Mistake>
+<Mistake wrong="Fără masă comună">Fără un fir între masa microcontrolerului și masa sursei sarcinii, nu trece curent de bază.</Mistake>
+<Mistake wrong="Fără diodă de descărcare pe bobină">La blocare, tensiunea pe bobină sare mult peste alimentare. O diodă la bornele bobinei ține colectorul pe la 12,7 V.</Mistake>
+<Mistake wrong="Mărești RC pentru mai multă amplificare">Căderea pe RC înghite toată alimentarea, iar tranzistorul se saturează. Ține punctul Q pe la mijlocul dreptei de sarcină.</Mistake>
+</Mistakes>
+
+## Calculează în Python
+
+Celula desenează caracteristicile de ieșire ale unui tranzistor cu β = 200, câte o curbă pentru fiecare curent de bază, și dreapta de sarcină a amplificatorului de mai sus. Unde dreapta taie o curbă, tranzistorul poate sta. Apoi afișează punctul Q pentru trei valori ale lui β.
+
+<CodeCell title="bjt.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+BETA, VA = 200, 100.0          # factor de amplificare, tensiunea Early (V)
+VCC, RC, RE = 12.0, 4700.0, 1000.0
+
+vce = np.linspace(0, 12, 300)
+for ib_ua in (2, 4, 6, 8, 10):
+    ib = ib_ua * 1e-6
+    ic = BETA * ib * (1 - np.exp(-vce / 0.08)) * (1 + vce / VA)
+    plt.plot(vce, ic * 1000, label=f"Ib = {ib_ua} uA")
+
+plt.plot(vce, (VCC - vce) / (RC + RE) * 1000, "k--", label="dreapta de sarcină")
+
+def bias_point(beta, r1=47e3, r2=10e3, vbe=0.7):
+    vth = VCC * r2 / (r1 + r2)
+    rth = r1 * r2 / (r1 + r2)
+    ib = (vth - vbe) / (rth + (beta + 1) * RE)
+    ic = beta * ib
+    return ic, VCC - ic * RC - (ic + ib) * RE
+
+for b in (100, 200, 300):
+    ic, v = bias_point(b)
+    print(f"beta = {b}: Ic = {ic * 1000:.2f} mA, Vce = {v:.2f} V")
+
+ic, v = bias_point(BETA)
+plt.plot(v, ic * 1000, "ro")
+print(f"amplificarea = {-RC / (RE + 0.02585 / ic):.2f}")
+plt.xlabel("Vce (V)")
+plt.ylabel("Ic (mA)")
+plt.ylim(0, 2.6)
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="bjt-base-resistor" title="Rezistorul de bază pentru un întrerupător">
+
+Scrie `base_resistor(v_drive, vcc, r_load, beta_min, k=3, vbe=0.7, vce_sat=0.2)`, care returnează rezistorul de bază în ohmi. O tensiune de comandă `v_drive` comută o sarcină `r_load` alimentată de la `vcc`. Curentul de bază trebuie să fie de `k` ori curentul care abia saturează un tranzistor cu cel mai mic factor de amplificare, `beta_min`.
+
+<Starter>
+
+```python
+def base_resistor(v_drive, vcc, r_load, beta_min, k=3, vbe=0.7, vce_sat=0.2):
+    ic_sat = (vcc - vce_sat) / r_load
+    ib = ic_sat / beta_min      # încă fără suprasaturare: corectează
+    return (v_drive - vbe) / ib
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(base_resistor(3.3, 12, 120, 100), 2.6 / 0.00295, tol=1e-6), "pin de 3,3 V, 12 V, sarcină de 120 ohmi, beta 100, k = 3 dau circa 881 ohmi")
+check(lambda: close(base_resistor(3.3, 12, 120, 100, k=1), 2.6 / 0.000983333333, tol=1e-6), "cu k = 1 baza primește exact curentul necesar")
+check(lambda: close(base_resistor(5, 5, 100, 50, k=2), 4.3 / 0.00192, tol=1e-6), "logică de 5 V, sarcină de 100 ohmi, beta 50, k = 2 dau circa 2240 ohmi")
+check(lambda: base_resistor(3.3, 12, 120, 100, k=5) < base_resistor(3.3, 12, 120, 100, k=2), "o suprasaturare mai mare cere un rezistor de bază mai mic")
+```
+
+</Tests>
+
+<Hint>Mai întâi curentul de saturație al sarcinii, apoi împarte la beta_min și înmulțește cu k.</Hint>
+
+<Solution>
+
+```python
+def base_resistor(v_drive, vcc, r_load, beta_min, k=3, vbe=0.7, vce_sat=0.2):
+    ic_sat = (vcc - vce_sat) / r_load
+    ib = k * ic_sat / beta_min
+    return (v_drive - vbe) / ib
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="bjt-q-point" title="Punctul static al unui etaj cu emitor comun">
+
+Scrie `q_point(vcc, r1, r2, rc, re, beta, vbe=0.7)`, care returnează un tuplu `(ic, vce)` pentru amplificatorul de mai sus: `r1` de la alimentare la bază, `r2` de la bază la masă. Înlocuiește divizorul cu echivalentul lui Thévenin $V_{TH} = V_{CC} R_2 / (R_1 + R_2)$ și $R_{TH} = R_1 \parallel R_2$. Apoi
+
+$$
+I_B = \frac{V_{TH} - V_{BE}}{R_{TH} + (\beta + 1) R_E} \qquad V_{CE} = V_{CC} - I_C R_C - I_E R_E
+$$
+
+<Starter>
+
+```python
+def q_point(vcc, r1, r2, rc, re, beta, vbe=0.7):
+    # aici se ignoră curentul de bază din divizor: rafinează
+    vth = vcc * r2 / (r1 + r2)
+    ic = (vth - vbe) / re
+    return ic, vcc - ic * (rc + re)
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(q_point(12, 47e3, 10e3, 4.7e3, 1e3, 200)[0], 1.34317e-3, tol=1e-6), "Ic este 1,343 mA cu beta = 200")
+check(lambda: close(q_point(12, 47e3, 10e3, 4.7e3, 1e3, 200)[1], 4.33721, tol=1e-4), "Vce este 4,337 V cu beta = 200")
+check(lambda: close(q_point(12, 47e3, 10e3, 4.7e3, 1e3, 100)[0], 1.28633e-3, tol=1e-6), "Ic este 1,286 mA cu beta = 100")
+check(lambda: close(q_point(15, 100e3, 22e3, 3.3e3, 1.5e3, 120)[1], 9.19724, tol=1e-4), "alt etaj: Vce este 9,197 V")
+```
+
+</Tests>
+
+<Hint>rth = r1 * r2 / (r1 + r2). Află mai întâi ib, apoi ic = beta * ib și ie = ic + ib.</Hint>
+
+<Solution>
+
+```python
+def q_point(vcc, r1, r2, rc, re, beta, vbe=0.7):
+    vth = vcc * r2 / (r1 + r2)
+    rth = r1 * r2 / (r1 + r2)
+    ib = (vth - vbe) / (rth + (beta + 1) * re)
+    ic = beta * ib
+    return ic, vcc - ic * rc - (ic + ib) * re
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="bjt-ce-gain"
+  question="Un etaj cu emitor comun are un rezistor de colector de 10 kΩ și un rezistor de emitor de 2,2 kΩ, fără condensator în paralel cu rezistorul de emitor. O intrare de 50 mV vârf dă la ieșire aproximativ:"
+  options={["50 mV, în fază", "227 mV, în fază", "227 mV, inversată", "10 V, inversată"]}
+  answer={2}
+  explanation="Amplificarea este circa minus rezistorul de colector împărțit la rezistorul de emitor: -10 / 2,2 = -4,5. Deci 50 mV devin 227 mV, iar semnul minus înseamnă că ieșirea este inversată."
+/>
+
+<KeyIdeas>
+
+- Într-un tranzistor NPN, emitorul trimite electroni printr-o bază subțire în colector. Puținii care se recombină formează curentul de bază, iar $I_C = \beta I_B$. $V_{BE}$ rămâne aproape de 0,7 V pentru că, la fiecare 60 mV, curentul se schimbă de zece ori.
+- Blocarea este un întrerupător deschis, saturația unul închis, cu $V_{CE}$ de circa 0,2 V, iar regiunea activă este cea în care tranzistorul amplifică.
+- Dreapta de sarcină $V_{CE} = V_{CC} - I_C(R_C + R_E)$ conține toate punctele pe care le poate atinge tranzistorul într-un circuit.
+- Pentru un întrerupător, alege $R_B$ astfel încât curentul de bază să fie de $k$ ori cel cerut de $\beta_{\min}$, cu $k$ între 2 și 5.
+- Un etaj cu emitor comun cu rezistor de emitor are o amplificare de circa $-R_C / R_E$, stabilită de rezistoare, nu de β.
+
+</KeyIdeas>

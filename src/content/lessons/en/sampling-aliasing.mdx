@@ -1,0 +1,640 @@
+A microphone gives a voltage that changes smoothly in time. A computer can only store a list of numbers. An <Term id="adc">analog-to-digital converter</Term> (ADC) bridges the two: it measures the voltage $f_s$ times per second and rounds each measurement to one of $2^N$ levels. This lesson answers the two questions every converter design starts with: how often to measure, and how finely.
+
+You make these two choices every time you call `analogRead()` on an Arduino, set the timebase of a digital oscilloscope or pick a sample rate for an ESP32 microphone. Get the rate wrong and a 1.2 MHz clock shows up as a 200 kHz wave that does not exist. Get the bits wrong and a temperature reading jumps in half-degree steps.
+
+<LessonMap recap={["A sine of frequency $f$ has period $T = 1/f$", "Every periodic signal is a sum of sines (Fourier series)", "The RC low-pass: $f_c = 1 / (2\\pi R C)$ and gain $1/\\sqrt{1 + (f/f_c)^2}$", "Decibels: $20 \\log_{10}$ of a voltage ratio"]}>
+<Stage icon="🎞️" title="From a curve to numbers">What a sampler keeps and what it drops</Stage>
+<Stage icon="📏" title="The sampling theorem">How often you must sample</Stage>
+<Stage icon="🎡" title="Aliasing">Where a too-fast sine ends up</Stage>
+<Stage icon="🧹" title="The anti-aliasing filter">How to stop aliasing before the ADC</Stage>
+<Stage icon="🪜" title="Quantisation and bits">How finely, and what each bit buys</Stage>
+<Stage icon="🛠️" title="Worked problems">LM35, oscilloscope, mains hum, ESP32 voice</Stage>
+<Stage icon="🐍" title="Python">Aliases and quantisation in code</Stage>
+</LessonMap>
+
+## From a curve to numbers
+
+<Columns>
+<Column>
+
+Sampling keeps the value of the signal at equally spaced instants and throws away everything in between. The <Term id="sampling-rate">sampling rate</Term> $f_s$ is the number of samples per second. The time between two samples is the sampling period $T_s = 1 / f_s$.
+
+The samples are exact values of the signal. Nothing has been rounded yet. The question is whether these values are enough to get the curve back.
+
+</Column>
+<Column>
+
+<Analogy title="A film camera" icon="🎞️" limits="A camera also blurs motion during each frame. An ideal sampler takes each value in an instant.">
+
+A film shows 24 still frames per second. A person walking looks smooth, because little changes between frames. A fast fan or a spinning wheel does not: between two frames it turns so far that the eye picks the wrong motion. Sampling a signal has the same limit.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Sampling" kind="def" def="Sampling turns a continuous signal into a sequence of numbers by reading its value at equal time intervals $T_s$. The sampling frequency $f_s = 1/T_s$ is the number of samples taken each second." tex="x[n] = x(n\,T_s) \qquad T_s = \frac{1}{f_s}" symbols={[["x[n]", "sample number $n$", "V"], ["T_s", "time between samples", "s"], ["f_s", "sampling rate", "Hz"]]}>
+
+Audio on a CD uses $f_s = 44.1$ kHz, so $T_s = 22.7$ µs. A digital thermometer may take one sample per second.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Cards cols={2}>
+<Card title="Sampling" icon="⏱️">Chooses when to measure. It sets the highest frequency you can keep.</Card>
+<Card title="Quantisation" icon="🪜">Rounds each value to a level. It sets how far the signal stands above the rounding noise.</Card>
+</Cards>
+
+</Column>
+</Columns>
+
+<InShort>A sampler keeps the exact value of the signal every Ts = 1/fs seconds and drops the rest. Rounding comes later.</InShort>
+
+## The sampling theorem
+
+<Columns>
+<Column>
+
+A sine needs more than two samples per period, so that the samples catch both its top half and its bottom half. That gives the rule. Half the sampling rate is the <Term id="nyquist-frequency">Nyquist frequency</Term> $f_s / 2$, and the signal must stay below it.
+
+This is the <Term id="sampling-theorem">Nyquist-Shannon sampling theorem</Term>. The inequality is strict. At exactly $f_s = 2f$ the samples can land on every zero crossing of the sine and read only zeros.
+
+</Column>
+<Column>
+
+<Analogy title="Waving to a friend in the dark" icon="👋" limits="A real wave is not a perfect sine, so it needs more flashes than two per wave to look right.">
+
+A strobe light flashes while your friend waves. With two flashes per wave, one catches the hand up and one down, and you can tell the rhythm. With one flash per wave, the hand looks frozen in one place.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Why the samples are enough below fs / 2">
+<Step title="A limited band">The signal has no component at or above $B$ hertz, so it cannot change faster than a sine at $B$.</Step>
+<Step title="Two samples per period">With $f_s \gt 2B$, even the fastest sine in it gets more than two samples per period, so its amplitude and phase are pinned down.</Step>
+<Step title="Only one curve fits">Among all curves with no content above $f_s / 2$, exactly one passes through these samples.</Step>
+<Step title="Rebuild it">An ideal low-pass filter at $f_s / 2$ draws that curve: it adds one sinc pulse per sample.</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="The sampling condition" kind="explain" def="The sampling theorem: a signal can be rebuilt exactly from its samples only if it is sampled more than twice as fast as its highest frequency $B$. Half the sampling frequency, the Nyquist frequency, is the highest frequency the samples show correctly." tex="f_s \gt 2B \qquad f_N = \frac{f_s}{2}" symbols={[["B", "highest frequency in the signal", "Hz"], ["f_N", "Nyquist frequency", "Hz"]]}>
+
+Example: speech up to 3.4 kHz needs more than 6.8 kHz. Telephony uses 8 kHz, which leaves room for the filter.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Rebuilding the curve" kind="explain" def="A signal sampled fast enough can be rebuilt exactly: put a sinc pulse on each sample, as tall as the sample value, and add them all. The sum passes through every sample and is the original signal." tex="x(t) = \sum_{n} x[n]\, \mathrm{sinc}\!\left(\frac{t - n T_s}{T_s}\right)" symbols={[["\\mathrm{sinc}(u)", "$\\sin(\\pi u) / (\\pi u)$: 1 at 0, zero at every other whole number", ""]]}>
+
+Each sinc is 1 at its own sample and 0 at all the others, so the sum passes through every sample.
+
+</Formula>
+
+</Column>
+</Columns>
+
+The demo uses slow frequencies, a few hertz, so you can see each sample. The rules are the same at kilohertz and gigahertz. Start with the safe preset, then raise the signal frequency past $f_s / 2$.
+
+<SamplingLab />
+
+<Callout type="exercise" title="Experiments with the demo">
+
+1. Set fs = 20 Hz and raise f from 3 Hz. At which value of f does the rebuilt curve stop matching the signal?
+2. Set f = 12 Hz and fs = 20 Hz. Which frequency does the converter rebuild? Check it with |f − k fs|.
+3. Set f = 10 Hz and fs = 20 Hz, exactly 2f. What do the samples show? Now set fs = 21 Hz. Then press "Wagon wheel": the wheel turns 23 times per second. Which way does it seem to turn?
+
+</Callout>
+
+<InShort>Sample faster than twice the highest frequency in the signal, and the samples hold the whole curve.</InShort>
+
+## Aliasing
+
+<Columns>
+<Column>
+
+When $f$ is above $f_s / 2$, the samples still exist, but they also fit a slower sine. This is <Term id="aliasing">aliasing</Term>: two different frequencies give exactly the same samples.
+
+The reason is that adding a whole number of turns does not move a point on a circle. Between two samples a sine at $f$ turns $f / f_s$ of a turn. A sine at $f - k f_s$ turns $k$ whole turns less, which lands on the same point.
+
+</Column>
+<Column>
+
+<Analogy title="The wagon-wheel effect" icon="🎡" limits="A wheel shows which way it turns. A sampled sine shows only a frequency between 0 and fs/2. Turning backward shows up as an inverted sign.">
+
+A wheel with one mark, filmed at 24 frames per second and turning 23 times per second, moves $23/24$ of a turn between frames. That looks like $1/24$ of a turn backward, so the wheel seems to roll back at 1 turn per second. At 24 turns per second it seems to stand still.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="Why the samples match" kind="explain" def="Two sine waves whose frequencies differ by a whole multiple of the sampling frequency give exactly the same samples. At each sampling moment their phases differ by a whole number of turns, so their values are equal. This is why aliasing happens." tex="\sin\!\left(2\pi f \frac{n}{f_s}\right) = \sin\!\left(2\pi (f - k f_s) \frac{n}{f_s} + 2\pi k n\right) = \sin\!\left(2\pi (f - k f_s) \frac{n}{f_s}\right)" symbols={[["n", "sample number", ""], ["k", "any whole number", ""], ["2\\pi k n", "a whole number of turns, which changes nothing", "rad"]]}>
+
+So $f$ and $f - k f_s$ cannot be told apart at the sample instants, for every whole number $k$.
+
+</Formula>
+
+<Steps title="A 1 kHz sampler">
+<Step title="Below Nyquist">$f_s = 1000$ Hz, so $f_s / 2 = 500$ Hz. A 300 Hz sine has $k = 0$ and stays at 300 Hz.</Step>
+<Step title="Just above">A 700 Hz sine has $f / f_s = 0.7$, so $k = 1$: $|700 - 1000| = 300$ Hz. Its samples equal those of a 300 Hz sine with inverted sign.</Step>
+<Step title="Above fs">1100 Hz gives $k = 1$ and $|1100 - 1000| = 100$ Hz. 1300 Hz gives 300 Hz again.</Step>
+<Step title="Far above">2450 Hz gives $f / f_s = 2.45$, so $k = 2$ and $|2450 - 2000| = 450$ Hz.</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="The alias frequency" kind="def" def="The alias frequency is the false, lower frequency at which a component above $f_s/2$ appears after sampling. It is found by subtracting from the real frequency the nearest whole multiple of $f_s$, and it always lies between 0 and $f_s/2$." tex="f_{\text{alias}} = |f - k f_s|" symbols={[["k", "the whole number closest to $f / f_s$", ""], ["f_{\\text{alias}}", "the frequency the samples show, between 0 and $f_s / 2$", "Hz"]]}>
+
+Example: 25 kHz sampled at 44.1 kHz has $k = 1$ and lands at 19.1 kHz, inside the audio band.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Callout type="info" title="The folded frequency axis">
+
+The frequency axis folds back at every multiple of $f_s / 2$, like a strip of paper folded into a zigzag. Every frequency on the strip lands somewhere between 0 and $f_s / 2$. Frequencies that land on the same spot share the same samples.
+
+</Callout>
+
+</Column>
+</Columns>
+
+<Quiz
+  id="sampling-alias-700"
+  question="A 700 Hz sine reaches a 1 kHz sampler with no filter in front. Which frequency do the samples show?"
+  options={["700 Hz", "300 Hz", "1700 Hz", "350 Hz"]}
+  answer={1}
+  explanation="700 Hz is above the Nyquist frequency of 500 Hz. The nearest multiple of fs is 1000 Hz, so the alias is |700 − 1000| = 300 Hz."
+/>
+
+<InShort>Above fs/2, a sine shows up at |f − k fs|, with k the whole number closest to f/fs. Its samples are identical to the alias's.</InShort>
+
+## The anti-aliasing filter
+
+<Columns>
+<Column>
+
+Once a component has aliased, it sits on top of the real signal at the same frequency. No later processing can separate them. So the unwanted frequencies must go before the converter. An <Term id="anti-aliasing-filter">anti-aliasing filter</Term> is a <Term id="low-pass-filter">low-pass filter</Term> in front of the ADC that removes everything above the band you want.
+
+</Column>
+<Column>
+
+<Analogy title="A sieve before the funnel" icon="🫙" limits="A sieve stops large grains completely. A real filter only weakens high frequencies, by a number of decibels.">
+
+Pour sand and gravel into a funnel with a narrow neck and the gravel jams it. Sieve the mix first and only the fine sand reaches the funnel. Once gravel is in the bottle, you cannot sort it out by looking at the sand.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Sizing the filter">
+<Step title="Where folding starts">The first frequency that folds into a band from 0 to $B$ is $f_s - B$. Everything above it must be weak at the ADC.</Step>
+<Step title="How much to remove">To hide a full-scale signal under the rounding noise, the filter must cut it by about the quantisation SNR, $6.02 N + 1.76$ dB.</Step>
+<Step title="What an RC gives">Above its corner, a first-order RC falls only 6 dB per octave, a factor of 2 in voltage for each doubling of frequency.</Step>
+<Step title="Make room">Sample faster than the minimum. A wider gap between $B$ and $f_s - B$ lets a gentle filter do the job.</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="RC low-pass" kind="explain" def="Before an ADC, an RC low-pass filter weakens the frequencies above its cut-off so they cannot fold back as aliases. A single RC falls only 20 dB per decade, so it is often combined with sampling much faster than needed." tex="f_c = \frac{1}{2\pi R C} \qquad |H(f)| = \frac{1}{\sqrt{1 + (f / f_c)^2}}" symbols={[["f_c", "corner frequency, $-3$ dB", "Hz"], ["|H(f)|", "voltage gain at $f$", ""]]}>
+
+Far above $f_c$ the gain is close to $f_c / f$. Example: 10 kΩ and 10 µF give 1.59 Hz, and 50 Hz is cut 31 times.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="The first frequency that folds into the band" kind="explain" def="If you keep the band from 0 to $B$, the lowest frequency that folds onto it after sampling is $f_s - B$. The anti-aliasing filter must weaken it enough; the closer it is to $B$, the steeper the filter must be." tex="f_{\text{fold}} = f_s - B" symbols={[["B", "top of the band you keep", "Hz"], ["f_{\\text{fold}}", "lowest frequency that aliases into 0 to $B$", "Hz"]]}>
+
+CD: $44.1 - 20 = 24.1$ kHz. Between 20 and 24.1 kHz, about a quarter of an octave, the filter's attenuation must rise from almost 0 dB to about 90 dB.
+
+</Formula>
+
+</Column>
+</Columns>
+
+The workshop has an RC low-pass with 1 kΩ and 220 µF, so its corner frequency is $1 / (2\pi R C) = 0.72$ Hz. Its source runs at 2 Hz, almost three times the corner, and the capacitor still gets 1.7 V of the 5 V peak:
+
+<CircuitPlayground example="lowpass" />
+
+<Callout type="exercise" title="Two experiments in the workshop">
+
+1. Raise the source frequency to 10 Hz. How much of the 5 V peak reaches the capacitor now? Compare it with $5 \cdot 0.72 / 10 = 0.36$ V.
+2. Make the capacitor ten times smaller. Where is the corner now, and what does 2 Hz look like?
+
+</Callout>
+
+<Columns>
+<Column>
+
+<Callout type="tip" title="Oversampling">
+
+Modern audio converters sample many times faster, for example at 64 × 44.1 kHz = 2.8224 MHz. Then a simple analog filter is enough, and a digital filter inside the chip does the steep cut before the rate is reduced.
+
+</Callout>
+
+</Column>
+<Column>
+
+<Compare title="Two ways to record 20 kHz audio" options={["Sample at 44.1 kHz", "Oversample at 2.8 MHz"]} rows={[["First folding frequency", "24.1 kHz", "2.8 MHz"], ["Analog filter", "steep, many poles", "one or two RC stages"], ["Digital work", "little", "a steep digital filter, then keep 1 in 64"]]} verdict="Oversampling moves the hard part of the filter into the digital domain, where it is cheap and exact." />
+
+</Column>
+</Columns>
+
+<InShort>Filter before the ADC, never after. The faster you sample, the gentler that filter can be.</InShort>
+
+## Quantisation and bits
+
+<Columns>
+<Column>
+
+After sampling, the ADC rounds each sample to one of $2^N$ levels. This is <Term id="quantisation">quantisation</Term>. The rounding error lies between $-\Delta/2$ and $+\Delta/2$, where $\Delta$ is the step. For a busy signal it behaves like a small noise with an rms value of $\Delta / \sqrt{12}$.
+
+</Column>
+<Column>
+
+<Analogy title="A staircase instead of a ramp" icon="🪜" limits="A staircase has fixed steps. Some converters add a little noise on purpose (dither) so that averaging recovers values between the steps.">
+
+A ramp lets you stand at any height. A staircase only at the steps. The more steps on the same height, the smaller each one, and the closer you can stand to where you want.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Where 6.02 N + 1.76 dB comes from">
+<Step title="Signal">A full-scale sine has amplitude $V_{FS}/2$ and rms value $V_{FS} / (2\sqrt{2})$.</Step>
+<Step title="Noise">The rounding error has rms value $\Delta / \sqrt{12}$, with $\Delta = V_{FS} / 2^N$.</Step>
+<Step title="Ratio">Divide: $\frac{V_{FS} / (2\sqrt{2})}{V_{FS} / (2^N \sqrt{12})} = 2^N \sqrt{3/2}$.</Step>
+<Step title="In decibels">$20 \log_{10}(2^N) + 20 \log_{10}\sqrt{1.5} = 6.02\,N + 1.76$ dB.</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="The step" kind="def" def="The quantisation step is the smallest voltage change an ADC can tell apart, worth one unit of its code (1 LSB). The input range is split into $2^N$ equal steps, so each extra bit halves the step." tex="\Delta = \frac{V_{FS}}{2^N}" symbols={[["V_{FS}", "full-scale range of the ADC", "V"], ["N", "number of bits", ""], ["\\Delta", "one step, the LSB", "V"]]}>
+
+A 12-bit ADC over 3.3 V has $\Delta = 3.3 / 4096 = 0.806$ mV.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Quantisation SNR of a full-scale sine" kind="explain" def="Rounding to the nearest step adds a small error, the quantisation noise. For an ideal $N$-bit ADC and a sine wave filling the whole input range, the best signal-to-noise ratio is about $6N$ dB: each extra bit adds 6 dB." tex="\mathrm{SNR} \approx 6.02\,N + 1.76\ \text{dB}" symbols={[["\\mathrm{SNR}", "signal-to-noise ratio against the rounding noise", "dB"]]}>
+
+The <Term id="signal-to-noise-ratio">signal-to-noise ratio</Term> grows with the bits. Each extra bit halves the step and adds about 6 dB. A signal at a tenth of full scale loses 20 dB of this.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+| Bits N | Levels | SNR of a full-scale sine | Typical use |
+|---|---|---|---|
+| 8 | 256 | 49.9 dB | simple sensors, old telephone codecs |
+| 12 | 4096 | 74.0 dB | microcontroller ADCs |
+| 16 | 65 536 | 98.1 dB | CD audio |
+| 24 | 16 777 216 | 146.2 dB | studio audio (real converters reach about 120 dB) |
+
+</Column>
+<Column>
+
+<Formula title="The bit rate" kind="def" def="The bit rate is the number of bits per second produced by a sampled signal: samples per second, times bits per sample, times number of channels. It sets the storage needed and the speed of the link that carries the signal." tex="R = f_s \cdot N \cdot \text{channels}" symbols={[["R", "data rate", "bit/s"]]}>
+
+CD: $44\,100 \cdot 16 \cdot 2 = 1\,411\,200$ bit/s, about 1.41 Mbit/s, or 10.6 MB for one minute of music.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<InShort>The sampling rate sets the highest frequency you can keep. The number of bits sets how far the signal stands above the rounding noise: about 6 dB per bit.</InShort>
+
+<UseCases title="Where you meet this" intro="Every digital system that listens to the analog world makes these two choices.">
+<UseCase sector="Audio" icon="💿" title="CD and streaming audio" impact="44.1 kHz and 16 bits for a 20 kHz band.">Hearing ends near 20 kHz, so the rate must be above 40 kHz with room for the filter. 16 bits give about 98 dB between the loudest sine and the rounding noise.</UseCase>
+<UseCase sector="Telecom" icon="☎️" title="Digital telephony" impact="8 kHz times 8 bits is 64 kbit/s.">Speech is filtered to 300 to 3400 Hz and sampled at 8 kHz. With 8 bits per sample a voice channel takes 64 kbit/s, the basic rate of telephone networks.</UseCase>
+<UseCase sector="Measurement" icon="📈" title="Digital oscilloscopes" impact="A slow timebase can draw a false wave.">On a long timebase the scope samples slowly. A fast signal can then alias into a slow wave on the screen that does not exist. A quick check: change the timebase and see if the frequency changes with it.</UseCase>
+<UseCase sector="Radio" icon="📡" title="Undersampling in radio receivers" impact="Aliasing used on purpose.">A narrow radio signal at 70 MHz sampled at 80 MHz lands at |70 − 80| = 10 MHz. The receiver uses the alias as a free frequency shift, with a band-pass filter instead of a low-pass in front.</UseCase>
+</UseCases>
+
+## Worked problems
+
+The four problems below are the ones you meet when you connect a real sensor to a real converter: the resolution of a temperature sensor, an oscilloscope that lies, hum on a slow logger, and a voice input.
+
+<Problem title="Resolution of an LM35 on a 10-bit ADC" level={1} given={["LM35: 0 to 1 V for 0 to 100 °C", "Arduino Uno, 10-bit ADC", "reference 5 V or internal 1.1 V"]} find={["the step in mV and °C for each reference"]}>
+<Step title="5 V reference">
+
+$\Delta = 5 / 1024 = 4.88$ mV, which is 0.49 °C. The sensor uses only about 205 of the 1024 codes.
+
+</Step>
+<Step title="Internal 1.1 V reference">
+
+`analogReference(INTERNAL)` gives $\Delta = 1.1 / 1024 = 1.07$ mV, which is 0.11 °C. The range ends at $1.1 / 0.01 = 110$ °C, enough for the sensor.
+
+</Step>
+<Step title="Tolerance">
+
+The ATmega328P datasheet allows the internal reference to be anywhere from 1.0 to 1.2 V. Measure it on the AREF pin with a multimeter and put the measured value in the code.
+
+</Step>
+<Step title="Check: resolution is not accuracy">
+
+The LM35 itself is accurate to about ±0.5 °C at 25 °C, so a step of 0.11 °C is finer than the sensor. The last digit on the display is not to be trusted.
+
+</Step>
+<Answer>0.49 °C per step with 5 V, 0.11 °C with the 1.1 V reference (after measuring it on AREF)</Answer>
+</Problem>
+
+<Problem title="The oscilloscope shows the wrong frequency" level={2} given={["10 000 points per screen", "1 ms per division, 10 divisions", "probed signal: 1.2 MHz clock"]} find={["the sampling rate", "the frequency on the screen", "a timebase that shows it right"]}>
+<Step title="Sampling rate">
+
+The screen covers 10 ms, so $f_s = 10\,000 / 10\,\text{ms} = 1$ MS/s and the Nyquist frequency is 500 kHz.
+
+</Step>
+<Step title="Alias">
+
+$1.2 / 1 = 1.2$, so $k = 1$ and $f_{alias} = |1.2 - 1| = 0.2$ MHz. The screen shows a clean 200 kHz wave that does not exist.
+
+</Step>
+<Step title="Fix">
+
+At 100 µs per division the screen covers 1 ms, so $f_s = 10$ MS/s and the Nyquist frequency is 5 MHz. 1.2 MHz shows correctly.
+
+</Step>
+<Step title="Check on the bench">
+
+If the displayed frequency changes when you turn the timebase knob, you are looking at an alias. A frequency counter, or the scope's own measurement at a fast timebase, gives the true value.
+
+</Step>
+<Answer>1 MS/s, a false 200 kHz wave; at 100 µs per division the scope samples at 10 MS/s and shows 1.2 MHz</Answer>
+</Problem>
+
+<Problem title="Mains hum on a slow temperature logger" level={2} given={["Arduino Uno logs an LM35 on A0", "20 mV peak of 50 Hz hum on the cable", "10 mV per °C", "sampling at 10 Hz, or at 9 Hz"]} find={["what the hum looks like in the readings", "an RC filter that hides it"]}>
+<Step title="At 10 Hz">
+
+$50 / 10 = 5$, so $k = 5$ and $f_{alias} = |50 - 50| = 0$ Hz. Every sample hits the hum at the same phase: a constant offset anywhere between −20 and +20 mV, up to ±2 °C of error that never moves.
+
+</Step>
+<Step title="At 9 Hz">
+
+$50 / 9 = 5.56$, so $k = 6$ and $f_{alias} = |50 - 54| = 4$ Hz. Now the readings swing ±2 °C four times a second.
+
+</Step>
+<Step title="Filter first">
+
+Put $R = 10$ kΩ and $C = 10$ µF before A0: $f_c = 1/(2\pi R C) = 1.59$ Hz. At 50 Hz the gain is $1/\sqrt{1 + (50/1.59)^2} = 1/31.4$, or −30 dB.
+
+</Step>
+<Step title="Check">
+
+The hum drops from 20 mV to 0.64 mV, under one ADC step of 4.88 mV. The filter has $\tau = 0.1$ s, so it still follows a room temperature that changes over minutes.
+
+</Step>
+<Answer>Without a filter: a fixed error up to ±2 °C at 10 Hz, or a 4 Hz wobble at 9 Hz. With 10 kΩ and 10 µF the hum falls to 0.64 mV, below one step. [Open it in the workshop](/en/playground?example=lowpass)</Answer>
+</Problem>
+
+<Problem title="A voice input on an ESP32" level={3} given={["voice band 300 to 3400 Hz", "12-bit ADC", "RC filter: $R = 10$ kΩ, $C = 4.7$ nF", "a 5 kHz whistle in the room"]} find={["the alias at 8 kHz", "what 32 kHz sampling buys"]}>
+<Step title="Alias at 8 kHz">
+
+$f_c = 1/(2\pi \cdot 10\,000 \cdot 4.7\,\text{nF}) = 3.39$ kHz. The whistle aliases to $|5 - 8| = 3$ kHz, in the middle of the voice band.
+
+</Step>
+<Step title="What the RC does">
+
+At 5 kHz the gain is $1/\sqrt{1 + (5/3.39)^2} = 0.56$, only −5 dB. The whistle still lands at 3 kHz, about half as loud.
+
+</Step>
+<Step title="Sample at 32 kHz">
+
+Now the Nyquist frequency is 16 kHz, so the 5 kHz whistle is sampled correctly and a digital low-pass in the ESP32 removes it. The first frequency that can fold into 0 to 3.4 kHz is $32 - 3.4 = 28.6$ kHz.
+
+</Step>
+<Step title="What the RC does now">
+
+At 28.6 kHz the gain is $1/8.5$, or −18.6 dB. After the digital filter, the code keeps every 4th sample and stores 8 kHz.
+
+</Step>
+<Step title="Check against the ADC">
+
+To push a full-scale signal near 28.6 kHz under the rounding noise of a 12-bit ADC you would need 74 dB. Two RC stages with a TL071 buffer give $2 \cdot 18.6 = 37$ dB, enough when that region holds only weak signals.
+
+</Step>
+<Answer>At 8 kHz the whistle lands at 3 kHz, cut only 5 dB. At 32 kHz it is removed digitally, and the RC cuts the first folding frequency, 28.6 kHz, by 18.6 dB.</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+A motor driver switches at 20 kHz. An ESP32 samples the motor current at 1.5 kHz with no filter. At which frequency does the switching ripple show up?
+
+<details>
+<summary>Show the answer</summary>
+
+$20\,000 / 1500 = 13.33$, so $k = 13$ and $f_{alias} = |20\,000 - 13 \cdot 1500| = 500$ Hz. The ripple appears as a 500 Hz wave on the current reading. An RC filter before the ADC, or sampling in sync with the switching, removes it.
+
+</details>
+
+</Column>
+<Column>
+
+You want steps of 10 mV or less over a 3.3 V range. How many bits do you need, and what is the quantisation SNR?
+
+<details>
+<summary>Show the answer</summary>
+
+$3.3 / 0.01 = 330$ levels. $2^8 = 256$ is too few, $2^9 = 512$ is enough, with a step of $3.3 / 512 = 6.4$ mV. So 9 bits, with $\mathrm{SNR} = 6.02 \cdot 9 + 1.76 = 55.9$ dB. The 12-bit ADC of an ESP32 is more than enough on paper.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Taking fs = 2f as enough">The inequality is strict, and a real filter needs room between the band and $f_s / 2$. Telephony samples 3.4 kHz speech at 8 kHz, not 6.8 kHz.</Mistake>
+<Mistake wrong="Filtering after the ADC to remove an alias">Once a frequency has folded, it sits on top of the real signal. Filter before the converter.</Mistake>
+<Mistake wrong="Sampling at an exact divisor of the mains frequency">At 10 Hz or 25 Hz, 50 Hz hum aliases to 0 Hz and looks like a steady offset that is easy to miss.</Mistake>
+<Mistake wrong="Using the supply voltage as the full-scale range">Many ADCs use a separate reference. The step is $V_{ref} / 2^N$, not $V_{CC} / 2^N$.</Mistake>
+<Mistake wrong="Treating resolution as accuracy">More bits do not fix the reference tolerance or the sensor error.</Mistake>
+<Mistake wrong="Trusting a scope trace on a slow timebase">A long timebase lowers the sampling rate. Change the timebase: if the frequency moves, it is an alias.</Mistake>
+</Mistakes>
+
+## Compute it in Python
+
+The first cell samples a 700 Hz sine at 1 kHz and shows that the samples fit a 300 Hz sine just as well.
+
+<CodeCell title="alias.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+fs = 1000.0                     # samples per second
+f = 700.0                       # Hz, above fs / 2 = 500 Hz
+k = round(f / fs)
+fa = f - k * fs                 # -300 Hz: a 300 Hz sine with inverted sign
+print(f"alias: |{f:.0f} - {k} * {fs:.0f}| = {abs(fa):.0f} Hz")
+
+tn = np.arange(20) / fs         # 20 sampling instants
+t = np.linspace(0, tn[-1], 2000)
+xn = np.sin(2 * np.pi * f * tn)
+print(f"largest difference at the samples: {np.max(np.abs(xn - np.sin(2 * np.pi * fa * tn))):.1e}")
+
+fig, ax = plt.subplots()
+ax.plot(t * 1000, np.sin(2 * np.pi * f * t), lw=0.8, label="700 Hz signal")
+ax.plot(t * 1000, np.sin(2 * np.pi * fa * t), lw=2, label="300 Hz alias")
+ax.plot(tn * 1000, xn, "o", color="orange", label="samples")
+ax.set_xlabel("time (ms)")
+ax.legend()
+plt.show()
+```
+
+</CodeCell>
+
+The second cell quantises a full-scale sine with 4 to 16 bits and measures the SNR. The measured values follow $6.02N + 1.76$ dB to within about half a decibel.
+
+<CodeCell title="quantise.py">
+
+```python
+import numpy as np
+
+fs = 48000
+t = np.arange(fs) / fs
+x = np.sin(2 * np.pi * 997 * t)     # 997 Hz: no simple ratio to fs, so the error looks like noise
+
+for bits in (4, 8, 12, 16):
+    step = 2 / 2**bits                          # full range -1 .. +1
+    q = (np.floor(x / step) + 0.5) * step       # middle of each bin
+    q = np.clip(q, -1 + step / 2, 1 - step / 2)
+    err = q - x
+    snr = 10 * np.log10(np.mean(x**2) / np.mean(err**2))
+    print(f"{bits:2d} bits: measured {snr:6.2f} dB   formula {6.02 * bits + 1.76:6.2f} dB")
+```
+
+</CodeCell>
+
+<Exercise id="sampling-alias-freq" title="The alias frequency">
+
+Write `alias_frequency(f, fs)` that returns the frequency in hertz that the samples of a sine at `f` hertz show when sampled at `fs` samples per second. The result must lie between 0 and `fs / 2`.
+
+<Starter>
+
+```python
+def alias_frequency(f, fs):
+    # this only works when f is between fs / 2 and 3 fs / 2
+    return abs(f - fs)
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(alias_frequency(300, 1000), 300), "300 Hz is below Nyquist and stays 300 Hz")
+check(lambda: close(alias_frequency(700, 1000), 300), "700 Hz at 1 kHz shows as 300 Hz")
+check(lambda: close(alias_frequency(1100, 1000), 100), "1100 Hz at 1 kHz shows as 100 Hz")
+check(lambda: close(alias_frequency(2450, 1000), 450), "2450 Hz at 1 kHz shows as 450 Hz")
+check(lambda: close(alias_frequency(25000, 44100), 19100), "25 kHz at 44.1 kHz lands at 19.1 kHz, inside the audio band")
+```
+
+</Tests>
+
+<Hint>Find the multiple of fs closest to f: `k = round(f / fs)`.</Hint>
+
+<Solution>
+
+```python
+def alias_frequency(f, fs):
+    k = round(f / fs)
+    return abs(f - k * fs)
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="sampling-quantise" title="An N-bit quantiser">
+
+Write `quantise(x, bits, vmax)` for a numpy array `x`. The range from $-v_{max}$ to $+v_{max}$ is split into $2^N$ equal bins of width `step = 2 * vmax / 2**bits`, and each value goes to the middle of its bin: `(np.floor(x / step) + 0.5) * step`. Clip the result to the range from `-vmax + step / 2` to `vmax - step / 2`, so there are exactly $2^N$ levels.
+
+<Starter>
+
+```python
+import numpy as np
+
+def quantise(x, bits, vmax):
+    step = 2 * vmax / 2**bits
+    # rounding to the nearest multiple of step gives 2**bits + 1 levels
+    return np.round(x / step) * step
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(quantise(np.array([0.3, 0.0, -0.1]), 3, 1.0), [0.375, 0.125, -0.125]), "3 bits over ±1 V: the levels are ±0.125, ±0.375, ±0.625, ±0.875")
+check(lambda: close(quantise(np.array([1.0, -1.0]), 3, 1.0), [0.875, -0.875]), "the ends are clipped to the outer levels")
+check(lambda: len(np.unique(quantise(np.linspace(-1, 1, 10001), 4, 1.0))) == 16, "4 bits give exactly 16 levels")
+check(lambda: np.max(np.abs(quantise(np.linspace(-2.5, 2.5, 7777), 6, 2.5) - np.linspace(-2.5, 2.5, 7777))) <= 2 * 2.5 / 2**6 / 2 + 1e-12, "the error is never more than half a step")
+check(lambda: abs(10 * np.log10(np.mean(np.sin(2 * np.pi * 997 * np.arange(48000) / 48000)**2) / np.mean((quantise(np.sin(2 * np.pi * 997 * np.arange(48000) / 48000), 10, 1.0) - np.sin(2 * np.pi * 997 * np.arange(48000) / 48000))**2)) - 61.96) < 1, "10 bits give about 62 dB")
+```
+
+</Tests>
+
+<Hint>`np.clip(q, low, high)` limits every value of the array.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def quantise(x, bits, vmax):
+    step = 2 * vmax / 2**bits
+    q = (np.floor(x / step) + 0.5) * step
+    return np.clip(q, -vmax + step / 2, vmax - step / 2)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="sampling-snr-bits"
+  question="An ADC gets one more bit. The quantisation SNR of a full-scale sine improves by about:"
+  options={["1.76 dB", "3 dB", "6 dB", "20 dB"]}
+  answer={2}
+  explanation="One more bit halves the step and the rms rounding error. Half the error is 20 log10(2) = 6.02 dB more SNR, as in 6.02 N + 1.76 dB."
+/>
+
+<KeyIdeas>
+
+- Sampling keeps the values $x(n T_s)$ at a rate $f_s = 1 / T_s$.
+- A signal with no content at or above $B$ comes back exactly from its samples if $f_s \gt 2B$. The Nyquist frequency is $f_s / 2$.
+- Above $f_s / 2$ a sine aliases to $|f - k f_s|$, with $k$ the whole number closest to $f / f_s$. After sampling it cannot be removed.
+- An anti-aliasing low-pass filter before the ADC removes the frequencies that would fold into the band. Oversampling makes that filter simple.
+- An $N$-bit converter has $2^N$ levels, a step $V_{FS} / 2^N$, and a full-scale sine SNR of about $6.02 N + 1.76$ dB: 98 dB for 16-bit CD audio at 44.1 kHz.
+
+</KeyIdeas>

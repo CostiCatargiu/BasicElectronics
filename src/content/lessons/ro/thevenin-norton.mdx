@@ -1,0 +1,599 @@
+Când legi o sarcină la un circuit, pentru ea contează doar două borne. Orice s-ar afla în spatele lor, un divizor, o duzină de rezistoare sau o sursă de alimentare întreagă, sarcina simte doar o tensiune și cât scade acea tensiune când ea consumă curent. Lecția îți arată că orice rețea de surse și rezistoare se comportă, privită de la două borne, exact ca o sursă cu un rezistor.
+
+Întâlnești această pereche zilnic: rezistența internă a acumulatorului auto, rezistența de ieșire a mufei de căști, cei 50 Ω de la ieșirea unui generator de semnal și eroarea pe care o introduce multimetrul când încarcă un divizor cu rezistențe mari. Afli perechea o dată, iar pentru fiecare sarcină nouă îți ajunge un singur calcul.
+
+<LessonMap recap={["Legea lui Ohm: $I = V / R$", "Serie și paralel: $R_1 \\parallel R_2 = \\dfrac{R_1 R_2}{R_1 + R_2}$", "Divizorul de tensiune: $V_{out} = V \\dfrac{R_2}{R_1 + R_2}$", "Puterea pe un rezistor: $P = I^2 R = V^2 / R$"]}>
+<Stage icon="🔌" title="Două borne">De ce ajung o sursă și un rezistor</Stage>
+<Stage icon="🔍" title="Cum găsești echivalentul">Tensiunea în gol și curentul de scurtcircuit</Stage>
+<Stage icon="💧" title="Forma Norton">O sursă de curent în paralel</Stage>
+<Stage icon="⚖️" title="Puterea maximă">Ce sarcină ia cea mai mare putere</Stage>
+<Stage icon="🛠️" title="Probleme reale">Acumulator auto, modul cu senzor, punte</Stage>
+<Stage icon="🐍" title="Python">Calculezi și verifici</Stage>
+</LessonMap>
+
+## Un circuit văzut de la două borne
+
+<Columns>
+<Column>
+
+Un acumulator auto arată 12,6 V când nu este legat nimic la el. Pornești motorul, iar demarorul consumă circa 200 A. Tensiunea la borne scade la circa 10,6 V. Acumulatorul se poartă ca o sursă ideală de 12,6 V în serie cu o rezistență internă mică, de 0,01 Ω: $200 \cdot 0{,}01$ = 2 V se pierd în interior.
+
+Léon Thévenin a arătat în 1883 că această imagine nu e specifică acumulatoarelor. Orice circuit liniar, format din surse și rezistoare, poate fi înlocuit la două borne cu <Term id="thevenin-equivalent">echivalentul lui Thevenin</Term>: o singură sursă de tensiune $V_{th}$ în serie cu un singur rezistor $R_{th}$. Orice sarcină legată la borne primește aceeași tensiune și același curent ca de la circuitul inițial.
+
+</Column>
+<Column>
+
+<Analogy title="Un robinet la capătul unei țevi lungi" icon="🚿" limits="Analogia are o singură sursă. Un echivalent Thevenin adună și mai multe surse deodată și este valabil doar pentru componente liniare: o diodă sau un tranzistor în spatele bornelor îl strică.">
+
+Presiunea din conducta principală este $V_{th}$. Țeava lungă și îngustă până la robinet este $R_{th}$. Cu robinetul închis vezi toată presiunea. Deschide-l larg și cea mai mare parte din presiune se pierde de-a lungul țevii, deci debitul este limitat. De la robinet nu poți ști cum sunt așezate țevile din perete, ci doar aceste două numere.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="Teorema lui Thévenin" kind="explain" def="Teorema lui Thévenin (teorema generatorului echivalent de tensiune): orice rețea liniară, privită de la două borne, este echivalentă cu o sursă ideală de tensiune $V_{th}$ înseriată cu o rezistență $R_{th}$. De aceea tensiunea la borne scade liniar cu intensitatea curentului debitat în sarcină." tex="V = V_{th} - I \cdot R_{th}" symbols={[["V","tensiunea la borne","V"],["V_{th}","tensiunea Thévenin (de mers în gol)","V"],["I","intensitatea curentului debitat în sarcină","A"],["R_{th}","rezistența Thévenin","Ω"]]}>
+
+Tensiunea la borne este o funcție liniară de curent: fiecare amper debitat scade tensiunea cu $R_{th}$ volți. Exemplu: un acumulator auto cu $V_{th} = 12{,}6$ V și $R_{th} = 0{,}01$ Ω, care debitează 200 A la pornire, are la borne $12{,}6 - 200 \cdot 0{,}01 = 10{,}6$ V.
+
+</Formula>
+
+<Cards cols={3}>
+<Card title="Două numere" icon="2️⃣">Orice ar conține circuitul, sarcina vede doar $V_{th}$ și $R_{th}$. Pentru fiecare sarcină nouă refaci un rând, nu toată rețeaua.</Card>
+<Card title="Doar componente liniare" icon="📏">Rezistoare și surse ideale, independente sau comandate. Cu diode sau tranzistoare rămâne valabil doar în jurul unui punct de funcționare.</Card>
+<Card title="Doar exteriorul" icon="🚪">Echivalentul copiază ce vede sarcina. Nu îți spune curentul sau căldura din interiorul circuitului inițial.</Card>
+</Cards>
+
+<InShort>Văzut de la două borne, un circuit liniar este o sursă $V_{th}$ în spatele unui rezistor $R_{th}$, iar tensiunea lui scade cu $R_{th}$ volți pentru fiecare amper consumat.</InShort>
+
+## Cum găsești echivalentul
+
+Două măsurători la borne dau tot echivalentul:
+
+<Columns>
+<Column>
+
+<Formula title="Tensiunea Thévenin (tensiunea de mers în gol)" kind="def" def="Tensiunea Thévenin este tensiunea de mers în gol a rețelei, adică tensiunea dintre borne atunci când la ele nu este conectată nicio sarcină. În gol curentul este nul, deci pe rezistența $R_{th}$ nu apare nicio cădere de tensiune." tex="V_{th} = V_{oc}" symbols={[["V_{th}","tensiunea Thévenin","V"],["V_{oc}","tensiunea de mers în gol (bornele în gol)","V"]]}>
+
+Fără sarcină, prin $R_{th}$ nu trece curent, deci la borne apare <Term id="open-circuit-voltage">tensiunea de mers în gol</Term>, adică chiar $V_{th}$.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Rezistența Thévenin" kind="def" def="Rezistența Thévenin este raportul dintre tensiunea de mers în gol și curentul de scurtcircuit, adică intensitatea curentului care trece când bornele sunt legate direct între ele. Echivalent, ea este rezistența văzută între borne după pasivizarea rețelei: sursele independente de tensiune se înlocuiesc cu scurtcircuite, iar sursele independente de curent cu întreruperi." tex="R_{th} = \frac{V_{oc}}{I_{sc}}" symbols={[["R_{th}","rezistența Thévenin","Ω"],["V_{oc}","tensiunea de mers în gol","V"],["I_{sc}","curentul de scurtcircuit, cu bornele legate direct","A"]]}>
+
+Cu un fir între borne, <Term id="short-circuit-current">curentul de scurtcircuit</Term> este limitat doar de $R_{th}$: $I_{sc} = V_{th} / R_{th}$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+Pe hârtie există o scurtătură pentru <Term id="thevenin-resistance">rezistența Thevenin</Term>. Pasivizează toate sursele independente. O sursă de tensiune adusă la 0 V devine un fir. O sursă de curent adusă la 0 A devine o întrerupere. Atunci $R_{th}$ este rezistența pe care o vezi privind în circuit de la borne. Sursele comandate rămân în circuit; când există, aplici o tensiune de test la borne și o împarți la curentul pe care îl produce.
+
+La un acumulator real nu poți scurtcircuita bornele fără risc. Măsoară în schimb tensiunea și curentul cu două sarcini cunoscute. $R_{th}$ este diferența dintre cele două tensiuni împărțită la diferența dintre curenți.
+
+</Column>
+<Column>
+
+<Compare title="Cum pasivizezi o sursă" options={["Sursă de tensiune", "Sursă de curent"]} rows={[["Impune", "tensiunea", "curentul"], ["Adusă la zero", "0 V la borne", "0 A prin ea"], ["Deci devine", "un fir", "o întrerupere"], ["Una bună are", "R intern mic", "R intern mare"]]} verdict="Dacă le inversezi, R_th iese greșit. Este cea mai frecventă greșeală din lecție." />
+
+</Column>
+</Columns>
+
+<Steps title="Echivalentul Thevenin al unui divizor">
+<Step title="Circuitul">
+
+O sursă de 12 V alimentează un <Term id="voltage-divider">divizor de tensiune</Term> cu $R_1$ = 6 kΩ sus și $R_2$ = 3 kΩ jos. Bornele a și b sunt la capetele lui $R_2$.
+
+</Step>
+<Step title="Tensiunea de mers în gol">
+
+Fără nimic la borne, este un divizor obișnuit:
+
+$$
+V_{th} = 12 \cdot \frac{3\,\text{k}}{6\,\text{k} + 3\,\text{k}} = 4\ \text{V}
+$$
+
+</Step>
+<Step title="Curentul de scurtcircuit">
+
+Un fir între a și b scurtcircuitează și pe $R_2$, deci rămâne doar $R_1$: $I_{sc} = 12 / 6\,\text{k} = 2$ mA.
+
+</Step>
+<Step title="Rezistența Thevenin, în două feluri">
+
+Din cele două măsurători: $R_{th} = 4\ \text{V} / 2\ \text{mA} = 2$ kΩ. Cu sursa înlocuită de un fir, $R_1$ și $R_2$ sunt în paralel între a și b: $6\,\text{k} \parallel 3\,\text{k} = 18/9 = 2$ kΩ. Ambele căi dau același rezultat.
+
+</Step>
+<Step title="Folosește-l">
+
+Pune o sarcină de 4 kΩ la borne. Din echivalent: $I = 4 / (2\,\text{k} + 4\,\text{k}) = 0{,}667$ mA și $V_L = 0{,}667\ \text{mA} \cdot 4\,\text{k} = 2{,}67$ V. Pentru fiecare sarcină nouă repeți doar acest rând, nu tot divizorul.
+
+</Step>
+</Steps>
+
+Demonstrația desenează divizorul și echivalentul lui unul lângă altul. Mută cursorul sarcinii și compară cele două desene: tensiunea și curentul sarcinii sunt mereu aceleași.
+
+<TheveninLab />
+
+<Callout type="exercise" title="Trei experimente cu demonstrația">
+
+1. Pornește de la 12 V, 6 kΩ și 3 kΩ. Pune sarcina la 4 kΩ și verifică cei 2,67 V din exemplul rezolvat.
+2. Fă $R_2$ mult mai mare decât $R_1$. Ce se întâmplă cu $V_{th}$ și $R_{th}$?
+3. Apasă butonul care pune $R_L = R_{th}$. Apoi găsește o sarcină mai mică și una mai mare care primesc amândouă circa 89 % din maxim.
+
+</Callout>
+
+<Callout type="warning" title="Doar exteriorul este echivalent">
+
+Cu o sarcină de 2 kΩ, divizorul real ia 20 mW de la sursa de 12 V, iar sursa de 4 V a echivalentului dă doar 4 mW. Sarcina primește 2 mW în ambele cazuri. Folosește echivalentul pentru sarcină, nu pentru căldura din $R_1$.
+
+</Callout>
+
+<Quiz
+  id="thev-rth-divider"
+  question="O sursă de 16 V alimentează un divizor cu R1 = 4 kΩ sus și R2 = 12 kΩ jos. Bornele sunt la capetele lui R2. Cât este rezistența Thevenin?"
+  options={["16 kΩ", "3 kΩ", "4 kΩ", "12 kΩ"]}
+  answer={1}
+  explanation="Înlocuiește sursa cu un fir: R1 și R2 sunt atunci în paralel, 4 · 12 / 16 = 3 kΩ. Tensiunea de mers în gol este 16 · 12 / 16 = 12 V, iar 12 V / 3 kΩ = 4 mA este chiar curentul de scurtcircuit 16 V / 4 kΩ."
+/>
+
+<InShort>Măsori sau calculezi tensiunea de mers în gol și curentul de scurtcircuit: $V_{th} = V_{oc}$ și $R_{th} = V_{oc} / I_{sc}$.</InShort>
+
+## Echivalentul Norton
+
+<Columns>
+<Column>
+
+Edward Norton a descris forma pereche în 1926. <Term id="norton-equivalent">Echivalentul Norton</Term> este o sursă de curent $I_N$ în paralel cu un rezistor $R_N$. Are același curent de scurtcircuit și aceeași tensiune de mers în gol ca forma Thevenin, deci cele două se pot înlocui una cu alta.
+
+Pentru divizor, $I_N$ = 2 mA în paralel cu 2 kΩ. Lasă bornele în gol și cei 2 mA trec prin 2 kΩ, deci apar 4 V. Scurtcircuitează-le și cei 2 mA trec prin fir. Ambele se potrivesc cu forma Thevenin.
+
+</Column>
+<Column>
+
+<Analogy title="O pompă cu o scurgere" icon="⛲" limits="O pompă reală are o presiune maximă. O sursă ideală de curent nu are: lăsată singură în gol, tensiunea ei ar crește fără limită. În forma Norton tot I_N trece atunci prin R_N, deci bornele în gol arată I_N ori R_N.">
+
+O pompă împinge un debit fix $I_N$. O parte se întoarce printr-un ocol $R_N$, iar restul ajunge la sarcina ta. Închide ieșirea și tot debitul ia ocolul. Deschide-o larg și aproape tot ajunge la tine. Cu cât ocolul e mai îngust, cu atât sarcina schimbă mai puțin debitul.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Teorema lui Norton" kind="explain" def="Teorema lui Norton (teorema generatorului echivalent de curent) dă o schemă echivalentă duală: o sursă ideală de curent egal cu curentul de scurtcircuit, conectată în paralel cu aceeași rezistență $R_{th}$. O sarcină conectată la oricare dintre cele două scheme are aceeași tensiune și este străbătută de același curent." tex="I_N = I_{sc} = \frac{V_{th}}{R_{th}} \qquad R_N = R_{th}" symbols={[["I_N","curentul sursei Norton","A"],["I_{sc}","curentul de scurtcircuit","A"],["V_{th}","tensiunea Thévenin","V"],["R_{th}","rezistența Thévenin","Ω"],["R_N","rezistența Norton, conectată în paralel","Ω"]]}>
+
+Exemplu: o sursă de 4 V înseriată cu 2 kΩ este echivalentă cu o sursă de curent de $4 / 2000 = 2$ mA conectată în paralel cu 2 kΩ.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Transformarea surselor" kind="explain" def="O sursă de tensiune $V$ înseriată cu o rezistență $R$ poate fi înlocuită cu o sursă de curent $V/R$ conectată în paralel cu aceeași rezistență, și invers. Restul circuitului nu sesizează înlocuirea, deci transformarea permite simplificarea circuitului pas cu pas." tex="V \text{ în serie cu } R \;\Longleftrightarrow\; \frac{V}{R} \text{ în paralel cu } R" symbols={[["V","tensiunea sursei de tensiune","V"],["R","aceeași rezistență în ambele scheme","Ω"]]}>
+
+Transformarea se poate aplica oricărei surse de tensiune înseriate cu un rezistor, oriunde s-ar afla în circuit, și invers, oricărei surse de curent cu un rezistor în paralel.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Cards cols={2}>
+<Card title="Forma Thevenin" icon="🔋">
+
+O sursă de tensiune $V_{th}$ în serie cu $R_{th}$. Comodă pentru sarcini în serie, pentru că rezistențele în serie se adună. O sursă de tensiune bună are $R_{th}$ mic.
+
+</Card>
+<Card title="Forma Norton" icon="💧">
+
+O sursă de curent $I_N$ în paralel cu $R_N$. Comodă pentru sarcini în paralel, pentru că în paralel conductanțele se adună. O sursă de curent bună are $R_N$ mare.
+
+</Card>
+</Cards>
+
+Trecerea de la o formă la cealaltă este o <Term id="source-transformation">transformare a surselor</Term>. O poți folosi în interiorul unui circuit, ca să-l simplifici pas cu pas, fără nicio formulă de divizor.
+
+<Steps title="Divizorul prin transformarea surselor">
+<Step title="Transformă sursa și pe R1">
+
+Sursa de 12 V în serie cu 6 kΩ devine $12 / 6\,\text{k} = 2$ mA în paralel cu 6 kΩ.
+
+</Step>
+<Step title="Combină rezistoarele în paralel">
+
+Acum 6 kΩ și cei 3 kΩ ai lui $R_2$ sunt în paralel lângă sursa de curent: $6\,\text{k} \parallel 3\,\text{k} = 2$ kΩ. Aceasta este forma Norton, 2 mA cu 2 kΩ.
+
+</Step>
+<Step title="Transformă înapoi">
+
+$2\ \text{mA} \cdot 2\,\text{k} = 4$ V în serie cu 2 kΩ. Aceeași pereche Thevenin ca înainte, fără nicio formulă de divizor.
+
+</Step>
+</Steps>
+
+Circuitul din atelier de mai jos are o sursă de curent de 10 mA și o baterie de 5 V care alimentează o sarcină de 2,2 kΩ. Transformările de surse dau perechea Norton la sarcină: circa 14,2 mA în paralel cu 465 Ω, deci sarcina primește circa 5,4 V. Deschide-l și compară cu simularea.
+
+<CircuitPlayground example="norton-isrc" />
+
+<InShort>O sursă $V$ în spatele lui $R$ și o sursă $V/R$ în paralel cu $R$ sunt identice pentru lumea din exterior.</InShort>
+
+## Transferul maxim de putere
+
+O sarcină cu rezistență foarte mică ia un curent mare, dar are o tensiune aproape nulă la borne. O sarcină cu rezistență foarte mare are aproape tot $V_{th}$, dar nu ia aproape deloc curent. Undeva între ele puterea $P_L = V_L \, I_L$ este maximă.
+
+<Steps title="Unde are puterea maximul">
+<Step title="Curentul">
+
+Sarcina este în serie cu $R_{th}$: $I = \dfrac{V_{th}}{R_{th} + R_L}$.
+
+</Step>
+<Step title="Puterea pe sarcină">
+
+$P_L = I^2 R_L = \dfrac{V_{th}^2 \, R_L}{(R_{th} + R_L)^2}$. Este zero pentru $R_L = 0$ și scade din nou spre zero pentru un $R_L$ foarte mare.
+
+</Step>
+<Step title="Anulezi panta">
+
+Derivata în raport cu $R_L$ este $\dfrac{V_{th}^2 (R_{th} - R_L)}{(R_{th} + R_L)^3}$. Se anulează doar la $R_L = R_{th}$.
+
+</Step>
+<Step title="Maximul">
+
+Înlocuiești $R_L = R_{th}$: $P_{\max} = \dfrac{V_{th}^2 R_{th}}{4 R_{th}^2} = \dfrac{V_{th}^2}{4 R_{th}}$.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Transferul maxim de putere" kind="explain" def="Teorema transferului maxim de putere: o sursă transmite unei sarcini rezistive puterea maximă atunci când rezistența sarcinii este egală cu rezistența ei internă (rezistența Thévenin). În această situație, numită adaptare, rezistența internă disipă tot atâta putere cât sarcina, iar randamentul este de numai 50 %. Adaptarea se folosește pentru semnale slabe, de exemplu la antene, nu la sursele de alimentare." tex="R_L = R_{th} \;\Rightarrow\; P_{\max} = \frac{V_{th}^2}{4 R_{th}}" symbols={[["R_L","rezistența sarcinii","Ω"],["R_{th}","rezistența Thévenin (internă) a sursei","Ω"],["V_{th}","tensiunea Thévenin","V"],["P_{\\max}","puterea maximă care poate fi transmisă sarcinii","W"]]}>
+
+Exemplu: pentru $V_{th} = 4$ V și $R_{th} = 2$ kΩ, o sarcină de 2 kΩ primește $P_{\max} = 16 / 8000 = 2$ mW.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Randamentul transferului de putere" kind="def" def="Randamentul este raportul dintre puterea transmisă sarcinii și puterea totală debitată de sursă; diferența se disipă în rezistența internă. Randamentul se apropie de 100 % când rezistența sarcinii este mult mai mare decât $R_{th}$, regim în care lucrează sursele de alimentare." tex="\eta = \frac{P_L}{P_{\text{total}}} = \frac{R_L}{R_{th} + R_L}" symbols={[["\\eta","randamentul",""],["P_L","puterea transmisă sarcinii","W"],["P_{\\text{total}}","puterea totală debitată de sursă","W"],["R_L","rezistența sarcinii","Ω"],["R_{th}","rezistența Thévenin (internă)","Ω"]]}>
+
+La adaptare $\eta$ = 50 %. Cu $R_L = 10\,R_{th}$, $\eta = 10/11 \approx 91$ %.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Aceasta este regula <Term id="maximum-power-transfer">transferului maxim de putere</Term>. Tabelul o arată pentru divizor, cu $V_{th}$ = 4 V și $R_{th}$ = 2 kΩ.
+
+<Columns>
+<Column>
+
+| Sarcina $R_L$ | Curentul | Tensiunea pe sarcină | Puterea pe sarcină |
+|---|---|---|---|
+| 1 kΩ | 1,33 mA | 1,33 V | 1,78 mW |
+| 2 kΩ | 1,00 mA | 2,00 V | 2,00 mW |
+| 4 kΩ | 0,67 mA | 2,67 V | 1,78 mW |
+| 8 kΩ | 0,40 mA | 3,20 V | 1,28 mW |
+
+Atât jumătatea, cât și dublul sarcinii adaptate primesc 89 % din maxim, deci vârful este plat. La adaptare, $R_{th}$ ia la fel de multă putere ca sarcina.
+
+Randamentul de 50 % este valabil pentru o sursă care chiar este o sursă de tensiune cu un rezistor în serie, cum este un generator cu 50 Ω în interior. Divizorul real ia 20 mW de la sursa de 12 V la adaptare, deci doar 10 % ajung în sarcină.
+
+</Column>
+<Column>
+
+<Compare title="Adaptezi sau nu?" options={["Sarcină adaptată", "Sarcină mare"]} rows={[["Sarcina", "R_L = R_th", "R_L mult mai mare decât R_th"], ["Puterea pe sarcină", "cea mai mare posibilă", "mai mică"], ["Randamentul", "50 %", "aproape 100 %"], ["Folosită în", "amplificatoare RF, antene, cabluri", "surse de alimentare, rețeaua"]]} verdict="Adaptezi când semnalul e slab și contează fiecare microwatt. Ții sarcina mare când contează randamentul, pentru că puterea pierdută în sursă devine căldură." />
+
+</Column>
+</Columns>
+
+Un generator de funcții are 50 Ω în interior. Circuitul din atelier pune o sarcină variabilă pe o sursă de 10 V cu 50 Ω în serie: încearcă 22 Ω, 50 Ω și 100 Ω și urmărește cum puterea are maximul la 50 Ω.
+
+<CircuitPlayground example="max-power" />
+
+<InShort>O sarcină ia cea mai mare putere când $R_L = R_{th}$, iar atunci $R_{th}$ ia la fel de multă putere ca sarcina.</InShort>
+
+<UseCases title="Unde o întâlnești" intro="Inginerii înlocuiesc tot timpul ce se află în spatele a două borne cu o sursă și un rezistor.">
+<UseCase sector="Auto" icon="🚗" title="Starea acumulatorului" impact="Rezistența internă arată cât de uzat este acumulatorul.">Un tester de acumulatoare consumă un curent cunoscut și măsoară căderea de tensiune. Rezistența internă pe care o calculează crește odată cu vârsta acumulatorului, cu mult înainte să se schimbe tensiunea de mers în gol.</UseCase>
+<UseCase sector="Telecom" icon="📡" title="Antene și cabluri" impact="50 Ω peste tot.">Emițătoarele radio, cablurile și antenele sunt construite pentru 50 Ω. Când fiecare etaj este adaptat la următorul, semnalul nu se reflectă înapoi pe cablu și ajunge cât mai multă putere la antenă.</UseCase>
+<UseCase sector="Consum" icon="🎧" title="Ieșiri audio" impact="Rezistența de ieșire stabilește nivelul pe sarcină.">O ieșire de căști are o rezistență Thevenin de câțiva ohmi. Căștile de 16 Ω o încarcă mai mult decât cele de 300 Ω, iar volumul se schimbă.</UseCase>
+<UseCase sector="Energie" icon="☀️" title="Panouri solare" impact="Regulatoarele caută sarcina cea mai bună.">Un regulator de încărcare solar ajustează continuu sarcina pe care o vede panoul, ca să lucreze în punctul de putere maximă. Pentru un model rezistiv al panoului, acest punct este sarcina adaptată.</UseCase>
+<UseCase sector="Industrie" icon="🏭" title="Traductoare 4-20 mA" impact="O sursă Norton pe un cablu lung.">Traductoarele industriale transmit măsurătoarea sub formă de curent. Rezistența Norton mare ține curentul neschimbat, oricare ar fi rezistența cablului și a receptorului, cât timp sursa buclei are destulă tensiune.</UseCase>
+<UseCase sector="Măsurări" icon="🔬" title="Încărcarea de către aparat" impact="Un multimetru de 10 MΩ este și el o sarcină.">Pe un divizor cu rezistențe mari, aparatul formează un al doilea divizor cu $R_{th}$ și arată prea puțin. Perechea Thevenin îți spune cu cât.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Toate problemele de mai jos folosesc aceeași metodă: afli $V_{th}$ și $R_{th}$, pui sarcina pe echivalent și verifici rezultatul pe altă cale. Sunt ordonate de la ușor la greu.
+
+<Problem title="Cât de sănătos este un acumulator auto?" level={1} given={["fără sarcină: 12,6 V", "faruri, 10 A: 12,45 V", "demaror: 150 A"]} find={["$R_{th}$", "$V$ la pornire"]}>
+<Step title="Tensiunea de mers în gol">
+
+Aproape fără curent, $V_{th}$ = 12,6 V.
+
+</Step>
+<Step title="Rezistența internă">
+
+Sarcina de 10 A coboară tensiunea cu $12{,}6 - 12{,}45 = 0{,}15$ V, deci $R_{th} = 0{,}15 / 10 = 0{,}015$ Ω.
+
+</Step>
+<Step title="Prezici tensiunea la pornire">
+
+$V = 12{,}6 - 150 \cdot 0{,}015 = 10{,}35$ V.
+
+</Step>
+<Step title="Verificare cu regula testului de sarcină">
+
+Un acumulator de 12 V sănătos rămâne peste 9,6 V în timpul pornirii. La 150 A asta permite un $R_{th}$ de cel mult $(12{,}6 - 9{,}6) / 150 = 0{,}02$ Ω. Acumulatorul acesta are rezervă, dar $R_{th}$ crește odată cu vârsta, așa că repetă testul în fiecare iarnă. Un multimetru cu funcție min/max prinde tensiunea cea mai mică din timpul pornirii.
+
+</Step>
+<Answer>$R_{th}$ = 15 mΩ și circa 10,35 V la pornire, peste limita de 9,6 V</Answer>
+</Problem>
+
+<Problem title="Multimetrul tău este o sarcină" level={2} given={["element Li-ion la 4,2 V", "două rezistoare de 1 MΩ spre un pin ADC de ESP32", "multimetru: 10 MΩ"]} find={["ce arată aparatul", "eroarea"]}>
+<Step title="Perechea Thevenin a divizorului">
+
+$V_{th} = 4{,}2 / 2 = 2{,}1$ V și $R_{th} = 1\,\text{M} \parallel 1\,\text{M} = 500$ kΩ. Rezistoarele mari țin consumul din element la 2,1 µA.
+
+</Step>
+<Step title="Aparatul ca sarcină">
+
+$V = 2{,}1 \cdot \dfrac{10}{0{,}5 + 10} = 2{,}0$ V, cu 4,8 % prea puțin.
+
+</Step>
+<Step title="Comparație cu un divizor rigid">
+
+Pe divizorul de 6 kΩ și 3 kΩ din lecție, cu $R_{th}$ = 2 kΩ, același aparat arată 3,9992 V în loc de 4 V, doar cu 0,02 % prea puțin.
+
+</Step>
+<Step title="Regulă practică">
+
+Rezistența aparatului trebuie să fie de cel puțin 100 de ori $R_{th}$, ca eroarea să rămână sub 1 %. Un aparat analogic vechi, de 20 kΩ pe volt, încarcă un circuit mult mai mult.
+
+</Step>
+<Answer>Aparatul arată 2,0 V în loc de 2,1 V, cu 4,8 % prea puțin, pentru că cei 10 MΩ ai lui sunt doar de 20 de ori $R_{th}$</Answer>
+</Problem>
+
+<Problem title="Un divizor nu este o sursă de alimentare" level={2} given={["alimentare auto: 12 V", "$R_1 = 1{,}5$ kΩ, $R_2 = 1$ kΩ", "modul cu senzor: 5 V, 10 mA"]} find={["tensiunea pe modul"]}>
+<Step title="Perechea Thevenin a divizorului">
+
+$V_{th} = 12 \cdot 1 / 2{,}5 = 4{,}8$ V și $R_{th} = 1{,}5\,\text{k} \parallel 1\,\text{k} = 600$ Ω.
+
+</Step>
+<Step title="Modelezi modulul">
+
+La 5 V și 10 mA se poartă ca $5 / 0{,}010 = 500$ Ω.
+
+</Step>
+<Step title="Tensiunea pe sarcină">
+
+$V_L = 4{,}8 \cdot 500 / (600 + 500) = 2{,}18$ V. Modulul primește mai puțin de jumătate din cât îi trebuie. Cu multimetrul vezi 4,8 V înainte să legi modulul și 2,2 V după.
+
+</Step>
+<Step title="Un divizor mai rigid">
+
+Cu 150 Ω sus și 100 Ω jos, $R_{th}$ = 60 Ω și $V_L = 4{,}8 \cdot 500 / 560 = 4{,}29$ V. Tot prea puțin, iar divizorul irosește acum $12^2 / 250 = 0{,}58$ W în căldură.
+
+</Step>
+<Answer>Doar 2,18 V. Folosește un stabilizator, de exemplu un LM7805, a cărui rezistență de ieșire este o fracțiune de ohm, și păstrează divizoarele pentru semnale, cum este o intrare de ADC. [Deschide divizorul în atelier](/ro/playground?example=divider)</Answer>
+</Problem>
+
+<Problem title="Curentul într-o punte dezechilibrată" level={3} given={["alimentare de 12 V", "stânga: 1 kΩ sus, 2,2 kΩ jos", "dreapta: 3,3 kΩ sus, 1,5 kΩ jos", "sarcina: 470 Ω între punctele de mijloc"]} find={["$I_L$", "$V_L$"]}>
+<Step title="Scoți sarcina și afli tensiunea în gol">
+
+Mijlocul din stânga: $12 \cdot 2{,}2 / 3{,}2 = 8{,}25$ V. Mijlocul din dreapta: $12 \cdot 1{,}5 / 4{,}8 = 3{,}75$ V. Deci $V_{th} = 8{,}25 - 3{,}75 = 4{,}5$ V.
+
+</Step>
+<Step title="Înlocuiești sursa cu un fir">
+
+Fiecare latură devine două rezistoare în paralel, iar cele două perechi sunt în serie: $R_{th} = 1\,\text{k} \parallel 2{,}2\,\text{k} + 3{,}3\,\text{k} \parallel 1{,}5\,\text{k} = 687{,}5 + 1031 = 1719$ Ω.
+
+</Step>
+<Step title="Pui sarcina înapoi">
+
+$I_L = \dfrac{4{,}5}{1719 + 470} = 2{,}06$ mA și $V_L = 2{,}06\ \text{mA} \cdot 470 = 0{,}97$ V.
+
+</Step>
+<Step title="Verificare cu curentul de scurtcircuit">
+
+Scurtcircuitează mijloacele: perechea de sus, 1 k și 3,3 k în paralel, și perechea de jos, 2,2 k și 1,5 k în paralel, formează un divizor care pune 6,45 V pe mijlocul comun. Rezistorul din stânga sus duce 5,55 mA, iar cel din stânga jos 2,93 mA, deci prin scurtcircuit trec 2,62 mA. Iar $4{,}5 / 1719 = 2{,}62$ mA. Cele două căi dau același rezultat.
+
+</Step>
+<Answer>$I_L$ = 2,06 mA și $V_L$ = 0,97 V. [Deschide puntea în atelier](/ro/playground?example=thevenin-bridge)</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+O ieșire de căști are $V_{th}$ = 1 V și $R_{th}$ = 10 Ω. Ce tensiune ajunge pe niște căști de 16 Ω și ce tensiune pe unele de 300 Ω?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+16 Ω: $V = 1 \cdot 16 / 26 = 0{,}62$ V. 300 Ω: $V = 1 \cdot 300 / 310 = 0{,}97$ V. Căștile de 16 Ω primesc o tensiune mai mică, dar o putere mai mare: $0{,}62^2 / 16 = 24$ mW față de $0{,}97^2 / 300 = 3{,}1$ mW.
+
+</details>
+
+</Column>
+<Column>
+
+Un traductor industrial de presiune transmite între 4 și 20 mA. Modelează-l ca o sursă Norton de 20 mA cu $R_N$ = 1 MΩ. Receptorul măsoară curentul ca tensiune pe un rezistor de 250 Ω. Ce tensiune vede la capătul de scală?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+Curentul prin sarcină este $20\ \text{mA} \cdot 1\,\text{M} / (1\,\text{M} + 250) = 19{,}995$ mA, deci $V = 19{,}995\ \text{mA} \cdot 250 = 5{,}00$ V. Un $R_N$ mare înseamnă că sarcina aproape nu schimbă curentul. De aceea un cablu lung, cu ceva rezistență, nu schimbă citirea.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Înlocuiești o sursă de tensiune cu o întrerupere">Este exact invers: sursa de tensiune devine un fir, sursa de curent devine o întrerupere.</Mistake>
+<Mistake wrong="Lași sarcina legată">Scoate sarcina înainte să afli $V_{oc}$ sau $R_{th}$. O pui înapoi doar pe echivalent.</Mistake>
+<Mistake wrong="Folosești echivalentul pentru căldura din interior">Echivalentul copiază doar exteriorul. Un divizor de 12 V cu o sarcină de 2 kΩ ia 20 mW de la sursă, echivalentul lui doar 4 mW.</Mistake>
+<Mistake wrong="Aplici Thevenin la diode și tranzistoare">Teorema e valabilă doar pentru componente liniare. Cu o diodă în spatele bornelor rămâne valabilă doar în jurul unui punct de funcționare.</Mistake>
+<Mistake wrong="Crezi că o sarcină adaptată are randament bun">La $R_L = R_{th}$, $R_{th}$ ia la fel de multă putere ca sarcina, deci randamentul este de cel mult 50 %. De aceea sursele de alimentare evită adaptarea.</Mistake>
+<Mistake wrong="Scurtcircuitezi un acumulator ca să afli I_sc">Un acumulator auto poate da sute de amperi. Folosește două sarcini cunoscute și calculează panta.</Mistake>
+</Mistakes>
+
+## Calculează și verifică în Python
+
+Celula de mai jos compară divizorul complet cu echivalentul lui pentru trei sarcini, apoi baleiază sarcina și găsește maximul de putere. Schimbă `R1`, `R2` sau `Vs` și rulează din nou.
+
+<CodeCell title="thevenin.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+Vs, R1, R2 = 12.0, 6000.0, 3000.0
+Vth = Vs * R2 / (R1 + R2)
+Rth = R1 * R2 / (R1 + R2)
+print(f"Vth = {Vth:.2f} V, Rth = {Rth:.0f} ohmi, Isc = {Vs / R1 * 1000:.2f} mA")
+
+# divizorul complet și echivalentul dau aceeași tensiune pe sarcină
+for RL in [1000.0, 4000.0, 10000.0]:
+    Rpar = R2 * RL / (R2 + RL)
+    v_full = Vs * Rpar / (R1 + Rpar)
+    v_eq = Vth * RL / (Rth + RL)
+    print(f"RL = {RL:6.0f} ohmi: circuitul complet {v_full:.4f} V, echivalentul {v_eq:.4f} V")
+
+RL = np.logspace(1, 5, 400)
+P = Vth**2 * RL / (Rth + RL) ** 2
+best = RL[np.argmax(P)]
+print(f"puterea maximă la RL = {best:.0f} ohmi: {P.max() * 1000:.3f} mW (teoretic {Vth**2 / (4 * Rth) * 1000:.3f} mW)")
+
+plt.semilogx(RL, P * 1000)
+plt.axvline(Rth, color="gray", linestyle="--")
+plt.xlabel("rezistența sarcinii (ohmi)")
+plt.ylabel("puterea pe sarcină (mW)")
+plt.grid(alpha=0.3)
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="thev-divider" title="Echivalentul Thevenin al unui divizor">
+
+Scrie `thevenin_divider(vs, r1, r2)` pentru o sursă `vs` care alimentează `r1` sus și `r2` jos, cu bornele la capetele lui `r2`. Returnează perechea `(vth, rth)` în volți și ohmi.
+
+<Starter>
+
+```python
+def thevenin_divider(vs, r1, r2):
+    # este greșit: corectează ambele valori
+    vth = vs
+    rth = r1 + r2
+    return vth, rth
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(thevenin_divider(12, 6000, 3000)[0], 4), "12 V pe 6 kΩ și 3 kΩ dau Vth = 4 V")
+check(lambda: close(thevenin_divider(12, 6000, 3000)[1], 2000), "6 kΩ în paralel cu 3 kΩ fac 2 kΩ")
+check(lambda: close(thevenin_divider(10, 1000, 1000)[0], 5) and close(thevenin_divider(10, 1000, 1000)[1], 500), "două rezistoare egale înjumătățesc tensiunea și dau R / 2")
+check(lambda: close(thevenin_divider(9, 1000, 2000)[1], 2000 / 3), "1 kΩ și 2 kΩ dau 667 Ω")
+check(lambda: (lambda v, r: close(v / r, 5 / 470))(*thevenin_divider(5, 470, 1000)), "Vth / Rth este curentul de scurtcircuit vs / r1")
+```
+
+</Tests>
+
+<Hint>Vth este ieșirea divizorului fără nimic legat: vs · r2 / (r1 + r2).</Hint>
+
+<Hint>Cu sursa înlocuită de un fir, r1 și r2 sunt în paralel.</Hint>
+
+<Solution>
+
+```python
+def thevenin_divider(vs, r1, r2):
+    vth = vs * r2 / (r1 + r2)
+    rth = r1 * r2 / (r1 + r2)
+    return vth, rth
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="thev-load-power" title="Puterea pe sarcină">
+
+Scrie `load_power(vth, rth, rl)`, care returnează puterea în wați luată de o sarcină `rl` legată la un echivalent Thevenin `vth`, `rth`. Trebuie să funcționeze și când `rl` este un tablou numpy.
+
+<Starter>
+
+```python
+import numpy as np
+
+def load_power(vth, rth, rl):
+    # scrie codul tău aici
+    return 0 * rl
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(load_power(4, 2000, 2000), 0.002), "4 V, 2 kΩ pe o sarcină adaptată dau 2 mW")
+check(lambda: close(load_power(10, 50, 50), 0.5), "10 V, 50 Ω pe 50 Ω dau 0,5 W")
+check(lambda: close(load_power(4, 2000, 0), 0), "un scurtcircuit nu ia putere")
+check(lambda: close(load_power(4, 2000, 1000), load_power(4, 2000, 4000)), "jumătatea și dublul sarcinii adaptate iau aceeași putere")
+check(lambda: (lambda rl: close(rl[np.argmax(load_power(4, 2000, rl))], 2000))(np.linspace(100, 10000, 991)), "pe un tablou de sarcini maximul este la rl = rth")
+```
+
+</Tests>
+
+<Hint>Întâi curentul: i = vth / (rth + rl).</Hint>
+
+<Hint>Apoi puterea pe sarcină: i la pătrat înmulțit cu rl.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def load_power(vth, rth, rl):
+    i = vth / (rth + rl)
+    return i ** 2 * rl
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="thev-max-power"
+  question="O sursă are tensiunea Thevenin de 10 V și rezistența Thevenin de 50 Ω. Care este cea mai mare putere pe care o poate lua o sarcină de la ea?"
+  options={["2 W", "1 W", "0,5 W", "0,25 W"]}
+  answer={2}
+  explanation="Cea mai mare putere ajunge pe o sarcină de 50 Ω: P = V² / (4 R) = 100 / 200 = 0,5 W. Curentul este atunci 0,1 A, iar tensiunea pe sarcină 5 V."
+/>
+
+<KeyIdeas>
+
+- Văzut de la două borne, orice circuit liniar de surse și rezistoare este o sursă $V_{th}$ în serie cu un rezistor $R_{th}$: $V = V_{th} - I R_{th}$.
+- $V_{th}$ este tensiunea de mers în gol, iar $R_{th} = V_{oc} / I_{sc}$. Pe hârtie, înlocuiește sursele de tensiune cu fire și sursele de curent cu întreruperi, apoi privește de la borne.
+- Forma Norton este o sursă de curent $I_N = V_{th}/R_{th}$ în paralel cu $R_N = R_{th}$. O transformare a surselor trece de la o formă la cealaltă.
+- O sarcină ia puterea maximă când $R_L = R_{th}$, iar atunci $P_{\max} = V_{th}^2 / (4 R_{th})$, iar $R_{th}$ ia la fel de multă putere ca sarcina.
+- Echivalentul descrie doar ce vede sarcina, nu puterea pierdută în interiorul circuitului inițial.
+
+</KeyIdeas>

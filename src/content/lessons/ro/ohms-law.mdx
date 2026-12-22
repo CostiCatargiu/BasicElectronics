@@ -1,0 +1,553 @@
+Toate circuitele pe care le vei întâlni în acest curs, de la o lanternă la un radio, pornesc de la trei mărimi și o regulă. Lecția explică ce sunt, te lasă să le schimbi în demonstrații interactive și îți arată curentul în mișcare. O baterie împinge sarcini printr-o buclă închisă de fir: câte trec în fiecare secundă este curentul, cât de tare împinge bateria este tensiunea, iar cât de mult frânează o componentă trecerea este rezistența.
+
+Folosești regula de fiecare dată când alegi rezistorul pentru un LED, dimensionezi un pull-up la o intrare de ESP32, alegi un cablu pentru mașină sau reduci 12 V ca să îi poată citi un Arduino. Fiecare dintre ele înseamnă o împărțire și o înmulțire, plus verificarea puterii.
+
+<LessonMap recap={["Curentul este sarcina pe secundă: 1 A = 1 C/s", "Tensiunea este energia pe sarcină: 1 V = 1 J/C", "Puterea este energia pe secundă: $P = V \\cdot I$", "Prefixe: 1 kΩ = 1 000 Ω, 1 mA = 0,001 A"]}>
+<Stage icon="💧" title="Curent, tensiune, rezistență">Cele trei mărimi și ce adaugă un fir</Stage>
+<Stage icon="📐" title="Legea lui Ohm">O regulă, trei forme și căldura</Stage>
+<Stage icon="🔀" title="Serie și paralel">Același curent sau aceeași tensiune</Stage>
+<Stage icon="➗" title="Divizorul de tensiune">O tensiune mai mică dintr-una mai mare</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">LED, pull-up, acumulator auto, intrare Arduino</Stage>
+<Stage icon="🐍" title="Python">Calculezi și verifici</Stage>
+</LessonMap>
+
+<Photos lesson="ohms-law" />
+
+## Curent, tensiune și rezistență
+
+<Columns>
+<Column>
+
+Materia este plină de <Term id="charge">sarcină electrică</Term>. Într-un fir metalic, unii electroni se pot mișca liber. Când se deplasează toți în același sens, avem un <Term id="current">curent electric</Term>: sarcina care trece în fiecare secundă prin secțiunea firului. Un amper înseamnă un coulomb pe secundă.
+
+Ceva trebuie să îi împingă. <Term id="voltage">Tensiunea</Term> unei baterii este energia pe care o dă fiecărui coulomb trimis prin buclă. Un volt înseamnă un joule pe coulomb.
+
+Cât de mult frânează o componentă trecerea curentului arată <Term id="resistance">rezistența</Term> ei. Un fir subțire sau lung are o rezistență mai mare decât unul gros sau scurt. Se măsoară în ohmi (Ω).
+
+</Column>
+<Column>
+
+<Analogy title="Apa într-o conductă" icon="💧" limits="Apa poate curge afară dintr-o țeavă deschisă. Sarcina nu poate părăsi firul, deci curentul are nevoie de o buclă închisă și este același în orice punct al unei bucle serie.">
+
+Pompa este bateria, iar presiunea pe care o creează este tensiunea. Debitul apei, în litri pe secundă, este curentul. O porțiune îngustă de țeavă este rezistorul: la aceeași presiune, o țeavă mai îngustă lasă să treacă mai puțină apă.
+
+</Analogy>
+
+<Callout type="tip" title="Sensul curentului">
+
+Desenăm curentul de la borna + a sursei, prin circuit, înapoi la −. Acesta este <Term id="conventional-current">sensul convențional al curentului</Term>. Electronii merg în sens invers.
+
+</Callout>
+
+</Column>
+</Columns>
+
+<WaterAnalogyAnimDiagram />
+
+Rezistența unui fir rezultă din forma și din materialul lui. Dublezi lungimea și sarcinile întâlnesc de două ori mai multe obstacole. Dublezi secțiunea și ai de două ori mai multe drumuri în paralel.
+
+<Formula title="Rezistența unui conductor" kind="explain" def="Rezistența unui conductor filiform omogen este direct proporțională cu lungimea lui și invers proporțională cu aria secțiunii transversale. Factorul de proporționalitate este rezistivitatea materialului, $\rho$. Rezistivitatea metalelor crește cu temperatura, deci și rezistența unui conductor încălzit crește." tex="R = \rho \, \dfrac{L}{A}" symbols={[["R", "rezistența", "Ω"], ["\\rho", "rezistivitatea materialului (cupru: $1{,}72 \\cdot 10^{-8}$)", "Ω·m"], ["L", "lungimea", "m"], ["A", "secțiunea", "m²"]]}>
+
+10 m de cupru de 0,5 mm²: $R = 1{,}72 \cdot 10^{-8} \cdot 10 / (0{,}5 \cdot 10^{-6}) = 0{,}34$ Ω. Puțin, dar la 2 A pe el cad deja 0,7 V.
+
+</Formula>
+
+Animația de mai jos arată ambele imagini ale curentului. Apasă săgețile de sub ea ca să mergi pas cu pas.
+
+<CurrentDirectionAnimDiagram />
+
+<InShort>Tensiunea împinge, curentul curge, rezistența frânează. Rezistența unui fir crește cu lungimea și scade cu secțiunea.</InShort>
+
+## Legea lui Ohm
+
+Pentru un rezistor, tensiunea la bornele lui este proporțională cu curentul prin el. Constanta de proporționalitate este rezistența. Aceasta este <Term id="ohms-law">legea lui Ohm</Term>.
+
+<Steps title="De unde vine regula">
+<Step title="Împingi mai tare, curge mai repede">
+
+Dublezi tensiunea și câmpul din fir se dublează. Fiecare electron înaintează de două ori mai repede, deci pe secundă trece de două ori mai multă sarcină: curentul se dublează.
+
+</Step>
+<Step title="Raportul rămâne același">
+
+Pentru un rezistor dat, $V / I$ este același număr la 1 V, la 5 V sau la 10 V. Acest număr este rezistența: $R = V / I$.
+
+</Step>
+<Step title="Trei feluri de a o scrie">
+
+Exprimi mărimea de care ai nevoie: $V = I \cdot R$, $I = V / R$, $R = V / I$.
+
+</Step>
+<Step title="Unde nu mai merge">
+
+Este valabilă pentru rezistoare și fire metalice la temperatură constantă. Un LED sau o diodă nu sunt „ohmice”: curentul lor crește mult mai repede decât tensiunea. Filamentul unui bec se încălzește, iar de la rece la cald rezistența lui crește de circa zece ori.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Legea lui Ohm" kind="explain" def="Legea lui Ohm pentru o porțiune de circuit: intensitatea curentului printr-un conductor este direct proporțională cu tensiunea aplicată la capetele lui, iar raportul constant $V/I$ este rezistența electrică. Legea este valabilă pentru conductoarele metalice la temperatură constantă; diodele, LED-urile și filamentele becurilor nu o respectă." tex="V = I \cdot R \qquad I = \dfrac{V}{R}" symbols={[["V", "tensiunea la bornele componentei", "V"], ["I", "curentul prin componentă", "A"], ["R", "rezistența", "Ω"]]}>
+
+9 V pe 450 Ω: $I = 9 / 450 = 0{,}02$ A = 20 mA. Volți împărțiți la kΩ dau direct mA.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Puterea disipată într-un rezistor" kind="explain" def="Introducând legea lui Ohm în $P = VI$ se obține puterea disipată prin efect Joule într-un rezistor. La rezistență constantă, puterea este proporțională cu pătratul intensității sau cu pătratul tensiunii: un curent de două ori mai mare produce de patru ori mai multă căldură. Puterea nominală a rezistorului trebuie să fie mai mare decât această valoare." tex="P = V \cdot I = I^2 R = \dfrac{V^2}{R}" symbols={[["P","puterea disipată, transformată integral în căldură","W"],["V","tensiunea la bornele rezistorului","V"],["I","intensitatea curentului prin rezistor","A"],["R","rezistența","Ω"]]}>
+
+<Term id="power">Puterea</Term> crește cu pătratul tensiunii: dacă tensiunea pe același rezistor se dublează, puterea disipată crește de patru ori.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Un exemplu rezolvat. O baterie de 9 V trimite un curent printr-un rezistor de 450 Ω.
+
+<Columns>
+<Column>
+
+| Mărimea | Calcul | Rezultat |
+|---|---|---|
+| Curentul | $I = V / R = 9 / 450$ | 20 mA |
+| Puterea | $P = V \cdot I = 9 \cdot 0{,}02$ | 0,18 W |
+| Același R, 18 V | $I = 18 / 450$ | 40 mA, 0,72 W |
+| Același V, 900 Ω | $I = 9 / 900$ | 10 mA, 0,09 W |
+
+</Column>
+<Column>
+
+<Compare title="Dublezi V sau dublezi R" options={["Dublezi V", "Dublezi R"]} rows={[["Curentul", "de două ori mai mare", "la jumătate"], ["Puterea", "de patru ori mai mare", "la jumătate"], ["Tensiunea pe R", "de două ori mai mare", "aceeași"]]} verdict="La R fix, puterea urmează pătratul tensiunii. De aceea puterea nominală a unui rezistor se verifică la cea mai mare tensiune pe care o va vedea." />
+
+</Column>
+</Columns>
+
+Demonstrația de mai jos este chiar acest circuit. Schimbă sursa și rezistorul. Urmărește curentul afișat și cât de repede se mișcă punctele.
+
+<OhmCircuitLab />
+
+<Callout type="exercise" title="Experimente">
+
+1. Setează 9 V și circa 450 Ω. Obții circa 20 mA?
+2. Dublează rezistența. Ce se întâmplă cu curentul și cu puterea?
+3. Păstrează rezistența și dublează tensiunea. De câte ori se schimbă puterea? De ce?
+
+</Callout>
+
+<Quiz
+  id="double-r"
+  question="Pe un rezistor sunt 12 V și prin el trec 3 A. Îl înlocuiești cu unul de două ori mai mare, tot cu 12 V la borne. Cât este noul curent?"
+  options={["6 A", "3 A", "1,5 A", "0,75 A"]}
+  answer={2}
+  explanation="Primul rezistor are 12 / 3 = 4 Ω. De două ori mai mult înseamnă 8 Ω, deci curentul este 12 / 8 = 1,5 A. O rezistență mai mare înseamnă un curent mai mic la aceeași tensiune."
+/>
+
+<InShort>$V = I \cdot R$: la aceeași tensiune, o rezistență mai mare dă un curent mai mic. Puterea, $V^2 / R$, devine toată căldură.</InShort>
+
+## Serie și paralel
+
+<Columns>
+<Column>
+
+Două componente într-un <Term id="series-circuit">circuit serie</Term> au un singur drum, deci prin ambele trece același curent. Rezistențele se adună, iar tensiunea sursei se împarte între ele.
+
+Două componente într-un <Term id="parallel-circuit">circuit paralel</Term> sunt legate între aceleași două noduri, deci au aceeași tensiune. Curenții se adună, iar rezistența totală este mai mică decât oricare dintre ele.
+
+</Column>
+<Column>
+
+<Analogy title="Un drum sau două benzi" icon="🛣️" limits="Mașinile își aleg banda. Sarcinile se împart între ramurile paralele într-un raport fix, inversul rezistențelor.">
+
+Două cabine de taxare una după alta (serie) încetinesc fiecare mașină de două ori. Două cabine una lângă alta (paralel) lasă să treacă pe minut mai multe mașini decât oricare singură.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Gruparea rezistoarelor în serie" kind="explain" def="Rezistoarele legate în serie sunt străbătute de același curent, iar tensiunile la bornele lor se adună. Gruparea este echivalentă cu un singur rezistor a cărui rezistență este suma rezistențelor, mai mare decât oricare dintre ele." tex="R = R_1 + R_2 + \dots" symbols={[["R","rezistența echivalentă","Ω"],["R_1, R_2, \\dots","rezistențele grupate în serie","Ω"]]}>
+
+Același curent prin fiecare. 200 Ω și 300 Ω dau 500 Ω; la 9 V înseamnă 18 mA.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Gruparea rezistoarelor în paralel" kind="explain" def="Rezistoarele legate în paralel au aceeași tensiune la borne, iar intensitățile curenților prin ele se adună. Inversul rezistenței echivalente este suma inverselor rezistențelor, deci rezistența echivalentă este mai mică decât cea mai mică dintre ele. A doua formă este valabilă numai pentru două rezistoare." tex="\dfrac{1}{R} = \dfrac{1}{R_1} + \dfrac{1}{R_2} \qquad R = \dfrac{R_1 R_2}{R_1 + R_2}" symbols={[["R","rezistența echivalentă","Ω"],["R_1, R_2","rezistențele grupate în paralel","Ω"]]}>
+
+Aceeași tensiune pe fiecare. 200 Ω și 300 Ω în paralel dau $200 \cdot 300 / 500 = 120$ Ω. Forma „produs pe sumă” este valabilă numai pentru două rezistoare.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<SeriesParallelLab />
+
+<Callout type="exercise" title="Trei experimente cu cele două rezistoare">
+
+1. În serie, pune R1 = R2. Cum se împarte tensiunea sursei? Acum fă R2 de zece ori mai mare decât R1.
+2. În paralel, fă R2 foarte mare. Spre ce tinde rezistența totală?
+3. Comută între serie și paralel cu aceleași valori. Care variantă cere mai mult curent de la sursă și de câte ori?
+
+</Callout>
+
+<Callout type="info" title="De ce este mai mică în paralel">
+
+Un al doilea drum lasă să treacă mai mult curent, deci rezistența totală scade. Prizele dintr-o casă sunt în paralel din acest motiv: fiecare aparat primește toată tensiunea, iar fiecare aparat pe care îl conectezi adaugă curentul lui.
+
+</Callout>
+
+<InShort>Serie: un singur curent, rezistențele se adună. Paralel: o singură tensiune, curenții se adună, iar totalul e sub cel mai mic rezistor.</InShort>
+
+## Divizorul de tensiune
+
+Două rezistoare în serie la bornele unei surse își împart tensiunea proporțional cu rezistențele. Cu acest <Term id="voltage-divider">divizor de tensiune</Term> obții o tensiune mai mică dintr-una mai mare. Tot așa se citesc mulți senzori. Un <Term id="potentiometer">potențiometru</Term> este un divizor cu punctul din mijloc mobil.
+
+<Steps title="Cum se obține divizorul">
+<Step title="Un singur curent">
+
+$R_1$ și $R_2$ sunt în serie, deci prin ambele trece același curent: $I = \dfrac{V}{R_1 + R_2}$.
+
+</Step>
+<Step title="Tensiunea pe R2">
+
+Din legea lui Ohm, $V_2 = I \cdot R_2 = V \cdot \dfrac{R_2}{R_1 + R_2}$.
+
+</Step>
+<Step title="Verificare cu rezistoare egale">
+
+$R_1 = R_2$ dă $V_2 = V / 2$. 10 V dau câte 5 V pe fiecare. Iar $V_1 + V_2 = V$ întotdeauna.
+
+</Step>
+<Step title="Atenție la sarcină">
+
+Orice componentă legată pe $R_2$ este în paralel cu el și scade $V_2$. Ține sarcina de cel puțin zece ori mai mare decât $R_2$ sau include-o în calcul.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Divizorul de tensiune" kind="explain" def="Două rezistoare în serie împart tensiunea aplicată proporțional cu rezistențele lor, deci pe rezistorul $R_2$ revine fracțiunea $R_2/(R_1 + R_2)$. Relația este valabilă numai în gol, adică atunci când curentul absorbit de la ieșire este neglijabil față de curentul prin divizor; o sarcină conectată în paralel cu $R_2$ micșorează tensiunea de ieșire." tex="V_2 = V \cdot \dfrac{R_2}{R_1 + R_2}" symbols={[["V","tensiunea aplicată divizorului","V"],["V_2","tensiunea pe $R_2$ (tensiunea de ieșire)","V"],["R_1","rezistența de sus","Ω"],["R_2","rezistența de jos, de la ieșire la masă","Ω"]]}>
+
+Este valabilă când ieșirea nu consumă aproape deloc curent. 12 V pe 2 kΩ și 1 kΩ dau 4 V pe cel de 1 kΩ.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Cards cols={2}>
+<Card title="Citești un senzor" icon="🌡️">
+
+Un termistor sau un senzor de lumină în locul lui $R_2$ transformă schimbarea de rezistență într-o schimbare de tensiune pentru ADC.
+
+</Card>
+<Card title="Reduci tensiunea" icon="🔋">
+
+22 kΩ peste 10 kΩ împart la 3,2, deci un acumulator de 12 V poate fi citit de o intrare de 5 V.
+
+</Card>
+<Card title="Nu e o sursă" icon="⛔">
+
+Un divizor nu poate alimenta un motor sau o bandă de LED-uri: sarcina ar trage ieșirea în jos. Folosește un stabilizator.
+
+</Card>
+<Card title="Niveluri logice" icon="🔌">
+
+1 kΩ peste 2 kΩ transformă un semnal de 5 V în 3,3 V pentru o intrare de ESP32.
+
+</Card>
+</Cards>
+
+</Column>
+</Columns>
+
+<InShort>Divizorul dă $V \cdot R_2 / (R_1 + R_2)$, cât timp ce îl citește consumă mult mai puțin curent decât divizorul însuși.</InShort>
+
+<UseCases title="Unde o întâlnești" intro="Legea lui Ohm este primul lucru pe care îl verifică un tehnician când un circuit nu merge.">
+<UseCase sector="Consum" icon="🔦" title="Lanternă" impact="Un rezistor mic limitează curentul, ca LED-ul să reziste.">Un LED nu trebuie să primească mai mult curent decât este făcut să suporte. Un rezistor în serie, cu valoarea potrivită, stabilește curentul, din I = (V − V_LED) / R.</UseCase>
+<UseCase sector="Auto" icon="🚗" title="Siguranțe și cabluri" impact="Grosimea cablului se alege ca încălzirea să rămână sigură.">Curentul pe care îl duce un cablu stabilește cât de gros trebuie să fie. Dacă e prea subțire, rezistența lui transformă energia în căldură periculoasă.</UseCase>
+<UseCase sector="Industrie" icon="🌡️" title="Senzori de temperatură" impact="O schimbare de rezistență arată temperatura.">Un termistor își schimbă rezistența cu temperatura. Un circuit măsoară curentul sau tensiunea, legea lui Ohm dă rezistența, iar tabelul termistorului o transformă în grade.</UseCase>
+<UseCase sector="Consum" icon="🎚️" title="Volum și joystick" impact="Un potențiometru este un divizor pe care îl rotești.">Butonul mută punctul din mijloc al unui divizor. O manetă de joc citește fiecare axă a joystickului ca o tensiune între 0 V și tensiunea de alimentare.</UseCase>
+<UseCase sector="Telecom" icon="📡" title="Atenuatoare" impact="O fracțiune fixă dintr-un semnal.">Divizoarele rezistive coboară un semnal cu un raport cunoscut înainte să ajungă la o intrare sensibilă, ca etajul de intrare al unui radio sau sonda unui osciloscop.</UseCase>
+<UseCase sector="Siguranță" icon="🛡️" title="Măsurarea sigură a curentului" impact="Un șunt de câțiva miliohmi.">Un rezistor foarte mic în serie transformă curentul în tensiune, $V = I \cdot R$. Încărcătoarele de acumulatori și siguranțele electronice urmăresc această tensiune.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Fiecare problemă de mai jos vine de pe un banc de lucru real. Metoda este mereu aceeași: afli tensiunea pe componenta care te interesează, aplici legea lui Ohm pe ea, verifici puterea, alegi o valoare standard și spui ce ai măsura.
+
+<Problem title="Un LED pe un pin de Arduino" level={1} given={["pinul în 1 logic: 5 V", "LED roșu: circa 2,0 V la 10 mA", "curentul dorit $I = 10$ mA"]} find={["rezistorul serie $R$", "puterea lui $P$"]}>
+<Step title="Tensiunea pe rezistor">
+
+LED-ul păstrează circa 2,0 V la bornele lui. Rezistorul primește restul: $V_R = 5 - 2{,}0 = 3{,}0$ V.
+
+</Step>
+<Step title="Rezistența exactă">
+
+$R = V_R / I = 3{,}0 / 0{,}010 = 300$ Ω. Nu este o valoare din seria E12. Rotunjești în sus la 330 Ω; 270 Ω ar da 11,1 mA.
+
+</Step>
+<Step title="Curentul și puterea cu 330 Ω">
+
+$I = 3{,}0 / 330 = 9{,}1$ mA și $P = I^2 R = 0{,}0091^2 \cdot 330 = 27$ mW, 11 % din puterea nominală a unui rezistor de ¼ W.
+
+</Step>
+<Step title="Verificare">
+
+9,1 mA este sub cei 20 mA pe pin recomandați în foaia de catalog a ATmega328P (40 mA este limita absolută). Măsori tensiunea pe rezistor: 3,0 V pe 330 Ω înseamnă 9,1 mA, fără ampermetru.
+
+</Step>
+<Answer>330 Ω, ¼ W, circa 9,1 mA. [Deschide un circuit asemănător în atelier](/ro/playground?example=led) (9 V cu 470 Ω)</Answer>
+</Problem>
+
+<Problem title="Un rezistor de pull-up la o intrare de ESP32" level={1} given={["buton de la intrare la masă", "pull-up la 3,3 V", "variante: 100 Ω, 10 kΩ, 1 MΩ"]} find={["curentul și puterea cu butonul apăsat", "cea mai bună valoare"]}>
+<Step title="Butonul liber">
+
+Intrarea nu consumă aproape deloc curent, deci pe rezistor nu cade aproape nicio tensiune. Intrarea stă la 3,3 V și citește 1 logic.
+
+</Step>
+<Step title="Butonul apăsat, 10 kΩ">
+
+Acum toți cei 3,3 V sunt pe rezistor: $I = 3{,}3 / 10\,000 = 0{,}33$ mA și $P = 3{,}3^2 / 10\,000 = 1{,}1$ mW.
+
+</Step>
+<Step title="Cele două extreme">
+
+Cu 100 Ω butonul ar consuma 33 mA și ar irosi 0,11 W degeaba. Cu 1 MΩ curentul este foarte mic, dar 1 µA de perturbații dă $1\ \mu\text{A} \cdot 1\ \text{M}\Omega = 1$ V de zgomot pe intrare.
+
+</Step>
+<Step title="Verificare cu multimetrul">
+
+Trebuie să citești 3,3 V pe intrare cu butonul liber și aproape 0 V cu butonul apăsat.
+
+</Step>
+<Answer>10 kΩ: 0,33 mA și 1,1 mW cu butonul apăsat și un 1 logic ferm cu butonul liber</Answer>
+</Problem>
+
+<Problem title="Un rezistor de test pe un acumulator auto" level={2} given={["$R = 100$ Ω", "acumulator: 12 V, motorul oprit", "alternator: 14,4 V, motorul pornit"]} find={["curentul", "puterea nominală de cumpărat"]}>
+<Step title="La 12 V">
+
+$I = 12 / 100 = 0{,}12$ A și $P = 12^2 / 100 = 1{,}44$ W. Un rezistor de ¼ W s-ar arde.
+
+</Step>
+<Step title="La 14,4 V">
+
+$P = 14{,}4^2 / 100 = 2{,}07$ W. Tensiunea este cu 20 % mai mare, dar puterea cu 44 % mai mare, pentru că $P$ crește cu $V^2$.
+
+</Step>
+<Step title="Alegi puterea nominală">
+
+O piesă de 2 W își depășește puterea nominală la 14,4 V. De obicei un rezistor se folosește la cel mult jumătate din puterea nominală, deci alegi 5 W.
+
+</Step>
+<Step title="Verificare">
+
+Pe domeniul de 10 A, aparatul legat în serie arată 0,12 A la 12 V și 0,144 A la 14,4 V.
+
+</Step>
+<Answer>Între 0,12 și 0,144 A, până la 2,07 W: cumperi un rezistor de 5 W</Answer>
+</Problem>
+
+<Problem title="Citirea unui acumulator auto cu Arduino" level={3} given={["acumulator până la 14,4 V, dimensionare pentru 15 V", "ADC Arduino Uno: 0 până la 5 V, 10 biți", "rezistoare E12, 1 %"]} find={["$R_1$ și $R_2$", "citirea la 12,6 V", "curentul consumat"]}>
+<Step title="Alegi două valori E12">
+
+Raportul trebuie să fie cel mult $5/15 = 1/3$. $R_1$ = 22 kΩ sus și $R_2$ = 10 kΩ jos dau $10 / 32 = 0{,}3125$. La 15 V intrarea vede 4,69 V, sub 5 V.
+
+</Step>
+<Step title="Citirea la 12,6 V">
+
+Intrarea vede $12{,}6 \cdot 0{,}3125 = 3{,}94$ V. Convertorul returnează $3{,}94 / 5 \cdot 1023 \approx 806$. Programul face calculul invers cu $V_{bat} = N \cdot (5/1023) \cdot 3{,}2$.
+
+</Step>
+<Step title="Curentul și rezistența sursei">
+
+$I = 12{,}6 / 32\,000 = 0{,}39$ mA, circa 9,5 mAh pe zi: un acumulator de 50 Ah nici nu îl simte. ADC-ul vede 22 kΩ în paralel cu 10 kΩ, adică 6,9 kΩ, sub cei 10 kΩ recomandați în foaia de catalog a ATmega328P.
+
+</Step>
+<Step title="Verificarea toleranței">
+
+Cu rezistoare de 1 %, raportul poate diferi cu până la 1,4 %, deci 12,6 V se pot citi oriunde între 12,43 și 12,77 V. Compară o dată cu un multimetru și corectează factorul 3,2 în program.
+
+</Step>
+<Answer>22 kΩ peste 10 kΩ, o citire de circa 806 la 12,6 V, 0,39 mA. [Deschide-l în atelier](/ro/playground?example=divider)</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Un port USB dă 5 V. Un LED alb are 3,0 V la borne și trebuie să ducă circa 15 mA. Ce rezistor E12 folosești și ce putere disipă?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$R = (5 - 3{,}0) / 0{,}015 = 133$ Ω. Rotunjești în sus la următoarea valoare E12, 150 Ω. Atunci $I = 2{,}0 / 150 = 13{,}3$ mA și $P = 2{,}0 \cdot 0{,}0133 = 27$ mW, deci un rezistor de ¼ W ajunge din plin.
+
+</details>
+
+</Column>
+<Column>
+
+Un rezistor de 1 kΩ are puterea nominală de ¼ W. Care este tensiunea maximă pe care o poți pune pe el? Poate sta pe 24 V?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+Din $P = V^2 / R$: $V = \sqrt{P R} = \sqrt{0{,}25 \cdot 1000} = 15{,}8$ V. Pe 24 V ar disipa $24^2 / 1000 = 0{,}58$ W, de peste două ori puterea nominală. O piesă de 1 W ar lucra la 58 % din puterea nominală; una de 2 W rămâne sub jumătate.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Folosești tensiunea sursei în loc de tensiunea pe rezistor">Pentru LED-ul de mai sus, $5 / 0{,}01 = 500$ Ω este greșit: LED-ul ia întâi 2,0 V, iar pentru rezistor rămân doar 3,0 V.</Mistake>
+<Mistake wrong="Amesteci unitățile">Volți împărțiți la kΩ dau mA, volți împărțiți la Ω dau A. Dacă le amesteci, rezultatul iese de 1 000 de ori greșit.</Mistake>
+<Mistake wrong="Uiți de puterea nominală">Dublezi tensiunea și puterea crește de patru ori. Verifică $V^2 / R$ la cea mai mare tensiune pe care o va vedea piesa.</Mistake>
+<Mistake wrong="Rotunjești în jos un rezistor de limitare">Un rezistor mai mic înseamnă un curent mai mare. Rotunjește în sus la următoarea valoare standard.</Mistake>
+<Mistake wrong="Legi ampermetrul în paralel cu o componentă">Pe domeniul de curent aparatul este aproape un fir. În paralel scurtcircuitează componenta și își arde siguranța.</Mistake>
+<Mistake wrong="Măsori rezistența într-un circuit alimentat">Ohmmetrul trimite propriul curent mic, iar orice altă tensiune din circuit strică citirea. Oprește întâi alimentarea. Apoi desprinde un terminal al piesei, pentru că și componentele legate în paralel cu ea schimbă citirea.</Mistake>
+</Mistakes>
+
+## Calculează în Python
+
+Python poate face calculele în locul tău. Rulează celula, apoi schimbă valorile și rulează din nou.
+
+<CodeCell title="ohm.py">
+
+```python
+V = 9.0        # volți
+R = 450.0      # ohmi
+
+I = V / R      # amperi
+P = V * I      # wați
+
+print(f"I = {I * 1000:.1f} mA")
+print(f"P = {P:.3f} W")
+
+# aceeași sursă pe două rezistoare în serie și în paralel
+R1, R2 = 200.0, 300.0
+r_serie = R1 + R2
+r_paralel = 1 / (1 / R1 + 1 / R2)
+print(f"serie R = {r_serie:.0f} ohm, I = {V / r_serie * 1000:.1f} mA")
+print(f"paralel R = {r_paralel:.0f} ohm, I = {V / r_paralel * 1000:.1f} mA")
+```
+
+</CodeCell>
+
+<Exercise id="parallel" title="Rezistoare în paralel">
+
+Scrie `parallel(*resistances)`, care returnează rezistența echivalentă, în ohmi, a oricâtor rezistoare legate în paralel. Folosește $1/R = 1/R_1 + 1/R_2 + \dots$
+
+<Starter>
+
+```python
+import numpy as np
+
+def parallel(*resistances):
+    # scrie codul tău aici
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(parallel(100, 100), 50), "două rezistoare egale în paralel dau jumătate: 100 și 100 dau 50")
+check(lambda: close(parallel(200, 300), 120), "200 și 300 în paralel dau 120")
+check(lambda: close(parallel(10), 10), "un singur rezistor își păstrează valoarea")
+check(lambda: close(parallel(60, 60, 60), 20), "trei rezistoare egale dau o treime")
+```
+
+</Tests>
+
+<Hint>Adună mai întâi inversele 1 / r, apoi calculează inversul sumei.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def parallel(*resistances):
+    return 1 / sum(1 / r for r in resistances)
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="divider" title="Divizor de tensiune">
+
+Scrie `divider(v, r1, r2)`, care returnează tensiunea pe `r2` când `r1` și `r2` sunt în serie la bornele unei surse de `v` volți.
+
+<Starter>
+
+```python
+import numpy as np
+
+def divider(v, r1, r2):
+    # scrie codul tău aici
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(divider(10, 1000, 1000), 5), "rezistoare egale își împart tensiunea: 10 V dau 5 V")
+check(lambda: close(divider(12, 2000, 1000), 4), "12 V pe 2 k și 1 k dau 4 V pe cel de 1 k")
+check(lambda: close(divider(9, 0, 450), 9), "cu r1 = 0, toată tensiunea este pe r2")
+check(lambda: close(divider(5, 100, 400) + divider(5, 400, 100), 5), "cele două tensiuni ale unui divizor se adună și dau tensiunea sursei")
+```
+
+</Tests>
+
+<Hint>Curentul prin ambele rezistoare este același: tensiunea împărțită la rezistența totală.</Hint>
+
+<Hint>Tensiunea pe r2 este acest curent înmulțit cu r2.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def divider(v, r1, r2):
+    return v * r2 / (r1 + r2)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="parallel-smaller"
+  question="Legi în paralel un rezistor de 100 Ω cu unul de 1 kΩ. Rezistența totală este:"
+  options={["1,1 kΩ", "Exact 100 Ω", "Puțin sub 100 Ω", "Circa 550 Ω"]}
+  answer={2}
+  explanation="Rezistența totală în paralel este întotdeauna mai mică decât cel mai mic rezistor. Aici 1 / (1/100 + 1/1000) este circa 91 Ω."
+/>
+
+<KeyIdeas>
+
+- Curentul este sarcina pe secundă, tensiunea este împingerea, iar rezistența este ce frânează trecerea. Un fir are $R = \rho L / A$.
+- Legea lui Ohm: $V = I \cdot R$. O rezistență mai mare dă un curent mai mic la aceeași tensiune. Este valabilă pentru rezistoare, nu pentru LED-uri sau diode.
+- Puterea este $P = V \cdot I = I^2 R = V^2 / R$, iar într-un rezistor devine toată căldură. Verifică puterea nominală la cea mai mare tensiune.
+- În serie prin toate componentele trece același curent, iar rezistențele se adună. În paralel toate ramurile au aceeași tensiune, curenții se adună, iar totalul e sub cel mai mic rezistor.
+- Un divizor dă $V \cdot R_2 / (R_1 + R_2)$, cât timp sarcina consumă mult mai puțin curent decât divizorul.
+
+</KeyIdeas>

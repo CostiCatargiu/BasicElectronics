@@ -1,0 +1,626 @@
+The components module showed that a small base current lets a much larger collector current flow. This lesson looks inside the bipolar transistor to see why, and maps the three regions it can work in. Then it uses the transistor in two ways: as a switch that is either fully off or fully on, and as an amplifier that makes a small signal several times larger.
+
+Bipolar transistors are on most boards that drive something: the BC547 that lets an ESP32 pin switch a 12 V relay, the 2N2222A that drives a solenoid, the first stage of a microphone preamplifier, and the low-noise input of an FM radio.
+
+<LessonMap recap={["A PN junction conducts in forward bias (about 0.7 V) and blocks in reverse bias", "Ohm's law: $I = V / R$", "Kirchhoff's voltage law: the drops round a loop add up to the source", "A divider $R_1$, $R_2$ gives $V \\cdot R_2 / (R_1 + R_2)$ with no load"]}>
+<Stage icon="⚛️" title="Inside the NPN transistor">Why a small base current controls a large one</Stage>
+<Stage icon="🔬" title="Inside the BC547">How a thin base sets β</Stage>
+<Stage icon="📈" title="Three regions">Cut-off, active, saturation, and the load line</Stage>
+<Stage icon="🔌" title="The switch">Base resistor with overdrive</Stage>
+<Stage icon="🎚️" title="The amplifier">Common emitter, gain set by two resistors</Stage>
+<Stage icon="🛠️" title="Worked problems">Relay, lamp, 9 V stage</Stage>
+<Stage icon="🐍" title="Python">Output curves and the Q point</Stage>
+</LessonMap>
+
+<Photos lesson="bjt-transistor" />
+
+## Inside the NPN transistor
+
+<Columns>
+<Column>
+
+An NPN <Term id="bjt">bipolar transistor</Term> is three layers of <Term id="semiconductor">semiconductor</Term>: a heavily doped n-type emitter, a very thin p-type base, and a lightly doped n-type collector. It holds two <Term id="pn-junction">PN junctions</Term>, base-emitter and base-collector.
+
+In normal use the base-emitter junction is in <Term id="forward-bias">forward bias</Term> and the base-collector junction is in <Term id="reverse-bias">reverse bias</Term>.
+
+</Column>
+<Column>
+
+<Analogy title="A guarded gate" icon="🚪" limits="In the transistor the base current does not open anything. It is the small share of the emitter's electrons that recombine in the base, and it scales with the main flow.">
+
+A crowd walks from a station through a narrow square to a stadium. Almost everyone passes straight through. One person in a hundred stops in the square and has to be replaced by a guide sent from the side. Send one more guide and a hundred more people get through.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="How the electrons travel">
+<Step title="The emitter injects">
+
+The forward-biased base-emitter junction lets the heavily doped emitter push a stream of electrons into the base.
+
+</Step>
+<Step title="The base is too thin to stop them">
+
+The base is often under a micrometre thick, so almost none of the electrons meet a hole there.
+
+</Step>
+<Step title="The collector collects">
+
+They reach the base-collector junction, and its reverse-bias field sweeps them into the collector.
+
+</Step>
+<Step title="A few are lost: the base current">
+
+A few electrons do recombine in the base. The holes they use must be replaced, and that is the base current. For every electron lost, about a hundred reach the collector: this ratio is the <Term id="current-gain">current gain</Term> β.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="NPN currents" kind="explain" def="In the active region, the collector current of an NPN transistor is $\beta$ times the base current, and the emitter carries the sum of the two. The factor $\alpha$, very close to 1, is the part of the emitter current that reaches the collector." tex="I_C = \beta \, I_B \qquad I_E = (\beta + 1) I_B \qquad \alpha = \frac{\beta}{\beta + 1}" symbols={[["I_B", "base current", "A"], ["I_C", "collector current", "A"], ["I_E", "emitter current, $I_B + I_C$", "A"], ["\\beta", "current gain", ""], ["\\alpha", "share of $I_E$ that reaches the collector", ""]]}>
+
+With β = 100, α = 0.99: 99 % of the emitter current reaches the collector.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Collector current and base voltage" kind="explain" def="The collector current grows exponentially with the base-emitter voltage: ten times for every 60 mV more at room temperature, where the thermal voltage $V_T$ is about 26 mV. That is why $V_{BE}$ stays near 0.6 to 0.7 V over a very wide range of currents." tex="I_C = I_S \, e^{V_{BE}/V_T} \qquad V_T = \frac{k T}{q}" symbols={[["I_S", "saturation current, set by the die", "A"], ["V_{BE}", "base-emitter voltage", "V"], ["V_T", "thermal voltage, 25.9 mV at 300 K", "V"]]}>
+
+Ten times more current needs only $V_T \ln 10 = 60$ mV more on the base.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Over the useful range, from about 10 µA to 100 mA, $V_{BE}$ stays between roughly 0.55 V and 0.8 V. That is why hand calculations take $V_{BE} \approx 0.7$ V and work with currents instead. Like a diode, at the same current $V_{BE}$ falls by about 2 mV for each degree of warming.
+
+<InShort>A forward-biased base-emitter junction sends electrons into a thin base. Most cross into the collector, and the few that recombine form a base current β times smaller.</InShort>
+
+## Inside the BC547
+
+<Columns>
+<Column>
+
+A BC547 comes in a TO-92 case: a black epoxy body about 5 mm across, with three legs for collector, base and emitter. Inside, a copper lead frame holds a silicon die smaller than 1 mm. The back of the die is the collector and is glued to the collector leg. Gold wires about 25 µm thick join the base and emitter pads on top to the other two legs.
+
+</Column>
+<Column>
+
+The die is a planar transistor, built from the top surface down. Most of the die, a few hundred micrometres thick, is heavily doped N+ silicon. A thin, lightly doped N layer lies on top of it, and the two together form the collector. The P base is a shallow layer made in its top surface, and the N+ emitter is a still shallower layer made inside the base. Under the emitter, less than 1 µm of base is left. The emitter is doped about 100 times more heavily than the base. Silicon dioxide covers the surface, and aluminium contacts reach the emitter and the base through windows in it.
+
+</Column>
+</Columns>
+
+<BjtInsideAnimDiagram />
+
+The thin base is what sets β. An electron that enters the P base wanders until it meets a hole. The average distance it covers first is its diffusion length $L$, often around 20 µm in a base.
+
+<Columns>
+<Column>
+
+<Formula title="Share of electrons lost in the base" kind="explain" def="A small share of the electrons sent by the emitter recombine in the base before they reach the collector. The thinner the base compared with the distance $L$ an electron travels before recombining, the fewer are lost, and the larger $\beta$ becomes." tex="\text{lost} \approx \frac{W^2}{2L^2}" symbols={[["W", "base thickness", "µm"], ["L", "diffusion length of electrons in the base", "µm"]]}>
+
+With $W$ = 0.5 µm and $L$ = 20 µm: $0.25 / 800 = 0.03$ %, so recombination alone would allow a β of about 3200.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Cards cols={2}>
+<Card title="Why only 200 to 450" icon="↩️">A BC547B has a β of 200 to 450, because the base also pushes holes back into the emitter. The heavy emitter doping keeps that part small.</Card>
+<Card title="Why the base is thin" icon="📏">At 1 µm the loss grows four times, to 0.13 %. The base is made as thin as the process allows.</Card>
+</Cards>
+
+</Column>
+</Columns>
+
+In the animation, 2 mA of collector current needs 10 µA of base current: β = 200.
+
+<Timeline title="From the point contact to the planar transistor">
+<Milestone year="1947" title="Point-contact transistor">John Bardeen and Walter Brattain at Bell Labs press two gold contacts onto a germanium crystal and get the first transistor gain.</Milestone>
+<Milestone year="1948" title="Junction transistor">William Shockley proposes a sandwich of n, p and n layers: the bipolar transistor of this lesson.</Milestone>
+<Milestone year="1951" title="First junction transistors">Bell Labs makes working junction transistors from grown germanium crystals. They are sturdier and less noisy than point contacts.</Milestone>
+<Milestone year="1954" title="Silicon transistor">Gordon Teal at Texas Instruments makes transistors from silicon, which keep working at temperatures where germanium fails.</Milestone>
+<Milestone year="1956" title="Nobel Prize">Shockley, Bardeen and Brattain share the Nobel Prize in Physics for the transistor.</Milestone>
+<Milestone year="1959" title="Planar process">Jean Hoerni at Fairchild makes the layers through windows in a silicon dioxide layer and leaves the oxide on as protection. A BC547 is still made this way.</Milestone>
+</Timeline>
+
+<InShort>A thin, lightly doped base under a heavily doped emitter loses very few electrons, and that gives a β of a few hundred.</InShort>
+
+## Three regions and the load line
+
+A transistor in a circuit is always in one of three regions, set by how its two junctions are biased.
+
+| Region | Base-emitter | Base-collector | What you measure |
+|---|---|---|---|
+| <Term id="cutoff-region">Cut-off</Term> | Below about 0.5 V | Reverse | $I_B \approx 0$, $I_C \approx 0$: an open switch |
+| <Term id="active-region">Active</Term> | About 0.7 V, forward | Reverse | $I_C = \beta I_B$, $V_{CE}$ above about 0.3 V: an amplifier |
+| <Term id="saturation-region">Saturation</Term> | About 0.7 V, forward | Forward | $V_{CE} \approx 0.1$ to 0.2 V, $I_C$ less than $\beta I_B$: a closed switch |
+
+<Columns>
+<Column>
+
+<Analogy title="A tap on a pipe from a tank" icon="🚿" limits="A tap has no gain. In the transistor a tiny base current moves the handle.">
+
+The base current is how far you open a tap. Below a point nothing flows (cut-off). In between, the flow follows the handle (active). Open it past the point where the pipe itself limits the flow, and turning further changes nothing (saturation).
+
+</Analogy>
+
+</Column>
+<Column>
+
+In saturation the collector circuit cannot supply β times the base current. The collector voltage falls until the base-collector junction also conducts, and extra base current no longer raises $I_C$.
+
+Which region the transistor is in depends on the circuit around it. Take a collector resistor $R_C$ from $V_{CC}$ to the collector, and an emitter resistor $R_E$ from the emitter to ground. <Term id="kirchhoff-voltage-law">Kirchhoff's voltage law</Term> round the collector loop, with $I_E \approx I_C$, gives the <Term id="load-line">load line</Term>.
+
+</Column>
+</Columns>
+
+<Formula title="The load line" kind="def" def="The load line shows all the pairs of collector current and collector-emitter voltage that the resistors and the supply allow. It runs from cut-off (no current, $V_{CE} = V_{CC}$) to saturation ($V_{CE}$ near zero). The operating point of the transistor lies on it." tex="V_{CE} = V_{CC} - I_C \,(R_C + R_E)" symbols={[["V_{CE}", "collector-emitter voltage", "V"], ["V_{CC}", "supply voltage", "V"], ["R_C", "collector resistor", "Ω"], ["R_E", "emitter resistor", "Ω"]]}>
+
+It runs from $V_{CE} = V_{CC}$ at $I_C = 0$ (cut-off) to $I_C = V_{CC} / (R_C + R_E)$ at $V_{CE} = 0$ (saturation). With 12 V, 4.7 kΩ and 1 kΩ, the ends are 12 V and 2.1 mA.
+
+</Formula>
+
+The transistor can only sit on this line. The base current picks the point. That point, with no signal applied, is the <Term id="operating-point">operating point</Term> or Q point. A switch jumps between the two ends of the line. An amplifier sits near the middle, so the signal has room to swing both ways.
+
+In the workshop below, a 220 kΩ base resistor feeds about 38 µA into the base, and two ammeters read the base and the collector current. The green LED and its 470 Ω resistor are the load.
+
+<CircuitPlayground example="npn-gain" />
+
+<Callout type="exercise" title="Three experiments in the workshop">
+
+1. Read both ammeters and divide. What β does the simulated transistor have?
+2. Change the base resistor to 47 kΩ. Does the collector current still rise β times? Which region is it in now?
+3. Change it to 2.2 MΩ. How far does $V_{CE}$ move towards the supply?
+
+</Callout>
+
+<InShort>The circuit draws a load line, the base current picks a point on it, and the point tells you the region: one end is off, the other end is saturated, the middle amplifies.</InShort>
+
+## The transistor as a switch
+
+A switch should be fully off or fully on. Off is easy: no base current. Fully on means saturation, with enough base current that $\beta I_B$ is well above what the load can draw. Because β varies from part to part and with temperature, designers use the smallest β from the datasheet and add an overdrive factor $k$ of 2 to 5.
+
+<Steps title="A 3.3 V logic pin switching a 12 V load">
+<Step title="Collector current when on">
+
+The load is 120 Ω on 12 V, and $V_{CE,sat}$ = 0.2 V: $I_{C,sat} = (12 - 0.2)/120 = 98.3$ mA.
+
+</Step>
+<Step title="Base current with overdrive">
+
+The datasheet gives β of at least 100, so the base needs 0.98 mA just to reach saturation. With $k$ = 3: $I_B = 3 \cdot 98.3\ \text{mA} / 100 = 2.95$ mA.
+
+</Step>
+<Step title="Base resistor">
+
+The pin gives 3.3 V and the base holds 0.7 V: $R_B = 2.6\ \text{V} / 2.95\ \text{mA} = 881$ Ω. Take the next standard value down, 820 Ω. It gives 3.17 mA, so $I_C / I_B$ is about 31, far below β: the transistor is saturated.
+
+</Step>
+<Step title="Power in the transistor">
+
+Fully on, it dissipates $0.2 \cdot 0.098 = 20$ mW. Halfway along the load line, at 6 V and 50 mA, it would dissipate 0.3 W, fifteen times more. A switch must pass through the middle quickly.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Base current for a switch" kind="explain" def="For a transistor used as a switch, the base current is chosen 2 to 5 times larger than the load current divided by the smallest $\beta$ in the datasheet. This margin keeps the transistor saturated even for the weakest part and at low temperature." tex="I_B = k \, \frac{I_{C,sat}}{\beta_{\min}} \qquad I_{C,sat} = \frac{V_{CC} - V_{CE,sat}}{R_{load}}" symbols={[["k", "overdrive factor, 2 to 5", ""], ["\\beta_{\\min}", "smallest β in the datasheet", ""], ["V_{CE,sat}", "voltage when saturated, about 0.2 V", "V"]]}>
+
+The minimum β covers every part in the bag; $k$ covers temperature and ageing.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Base resistor" kind="explain" def="The base resistor turns the control voltage, for example a logic pin, into the chosen base current. It takes the control voltage minus the 0.7 V of the base-emitter junction." tex="R_B = \frac{V_{drive} - V_{BE}}{I_B}" symbols={[["V_{drive}", "logic high of the pin", "V"], ["V_{BE}", "about 0.7 V", "V"]]}>
+
+Round down to a standard value: a smaller $R_B$ gives a little more base current, which is safe.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Callout type="warning" title="Coils need a diode">
+
+A relay coil or a motor fights a sudden stop of its current. When the transistor turns off, the coil voltage jumps far above the supply and can destroy the transistor. A <Term id="flyback-diode">flyback diode</Term> across the coil gives the current a safe path.
+
+</Callout>
+
+<Quiz
+  id="bjt-region"
+  question="A transistor with β = 200 has 0.15 V between collector and emitter, and Ic / Ib is only 20. It is in:"
+  options={["Cut-off", "The active region", "Saturation", "Reverse breakdown"]}
+  answer={2}
+  explanation="The collector-emitter voltage is below 0.3 V and the collector current is much less than β times the base current. The collector circuit limits the current, so the transistor is saturated: a closed switch."
+/>
+
+<InShort>For a switch, give the base $k$ times the current that the smallest β needs. Then $V_{CE}$ is about 0.2 V and the transistor stays cool.</InShort>
+
+## The common-emitter amplifier
+
+In the active region, a small change in base current makes a β times larger change in collector current. The resistor $R_C$ turns that current change into a voltage change at the collector. This is the <Term id="common-emitter">common-emitter amplifier</Term>: the emitter is shared by the input and the output loops.
+
+<Steps title="Finding the operating point">
+<Step title="The base divider">
+
+The circuit uses $V_{CC}$ = 12 V, a base divider of 47 kΩ and 10 kΩ, $R_C$ = 4.7 kΩ and $R_E$ = 1 kΩ. The divider alone would give the base 2.1 V, and the small base current pulls it to about 2.05 V.
+
+</Step>
+<Step title="The emitter follows the base">
+
+The emitter sits 0.7 V lower, at 1.35 V, so the emitter current is 1.35 V / 1 kΩ = 1.35 mA.
+
+</Step>
+<Step title="The collector">
+
+With β = 200 the collector current is 1.34 mA, and the collector sits at $12 - 4.7 \cdot 1.34 = 5.7$ V.
+
+</Step>
+<Step title="Why β hardly matters">
+
+If $I_C$ tried to rise, $V_E$ would rise, $V_{BE}$ would fall and pull $I_C$ back down. This is negative feedback through $R_E$.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+| β | $I_C$ | $V_{CE}$ |
+|---|---|---|
+| 100 | 1.29 mA | 4.66 V |
+| 200 | 1.34 mA | 4.34 V |
+| 300 | 1.36 mA | 4.22 V |
+
+Tripling β changes $I_C$ by 6 %.
+
+</Column>
+<Column>
+
+<Compare title="Base resistor only, or divider with an emitter resistor" options={["One base resistor", "Divider and RE"]} rows={[["Ic when β goes 100 to 300", "0.67 to 2.0 mA", "1.29 to 1.36 mA"], ["Depends on", "β", "the resistors"], ["Gain", "large, but varies", "about $-R_C/R_E$, fixed"]]} verdict="The emitter resistor trades some gain for a point that every transistor of the type reaches." />
+
+</Column>
+</Columns>
+
+Now add a small signal to the base through a capacitor, which passes the change and blocks the DC. A change $\Delta v_{in}$ on the base appears on the emitter, because $V_{BE}$ stays near 0.7 V. It drives a current change $\Delta v_{in} / R_E$ through the emitter, and nearly the same change flows through $R_C$. The collector voltage moves the other way.
+
+<Formula title="Voltage gain of a common-emitter stage" kind="def" def="The voltage gain of an amplifier is how many times larger the change of the output voltage is than the change of the input voltage. For a common-emitter stage it is negative, because the output is inverted, and is set mainly by the ratio $R_C/R_E$." tex="A_v = \frac{\Delta v_{out}}{\Delta v_{in}} \approx -\frac{R_C}{R_E + r_e} \approx -\frac{R_C}{R_E} \qquad r_e = \frac{V_T}{I_C}" symbols={[["A_v", "voltage gain", ""], ["r_e", "small resistance inside the emitter", "Ω"], ["R_C", "collector resistor", "Ω"], ["R_E", "emitter resistor", "Ω"]]}>
+
+Here $A_v \approx -4.7$. The minus sign means the output is inverted. At 1.34 mA, $r_e$ = 19 Ω, which makes the gain $-4.6$.
+
+</Formula>
+
+The gain is set by two resistors, not by β, so every transistor of the type gives the same gain. The workshop runs this exact circuit with a 0.1 V input. The scope shows the input and the voltage across $R_C$, which swings about 0.46 V peak. That voltage rises when the input rises, so the collector voltage, 12 V minus it, falls: the stage inverts.
+
+<CircuitPlayground example="ce-amplifier" />
+
+<Callout type="exercise" title="Experiments">
+
+1. Select $R_E$ and change it to 2.2 kΩ. What happens to the output amplitude? Does it match $-R_C / R_E$?
+2. Raise the input amplitude step by step. At what input does the output stop looking like a sine?
+
+</Callout>
+
+A capacitor across $R_E$ removes it for the signal while keeping it for the DC point. The gain then rises to about $-R_C / r_e$, near $-240$ here, but it depends on the current again. The [small-signal lesson](/en/lessons/small-signal) works this out.
+
+<InShort>A divider and an emitter resistor fix the operating point whatever β is. The gain is then about $-R_C / R_E$, inverted.</InShort>
+
+<UseCases title="Where you meet this" intro="Discrete transistors still switch loads and amplify signals wherever a chip is too weak or too costly.">
+<UseCase sector="Industry" icon="⚙️" title="Driving relays and solenoids" impact="A logic pin controls amperes.">A microcontroller pin gives a few milliamperes. One transistor and a base resistor let it switch a relay coil of 100 mA or more, with a flyback diode across the coil.</UseCase>
+<UseCase sector="Consumer" icon="🎤" title="Microphone preamplifiers" impact="Millivolts become a usable signal.">A microphone gives a few millivolts. A common-emitter stage raises it before it reaches an op-amp or a converter.</UseCase>
+<UseCase sector="Telecom" icon="📡" title="Radio front ends" impact="Gain at high frequency.">Small bipolar transistors amplify signals of hundreds of megahertz in receivers, where their low noise matters.</UseCase>
+<UseCase sector="Automotive" icon="💡" title="Lamp and LED drivers" impact="Switching at a few watts.">Indicator lamps and LED clusters in a car are often switched by a bipolar or MOSFET transistor driven from the body control unit.</UseCase>
+</UseCases>
+
+## Worked problems
+
+The problems use two common small transistors. The BC547 handles up to 100 mA and 45 V, with β from 110 to 800 depending on its letter (A, B or C) and 500 mW of dissipation. The 2N2222A handles up to 600 mA, with β of at least 100 at 150 mA. The problems go from easy to hard.
+
+<Problem title="Reading β from two ammeters" level={1} given={["9 V supply", "base resistor 220 kΩ", "green LED (2.1 V) and 470 Ω in the collector", "$I_B = 37.7$ µA, $I_C = 3.77$ mA"]} find={["β", "$V_{CE}$", "the region"]}>
+<Step title="Current gain">
+
+$\beta = I_C / I_B = 3.77\ \text{mA} / 37.7\ \mu\text{A} = 100$.
+
+</Step>
+<Step title="Base current from the circuit">
+
+$I_B = (9 - 0.7)/220\ \text{kΩ} = 37.7$ µA, the same as the meter.
+
+</Step>
+<Step title="Collector-emitter voltage">
+
+$V_{CE} = 9 - 2.1 - 470 \cdot 0.00377 = 5.13$ V.
+
+</Step>
+<Step title="Check the region">
+
+$V_{CE}$ is well above 0.3 V, and fully on the load could take $(9 - 2.1 - 0.2)/470 = 14.3$ mA, more than 3.77 mA. So the transistor is in the active region. With 47 kΩ it would need 17.7 mA and saturate.
+
+</Step>
+<Answer>β = 100, $V_{CE}$ = 5.1 V, active region. [Open it in the workshop](/en/playground?example=npn-gain)</Answer>
+</Problem>
+
+<Problem title="An ESP32 switches a 12 V relay" level={2} given={["relay coil 400 Ω on 12 V", "ESP32 pin: 3.3 V", "BC547, $\\beta_{\\min} = 110$", "$k = 3$"]} find={["$R_B$", "the flyback diode"]}>
+<Step title="Coil current">
+
+$I_{C,sat} = (12 - 0.2)/400 = 29.5$ mA, well under the 100 mA limit of the BC547.
+
+</Step>
+<Step title="Base current">
+
+$I_B = 3 \cdot 29.5\ \text{mA}/110 = 0.80$ mA.
+
+</Step>
+<Step title="Base resistor">
+
+$R_B = (3.3 - 0.7)/0.80\ \text{mA} = 3.23$ kΩ. Take the next E12 value below, 2.7 kΩ, which gives $2.6/2700 = 0.96$ mA. $I_C/I_B = 31$ is far below β: saturated.
+
+</Step>
+<Step title="The flyback diode">
+
+Put a 1N4148 or 1N4007 across the coil, cathode to +12 V. At turn-off the 29.5 mA flows on through the diode, so the collector rises only to $12 + 0.7 = 12.7$ V, far below the 45 V rating.
+
+</Step>
+<Step title="Check on the bench">
+
+The transistor dissipates $0.2 \cdot 0.0295 = 6$ mW. With the relay on, $V_{CE}$ should read under 0.2 V. 1 or 2 V means too little base current. The ESP32 ground and the 12 V ground must be joined.
+
+</Step>
+<Answer>2.7 kΩ and a 1N4148 across the coil. [Open a similar switch in the workshop](/en/playground?example=npn)</Answer>
+</Problem>
+
+<Problem title="A lamp driver that runs hot" level={2} given={["12 V, 6 W lamp: 0.5 A, 24 Ω hot", "5 V Arduino pin", "10 kΩ base resistor", "BC547, typical β = 200"]} find={["why the lamp is dim", "the transistor power", "a fix"]}>
+<Step title="Base current">
+
+$I_B = (5 - 0.7)/10\,000 = 0.43$ mA.
+
+</Step>
+<Step title="What the base current allows">
+
+$I_C = 200 \cdot 0.43\ \text{mA} = 86$ mA. The lamp needs 500 mA, so the transistor is not saturated. It sits in the active region and limits the current.
+
+</Step>
+<Step title="Power in the transistor">
+
+$V_{CE} = 12 - 0.086 \cdot 24 = 9.9$ V, and $P = 9.9 \cdot 0.086 = 0.85$ W. A cold filament has much less than 24 Ω, so the real value is close to $12 \cdot 0.086 = 1.0$ W. The BC547 is rated 500 mW.
+
+</Step>
+<Step title="The fix">
+
+The BC547 cannot carry 500 mA at all. A logic-level MOSFET such as the IRLZ44N has at most 25 mΩ at 5 V on its gate and dissipates $0.5^2 \cdot 0.025 = 6$ mW. A Darlington pair, with a combined β above 1000, also works if the base resistor is lowered to about 2.2 kΩ, but it drops about 1 V and dissipates about 0.5 W.
+
+</Step>
+<Answer>The transistor is not saturated and dissipates about 1 W. Use a logic-level MOSFET. [Open a Darlington lamp driver in the workshop](/en/playground?example=darlington)</Answer>
+</Problem>
+
+<Problem title="Biasing a BC547 stage on 9 V" level={3} given={["9 V battery", "$I_C \\approx 1$ mA", "BC547, β from 110 to 450", "E12 resistors"]} find={["$R_E$, $R_1$, $R_2$, $R_C$", "$I_C$ and $V_{CE}$ for the β range", "the gain"]}>
+<Step title="Emitter resistor">
+
+Put about 1 V across $R_E$. Then a 0.1 V drift of $V_{BE}$, from 50 °C of warming, moves $I_C$ by only 10 %: $R_E = 1\ \text{V}/1\ \text{mA} = 1$ kΩ. The base must sit at 1.7 V.
+
+</Step>
+<Step title="Base divider">
+
+Let the divider carry about 10 times the largest base current, $1\ \text{mA}/110 = 9.1$ µA, so 91 µA. $R_2 = 1.7/91\ \mu\text{A} = 18.7$ kΩ, so 18 kΩ. $R_1$ carries the divider current plus the base current, about 100 µA: $R_1 = (9 - 1.7)/100\ \mu\text{A} = 73$ kΩ, so 68 kΩ.
+
+</Step>
+<Step title="Collector resistor">
+
+Place the collector about halfway between the emitter (1 V) and the supply (9 V), near 5 V. $R_C = 4\ \text{V}/1\ \text{mA} = 4$ kΩ, so take 3.9 kΩ.
+
+</Step>
+<Step title="Check with Thevenin">
+
+$V_{TH} = 9 \cdot 18/86 = 1.88$ V, $R_{TH} = 68 \parallel 18 = 14.2$ kΩ. β = 110: 1.04 mA, $V_{CE}$ = 3.90 V. β = 200: 1.10 mA, 3.60 V. β = 450: 1.14 mA, 3.39 V.
+
+</Step>
+<Step title="Gain and bench check">
+
+$r_e = 25.9/1.10 = 24$ Ω, so $A_v = -3.9/(1 + 0.024) = -3.8$. $V_E$ = 0 V with $V_C$ = 9 V means no conduction: check the pinout. $V_C$ only 0.1 to 0.2 V above $V_E$ means saturation.
+
+</Step>
+<Answer>$R_1$ = 68 kΩ, $R_2$ = 18 kΩ, $R_C$ = 3.9 kΩ, $R_E$ = 1 kΩ. $I_C$ stays between 1.04 and 1.14 mA, and the gain is about $-3.8$. [Open divider bias in the workshop](/en/playground?example=bjt-divider-bias)</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+A 5 V Arduino pin drives a 2N2222A that switches a 12 V solenoid with an 80 Ω coil. Take $\beta_{\min}$ = 100 and $k$ = 3. Choose the E12 base resistor.
+
+<details>
+<summary>Show the answer</summary>
+
+$I_{C,sat} = (12 - 0.2)/80 = 147.5$ mA. $I_B = 3 \cdot 147.5/100 = 4.43$ mA. $R_B = (5 - 0.7)/4.43\ \text{mA} = 972$ Ω. 1 kΩ gives $k = 2.9$, close enough; 820 Ω gives 5.2 mA and $k = 3.6$. Either works, and the pin stays well below its 20 mA. Add a 1N4007 across the coil.
+
+</details>
+
+</Column>
+<Column>
+
+In the 9 V stage, someone replaces $R_C$ by 8.2 kΩ to get more gain. What happens?
+
+<details>
+<summary>Show the answer</summary>
+
+At 1.1 mA the new resistor would need $1.1\ \text{mA} \cdot 8.2\ \text{k}\Omega = 9.0$ V, the whole supply. The collector cannot fall below the emitter, so the transistor saturates and $V_{CE}$ drops to about 0.2 V. The output can no longer swing down, and the stage stops amplifying.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Driving the base straight from a pin">With no resistor, the base-emitter junction draws as much as the pin can give and can destroy both. Always use $R_B$.</Mistake>
+<Mistake wrong="Sizing the base resistor with the typical β">Some parts have half the typical β. Use $\beta_{\min}$ and an overdrive of 2 to 5.</Mistake>
+<Mistake wrong="Trusting the pinout from memory">A BC547 is C-B-E, many PN2222A are E-B-C. Check the datasheet of the exact part.</Mistake>
+<Mistake wrong="No common ground">Without a wire between the microcontroller ground and the load supply ground, no base current flows.</Mistake>
+<Mistake wrong="No flyback diode on a coil">At turn-off the coil voltage jumps far above the supply. A diode across the coil keeps the collector near 12.7 V.</Mistake>
+<Mistake wrong="Making RC larger for more gain">The drop across RC eats the whole supply and the transistor saturates. Keep the Q point near the middle of the load line.</Mistake>
+</Mistakes>
+
+## Compute it in Python
+
+This cell draws the output curves of a transistor with β = 200, one curve for each base current, and the load line of the amplifier above. Where the load line crosses a curve, the transistor can sit. It then prints the Q point for three values of β.
+
+<CodeCell title="bjt.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+BETA, VA = 200, 100.0          # current gain, Early voltage (V)
+VCC, RC, RE = 12.0, 4700.0, 1000.0
+
+vce = np.linspace(0, 12, 300)
+for ib_ua in (2, 4, 6, 8, 10):
+    ib = ib_ua * 1e-6
+    ic = BETA * ib * (1 - np.exp(-vce / 0.08)) * (1 + vce / VA)
+    plt.plot(vce, ic * 1000, label=f"Ib = {ib_ua} uA")
+
+plt.plot(vce, (VCC - vce) / (RC + RE) * 1000, "k--", label="load line")
+
+def bias_point(beta, r1=47e3, r2=10e3, vbe=0.7):
+    vth = VCC * r2 / (r1 + r2)
+    rth = r1 * r2 / (r1 + r2)
+    ib = (vth - vbe) / (rth + (beta + 1) * RE)
+    ic = beta * ib
+    return ic, VCC - ic * RC - (ic + ib) * RE
+
+for b in (100, 200, 300):
+    ic, v = bias_point(b)
+    print(f"beta = {b}: Ic = {ic * 1000:.2f} mA, Vce = {v:.2f} V")
+
+ic, v = bias_point(BETA)
+plt.plot(v, ic * 1000, "ro")
+print(f"gain = {-RC / (RE + 0.02585 / ic):.2f}")
+plt.xlabel("Vce (V)")
+plt.ylabel("Ic (mA)")
+plt.ylim(0, 2.6)
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="bjt-base-resistor" title="Base resistor for a switch">
+
+Write `base_resistor(v_drive, vcc, r_load, beta_min, k=3, vbe=0.7, vce_sat=0.2)` that returns the base resistor in ohms. A drive voltage `v_drive` switches a load `r_load` on a supply `vcc`. The base current must be `k` times the current that just saturates a transistor with the smallest current gain, `beta_min`.
+
+<Starter>
+
+```python
+def base_resistor(v_drive, vcc, r_load, beta_min, k=3, vbe=0.7, vce_sat=0.2):
+    ic_sat = (vcc - vce_sat) / r_load
+    ib = ic_sat / beta_min      # no overdrive yet: fix it
+    return (v_drive - vbe) / ib
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(base_resistor(3.3, 12, 120, 100), 2.6 / 0.00295, tol=1e-6), "3.3 V pin, 12 V, 120 ohm load, beta 100, k = 3 gives about 881 ohms")
+check(lambda: close(base_resistor(3.3, 12, 120, 100, k=1), 2.6 / 0.000983333333, tol=1e-6), "with k = 1 the base gets just enough current")
+check(lambda: close(base_resistor(5, 5, 100, 50, k=2), 4.3 / 0.00192, tol=1e-6), "5 V logic, 100 ohm load, beta 50, k = 2 gives about 2240 ohms")
+check(lambda: base_resistor(3.3, 12, 120, 100, k=5) < base_resistor(3.3, 12, 120, 100, k=2), "more overdrive needs a smaller base resistor")
+```
+
+</Tests>
+
+<Hint>First the saturation current of the load, then divide by beta_min and multiply by k.</Hint>
+
+<Solution>
+
+```python
+def base_resistor(v_drive, vcc, r_load, beta_min, k=3, vbe=0.7, vce_sat=0.2):
+    ic_sat = (vcc - vce_sat) / r_load
+    ib = k * ic_sat / beta_min
+    return (v_drive - vbe) / ib
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="bjt-q-point" title="The operating point of a common-emitter stage">
+
+Write `q_point(vcc, r1, r2, rc, re, beta, vbe=0.7)` that returns a tuple `(ic, vce)` for the amplifier above: `r1` from the supply to the base, `r2` from the base to ground. Replace the divider by its Thevenin equivalent $V_{TH} = V_{CC} R_2 / (R_1 + R_2)$ and $R_{TH} = R_1 \parallel R_2$. Then
+
+$$
+I_B = \frac{V_{TH} - V_{BE}}{R_{TH} + (\beta + 1) R_E} \qquad V_{CE} = V_{CC} - I_C R_C - I_E R_E
+$$
+
+<Starter>
+
+```python
+def q_point(vcc, r1, r2, rc, re, beta, vbe=0.7):
+    # this ignores the base current in the divider: refine it
+    vth = vcc * r2 / (r1 + r2)
+    ic = (vth - vbe) / re
+    return ic, vcc - ic * (rc + re)
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(q_point(12, 47e3, 10e3, 4.7e3, 1e3, 200)[0], 1.34317e-3, tol=1e-6), "Ic is 1.343 mA with beta = 200")
+check(lambda: close(q_point(12, 47e3, 10e3, 4.7e3, 1e3, 200)[1], 4.33721, tol=1e-4), "Vce is 4.337 V with beta = 200")
+check(lambda: close(q_point(12, 47e3, 10e3, 4.7e3, 1e3, 100)[0], 1.28633e-3, tol=1e-6), "Ic is 1.286 mA with beta = 100")
+check(lambda: close(q_point(15, 100e3, 22e3, 3.3e3, 1.5e3, 120)[1], 9.19724, tol=1e-4), "another stage: Vce is 9.197 V")
+```
+
+</Tests>
+
+<Hint>rth = r1 * r2 / (r1 + r2). Find ib first, then ic = beta * ib and ie = ic + ib.</Hint>
+
+<Solution>
+
+```python
+def q_point(vcc, r1, r2, rc, re, beta, vbe=0.7):
+    vth = vcc * r2 / (r1 + r2)
+    rth = r1 * r2 / (r1 + r2)
+    ib = (vth - vbe) / (rth + (beta + 1) * re)
+    ic = beta * ib
+    return ic, vcc - ic * rc - (ic + ib) * re
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="bjt-ce-gain"
+  question="A common-emitter stage has a 10 kΩ collector resistor and a 2.2 kΩ emitter resistor, with no capacitor across the emitter resistor. A 50 mV peak input gives an output of about:"
+  options={["50 mV, in phase", "227 mV, in phase", "227 mV, inverted", "10 V, inverted"]}
+  answer={2}
+  explanation="The gain is about minus the collector resistor over the emitter resistor: -10 / 2.2 = -4.5. So 50 mV becomes 227 mV, and the minus sign means it is inverted."
+/>
+
+<KeyIdeas>
+
+- In an NPN transistor the emitter sends electrons through a thin base into the collector. The few that recombine form the base current, and $I_C = \beta I_B$. $V_{BE}$ stays near 0.7 V because the current changes ten times for every 60 mV.
+- Cut-off is an open switch, saturation a closed one with $V_{CE}$ about 0.2 V, and the active region is where it amplifies.
+- The load line $V_{CE} = V_{CC} - I_C(R_C + R_E)$ holds every point the transistor can reach in a circuit.
+- For a switch, size $R_B$ for $k$ times the base current that $\beta_{\min}$ needs, with $k$ from 2 to 5.
+- A common-emitter stage with an emitter resistor has a gain of about $-R_C / R_E$, set by resistors and not by β.
+
+</KeyIdeas>

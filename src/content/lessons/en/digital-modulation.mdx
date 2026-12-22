@@ -1,0 +1,617 @@
+A radio channel carries a sine wave, not ones and zeros. To send bits, the transmitter changes the amplitude, the frequency or the phase of a carrier in steps, one step per group of bits. The receiver measures each step and decides which group was sent. This lesson shows the three basic ways to do that, how QPSK and QAM pack several bits into one step, and how noise turns into bit errors.
+
+You meet these modulations in every wireless gadget: OOK in a 433 MHz Arduino transmitter and in RFID cards, FSK in Bluetooth Low Energy, BPSK in GPS, QPSK in satellite TV, 64-QAM and more in Wi-Fi and 5G. The previous lessons, [Amplitude and frequency modulation](/en/lessons/am-fm-modulation) and [Noise and signal-to-noise ratio](/en/lessons/noise-snr), gave you the carrier and the noise. Here they meet.
+
+<LessonMap recap={["A carrier: $A \\cos(2\\pi f t + \\varphi)$, with amplitude, frequency and phase", "Binary numbers: 2 bits have 4 values, 4 bits have 16", "SNR in dB and the noise density $N_0$", "Logarithms: $\\log_2 16 = 4$"]}>
+<Stage icon="🔢" title="From bits to symbols">Bits per symbol, baud and bit rate</Stage>
+<Stage icon="🎛️" title="Three ways to key a carrier">ASK, FSK and PSK</Stage>
+<Stage icon="🎯" title="The constellation diagram">I, Q, QPSK, 16-QAM and Gray code</Stage>
+<Stage icon="🌫️" title="Noise and bit errors">Eb/N0 and the bit error rate</Stage>
+<Stage icon="🛠️" title="Worked problems">Arduino 433 MHz, Wi-Fi, DVB-S, QPSK or QAM</Stage>
+<Stage icon="🐍" title="Python">Simulate BER, build a QPSK detector</Stage>
+</LessonMap>
+
+## From bits to symbols
+
+<Columns>
+<Column>
+
+A digital transmitter cuts the bit stream into groups of $k$ bits. Each group selects one of $M = 2^k$ carrier shapes, and holds it for a fixed time $T_s$. One such shape is a symbol. With $k = 2$ there are 4 symbols, with $k = 4$ there are 16.
+
+The number of symbols sent per second is the <Term id="symbol-rate">symbol rate</Term> $R_s = 1/T_s$, measured in baud (symbols per second). The bit rate is the symbol rate times the bits each symbol carries.
+
+</Column>
+<Column>
+
+<Analogy title="A signal lamp with more colours" icon="🚦" limits="Colours are easy to tell apart. Noise makes neighbouring symbols look alike, so more symbols need a cleaner signal.">
+
+A lamp that is only on or off sends 1 bit per flash. Give it 4 colours and each flash sends 2 bits; 16 colours send 4 bits. You flash just as fast, but the watcher must tell more colours apart.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="From bits to bit rate">
+<Step title="Group the bits">
+
+$k$ bits per group give $M = 2^k$ possible symbols. Conversely, $k = \log_2 M$.
+
+</Step>
+<Step title="Hold each symbol">
+
+Each symbol lasts $T_s$, so $R_s = 1/T_s$ symbols leave per second.
+
+</Step>
+<Step title="Multiply">
+
+Each symbol carries $k$ bits: $R_b = k \cdot R_s$.
+
+</Step>
+<Step title="Example">
+
+1 million symbols per second carry 1 Mbit/s with $M = 2$, 2 Mbit/s with $M = 4$ and 4 Mbit/s with $M = 16$.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Bits, symbols and rates" kind="explain" def="A symbol chosen from $M$ possible symbols carries $\log_2 M$ bits; for example 16-QAM has 16 symbols, so 4 bits each. The bit rate is the symbol rate times the bits per symbol." tex="k = \log_2 M \qquad R_b = k \cdot R_s" symbols={[["M", "number of symbols", ""], ["k", "bits per symbol", "bit"], ["R_s", "symbol rate", "baud"], ["R_b", "bit rate", "bit/s"]]}>
+
+16-QAM at 2 Mbaud: $k = 4$, so 8 Mbit/s.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Occupied bandwidth" kind="explain" def="The bandwidth of a digital signal depends on the symbol rate and on the roll-off factor $\alpha$ of its filter, not on how many points its constellation has. A small $\alpha$ saves bandwidth but needs a longer, more complex filter." tex="B = R_s\,(1 + \alpha)" symbols={[["B", "channel width", "Hz"], ["\\alpha", "roll-off of the pulse filter, 0 to 1", ""]]}>
+
+The width depends on the symbol rate, not on $M$. So more bits per symbol means more bits in the same bandwidth, at the price of symbols that sit closer together.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Quiz
+  id="dm-bit-rate"
+  question="A link sends 2 million symbols per second with 16-QAM. What is its bit rate?"
+  options={["2 Mbit/s", "4 Mbit/s", "8 Mbit/s", "32 Mbit/s"]}
+  answer={2}
+  explanation="16-QAM has 16 symbols, so each carries log2 16 = 4 bits. The bit rate is 4 · 2 Msymbol/s = 8 Mbit/s."
+/>
+
+<InShort>A symbol is one carrier shape held for one symbol time. It carries $\log_2 M$ bits, and $R_b = k \cdot R_s$.</InShort>
+
+## Three ways to key a carrier
+
+The carrier is $A \cos(2\pi f t + \varphi)$. It has three things you can change: the amplitude $A$, the frequency $f$ and the phase $\varphi$. Each gives one basic digital modulation.
+
+<Cards cols={3}>
+<Card title="ASK: amplitude" icon="📶">
+
+Amplitude-shift keying sends a large carrier for 1 and a small one for 0. Its simplest form is on-off keying (OOK): carrier on for 1, off for 0. A diode envelope detector, as in AM, is enough to receive it.
+
+</Card>
+<Card title="FSK: frequency" icon="🎵">
+
+Frequency-shift keying sends one frequency for 1 and another for 0. The amplitude stays constant, so the transmitter can use an efficient non-linear amplifier, for example in class C. The Bell 103 modem of 1962 sent 300 bit/s with tones of 1070 Hz and 1270 Hz.
+
+</Card>
+<Card title="PSK: phase" icon="🔄">
+
+Phase-shift keying keeps amplitude and frequency and flips the phase. Binary PSK (BPSK) sends phase 0° for one bit value and 180° for the other, so the carrier is multiplied by +1 or −1.
+
+</Card>
+</Cards>
+
+Run the cell to draw the same 8 bits with each method. Look at the BPSK trace at each change of bit: the wave jumps to its mirror image.
+
+<CodeCell title="keying.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+bits = [1, 0, 1, 1, 0, 0, 1, 0]
+spb = 200                                   # samples per bit
+t = np.arange(len(bits) * spb) / spb        # time in bit periods
+b = np.repeat(bits, spb)
+fc = 4.0                                    # carrier cycles per bit
+
+ask = b * np.cos(2 * np.pi * fc * t)                  # on-off keying
+f = np.where(b == 1, 6.0, 3.0)                        # FSK: 6 or 3 cycles per bit
+fsk = np.cos(2 * np.pi * np.cumsum(f) / spb)          # phase stays continuous
+bpsk = (1 - 2 * b) * np.cos(2 * np.pi * fc * t)       # bit 0: +cos, bit 1: -cos
+
+fig, axes = plt.subplots(4, 1, sharex=True, figsize=(8, 6))
+for ax, y, name in zip(axes, [b, ask, fsk, bpsk], ["bits", "ASK (OOK)", "FSK", "BPSK"]):
+    ax.plot(t, y)
+    ax.set_ylabel(name)
+axes[-1].set_xlabel("time (bit periods)")
+plt.show()
+print(f"{len(bits)} bits, {fc:.0f} carrier cycles per bit")
+```
+
+</CodeCell>
+
+<Columns>
+<Column>
+
+<Compare title="Which one to pick" options={["OOK", "FSK", "BPSK"]} rows={[["Receiver", "Diode and RC", "Two filters or a discriminator", "Needs the carrier phase"], ["Amplitude", "Switches on and off", "Constant", "Constant"], ["Energy per bit for the same errors, with ideal coherent receivers", "Reference", "About the same as OOK", "Half, 3 dB less"], ["Typical use", "Remotes, RFID", "Bluetooth LE, pagers", "GPS, satellite links"]]} verdict="OOK is the cheapest, FSK keeps a constant envelope, PSK uses the energy best." />
+
+</Column>
+<Column>
+
+<Callout type="exercise" title="Experiments with the cell">
+
+1. Change `fc` from 4 to 1. Can you still see the phase jumps of BPSK?
+2. In the FSK line, set both frequencies to 6.0. What is left of the message?
+3. Change the bit list to eight 0s. What does the ASK trace show, and why is that a problem for a receiver?
+
+</Callout>
+
+</Column>
+</Columns>
+
+<InShort>ASK keys the amplitude, FSK the frequency, PSK the phase. For the same error rate, PSK needs 3 dB less energy per bit than OOK or FSK.</InShort>
+
+## The constellation diagram
+
+<Columns>
+<Column>
+
+Any carrier symbol can be written as the sum of a cosine and a sine of the same frequency. $I$ is the in-phase part and $Q$ the quadrature part. A symbol is then one point $(I, Q)$ in a plane. The distance from the origin is the amplitude, and the angle is the phase. The set of all points of a modulation is its <Term id="constellation-diagram">constellation</Term>.
+
+</Column>
+<Column>
+
+<Analogy title="Darts on a board" icon="🎯" limits="A real noise sample has no maximum. Now and then a dart lands very far from where it was thrown.">
+
+Each symbol is a target on a board. The transmitter throws a dart at the target that matches the bits, but its hand shakes: that is the noise. The receiver looks where the dart landed and names the nearest target. More targets carry more bits per dart, and they also sit closer together.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="A symbol as a point (I, Q)" kind="explain" def="Each symbol is a point in the I-Q plane, which sets how much cosine (I) and how much sine (Q) at the carrier frequency is sent. The distance of the point from the centre is the carrier amplitude, and its angle is the carrier phase." tex="s(t) = I \cos(2\pi f_c t) - Q \sin(2\pi f_c t) \qquad A = \sqrt{I^2 + Q^2} \qquad \varphi = \operatorname{atan2}(Q, I)" symbols={[["I", "in-phase part, on the cosine", "V"], ["Q", "quadrature part, on the sine", "V"], ["A, \\varphi", "amplitude and phase of the symbol", "V, °"]]}>
+
+The cosine and the sine are orthogonal: the receiver separates them by multiplying with each one and averaging over a symbol.
+
+</Formula>
+
+<Cards cols={3}>
+<Card title="BPSK" icon="➖">2 points, at $I = +1$ and $I = -1$. 1 bit per symbol.</Card>
+<Card title="QPSK" icon="✳️">4 points at 45°, 135°, 225° and 315°. The cosine carries one bit and the sine another, so QPSK is two BPSK signals on the same frequency. 2 bits per symbol.</Card>
+<Card title="16-QAM" icon="🔳"><Term id="qam">Quadrature amplitude modulation</Term> with a 4 by 4 grid. Each of $I$ and $Q$ takes one of 4 levels. 4 bits per symbol, and both amplitude and phase change.</Card>
+</Cards>
+
+<Steps title="How the receiver decides">
+<Step title="Measure I and Q">
+
+The receiver multiplies the signal by the cosine and the sine of the carrier and averages over one symbol. It gets one point $(I, Q)$.
+
+</Step>
+<Step title="Decision regions">
+
+The plane is divided into regions, one around each ideal point. For QPSK the regions are the four quadrants, so the receiver only checks the signs of $I$ and $Q$.
+
+</Step>
+<Step title="Read the label">
+
+The region the point fell into gives the bits. The labels use the <Term id="gray-code">Gray code</Term>: neighbouring points differ by one bit.
+
+</Step>
+<Step title="Why Gray">
+
+Noise usually pushes a symbol into a neighbouring region, so a symbol error then costs one bit, not two or four. For 4 levels, plain binary counts 00, 01, 10, 11, while Gray counts 00, 01, 11, 10.
+
+</Step>
+</Steps>
+
+<ConstellationLab />
+
+<Callout type="exercise" title="Experiments">
+
+1. Choose QPSK and set Eb/N0 to 8 dB. Compare the measured bit error rate with the theoretical value.
+2. Keep 8 dB and switch to 16-QAM. How many times larger is the bit error rate? Raise Eb/N0 until 16-QAM is as good as QPSK was.
+3. In 16-QAM, find a pink dot. Compare the bits of the point it was sent from with the bits of the region it fell in. How many bits differ?
+
+</Callout>
+
+<InShort>A constellation draws each symbol as a point $(I, Q)$. The receiver picks the nearest point, and Gray labels make most mistakes cost one bit.</InShort>
+
+## Noise and bit errors
+
+<Columns>
+<Column>
+
+The channel adds noise to each received sample, in $I$ and in $Q$. Thermal noise is Gaussian, so the received points form a round cloud around each ideal point. The wider the cloud compared with the spacing of the points, the more often a sample crosses into the wrong region.
+
+To compare modulations with different numbers of bits fairly, engineers use <Term id="eb-n0">Eb/N0</Term>: the energy of one bit $E_b$ divided by the noise power per hertz $N_0$, usually in dB. What they measure at the output is the <Term id="bit-error-rate">bit error rate</Term> (BER), the fraction of bits that arrive wrong, and they plot it against Eb/N0.
+
+</Column>
+<Column>
+
+<Formula title="From SNR to Eb/N0" kind="def" def="$E_b/N_0$ compares the energy of one bit with the noise power in each hertz of bandwidth. It is calculated from the measured signal-to-noise ratio and lets modulations with different speeds and bandwidths be compared fairly." tex="\frac{E_s}{N_0} = \text{SNR}\cdot\frac{B}{R_s} \qquad \frac{E_b}{N_0}\Big|_{\text{dB}} = \frac{E_s}{N_0}\Big|_{\text{dB}} - 10 \log_{10} k" symbols={[["E_s", "energy per symbol", "J"], ["E_b", "energy per bit, $E_s / k$", "J"], ["N_0", "noise power per hertz", "W/Hz"]]}>
+
+When $B = R_s$, $E_s/N_0$ equals the SNR. QPSK at 12 dB SNR: $E_b/N_0 = 12 - 3.01 = 8.99$ dB.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Steps title="The bit error rate of BPSK">
+<Step title="The two symbols">
+
+After the receiver's filter, the two symbols are $+\sqrt{E_b}$ and $-\sqrt{E_b}$ on the $I$ axis. The decision boundary is at $I = 0$.
+
+</Step>
+<Step title="The noise">
+
+The noise added to $I$ is Gaussian with mean 0 and variance $\sigma^2 = N_0 / 2$.
+
+</Step>
+<Step title="The error">
+
+A symbol sent as $+\sqrt{E_b}$ is detected wrong when the noise is below $-\sqrt{E_b}$. The chance that a Gaussian sample is more than $x$ standard deviations above its mean is the function $Q(x)$. By symmetry, the chance of falling as far below the mean is the same.
+
+</Step>
+<Step title="Put it together">
+
+$P_b = Q\!\left(\sqrt{E_b}/\sigma\right) = Q\!\left(\sqrt{2E_b/N_0}\right)$.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="BER of BPSK and QPSK" kind="explain" def="The bit error rate is the probability that a bit is received wrongly; it falls very steeply as $E_b/N_0$ rises. At the same $E_b/N_0$, QPSK with Gray coding has the same error rate as BPSK but carries twice as many bits in the same bandwidth." tex="P_b = Q\!\left(\sqrt{\frac{2E_b}{N_0}}\right) \qquad Q(x) = \tfrac{1}{2}\,\mathrm{erfc}\!\left(\frac{x}{\sqrt{2}}\right)" symbols={[["P_b", "bit error rate", ""], ["Q(x)", "tail of the Gaussian beyond $x$ standard deviations", ""]]}>
+
+QPSK is two BPSK signals in quadrature, so with Gray coding each bit has exactly the BPSK error rate: twice the bits in the same bandwidth for free.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="BER of 16-QAM (Gray)" kind="explain" def="The 16 points of 16-QAM sit closer together than the 4 points of QPSK, so noise can move a received point onto a neighbour more easily. 16-QAM therefore needs a stronger signal, about 4 dB more $E_b/N_0$, for the same error rate." tex="P_b \approx \tfrac{3}{4}\,Q\!\left(\sqrt{0.8\,\frac{E_b}{N_0}}\right)" symbols={[["E_b/N_0", "as a plain ratio, not dB", ""]]}>
+
+16-QAM puts its points closer together for the same average energy. It holds well for BER below about $10^{-2}$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+| Eb/N0 | BPSK and QPSK | 16-QAM |
+|---|---|---|
+| 0 dB | $7.9 \cdot 10^{-2}$ | $1.4 \cdot 10^{-1}$ |
+| 4 dB | $1.3 \cdot 10^{-2}$ | $5.9 \cdot 10^{-2}$ |
+| 8 dB | $1.9 \cdot 10^{-4}$ | $9.2 \cdot 10^{-3}$ |
+| 9.6 dB | $9.7 \cdot 10^{-6}$ | $2.6 \cdot 10^{-3}$ |
+| 12 dB | $9.0 \cdot 10^{-9}$ | $1.4 \cdot 10^{-4}$ |
+
+</Column>
+<Column>
+
+<Callout type="tip" title="Reading the table">
+
+For a BER of $10^{-5}$, BPSK and QPSK need an Eb/N0 of 9.6 dB and 16-QAM needs about 13.4 dB. Doubling the bits per symbol from 2 to 4 costs about 4 dB more Eb/N0. In the same bandwidth that is about 7 dB more SNR, because each symbol also carries twice the bits.
+
+</Callout>
+
+<Callout type="warning" title="Errors are counted, not seen">
+
+At a BER of $10^{-6}$ you need several million bits to see even a few errors. Test equipment runs for minutes, or engineers measure at lower Eb/N0 and extrapolate along the curve.
+
+</Callout>
+
+</Column>
+</Columns>
+
+<InShort>Noise turns each point into a cloud. BPSK and QPSK reach $10^{-5}$ at 9.6 dB of Eb/N0; 16-QAM needs about 4 dB more Eb/N0.</InShort>
+
+## Worked problems
+
+The problems follow a signal from a cheap Arduino module up to Wi-Fi and satellite TV. They go from easy to hard.
+
+<Problem title="A 433 MHz OOK link from an Arduino" level={1} given={["FS1000A module, 433.92 MHz", "2400 bit/s, OOK", "10 dBm while the carrier is on"]} find={["bit time", "main-lobe bandwidth", "average power"]}>
+<Step title="The bit time">
+
+$T_b = 1/2400 = 416.7$ µs. With OOK, $M = 2$ and $k = 1$, so the symbol rate is also 2400 baud.
+
+</Step>
+<Step title="Carrier cycles per bit">
+
+$433.92 \cdot 10^6 \cdot 416.7 \cdot 10^{-6} = 180\,800$ cycles. On an oscilloscope each 1 is a solid block of carrier.
+
+</Step>
+<Step title="The bandwidth">
+
+Rectangular bits give a spectrum with its first nulls at $f_c \pm R_b$, so the main lobe is $2R_b = 4.8$ kHz wide. The cheap receiver modules pass far more, and that extra bandwidth lets in extra noise.
+
+</Step>
+<Step title="The average power and a check">
+
+With as many 1s as 0s, the carrier is on half the time: 5 mW, or $10 - 3.0 = 7.0$ dBm. On the receiver's data pin you should see pulses of 416.7 µs and multiples of it.
+
+</Step>
+<Answer>416.7 µs per bit, a 4.8 kHz main lobe, 7 dBm on average. Libraries use a balanced line code, such as Manchester coding, so long runs of 0s do not upset the receiver's threshold</Answer>
+</Problem>
+
+<Problem title="The 54 Mbit/s of Wi-Fi 802.11g" level={2} given={["20 MHz channel, OFDM", "48 data subcarriers", "symbol time 4 µs (with guard)", "64-QAM, code rate 3/4"]} find={["bit rate $R_b$", "bits per second per hertz"]}>
+<Step title="Bits per subcarrier">
+
+64-QAM: $k = \log_2 64 = 6$ bits per symbol on each subcarrier.
+
+</Step>
+<Step title="Bits per OFDM symbol">
+
+$48 \cdot 6 = 288$ coded bits, of which $288 \cdot \tfrac{3}{4} = 216$ are data.
+
+</Step>
+<Step title="Bit rate">
+
+One OFDM symbol every 4 µs is 250 000 symbols per second: $216 \cdot 250\,000 = 54$ Mbit/s.
+
+</Step>
+<Step title="Check the efficiency">
+
+$54 / 20 = 2.7$ bit/s per hertz. Without coding it would be 72 Mbit/s, so the code spends a quarter of the bits on error correction.
+
+</Step>
+<Answer>54 Mbit/s, the top rate printed on every 802.11g router, and 2.7 bit/s/Hz</Answer>
+</Problem>
+
+<Problem title="The bit rate of a satellite TV transponder" level={2} given={["DVB-S, 27.5 Mbaud QPSK", "roll-off $\\alpha = 0.35$", "inner code rate 3/4", "Reed-Solomon 188/204"]} find={["bandwidth $B$", "useful bit rate"]}>
+<Step title="The occupied bandwidth">
+
+$B = R_s(1 + \alpha) = 27.5 \cdot 1.35 = 37.1$ MHz, about the width of a typical 36 MHz satellite transponder.
+
+</Step>
+<Step title="The raw bit rate">
+
+QPSK carries 2 bits per symbol: $R_b = 2 \cdot 27.5 = 55$ Mbit/s.
+
+</Step>
+<Step title="Remove the coding">
+
+$55 \cdot \tfrac{3}{4} \cdot \tfrac{188}{204} = 38.0$ Mbit/s of TV data.
+
+</Step>
+<Step title="Check with the tables">
+
+38.0 Mbit/s is the number printed in DVB-S tables for this setting. The coding spends 31 % of the raw bits on error correction, and that buys several dB of Eb/N0.
+
+</Step>
+<Answer>37.1 MHz of bandwidth and 38.0 Mbit/s of useful data</Answer>
+</Problem>
+
+<Problem title="QPSK or 16-QAM at 12 dB" level={3} given={["1 Msymbol/s in a 1 MHz channel", "SNR = 12 dB", "1500-byte packets, no extra coding"]} find={["BER of each", "packet error rate"]}>
+<Step title="SNR to energy per symbol">
+
+When the bandwidth equals the symbol rate, $E_s/N_0 = \text{SNR} = 12$ dB.
+
+</Step>
+<Step title="Energy per bit">
+
+$E_b/N_0 = E_s/N_0 - 10 \log_{10} k$. QPSK: $12 - 3.01 = 8.99$ dB, a ratio of 7.93. 16-QAM: $12 - 6.02 = 5.98$ dB, a ratio of 3.96.
+
+</Step>
+<Step title="Bit error rate">
+
+QPSK: $Q\left(\sqrt{2 \cdot 7.93}\right) = 3.4 \cdot 10^{-5}$. 16-QAM: $\tfrac{3}{4}\,Q\left(\sqrt{0.8 \cdot 3.96}\right) = 2.8 \cdot 10^{-2}$.
+
+</Step>
+<Step title="Packet error rate">
+
+12 000 bits survive with probability $(1 - P_b)^{12\,000}$. QPSK loses $1 - (1 - 3.4 \cdot 10^{-5})^{12\,000} = 34$ % of the packets. 16-QAM loses nearly all.
+
+</Step>
+<Step title="The decision">
+
+The radio picks QPSK and adds error correction to bring the 34 % down. 16-QAM reaches the same BER only at $E_s/N_0 = 18.8$ dB: twice the bit rate costs 6.8 dB more SNR.
+
+</Step>
+<Answer>QPSK: BER $3.4 \cdot 10^{-5}$, 34 % packet loss. 16-QAM: BER $2.8 \cdot 10^{-2}$, almost every packet lost. Use QPSK</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+Wi-Fi 6 added 1024-QAM to 256-QAM. How many bits per symbol does each carry? For the same average energy, the distance between neighbouring points scales as $\sqrt{6E_s/(M - 1)}$. How many dB more SNR does 1024-QAM need?
+
+<details>
+<summary>Show the answer</summary>
+
+$\log_2 256 = 8$ and $\log_2 1024 = 10$ bits, so 25 % more bits. To keep the same spacing, $E_s$ must grow by $1023/255 = 4.01$, which is $10 \log_{10} 4.01 = 6.0$ dB. That is why 1024-QAM works only a few metres from the access point.
+
+</details>
+
+</Column>
+<Column>
+
+You test a 1 Mbit/s link that should have a BER of $10^{-6}$. You want to count 100 errors for a reliable figure. How long must the test run?
+
+<details>
+<summary>Show the answer</summary>
+
+100 errors at $10^{-6}$ need $100 / 10^{-6} = 10^8$ bits. At $10^6$ bit/s that takes 100 s.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Calling baud bit/s">Baud counts symbols. 16-QAM at 2 Mbaud carries 4 bits per symbol, so 8 Mbit/s.</Mistake>
+<Mistake wrong="Putting Eb/N0 in dB straight into Q">Convert first: $10^{\text{dB}/10}$. 9.6 dB is a ratio of 9.12, not 9.6.</Mistake>
+<Mistake wrong="Using the SNR as Eb/N0">Subtract $10 \log_{10} k$ (and correct for $B / R_s$). For 16-QAM that is 6 dB.</Mistake>
+<Mistake wrong="Taking the bandwidth as Rs">Real pulses need $R_s(1 + \alpha)$: 37.1 MHz, not 27.5 MHz, for DVB-S.</Mistake>
+<Mistake wrong="Labelling the points in plain binary">Then a step to a neighbour can flip 2 bits. Gray labels keep it at 1.</Mistake>
+<Mistake wrong="Thinking a low BER means a low packet loss">A packet has thousands of bits: $3.4 \cdot 10^{-5}$ per bit already loses a third of 1500-byte packets.</Mistake>
+</Mistakes>
+
+<UseCases title="Where you meet this" intro="Every modern radio picks its modulation from this family, often switching between them many times per second.">
+<UseCase sector="Telecom" icon="📶" title="Wi-Fi" impact="From BPSK up to 1024-QAM.">Wi-Fi sends many slow subcarriers side by side and modulates each one with BPSK, QPSK or QAM. Close to the router it uses 64-QAM or more. Wi-Fi 6 adds 1024-QAM, which carries 10 bits per symbol and needs a very clean signal.</UseCase>
+<UseCase sector="Telecom" icon="📱" title="LTE and 5G" impact="The base station picks the modulation per user.">The phone reports how clean the signal is. The base station then chooses QPSK at the cell edge and 64-QAM or 256-QAM near the mast, and changes that choice every millisecond.</UseCase>
+<UseCase sector="Consumer" icon="🎧" title="Bluetooth" impact="Constant envelope, low power.">Bluetooth Low Energy uses Gaussian FSK at 1 Mbit/s. A constant amplitude lets a coin-cell radio use a simple, efficient amplifier. Classic Bluetooth adds phase modulations for 2 and 3 Mbit/s.</UseCase>
+<UseCase sector="Industry" icon="🏷️" title="RFID and contactless cards" impact="ASK keeps the tag simple.">The reader sends commands to the tag with ASK, because a tag without a battery can decode it with a diode and a capacitor. The tag answers by switching a load on its antenna, which the reader sees as a small amplitude change.</UseCase>
+</UseCases>
+
+## Practice in Python
+
+The cell below sends 200 000 random BPSK bits through Gaussian noise for each Eb/N0 from 0 to 8 dB, counts the errors and draws them over the formula.
+
+<CodeCell title="ber_bpsk.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from math import erfc, sqrt
+
+rng = np.random.default_rng(1)
+n = 200_000
+bits = rng.integers(0, 2, n)
+s = 1 - 2 * bits                         # bit 0 -> +1, bit 1 -> -1, Eb = 1
+
+ebn0_db = np.arange(0, 9)
+measured, theory = [], []
+for db in ebn0_db:
+    n0 = 1 / 10 ** (db / 10)
+    r = s + rng.normal(0, sqrt(n0 / 2), n)    # add Gaussian noise
+    detected = (r < 0).astype(int)
+    measured.append(np.mean(detected != bits))
+    theory.append(0.5 * erfc(sqrt(10 ** (db / 10))))
+    print(f"{db} dB: measured {measured[-1]:.2e}, theory {theory[-1]:.2e}")
+
+plt.semilogy(ebn0_db, theory, label="Q(sqrt(2 Eb/N0))")
+plt.semilogy(ebn0_db, measured, "o", label="simulation")
+plt.xlabel("Eb/N0 (dB)")
+plt.ylabel("bit error rate")
+plt.grid(True, which="both", alpha=0.3)
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="dm-bpsk-ber" title="The BPSK error rate">
+
+Write `bpsk_ber(ebn0_db)` that returns the bit error rate of BPSK, $Q\left(\sqrt{2E_b/N_0}\right)$, for an Eb/N0 given in dB. Use `math.erfc`: $Q(x) = \tfrac{1}{2}\,\mathrm{erfc}(x/\sqrt{2})$, so the BER is $\tfrac{1}{2}\,\mathrm{erfc}\left(\sqrt{E_b/N_0}\right)$ with Eb/N0 as a plain ratio.
+
+<Starter>
+
+```python
+import math
+
+def bpsk_ber(ebn0_db):
+    # this uses the dB value as if it were a ratio: fix it
+    return 0.5 * math.erfc(math.sqrt(ebn0_db))
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(bpsk_ber(0), 0.07865, tol=1e-4), "at 0 dB the BER is about 0.079")
+check(lambda: close(bpsk_ber(4), 0.0125, tol=1e-4), "at 4 dB the BER is about 0.0125")
+check(lambda: close(bpsk_ber(9.6), 9.736e-6, tol=1e-8), "at 9.6 dB the BER is about 1e-5")
+check(lambda: bpsk_ber(8) < bpsk_ber(4), "more Eb/N0 gives fewer errors")
+```
+
+</Tests>
+
+<Hint>A value in dB becomes a ratio with 10 ** (db / 10).</Hint>
+
+<Solution>
+
+```python
+import math
+
+def bpsk_ber(ebn0_db):
+    ebn0 = 10 ** (ebn0_db / 10)
+    return 0.5 * math.erfc(math.sqrt(ebn0))
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="dm-qpsk-detect" title="A QPSK detector">
+
+Write `qpsk_detect(z)` for a numpy array `z` of received complex samples $I + jQ$. Use the Gray mapping of the demo: the first bit is 1 when $I \lt 0$, the second bit is 1 when $Q \lt 0$. Return a numpy array of integer bits, two per symbol, in order: `[b0 of symbol 0, b1 of symbol 0, b0 of symbol 1, ...]`.
+
+<Starter>
+
+```python
+import numpy as np
+
+def qpsk_detect(z):
+    z = np.asarray(z)
+    # this only reads the I part: add the Q bits
+    return (z.real < 0).astype(int)
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: np.array_equal(qpsk_detect(np.array([0.7 + 0.7j])), [0, 0]), "the first quadrant is 00")
+check(lambda: np.array_equal(qpsk_detect(np.array([-0.7 + 0.7j, -0.7 - 0.7j, 0.7 - 0.7j])), [1, 0, 1, 1, 0, 1]), "the other quadrants are 10, 11 and 01")
+check(lambda: np.array_equal(qpsk_detect(np.array([0.2 - 0.9j, -1.1 + 0.05j])), [0, 1, 1, 0]), "noisy samples go to the quadrant they fall in")
+check(lambda: len(qpsk_detect(np.ones(10) * (1 + 1j))) == 20, "10 symbols give 20 bits")
+```
+
+</Tests>
+
+<Hint>Make an empty integer array of length 2 * len(z). Fill the even places from z.real and the odd places from z.imag.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def qpsk_detect(z):
+    z = np.asarray(z)
+    bits = np.empty(2 * len(z), dtype=int)
+    bits[0::2] = z.real < 0
+    bits[1::2] = z.imag < 0
+    return bits
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="dm-gray"
+  question="Why are the points of a QAM constellation labelled with a Gray code?"
+  options={["It makes the transmitted power smaller", "Neighbouring points differ by one bit, so a typical symbol error costs one bit", "It doubles the number of bits per symbol", "It removes the noise from the received samples"]}
+  answer={1}
+  explanation="Noise mostly moves a sample into a neighbouring decision region. With Gray labels the neighbour differs in one bit only, so that symbol error gives one bit error."
+/>
+
+<KeyIdeas>
+
+- A symbol is one carrier shape held for one symbol time. With $M$ symbols it carries $k = \log_2 M$ bits, the bit rate is $R_b = k \cdot R_s$, and the bandwidth is about $R_s(1 + \alpha)$.
+- ASK changes the amplitude, FSK the frequency and PSK the phase. OOK is the simplest, PSK uses the energy best.
+- A constellation draws each symbol as a point $(I, Q)$. BPSK has 2 points, QPSK 4 and 16-QAM 16. Gray labels make most symbol errors cost one bit.
+- Compare modulations with $E_b/N_0 = E_s/N_0 - 10 \log_{10} k$ (in dB), not with the raw SNR.
+- BPSK and QPSK have $P_b = Q\left(\sqrt{2E_b/N_0}\right)$, about $10^{-5}$ at 9.6 dB. 16-QAM doubles the bits per symbol and needs about 4 dB more Eb/N0.
+
+</KeyIdeas>

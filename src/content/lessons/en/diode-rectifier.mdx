@@ -1,0 +1,646 @@
+A resistor passes current both ways. A diode does not: it is a one-way valve for current. That single property turns the alternating voltage of the mains into the steady direct voltage that every phone charger and every computer needs. This lesson shows what happens inside a diode, gives you a simple model to compute with, then builds half-wave and bridge rectifiers with it.
+
+You meet diodes in every mains adapter, where a bridge of four diodes and a large capacitor make the raw DC. A car module has a diode in series with its supply so a reversed battery does no harm, a USB gadget uses two diodes to run from either USB or batteries, and an AM radio recovers the sound with a single diode.
+
+<LessonMap recap={["Ohm's law: $I = V / R$", "A sine voltage of $V_{rms}$ has peaks of $V_{rms} \\cdot \\sqrt{2}$", "A capacitor: $Q = C \\cdot V$, so losing charge $Q$ lowers it by $Q / C$", "Period and frequency: $T = 1 / f$, 20 ms at 50 Hz"]}>
+<Stage icon="🔬" title="Inside a diode">P, N and the depletion region</Stage>
+<Stage icon="🧱" title="Inside a real diode">Why a 1N4007 blocks 1000 V</Stage>
+<Stage icon="📐" title="The 0.7 V model">One rule for most circuits</Stage>
+<Stage icon="〰️" title="The half-wave rectifier">One diode, a capacitor and its ripple</Stage>
+<Stage icon="🔁" title="The bridge rectifier">Four diodes, twice the recharges</Stage>
+<Stage icon="🛠️" title="Worked problems">Dashcam, USB, 12 V supplies</Stage>
+<Stage icon="🐍" title="Python">Diode current and ripple</Stage>
+</LessonMap>
+
+<Photos lesson="diode-rectifier" />
+
+## Inside a diode
+
+<Columns>
+<Column>
+
+A <Term id="semiconductor">semiconductor</Term> such as silicon conducts better than an insulator and worse than a metal. Doping it with a few foreign atoms gives it either extra free electrons (n type) or missing electrons called holes (p type).
+
+Put a p region and an n region together and you have a <Term id="pn-junction">PN junction</Term>, the heart of a <Term id="diode">diode</Term>. The p side is the anode and the n side is the cathode. In the symbol, the triangle points from the anode to the cathode, the way current is allowed to flow.
+
+</Column>
+<Column>
+
+<Analogy title="A one-way valve in a water pipe" icon="🚰" limits="The valve opens at a fixed pressure. A diode has no sharp threshold: its current grows exponentially, becomes useful at about 0.7 V for silicon, and a tiny current leaks backwards.">
+
+A check valve has a flap held shut by a light spring. Push water forward hard enough and the flap opens wide. Push backwards and the water only presses the flap tighter. The diode's "spring" is the electric field of its depletion region.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="How the junction blocks and conducts">
+<Step title="Carriers meet at the boundary">
+
+Electrons from the n side cross into the p side and fill holes there. Both disappear as free carriers.
+
+</Step>
+<Step title="A zone without carriers">
+
+What remains near the boundary is a thin <Term id="depletion-region">depletion region</Term>: fixed positive ions on the n side, fixed negative ions on the p side, and almost no free carriers.
+
+</Step>
+<Step title="A built-in barrier">
+
+The fixed charges make an electric field that pushes further electrons back. In silicon this barrier is about 0.7 V high.
+
+</Step>
+<Step title="Pushing with an outside voltage">
+
+<Term id="forward-bias">Forward bias</Term> (anode positive) works against the barrier and narrows the region: above about 0.7 V the carriers flood across. <Term id="reverse-bias">Reverse bias</Term> adds to the barrier and widens the region: only a tiny leakage current flows.
+
+</Step>
+</Steps>
+
+Now change the voltage across the junction in the demo below. Move the slider to the right for forward bias and to the left for reverse bias.
+
+<PnJunctionLab />
+
+<Callout type="exercise" title="Three experiments with the junction">
+
+1. With the slider at 0, how wide is the depletion region? Why do the carriers not fill it?
+2. Move it to −1 V. What happens to the region, and why does almost no current flow?
+3. Move it up from 0. At which voltage does a current appear?
+
+</Callout>
+
+<InShort>A PN junction has a barrier of about 0.7 V. Forward bias overcomes it and current flows; reverse bias raises it and almost nothing flows.</InShort>
+
+## Inside a real diode
+
+The 1N4007 in almost every mains supply is a black epoxy cylinder about 5 mm long and 2.7 mm across, with tinned copper leads 0.8 mm thick. Inside, each lead ends in a flat head, and a silicon die about 1 mm across is soldered between the two heads. The band on the epoxy marks the cathode lead.
+
+The die is not a simple P and N pair. A thin, heavily doped P layer sits on a thick N layer that is doped very lightly: about one phosphorus atom for every 300 million silicon atoms. That light doping is what lets this small chip block 1000 V.
+
+<DiodeInsideAnimDiagram />
+
+<Columns>
+<Column>
+
+<Formula title="Width of the depletion region" kind="explain" def="At a PN junction there is a thin zone without free carriers, the depletion region; it is what blocks reverse current. Its width grows with the square root of the voltage across it and shrinks when the semiconductor is doped more heavily." tex="W = \sqrt{\frac{2 \varepsilon V}{q N_D}}" symbols={[["\\varepsilon", "permittivity of silicon, $1.04 \\times 10^{-10}$", "F/m"], ["V", "reverse voltage", "V"], ["q", "charge of an electron, $1.6 \\times 10^{-19}$", "C"], ["N_D", "phosphorus atoms per cubic metre", "m⁻³"]]}>
+
+With $N_D = 1.5 \times 10^{20}$ m⁻³: 29 µm at 100 V and 93 µm at 1000 V. Ten times the voltage gives $\sqrt{10} = 3.2$ times the width.
+
+</Formula>
+
+</Column>
+<Column>
+
+Spreading 1000 V over almost 0.1 mm keeps the field low enough that the junction does not break down.
+
+The thick, lightly doped layer has a price. It adds resistance, so the 1N4007 drops about 1 V at 1 A instead of 0.7 V. It also stores charge while the diode conducts, and that charge must be removed before the diode can block again. That is why it is made for 50 Hz and not for tens of kilohertz.
+
+</Column>
+</Columns>
+
+<Cards cols={3}>
+<Card title="1N4148, small signal" icon="🔹">Glass tube 4 mm long with a tiny die and thin layers. It blocks only 100 V, but it switches off in 4 ns.</Card>
+<Card title="1N4007, rectifier" icon="🔌">Epoxy body, 1 mm die with a thick, lightly doped N layer. It blocks 1000 V and carries 1 A, but it is slow.</Card>
+<Card title="1N5819, Schottky" icon="⚡">No P layer: a metal contact sits directly on N silicon. It drops only 0.3 to 0.6 V and switches fast, but it blocks only 40 V.</Card>
+</Cards>
+
+<Timeline title="From crystal detectors to silicon rectifiers">
+<Milestone year="1874" title="Ferdinand Braun">Finds that a metal point pressed on a metal sulfide crystal conducts better in one direction than in the other: the first rectifying contact.</Milestone>
+<Milestone year="1904" title="John Ambrose Fleming">Patents the vacuum tube diode, a heated filament and a plate in a glass bulb, to detect radio signals.</Milestone>
+<Milestone year="1906" title="Greenleaf Whittier Pickard">Patents the silicon crystal detector: a thin wire, the "cat's whisker", touching a piece of silicon.</Milestone>
+<Milestone year="1940" title="Russell Ohl, Bell Labs">Finds a junction between two differently doped regions inside a silicon rod and names them p and n.</Milestone>
+<Milestone year="1949" title="William Shockley">Publishes the theory of the PN junction, including the exponential diode equation still used today.</Milestone>
+</Timeline>
+
+<InShort>A thick, lightly doped N layer lets a 1 mm die block 1000 V, at the cost of about 1 V of drop at 1 A and slow switching.</InShort>
+
+## The 0.7 V model
+
+<Columns>
+<Column>
+
+A real diode follows an exponential curve. At room temperature, each extra 60 mV across an ideal silicon junction multiplies the current by about ten. That is why the voltage barely moves while the current changes a lot: from 1 mA to 100 mA, the drop goes only from about 0.65 V to 0.77 V.
+
+So for most circuits a simple rule is enough. A silicon diode blocks below about 0.7 V. Once it conducts, it holds about 0.7 V across itself and the rest of the source voltage is across the other parts.
+
+</Column>
+<Column>
+
+<Analogy title="A step at the door" icon="🪜" limits="The real step is not sharp: a few microamperes already flow at 0.5 V, and the drop rises with current, about 1 V at 1 A for a 1N4007.">
+
+The diode is a step of 0.7 V at the door. Below the step, nobody gets in. Above it, everybody does, and the step costs every visitor the same 0.7 V whether two people come in or two hundred.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="The diode equation" kind="explain" def="The Shockley equation gives the diode current as a function of its voltage. In reverse the current is tiny, about $-I_S$; in forward it grows exponentially, ten times for every 60 mV more (with $n = 1$). That is why a silicon diode seems to switch on at about 0.6 to 0.7 V." tex="I = I_S \left(e^{V / (n V_T)} - 1\right)" symbols={[["I_S", "saturation current, about $10^{-14}$", "A"], ["V_T", "thermal voltage, 25.9 at 27 °C", "mV"], ["n", "ideality factor, 1 to 2", ""]]}>
+
+With $n = 1$: 60 mV more gives ten times the current. At 0.7 V this gives about 5.5 mA.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Diode and resistor in series" kind="explain" def="A conducting silicon diode keeps about 0.7 V across it whatever its current, so it can be replaced by a fixed 0.7 V drop. The resistor takes the rest of the source voltage and sets the current. Below 0.7 V the diode practically does not conduct." tex="I = \frac{V - V_F}{R} \quad \text{if } V \gt V_F, \text{ else } I \approx 0" symbols={[["V", "source voltage", "V"], ["V_F", "forward drop: 0.7 silicon, 0.3 to 0.4 Schottky", "V"], ["R", "series resistance", "Ω"]]}>
+
+5 V and 330 Ω: $I = (5 - 0.7) / 330 = 13$ mA. Reversed, the diode blocks and the current is about zero.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Steps title="Using the model in three steps">
+<Step title="Guess the state">Assume the diode conducts if its anode would be more than 0.7 V more positive than its cathode.</Step>
+<Step title="Replace it">A conducting diode becomes a 0.7 V drop; a blocking one becomes an open circuit.</Step>
+<Step title="Solve and check">Compute the current. If it comes out negative, the guess was wrong: the diode blocks.</Step>
+</Steps>
+
+<Quiz
+  id="reverse-current"
+  question="A silicon diode is connected in reverse bias with a 5 V source and a resistor. The current is:"
+  options={["About 13 mA", "Exactly 0 and no charge moves", "Almost zero, a tiny leakage", "Larger than in forward bias"]}
+  answer={2}
+  explanation="In reverse the depletion region grows and blocks the carriers. A tiny leakage current remains, but for most circuits it counts as zero."
+/>
+
+<InShort>For hand calculations, a conducting silicon diode is a fixed 0.7 V drop and a blocking one is an open circuit: $I = (V - 0.7) / R$.</InShort>
+
+## The half-wave rectifier
+
+Connect an alternating source, a diode and a load resistor in series. While the source voltage is above the diode drop, current flows through the load. Otherwise the diode blocks and the load sees zero. The output is a string of positive pulses. It is direct current because it never reverses, but it is far from steady. This circuit is the simplest <Term id="rectifier">rectifier</Term>.
+
+<Columns>
+<Column>
+
+Add a smoothing <Term id="capacitor">capacitor</Term> across the load. It charges near each peak, through the diode, and feeds the load in between. The small variation that remains is the <Term id="ripple">ripple</Term>. A larger capacitor or a lighter load (larger R) discharges more slowly, so the ripple is smaller.
+
+</Column>
+<Column>
+
+<Analogy title="A water tower filled by a pump that stops" icon="🗼" limits="A tower refills slowly. The capacitor refills in a short, strong burst near each peak, which is hard on the diode and the transformer.">
+
+A pump runs only half the time, but the town draws water all the time. The tower fills during each pumping stroke and keeps the pressure up in between. A bigger tower, or a smaller town, means the level drops less before the next stroke.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<RectifierLab />
+
+<Callout type="exercise" title="Three experiments with the rectifier">
+
+1. Turn the capacitor on. When do the dots in the diode branch move? What feeds the load the rest of the time?
+2. Double the capacitor. How much does the ripple change?
+3. Make the load heavier (smaller R). What happens to the ripple and to the time the diode conducts?
+
+</Callout>
+
+<Steps title="Where the ripple formula comes from">
+<Step title="The capacitor charges to the peak">
+
+Near each peak the diode conducts and the capacitor reaches $V_P - V_F$, the source peak minus one diode drop.
+
+</Step>
+<Step title="Then it feeds the load alone">
+
+The diode blocks for almost a whole period, $T = 1/f$. The load current $I$ takes out the charge $Q = I \cdot T = I / f$.
+
+</Step>
+<Step title="The voltage drop">
+
+Losing $Q$ lowers the voltage by $Q / C$, so $\Delta V = I / (f\,C)$.
+
+</Step>
+<Step title="Check the units">
+
+A / (Hz · F) = A · s / F = C / F = V. With 100 mA, 50 Hz and 2200 µF: $0.1 / (50 \cdot 0.0022) = 0.91$ V.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Peak output" kind="explain" def="The smoothing capacitor charges up to the peak of the AC voltage, which for a sine is $\sqrt{2}$ times the RMS value, minus the drop on the diode that conducts. From 12 V RMS this gives about 16.3 V." tex="V_{peak} = V_{rms} \sqrt{2} - V_F" symbols={[["V_{rms}", "AC voltage from the transformer", "V"], ["V_F", "drop of the conducting diode", "V"]]}>
+
+12 V rms: $12 \cdot \sqrt{2} - 0.7 = 16.27$ V.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Ripple" kind="explain" def="Between two peaks, the diode is off and only the capacitor feeds the load, so its voltage sags. This sag is the ripple: it grows with the load current and falls when the capacitor is larger or the recharges come more often. The formula holds when the ripple is small." tex="\Delta V \approx \frac{I}{f \, C}" symbols={[["I", "load current", "A"], ["f", "recharges per second: 50 for half-wave at 50 Hz", "Hz"], ["C", "smoothing capacitor", "F"]]}>
+
+Slightly pessimistic: the diode starts recharging a little before the peak. A simulation gives 0.86 V for the 0.91 V above.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Callout type="warning" title="Reverse voltage on the diode">
+
+With the capacitor charged, at the negative peak the diode sees the source peak plus the capacitor voltage: $16.97 + 16.27 = 33$ V for 12 V rms, about twice the peak. Choose a diode rated well above that; the 1000 V of a 1N4007 is plenty.
+
+</Callout>
+
+<InShort>The capacitor charges to $V_{rms}\sqrt{2} - V_F$ and loses $\Delta V \approx I / (f\,C)$ between recharges.</InShort>
+
+## The bridge rectifier
+
+<Columns>
+<Column>
+
+A bridge of four diodes also uses the negative half-waves. On the positive half-wave one pair of diodes conducts; on the negative half-wave the other pair does, and the current through the load keeps the same direction. The capacitor is recharged twice per period, every 10 ms at 50 Hz.
+
+The price is that the current always passes through two diodes, so the peak is $2 V_F$ lower. In return each diode blocks only about one source peak.
+
+</Column>
+<Column>
+
+<Compare title="Half-wave or bridge, 12 V rms, 100 mA" options={["Half-wave", "Bridge"]} rows={[["Diodes", "1", "4"], ["Peak output", "16.27 V", "15.57 V"], ["Ripple with 2200 µF", "0.91 V at 50 Hz", "0.45 V at 100 Hz"], ["Capacitor for 1 V of ripple", "2000 µF, use 2200 µF", "1000 µF"], ["Reverse voltage per diode", "about 33 V", "about 17 V"]]} best={[0, 0, 1, 1, 1]} verdict="The bridge halves the capacitor for the same ripple and loses 0.7 V more. Almost every mains adapter uses it." />
+
+</Column>
+</Columns>
+
+<Steps title="Following the current through the bridge">
+<Step title="Positive half-wave">
+
+The first terminal of the transformer is positive. Current leaves it through one diode to the + rail, passes the load from + to −, and returns through the opposite diode to the second terminal.
+
+</Step>
+<Step title="Negative half-wave">
+
+The second terminal is now positive. The other pair of diodes conducts, and the current passes the load again from + to −.
+
+</Step>
+<Step title="Two drops in the path">
+
+In both half-waves two diodes are in series with the load: $V_{peak} = V_{rms}\sqrt{2} - 2V_F$.
+
+</Step>
+<Step title="Twice the frequency">
+
+The capacitor is topped up 100 times per second, so $f$ in the ripple formula becomes $2 f_{mains}$.
+
+</Step>
+</Steps>
+
+<Formula title="Bridge rectifier" kind="explain" def="A bridge rectifier uses both halves of the AC wave, so the capacitor is recharged twice per period and the ripple halves. The current always passes through two diodes, so the peak output loses two diode drops." tex="V_{peak} = V_{rms}\sqrt{2} - 2 V_F \qquad \Delta V \approx \frac{I}{2 f_{mains} C}" symbols={[["f_{mains}", "mains frequency, 50 in Europe", "Hz"], ["2 V_F", "two diode drops, about 1.4 for silicon", "V"]]}>
+
+12 V rms, 100 mA, 2200 µF: $16.97 - 1.4 = 15.57$ V peak and $0.1 / (100 \cdot 0.0022) = 0.45$ V of ripple.
+
+</Formula>
+
+<CircuitPlayground example="bridge" />
+
+<Callout type="exercise" title="Three experiments with the bridge">
+
+1. Watch the current in the four diodes. Which pair conducts on each half-wave?
+2. Remove the capacitor. How often does the output now reach its peak?
+3. Halve the capacitor. Is the ripple now about the same as that of the half-wave rectifier with the full capacitor?
+
+</Callout>
+
+<UseCases title="Where you meet this" intro="Anywhere current must be stopped from flowing the wrong way.">
+<UseCase sector="Consumer" icon="🔋" title="Phone chargers" impact="Turns the mains alternating voltage into direct voltage.">A bridge of diodes and a capacitor turn the 230 V mains into about 325 V DC. A switching converter then makes the steady 5 V on the USB connector.</UseCase>
+<UseCase sector="Automotive" icon="🚗" title="Reverse polarity protection" impact="A wrongly connected battery does not damage the electronics.">A diode in series with the supply blocks current if the battery is connected backwards.</UseCase>
+<UseCase sector="Telecom" icon="📻" title="AM radio detector" impact="A diode recovers the audio from the radio wave.">A diode keeps only the positive half of the modulated carrier. A filter then removes the carrier and leaves the sound.</UseCase>
+<UseCase sector="Automotive" icon="⚡" title="Car alternators" impact="Six diodes turn three-phase AC into 14 V DC.">The alternator makes three-phase AC, and a bridge of six power diodes on a heatsink charges the battery with it.</UseCase>
+<UseCase sector="Consumer" icon="🔌" title="Battery and USB OR-ing" impact="Two diodes pick the higher supply.">Toys, torches and data loggers run from USB when plugged in and from cells otherwise, with no switch.</UseCase>
+<UseCase sector="Industry" icon="🛡️" title="Flyback and clamp diodes" impact="A diode across every coil.">Almost every relay, motor and solenoid driver has a diode that catches the coil current at switch-off.</UseCase>
+</UseCases>
+
+<InShort>A bridge uses both half-waves: two diode drops in the path, twice the recharge frequency, half the ripple for the same capacitor.</InShort>
+
+## Worked problems
+
+Each problem uses real diodes and figures from their datasheets. The method is the same: decide which diodes conduct, apply the 0.7 V model or the datasheet drop, then check ratings and say what you would measure.
+
+| Diode | Reverse voltage | Average current | Forward drop | Use it for |
+|---|---|---|---|---|
+| 1N4148 | 100 V | 150 mA | up to 1 V at 10 mA | Signals, flyback for small relays, fast switching |
+| 1N4007 | 1000 V | 1 A | up to 1.1 V at 1 A | Mains rectifiers at 50 Hz, polarity protection |
+| 1N5819 (Schottky) | 40 V | 1 A | up to 0.6 V at 1 A | Low-voltage supplies, low loss, fast switching |
+
+<Problem title="Reverse polarity protection for a dashcam" level={1} given={["dashcam: 0.5 A from the 12 V socket", "14.4 V with the engine running", "1N4007 in series with the + wire", "datasheet drop: about 0.85 V at 0.5 A"]} find={["voltage at the camera", "heat in the diode", "a better diode"]}>
+<Step title="Reverse voltage">
+
+Reversed, the diode blocks the whole 12 V, or 14.4 V with the engine running. The 1N4007 is rated 1000 V.
+
+</Step>
+<Step title="Voltage lost">
+
+The 0.7 V model gives $12 - 0.7 = 11.3$ V. The datasheet curve gives 0.85 V at 0.5 A, so plan for 11.15 V at 12 V and 13.55 V at 14.4 V.
+
+</Step>
+<Step title="Heat in the diode">
+
+$P = 0.85 \cdot 0.5 = 0.43$ W. The 1N4007 handles 1 A, but it gets warm to the touch.
+
+</Step>
+<Step title="A Schottky instead">
+
+A 1N5819 drops about 0.4 V at 0.5 A, so it wastes $0.4 \cdot 0.5 = 0.2$ W. Its 40 V is enough for 14.4 V, but a car has short spikes far above 40 V, so automotive designs add a TVS diode.
+
+</Step>
+<Step title="Bench check">
+
+The diode test of a multimeter reads about 0.5 to 0.6 V one way and "OL" the other. The band on the body marks the cathode.
+
+</Step>
+<Answer>11.15 V at the camera on 12 V and 0.43 W in the 1N4007. A 1N5819 halves the loss to 0.2 W.</Answer>
+</Problem>
+
+<Problem title="Running from USB or from batteries" level={2} given={["USB: 5 V", "three AA cells: 4.5 V", "two diodes: anodes to the sources, cathodes joined to the device"]} find={["voltage from each source", "which diode conducts with both connected", "the gain with Schottky diodes"]}>
+<Step title="Each source alone">
+
+With silicon diodes, USB gives $5 - 0.7 = 4.3$ V and the cells give $4.5 - 0.7 = 3.8$ V.
+
+</Step>
+<Step title="Both connected">
+
+The output is 4.3 V. The battery diode has 4.3 V on its cathode and 4.5 V on its anode: only 0.2 V of forward bias, below 0.7 V, so it blocks and the cells give no current.
+
+</Step>
+<Step title="No charging of the cells">
+
+No current flows from USB into the cells either, because their diode points the other way. That matters: alkaline cells must not be charged.
+
+</Step>
+<Step title="With Schottky diodes">
+
+1N5819 diodes lose about 0.3 V at light load: 4.7 V from USB and 4.2 V from the cells. The battery diode then has $4.5 - 4.7 = -0.2$ V and stays off.
+
+</Step>
+<Step title="Bench check">
+
+With USB plugged in, a multimeter in series with the battery pack reads almost zero. Pull the USB cable and it reads the full load current.
+
+</Step>
+<Answer>4.3 V from USB and 3.8 V from the cells with silicon diodes; 4.7 V and 4.2 V with Schottky. With both connected only USB supplies the device.</Answer>
+</Problem>
+
+<Problem title="A 12 V transformer with a half-wave rectifier" level={2} given={["transformer: 230 V to 12 V rms, 50 Hz", "one 1N4007", "load: 100 mA", "ripple: at most 1 V"]} find={["peak output", "capacitor", "voltage ratings", "DC reading"]}>
+<Step title="Peak voltage">
+
+12 V rms is $12 \cdot \sqrt{2} = 16.97$ V peak. After the diode, the capacitor charges to $16.97 - 0.7 = 16.27$ V.
+
+</Step>
+<Step title="Capacitor">
+
+$C = I / (f \, \Delta V) = 0.1 / (50 \cdot 1) = 2000$ µF. The next standard value is 2200 µF, which gives 0.91 V of ripple.
+
+</Step>
+<Step title="Voltage ratings">
+
+With no load a transformer gives 10 to 20 % more, about 19 V peak, so choose a 25 V capacitor. The diode sees $16.97 + 16.27 = 33$ V in reverse, far below 1000 V.
+
+</Step>
+<Step title="Bench check">
+
+A multimeter on DC reads the average, about $16.27 - 0.91 / 2 = 15.8$ V. An oscilloscope shows a sawtooth of 0.9 V peak to peak, repeating every 20 ms.
+
+</Step>
+<Answer>16.27 V peak, 2200 µF rated 25 V, 0.91 V of ripple and about 15.8 V on the meter. [Open it in the workshop](/en/playground?example=half-wave)</Answer>
+</Problem>
+
+<Problem title="The same supply with a bridge, and the diode current" level={3} given={["12 V rms, 50 Hz", "bridge of four 1N4007", "2200 µF, 100 mA load", "datasheet drop: 0.85 V"]} find={["peak and ripple", "how long the diodes conduct", "the current during conduction", "power in the bridge"]}>
+<Step title="Peak and ripple">
+
+The 0.7 V model gives $V_{peak} = 16.97 - 1.4 = 15.57$ V. With the datasheet drop of 0.85 V per diode it is about 15.3 V; the steps below keep the model value. The capacitor is recharged every 10 ms: $\Delta V = 0.1 / (100 \cdot 0.0022) = 0.45$ V.
+
+</Step>
+<Step title="When the diodes start">
+
+They conduct only while the source is above the capacitor, from $15.57 - 0.45 = 15.12$ V up to the peak. That is $\cos\theta = 1 - 0.45 / 15.57$, so $\theta = 13.8°$ before the peak.
+
+</Step>
+<Step title="Conduction time">
+
+$13.8° / 360° \cdot 20\ \text{ms} = 0.77$ ms out of every 10 ms.
+
+</Step>
+<Step title="Current during conduction">
+
+The charge for 10 ms of load, $0.1 \cdot 0.010 = 1$ mC, must flow in 0.77 ms: on average $1 / 0.77 = 1.3$ A, with peaks of about twice that. The 1N4007 is rated for a single 30 A surge, and peaks of a few amperes are normal for a rectifier with a capacitor, so it is fine, but the transformer must be rated for this peaky current.
+
+</Step>
+<Step title="Power in the bridge">
+
+Each diode carries 50 mA on average: $4 \cdot 0.85 \cdot 0.05 = 0.17$ W in the bridge, against $15.57 \cdot 0.1 = 1.6$ W delivered.
+
+</Step>
+<Answer>15.57 V peak, 0.45 V of ripple. The diodes conduct for only 0.77 ms per half-wave, at about 1.3 A on average. [Open the bridge in the workshop](/en/playground?example=bridge)</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+A 6 V rms transformer and one diode feed a 50 mA load. The ripple must stay below 0.5 V. Find the peak output, the capacitor and its voltage rating.
+
+<details>
+<summary>Show the answer</summary>
+
+The peak is $6 \cdot \sqrt{2} = 8.49$ V, so the capacitor charges to $8.49 - 0.7 = 7.79$ V. $C = 0.05 / (50 \cdot 0.5) = 2000$ µF, so use 2200 µF, which gives 0.45 V of ripple. With no load the transformer gives up to about 10 V peak, so a 16 V capacitor is enough.
+
+</details>
+
+</Column>
+<Column>
+
+A 3.3 V microcontroller pin drives a 1N4148 and a 470 Ω resistor in series. What current flows, and what happens if you turn the diode round?
+
+<details>
+<summary>Show the answer</summary>
+
+$I = (3.3 - 0.7) / 470 = 5.5$ mA. Turned round, the diode blocks and the current is almost zero, a few nanoamperes of leakage.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Using the rms value as the peak">12 V rms reaches 17 V, and the capacitor charges to the peak minus the diode drop.</Mistake>
+<Mistake wrong="Forgetting the diode drop, or one of the two in a bridge">A bridge has two diodes in the path: subtract about 1.4 V, not 0.7 V.</Mistake>
+<Mistake wrong="Rating the capacitor for the loaded voltage">With no load the transformer gives 10 to 20 % more. Choose the next voltage rating up.</Mistake>
+<Mistake wrong="Fitting a diode or an electrolytic backwards">The band marks the cathode, and the stripe on a capacitor marks the − lead. A reversed electrolytic heats up and can burst.</Mistake>
+<Mistake wrong="Using a slow 1N4007 at tens of kilohertz">It is made for 50 Hz. Switching supplies need fast or Schottky diodes.</Mistake>
+<Mistake wrong="Forgetting the reverse voltage of a half-wave diode">With the capacitor charged it sees about twice the peak, 33 V for 12 V rms.</Mistake>
+</Mistakes>
+
+## Compute it in Python
+
+This cell computes the diode current for a few supply voltages and plots the output of a half-wave rectifier without a capacitor.
+
+<CodeCell title="diode.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+VF = 0.7     # diode drop, volts
+R = 330.0    # ohms
+
+for V in (0.5, 1.0, 5.0, -5.0):
+    I = (V - VF) / R if V > VF else 0.0
+    print(f"V = {V:5.1f} V -> I = {I * 1000:5.1f} mA")
+
+t = np.linspace(0, 0.04, 400)                  # two periods of 50 Hz
+vs = 10 * np.sin(2 * np.pi * 50 * t)
+vo = np.maximum(vs - VF, 0)                    # half-wave output
+
+plt.plot(t * 1000, vs, label="source")
+plt.plot(t * 1000, vo, label="output")
+plt.xlabel("time (ms)")
+plt.ylabel("volts")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+The second cell checks the 12 V transformer example: a half-wave rectifier with 2200 µF and a 100 mA load. At each step the capacitor either loses $I \, dt / C$ to the load or is pulled up by the source through the diode, whichever gives the higher voltage.
+
+<CodeCell title="ripple.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+VP, VF, F = 12 * np.sqrt(2), 0.7, 50     # peak (V), diode drop (V), mains (Hz)
+C, I_LOAD = 2200e-6, 0.1                  # capacitor (F), load current (A)
+dt = 1e-5
+t = np.arange(0, 0.1, dt)                 # five periods
+vs = VP * np.sin(2 * np.pi * F * t)
+vc = np.zeros_like(t)
+for n in range(1, len(t)):
+    vc[n] = max(vc[n - 1] - I_LOAD / C * dt, vs[n] - VF, 0.0)
+
+last = t > 0.06
+print(f"peak {vc[last].max():.2f} V, ripple {vc[last].max() - vc[last].min():.2f} V")
+print(f"formula I / (f C): {I_LOAD / (F * C):.2f} V")
+
+plt.plot(t * 1000, vs, label="source")
+plt.plot(t * 1000, vc, label="capacitor")
+plt.xlabel("time (ms)")
+plt.ylabel("volts")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+The simulation gives 16.27 V and 0.86 V of ripple, a little less than the 0.91 V of the formula. For a bridge, replace `vs` with `np.abs(vs)` and `VF` with 1.4: the ripple drops to about 0.42 V.
+
+<Exercise id="diode-current" title="Diode and resistor">
+
+Write `diode_current(v, r, vf=0.7)` that returns the current in amperes in a series circuit of a source of `v` volts, a silicon diode that drops `vf` volts when it conducts, and a resistor `r`. When the diode does not conduct, return `0.0`.
+
+<Starter>
+
+```python
+def diode_current(v, r, vf=0.7):
+    # your code here
+    return 0.0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(diode_current(5, 330), 4.3 / 330), "5 V across a diode and 330 ohm gives (5 - 0.7) / 330")
+check(lambda: diode_current(0.5, 330) == 0, "below 0.7 V the diode blocks")
+check(lambda: diode_current(-5, 330) == 0, "a reverse voltage gives no current")
+check(lambda: close(diode_current(3.3, 100, vf=0.3), 0.03), "a diode with a 0.3 V drop: (3.3 - 0.3) / 100 = 30 mA")
+```
+
+</Tests>
+
+<Hint>Check first whether v is larger than vf.</Hint>
+
+<Solution>
+
+```python
+def diode_current(v, r, vf=0.7):
+    if v <= vf:
+        return 0.0
+    return (v - vf) / r
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="half-wave" title="Half-wave output">
+
+Write `half_wave(vs, vf=0.7)` that takes a numpy array `vs` of source voltages and returns the output voltage of a half-wave rectifier with no capacitor: the source minus the diode drop where it is positive enough, and 0 elsewhere.
+
+<Starter>
+
+```python
+import numpy as np
+
+def half_wave(vs, vf=0.7):
+    # your code here
+    return vs
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(half_wave(np.array([-5.0, 0.0, 0.5, 5.0])), [0.0, 0.0, 0.0, 4.3]), "negative and small voltages give 0, 5 V gives 4.3 V")
+check(lambda: close(half_wave(np.array([10.0]), vf=0.3), [9.7]), "a smaller diode drop")
+check(lambda: half_wave(np.array([-1.0, -2.0])).max() == 0, "an all-negative input gives all zeros")
+```
+
+</Tests>
+
+<Hint>np.maximum(a, b) takes the larger value at each position.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def half_wave(vs, vf=0.7):
+    return np.maximum(vs - vf, 0)
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="ripple-bigger-c"
+  question="You double the smoothing capacitor of a rectifier and keep the load. The ripple:"
+  options={["Doubles", "Stays the same", "Becomes about half", "Becomes zero"]}
+  answer={2}
+  explanation="The capacitor discharges into the load more slowly when it is larger, so the voltage falls less between the peaks. The ripple is roughly inversely proportional to C."
+/>
+
+<KeyIdeas>
+
+- A PN junction has a depletion region that blocks current. Forward bias shrinks it, reverse bias widens it.
+- A silicon diode conducts above about 0.7 V in forward bias and holds about 0.7 V across itself: in series with a resistor, $I = (V - 0.7) / R$, otherwise about zero.
+- A half-wave rectifier with a capacitor charges to $V_{rms}\sqrt{2} - V_F$ and has a ripple of about $I / (f\,C)$.
+- A bridge rectifier loses two diode drops but recharges twice per period, so it needs half the capacitor for the same ripple.
+- Choose diodes and capacitors for the worst case: reverse voltage up to twice the peak, and a capacitor rated for the no-load voltage.
+
+</KeyIdeas>

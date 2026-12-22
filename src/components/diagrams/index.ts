@@ -1,0 +1,20 @@
+// Every diagram listed here can be used in a lesson .mdx file without importing it.
+export { WaterAnalogyAnimDiagram } from "./WaterAnalogyAnimDiagram";
+export { CurrentDirectionAnimDiagram } from "./CurrentDirectionAnimDiagram";
+export { WireInsideAnimDiagram } from "./WireInsideAnimDiagram";
+export { ResistorInsideAnimDiagram } from "./ResistorInsideAnimDiagram";
+export { CapacitorInsideAnimDiagram } from "./CapacitorInsideAnimDiagram";
+export { RcChargeAnimDiagram } from "./RcChargeAnimDiagram";
+export { InductorInsideAnimDiagram } from "./InductorInsideAnimDiagram";
+export { DiodeInsideAnimDiagram } from "./DiodeInsideAnimDiagram";
+export { LedInsideAnimDiagram } from "./LedInsideAnimDiagram";
+export { BjtInsideAnimDiagram } from "./BjtInsideAnimDiagram";
+export { MosfetInsideAnimDiagram } from "./MosfetInsideAnimDiagram";
+export { SensorsInsideAnimDiagram } from "./SensorsInsideAnimDiagram";
+export { MicrophoneInsideAnimDiagram } from "./MicrophoneInsideAnimDiagram";
+export { RelayInsideAnimDiagram } from "./RelayInsideAnimDiagram";
+export { MotorInsideAnimDiagram } from "./MotorInsideAnimDiagram";
+export { SpeakerInsideAnimDiagram } from "./SpeakerInsideAnimDiagram";
+export { OpAmpInsideAnimDiagram } from "./OpAmpInsideAnimDiagram";
+export { CmosGateInsideAnimDiagram } from "./CmosGateInsideAnimDiagram";
+export { McuInsideAnimDiagram } from "./McuInsideAnimDiagram";

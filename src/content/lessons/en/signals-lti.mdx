@@ -1,0 +1,719 @@
+A microphone voltage, the temperature in a room and the bits on a cable are all signals: quantities that change with time. A system takes a signal in and gives another signal out. This lesson gives you the vocabulary of the whole module, and two tests that decide whether a system is linear and time-invariant, the kind you can describe with a single curve.
+
+An amplifier, a filter and the RC circuit you already know are systems. So are the anti-noise filter in front of an Arduino's ADC, the averaging code in a sensor's firmware and the radio channel between a phone and a mast. Engineers model each of them as a linear time-invariant system whenever they can, because then one measured curve predicts every output.
+
+<LessonMap recap={["The RC circuit: $\\tau = R C$ and $v_C = V(1 - e^{-t/\\tau})$", "Power in a resistor: $P = V^2 / R$", "The exponential $e^{-x}$ and the natural logarithm", "Sums and integrals: the area under a curve"]}>
+<Stage icon="📈" title="Continuous and discrete signals">x(t), x[n], the basic signals, energy and power</Stage>
+<Stage icon="↔️" title="Operations on signals">Shift, scale and reverse the time axis</Stage>
+<Stage icon="🧪" title="Systems and their properties">Linear, time-invariant, causal, stable</Stage>
+<Stage icon="👏" title="The impulse response">One curve that describes an LTI system</Stage>
+<Stage icon="🔋" title="The RC circuit as an LTI system">Its h(t), its step response, and the sampled version</Stage>
+<Stage icon="🛠️" title="Worked problems">Transformer, op-amp, bleeder, ADC filter</Stage>
+<Stage icon="🐍" title="Python">Test five systems and the sampled RC</Stage>
+</LessonMap>
+
+<Photos lesson="signals-lti" />
+
+## Signals in continuous and discrete time
+
+<Columns>
+<Column>
+
+A continuous-time signal $x(t)$ has a value at every instant $t$. The voltage on a capacitor is one: between 0 s and 1 s it passes through every value on its way.
+
+A <Term id="discrete-time-signal">discrete-time signal</Term> $x[n]$ has values only at whole numbers $n$. It usually comes from sampling: a converter reads $x(t)$ every $T_s$ seconds. Round brackets mean continuous time, square brackets mean discrete time.
+
+</Column>
+<Column>
+
+<Analogy title="A thermometer and a logbook" icon="🌡️" limits="A logbook can miss what happens between two readings. The lesson on sampling shows how often you must read to miss nothing.">
+
+The mercury in a thermometer moves all the time: that is $x(t)$. A caretaker who writes the temperature in a logbook every hour keeps only $x[0], x[1], x[2], \ldots$: that is $x[n]$, with $T_s = 1$ h.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="Sampling a continuous signal" kind="def" def="Sampling turns a continuous signal into a sequence of numbers by reading its value at equal time intervals $T_s$. The sampling frequency $f_s = 1/T_s$ is the number of samples taken each second." tex="x[n] = x(n T_s) \qquad f_s = \frac{1}{T_s}" symbols={[["T_s", "time between two samples", "s"], ["f_s", "sampling rate", "Hz"], ["n", "sample number, a whole number", ""]]}>
+
+At 1 kHz, $T_s = 1$ ms, and $x[3]$ is the value at 3 ms. A 50 Hz mains sine sampled at 1 kHz gives 20 samples per period.
+
+</Formula>
+
+Four signals come back in every chapter. Each one is a building block or a test input.
+
+<Cards cols={4}>
+<Card title="Unit step" icon="📶">The <Term id="unit-step">unit step</Term> $u(t)$ is 0 before $t = 0$ and 1 after. It models a switch that closes at $t = 0$. In discrete time, $u[n] = 1$ for $n \ge 0$.</Card>
+<Card title="Unit impulse" icon="⚡">The discrete <Term id="unit-impulse">unit impulse</Term> $\delta[n]$ is 1 at $n = 0$ and 0 elsewhere. The continuous $\delta(t)$ is a pulse so short and tall that only its area, 1, matters.</Card>
+<Card title="Sine" icon="〰️">$x(t) = A \sin(2\pi f t + \varphi)$, with amplitude $A$, frequency $f$ in hertz and phase $\varphi$ in radians. The mains voltage is a sine of 50 Hz.</Card>
+<Card title="Exponential" icon="📉">$x(t) = A\, e^{-t/\tau}\, u(t)$ starts at $A$ and falls to 37 % of it after $\tau$. A capacitor discharging through a resistor gives this curve.</Card>
+</Cards>
+
+<Formula title="Step and impulse, one from the other" kind="explain" def="The unit step and the unit impulse can each be built from the other. The step is the running sum of the impulse, and the impulse is the difference between two consecutive values of the step." tex="u[n] = \sum_{k \le n} \delta[k] \qquad \delta[n] = u[n] - u[n-1]" symbols={[["u[n]", "unit step", ""], ["\\delta[n]", "unit impulse", ""]]}>
+
+The step is the running sum of the impulse, and the impulse is the change of the step. In continuous time the sum becomes an integral and the difference becomes a derivative.
+
+</Formula>
+
+### Energy and power
+
+If $x(t)$ is a voltage across a 1 Ω resistor, $x^2(t)$ is the power it delivers. That gives two ways to measure the size of a signal.
+
+<Columns>
+<Column>
+
+<Formula title="Energy" kind="def" def="The energy of a signal is the sum of its squared values over all time, as if the signal were a voltage across a 1 Ω resistor: the total heat it would produce. It is finite for signals that die out, such as pulses." tex="E = \int_{-\infty}^{\infty} |x(t)|^2 \, dt \qquad E = \sum_n |x[n]|^2" symbols={[["E", "energy into 1 Ω", "V²·s"]]}>
+
+The decaying exponential $A e^{-t/\tau} u(t)$ has $E = A^2 \tau / 2$, because its square falls with the time constant $\tau / 2$. For $A = 2$ V and $\tau = 1$ ms, $E = 0.002$ V²·s. The sequence $[1, 2, 2, 1]$ has $E = 10$.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Average power" kind="def" def="The average power of a signal is its energy per second, again measured on a 1 Ω resistor. It describes signals that never die out, such as a sine wave, whose total energy is infinite." tex="P = \lim_{T \to \infty} \frac{1}{T} \int_{-T/2}^{T/2} |x(t)|^2 \, dt" symbols={[["P", "average power into 1 Ω", "V²"], ["T", "length of the time window", "s"]]}>
+
+A sine of amplitude $A$ lasts forever, so its energy is infinite, but $P = A^2 / 2$. For $A = 2$ V, $P = 2$ V². Divide by $R$ for watts in a real resistor.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Compare title="Energy signal or power signal" options={["Energy signal", "Power signal"]} rows={[["Energy E", "finite", "infinite"], ["Average power P", "zero", "finite, not zero"], ["Examples", "a pulse, a decaying exponential", "a sine, a step, mains voltage"], ["Size it by", "E in V²·s, or joules in R", "P in V², or watts in R"]]} verdict="A signal that dies out has finite energy. A signal that goes on forever has finite power." />
+
+<InShort>$x(t)$ has a value at every instant, $x[n] = x(nT_s)$ one per sample. A signal that dies out is sized by its energy, one that lasts forever by its power: $A^2/2$ for a sine.</InShort>
+
+## Operations on signals
+
+<Columns>
+<Column>
+
+Three operations change the time axis. Each one acts on $t$, never on the value of the signal.
+
+| Operation | Formula | What happens |
+|---|---|---|
+| Shift | $x(t - t_0)$ | The signal moves $t_0$ to the right, so it is delayed by $t_0$ |
+| Scale | $x(a t)$ | With $a = 2$ it plays twice as fast, so it is half as long |
+| Reverse | $x(-t)$ | The signal is mirrored around $t = 0$ |
+
+</Column>
+<Column>
+
+<Analogy title="A video player" icon="🎬" limits="A player cannot show a recording before it was made. A real-time system cannot run a signal backwards or ahead either.">
+
+Shift is pressing play 3 seconds later: everything happens 3 s later. Scale is playing at 2× speed: the clip lasts half as long. Reverse is playing the clip backwards.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+A minus sign in $x(t - 3)$ means a delay: the value the signal had at $t = 0$ now appears at $t = 3$. In discrete time, $x[n - 3]$ is $x[n]$ three samples later.
+
+<Steps title="Find x(2t − 4) for a pulse that is 1 from t = 0 to t = 2">
+<Step title="Write the condition">
+
+The pulse is 1 where its argument is between 0 and 2: $0 \le 2t - 4 \le 2$.
+
+</Step>
+<Step title="Solve for t">
+
+Add 4 and divide by 2: $2 \le t \le 3$.
+
+</Step>
+<Step title="Read the result">
+
+The new pulse starts at $t = 2$ and lasts 1 s instead of 2 s. It is compressed by 2 and delayed by 2, because $x(2t - 4) = x(2(t - 2))$.
+
+</Step>
+</Steps>
+
+<Formula title="Scale and shift together" kind="explain" def="When a signal is both squeezed in time by a factor $a$ and shifted, the order matters: squeezing also shortens the shift. The result is delayed by $b/a$, not by $b$." tex="x(a t - b) = x\big(a (t - b / a)\big)" symbols={[["a", "scale factor: above 1 compresses, below 1 stretches", ""], ["b / a", "the delay of the result", "s"]]}>
+
+Factor out $a$ first to read the delay. Example: $x(2t - 4)$ is $x$ compressed by 2 and delayed by $4 / 2 = 2$ s, not by 4 s.
+
+</Formula>
+
+<InShort>Shift, scale and reverse act on time. Solve for $t$ to see where the signal lands, and factor out the scale before you read the delay.</InShort>
+
+## Systems and their properties
+
+<Columns>
+<Column>
+
+A system maps an input signal $x$ to an output signal $y$. We write $y = \mathcal{T}\lbrace x \rbrace$.
+
+The examples below are an amplifier $3x$, an amplifier with an offset $3x + 2$, a squarer $x^2$, a three-sample moving average $y[n] = \frac{1}{3}(x[n] + x[n-1] + x[n-2])$, and a time-varying gain $y[n] = n \cdot x[n]$.
+
+</Column>
+<Column>
+
+<Analogy title="A sealed box with two sockets" icon="📦" limits="A real box also has a supply and a temperature. Here only the input and the output count.">
+
+You cannot open the box. You can only feed it signals and record what comes out. The tests below are questions you ask the box: does twice the input give twice the output? Does the same input tomorrow give the same output tomorrow?
+
+</Analogy>
+
+</Column>
+</Columns>
+
+### Linearity and time invariance
+
+A system is linear when it obeys superposition: scale the input and the output scales by the same factor, add two inputs and the outputs add. It is time-invariant when a delayed input gives the same output, only delayed. The system behaves today as it did yesterday.
+
+<Columns>
+<Column>
+
+<Formula title="Test for linearity" kind="def" def="A system is linear if the response to a sum of inputs is the sum of the responses, and an input twice as large gives an output twice as large. This is the superposition principle." tex="\mathcal{T}\lbrace a\,x_1 + b\,x_2 \rbrace = a\,\mathcal{T}\lbrace x_1 \rbrace + b\,\mathcal{T}\lbrace x_2 \rbrace" symbols={[["x_1, x_2", "any two inputs", ""], ["a, b", "any two numbers", ""]]}>
+
+Must hold for every pair of inputs and numbers. A quick check: with $a = b = 0$, zero input must give zero output.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Test for time invariance" kind="def" def="A system is time-invariant if it behaves the same whenever it is used: the same input applied later gives the same output, delayed by the same time." tex="x[n] \to y[n] \;\Rightarrow\; x[n - n_0] \to y[n - n_0]" symbols={[["n_0", "any delay, in samples", ""], ["\\to", "goes through the system and gives", ""]]}>
+
+Must hold for every delay $n_0$. In continuous time, replace $n - n_0$ by $t - t_0$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Steps title="Apply both tests to y = 3x + 2 and to y[n] = n · x[n]">
+<Step title="Linearity of 3x + 2">
+
+Input 1 gives 5 and input 2 gives 8. Input $1 + 2 = 3$ gives 11, not $5 + 8 = 13$. The offset breaks it, and zero input gives 2 instead of 0.
+
+</Step>
+<Step title="Time invariance of 3x + 2">
+
+The offset is the same at every instant, so a delayed input gives the same output, delayed. It passes.
+
+</Step>
+<Step title="Linearity of n · x[n]">
+
+Scale or add inputs and the output scales or adds, because $n$ multiplies whatever arrives. It passes.
+
+</Step>
+<Step title="Time invariance of n · x[n]">
+
+The input $\delta[n]$ gives $0 \cdot \delta[n] = 0$. The delayed input $\delta[n - 1]$ gives $1 \cdot \delta[n - 1]$, which is not zero. The same input arriving later gets a different gain, so it fails.
+
+</Step>
+</Steps>
+
+The squarer fails linearity too: doubling the input multiplies the output by 4. The amplifier and the moving average pass both tests. A system that passes both is a <Term id="lti-system">linear time-invariant (LTI) system</Term>. The rest of this module is about LTI systems, because one signal describes them completely.
+
+<Quiz
+  id="lti-offset"
+  question="The system y(t) = 3x(t) + 2 is:"
+  options={["Linear and time-invariant", "Time-invariant but not linear", "Linear but not time-invariant", "Neither linear nor time-invariant"]}
+  answer={1}
+  explanation="Superposition fails: inputs 1 and 2 give 5 and 8, but their sum 3 gives 11, not 13. Zero input gives 2 instead of 0. The offset is the same at every instant, so a delayed input gives a delayed output: it is time-invariant."
+/>
+
+### Causality and stability
+
+<Cards cols={2}>
+<Card title="Causal" icon="⏩">A <Term id="causal-system">causal system</Term> uses only the present and past input. The moving average is causal. $y[n] = x[n + 1]$ is not: it needs the next sample before it arrives. A circuit running in real time is always causal; software that processes a recorded file can look ahead.</Card>
+<Card title="Stable" icon="⚖️">A system has <Term id="bibo-stability">BIBO stability</Term> (bounded input, bounded output) when every input whose absolute value stays below some limit gives an output whose absolute value also stays below some limit. The accumulator $y[n] = \sum_{k \le n} x[k]$ is unstable: a step of height 1 gives $n + 1$, which grows without end.</Card>
+</Cards>
+
+| System | Linear | Time-invariant | Causal | Stable |
+|---|---|---|---|---|
+| $3x$ | yes | yes | yes | yes |
+| $3x + 2$ | no | yes | yes | yes |
+| $x^2$ | no | yes | yes | yes |
+| moving average of 3 | yes | yes | yes | yes |
+| $n \cdot x[n]$ | yes | no | yes | no |
+| $x[n + 1]$ | yes | yes | no | yes |
+| accumulator | yes | yes | yes | no |
+
+<InShort>Linear means superposition holds, so zero in gives zero out. Time-invariant means a delayed input gives the same output, delayed. Causal systems do not look ahead, and stable ones keep a bounded input bounded.</InShort>
+
+## The impulse response
+
+<Columns>
+<Column>
+
+Feed an LTI system the unit impulse $\delta[n]$ and record the output. That output is the <Term id="impulse-response">impulse response</Term> $h[n]$. It describes the system completely: once you know $h[n]$, you can compute the output for any input. The next lesson, [Convolution](/en/lessons/convolution), shows how.
+
+</Column>
+<Column>
+
+<Analogy title="A clap in an empty church" icon="👏" limits="A full church absorbs more sound than an empty one, so its echo changes as people come in. An LTI model assumes the room stays the same.">
+
+Clap once and record the echo: that recording is the church's impulse response. A choir is many claps of different loudness at different times. Add up one echo per clap, and you get what the audience hears.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Why one curve is enough">
+<Step title="Split the input into impulses">
+
+Any input is a row of scaled, shifted impulses: $x[n] = x[0]\,\delta[n] + x[1]\,\delta[n - 1] + \ldots$
+
+</Step>
+<Step title="Time invariance">
+
+Each shifted impulse $\delta[n - k]$ gives the same response, shifted: $h[n - k]$.
+
+</Step>
+<Step title="Linearity">
+
+Each scaled impulse $x[k]\,\delta[n - k]$ gives $x[k]\,h[n - k]$, and the responses add.
+
+</Step>
+<Step title="The result">
+
+$y[n] = \sum_k x[k]\,h[n - k]$. Only $h$ and the input appear. That sum is the convolution of the next lesson.
+
+</Step>
+</Steps>
+
+| System | Impulse response | $\sum \lvert h[n] \rvert$ |
+|---|---|---|
+| amplifier $3x$ | $3\,\delta[n]$ | 3 |
+| delay by 2 | $\delta[n - 2]$ | 1 |
+| moving average of 3 | $\frac{1}{3}, \frac{1}{3}, \frac{1}{3}$ at $n = 0, 1, 2$ | 1 |
+| accumulator | $u[n]$ | infinite |
+
+<Columns>
+<Column>
+
+<Formula title="Causality and stability from h" kind="explain" def="An LTI system is causal if its impulse response starts only at the moment of the impulse, so the output never reacts before the input. It is stable if the sum of the absolute values of its impulse response is finite: then any bounded input gives a bounded output." tex="h[n] = 0 \text{ for } n \lt 0 \qquad \sum_n |h[n]| \lt \infty" symbols={[["h[n]", "impulse response", ""]]}>
+
+Left: causal, it cannot answer before the impulse arrives. Right: stable. The accumulator fails the right-hand test, which matches its step response growing without end.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="The step response" kind="def" def="The step response is the output of an LTI system when its input jumps from 0 to 1 and stays there. It is the running sum of the impulse response from time 0 up to the present moment." tex="s[n] = \sum_{k = 0}^{n} h[k] \qquad s(t) = \int_0^t h(\theta)\, d\theta" symbols={[["s", "output for the unit step", ""], ["\\theta", "integration variable", "s"]]}>
+
+The <Term id="step-response">step response</Term> is the running sum (or integral) of the impulse response, for a causal LTI system starting from rest.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<InShort>The impulse response $h$ describes an LTI system completely. It is causal when $h = 0$ before 0, and stable when $\sum |h|$ is finite. The step response is its running sum.</InShort>
+
+## The RC circuit as an LTI system
+
+<Columns>
+<Column>
+
+Take the [RC circuit](/en/lessons/rc-circuit) with the source voltage $x(t)$ as input and the capacitor voltage $y(t)$ as output. Kirchhoff's voltage law and $i = C\,dy/dt$ give one equation:
+
+$$
+\tau \frac{dy}{dt} + y = x \qquad \tau = R C
+$$
+
+The equation is linear in $x$ and $y$, and $R$ and $C$ do not change with time. So the circuit is LTI, as long as the capacitor starts empty. A charged capacitor gives an output even with zero input, and a linear system must give zero out for zero in.
+
+</Column>
+<Column>
+
+<Formula title="Impulse and step response of the RC circuit" kind="explain" def="An RC circuit answers a short impulse with a decaying exponential of area 1. To a step it answers with an exponential rise towards the final value, reaching 63 % after one time constant." tex="h(t) = \frac{1}{\tau}\, e^{-t/\tau}\, u(t) \qquad s(t) = \left(1 - e^{-t/\tau}\right) u(t)" symbols={[["h(t)", "impulse response", "1/s"], ["s(t)", "step response", ""], ["\\tau", "$R C$", "s"]]}>
+
+$s(t)$ is the integral of $h(t)$. The area under $h(t)$ is 1, so the circuit is stable, and $h(t) = 0$ before $t = 0$, so it is causal.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Closing the switch on a 9 V battery is a step input of height 9 V. The circuit below has 1 kΩ and 1 mF, so $\tau = 1$ s. Linearity says the output is $9\,s(t)$: 5.69 V after 1 s and 8.94 V after 5 s.
+
+<CircuitPlayground example="rc" />
+
+A square wave is a row of steps, up and down. Time invariance says every rising edge gives the same charging curve, only shifted, and linearity says every falling edge gives the same curve upside down.
+
+<CircuitPlayground example="square-rc" />
+
+<Callout type="exercise" title="Three experiments in the workshop">
+
+1. In the first circuit, close the switch and read the capacitor voltage after 1 s and after 5 s. Do you get 5.69 V and 8.94 V?
+2. Change the battery from 9 V to 4.5 V. Does every point of the curve halve? That is linearity.
+3. In the square-wave circuit ($\tau = 0.1$ s), compare two rising edges on the scope. Is the second curve the first one, shifted? That is time invariance.
+
+</Callout>
+
+### The sampled RC circuit
+
+A computer that simulates the circuit, or a digital filter that copies it, works with samples.
+
+<Steps title="From the equation to a line of code">
+<Step title="Replace the derivative">
+
+Write $dy/dt \approx (y[n] - y[n-1]) / T_s$ and use the last output on the right: $\tau\,(y[n] - y[n-1]) / T_s = x[n] - y[n-1]$.
+
+</Step>
+<Step title="Multiply by Ts over tau">
+
+With $\alpha = T_s / \tau$: $y[n] = y[n-1] + \alpha\,\bigl(x[n] - y[n-1]\bigr)$.
+
+</Step>
+<Step title="Feed it an impulse">
+
+From rest, $y[0] = \alpha$, then each sample keeps a fraction $1 - \alpha$ of the one before: $h[n] = \alpha (1 - \alpha)^n$.
+
+</Step>
+<Step title="Check the sum">
+
+$\sum h[n] = \alpha \cdot \dfrac{1}{1 - (1 - \alpha)} = 1$, the same as the area under $h(t)$. Both pass DC unchanged.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="The sampled RC filter" kind="explain" def="The digital version of the RC low-pass filter: at each sample, the output moves a fixed fraction $\alpha$ of the way towards the input, just as a capacitor voltage moves towards the source voltage. A smaller $\alpha$ means stronger smoothing." tex="y[n] = y[n-1] + \alpha\,(x[n] - y[n-1]) \qquad h[n] = \alpha (1 - \alpha)^{n}" symbols={[["\\alpha", "$T_s / \\tau$, between 0 and 1", ""], ["T_s", "sample time", "s"]]}>
+
+Holds well when $T_s$ is much shorter than $\tau$. Its step response is $s[n] = 1 - (1 - \alpha)^{n+1}$.
+
+</Formula>
+
+</Column>
+<Column>
+
+| $\tau = 1$ ms | $T_s$ | $\alpha$ | step response at $t = \tau$ |
+|---|---|---|---|
+| sampled | 0.1 ms | 0.1 | $1 - 0.9^{10} = 0.651$ |
+| sampled | 0.01 ms | 0.01 | $1 - 0.99^{100} = 0.634$ |
+| circuit | | | $1 - e^{-1} = 0.632$ |
+
+With $\alpha = 0.1$, $h = 0.1, 0.09, 0.081, 0.0729, \ldots$ A finer step brings the sampled value closer to the circuit.
+
+</Column>
+</Columns>
+
+<InShort>The RC circuit from an empty capacitor is LTI, with $h(t) = \frac{1}{\tau} e^{-t/\tau} u(t)$ and $s(t) = 1 - e^{-t/\tau}$. Sampled, it becomes one line of code with $h[n] = \alpha (1 - \alpha)^n$.</InShort>
+
+<UseCases title="Where you meet this" intro="Engineers model a part as an LTI system whenever they can, because one curve then predicts every output.">
+<UseCase sector="Audio" icon="🎚️" title="Amplifiers" impact="Linear until it clips.">An audio amplifier with a gain of 20 is linear while the output stays inside its supply rails. When it clips, superposition fails and you hear distortion.</UseCase>
+<UseCase sector="Industry" icon="🌡️" title="Sensor filters" impact="An RC in front of the converter.">A resistor and a capacitor in front of an analog-to-digital converter remove fast noise. The impulse response of this filter tells you how long a reading takes to settle.</UseCase>
+<UseCase sector="Telecom" icon="📡" title="Radio channels" impact="Echoes form an impulse response.">A radio signal reaches the receiver along several paths with different delays. The channel is modelled as an LTI system whose impulse response lists those echoes.</UseCase>
+<UseCase sector="Control" icon="⚙️" title="Motor control" impact="The step response sets the tuning.">A control engineer applies a voltage step to a motor and records the speed. That step response gives the time constant used to tune the controller.</UseCase>
+<UseCase sector="Embedded" icon="🔢" title="Firmware filters" impact="One line per sample.">A microcontroller smooths a noisy sensor with $y = y + \alpha(x - y)$, the sampled RC filter of this lesson, at a cost of one multiply per sample.</UseCase>
+</UseCases>
+
+## Worked problems
+
+Each problem uses one idea from this lesson on a real circuit, with parts you can buy and numbers you can measure. They go from easy to hard.
+
+<Problem title="Power of a sine: a 12 V transformer on 10 Ω" level={1} given={["transformer 230 V to 12 V rms", "load $R = 10$ Ω"]} find={["the amplitude $A$", "the power $P$", "the parts ratings"]}>
+<Step title="Amplitude">
+
+$A = 12\sqrt{2} = 16.97$ V. The mains side has $230\sqrt{2} = 325$ V peak.
+
+</Step>
+<Step title="Power per ohm">
+
+$P = A^2 / 2 = 16.97^2 / 2 = 144$ V², the same as $V_{rms}^2 = 12^2$.
+
+</Step>
+<Step title="Divide by R">
+
+$P = 144 / 10 = 14.4$ W. The current is $12 / 10 = 1.2$ A rms.
+
+</Step>
+<Step title="Pick the parts">
+
+A 0.25 W resistor would burn. A 25 W power resistor runs at 58 % of its rating. The transformer must supply $12 \cdot 1.2 = 14.4$ VA, so a 20 VA part is the next standard size.
+
+</Step>
+<Step title="Check">
+
+A true-rms multimeter on AC reads 12 V across the resistor, and $12^2 / 10 = 14.4$ W again.
+
+</Step>
+<Answer>14.4 W in the resistor: a 25 W resistor and a 20 VA transformer. [Open it in the workshop](/en/playground?example=ac-resistor)</Answer>
+</Problem>
+
+<Problem title="Where an LM358 amplifier stops being linear" level={2} given={["LM358 on a 5 V USB supply", "non-inverting, $R_f = 47$ kΩ, $R_g = 4.7$ kΩ", "output reaches about 1.5 V below the supply"]} find={["the gain $G$", "the linear input range"]}>
+<Step title="Gain">
+
+$G = 1 + R_f / R_g = 1 + 47 / 4.7 = 11$. An input of 0.1 V gives 1.1 V and 0.2 V gives 2.2 V.
+
+</Step>
+<Step title="Add the inputs">
+
+$0.1 + 0.2 = 0.3$ V gives 3.3 V, and $1.1 + 2.2 = 3.3$ V. Superposition holds.
+
+</Step>
+<Step title="Go further">
+
+$0.2 + 0.2 = 0.4$ V should give 4.4 V. The output only rises to about $5 - 1.5 = 3.5$ V, so it clips at 3.5 V, and $3.5 \ne 2.2 + 2.2$.
+
+</Step>
+<Step title="The linear range">
+
+The amplifier is linear only while the input stays below $3.5 / 11 = 0.32$ V.
+
+</Step>
+<Step title="Check on the bench">
+
+Raise the input in steps of 0.05 V and watch the output stop growing near 3.5 V. On a scope, a sine above 0.32 V peak comes out with flat tops.
+
+</Step>
+<Answer>$G = 11$, linear for inputs below about 0.32 V.</Answer>
+</Problem>
+
+<Problem title="Energy of an exponential: bleeding a 1000 µF capacitor" level={2} given={["$C = 1000$ µF charged to 12 V from a car battery", "bleeder $R = 100$ Ω"]} find={["the energy $E$ in the resistor", "the peak and average power"]}>
+<Step title="The signal">
+
+$v(t) = 12\, e^{-t/\tau}\, u(t)$ with $\tau = R C = 100 \cdot 1000\,\mu\text{F} = 0.1$ s.
+
+</Step>
+<Step title="Energy">
+
+With the formula of this lesson, divided by $R$: $E = \dfrac{A^2 \tau}{2 R} = \dfrac{144 \cdot 0.1}{200} = 0.072$ J.
+
+</Step>
+<Step title="Check with the capacitor">
+
+The capacitor stored $\frac{1}{2} C V^2 = 0.5 \cdot 0.001 \cdot 144 = 0.072$ J. All of it ends up in the resistor.
+
+</Step>
+<Step title="Power">
+
+The peak is $12^2 / 100 = 1.44$ W at $t = 0$, and it falls with the time constant $\tau / 2 = 50$ ms. Discharged once per second, the average is 0.072 W, so a 0.25 W resistor is enough.
+
+</Step>
+<Answer>0.072 J per discharge, 1.44 W peak, 0.072 W average at one discharge per second. On a scope, 4.41 V after 0.1 s.</Answer>
+</Problem>
+
+<Problem title="Settling time of the RC filter in front of an Arduino ADC" level={3} given={["$R = 10$ kΩ, $C = 100$ nF in front of A0", "Uno ADC: 10 bit, 5 V", "the sensor jumps from 0 to 5 V"]} find={["the time until the reading is within one step"]}>
+<Step title="Time constant">
+
+$\tau = R C = 10\,\text{k}\Omega \cdot 100\,\text{nF} = 1$ ms.
+
+</Step>
+<Step title="Linearity">
+
+The input is 5 V times the unit step, so the output is $5\,s(t) = 5\,(1 - e^{-t/\tau})$.
+
+</Step>
+<Step title="One step of the converter">
+
+One step is $5 / 1024 = 4.88$ mV, which is $1/1024$ of the full jump. Solve $e^{-t/\tau} = 1/1024$: $t = \tau \ln 1024 = 6.93$ ms.
+
+</Step>
+<Step title="Looser targets">
+
+Within 1 % takes only $\tau \ln 100 = 4.6$ ms. On a scope the capacitor shows 3.16 V at 1 ms.
+
+</Step>
+<Step title="Check the source">
+
+The ATmega328P datasheet asks for a source impedance of 10 kΩ or less, so this resistor is at the limit. A larger one would make each reading slower and less accurate.
+
+</Step>
+<Answer>About 7 ms after a jump before the reading is within one step. [Open it in the workshop](/en/playground?example=rc)</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+Firmware on a microcontroller averages four ADC readings with whole numbers: `y = (x0 + x1 + x2 + x3) >> 2`, where `>> 2` divides by 4 and drops the remainder. Is this system linear? Is it time-invariant?
+
+<details>
+<summary>Show the answer</summary>
+
+Feed it a single reading of 2 and zeros elsewhere. Each output is $2 / 4 = 0.5$, cut down to 0. Double the input to a single 4: each output is $4 / 4 = 1$. A linear system would give twice 0, which is 0. This one gives 1, so it is not linear. The error is less than one count, so for large signals it behaves almost linearly. The same rule runs at every sample, so it is time-invariant. It is also causal and stable.
+
+</details>
+
+</Column>
+<Column>
+
+An RC filter has $R = 4.7$ kΩ and $C = 1$ µF. A 5 V step arrives at $t = 0$. When does the output reach 3 V?
+
+<details>
+<summary>Show the answer</summary>
+
+$\tau = 4.7$ ms. Solve $5\,(1 - e^{-t/\tau}) = 3$: $e^{-t/\tau} = 0.4$, so $t = \tau \ln(5/2) = 4.7 \cdot 0.916 = 4.31$ ms.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Calling 3x + 2 linear because its graph is a straight line">Zero in must give zero out. An offset breaks superposition.</Mistake>
+<Mistake wrong="Testing linearity only with small inputs">Real amplifiers clip at the supply rails. Test up to the largest signal you expect.</Mistake>
+<Mistake wrong="Forgetting the initial charge on a capacitor">A charged circuit gives an output with zero input, so it is not linear in its input. Start from rest.</Mistake>
+<Mistake wrong="Using the peak value as if it were rms">A sine of amplitude $A$ gives $A^2 / 2$ per ohm, not $A^2$.</Mistake>
+<Mistake wrong="Reading x(t − 3) as an advance">The minus sign means a delay: the signal moves 3 to the right.</Mistake>
+<Mistake wrong="Reading x[3] as the value at 3 seconds">Square brackets count samples. $x[3]$ is the value at $3\,T_s$, 3 ms at 1 kHz.</Mistake>
+</Mistakes>
+
+## Test it in Python
+
+The cell applies both tests to the five systems. It uses random inputs, a mix $2 x_1 - 0.5 x_2$ for linearity, and a delay of 5 samples for time invariance. Then it runs the sampled RC circuit with $\alpha = 0.1$ and draws its step response next to the exact curve.
+
+<CodeCell title="lti_tests.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(1)
+x1 = rng.normal(size=50)
+x2 = rng.normal(size=50)
+
+def delay(x, d):
+    return np.concatenate([np.zeros(d), x[:-d]])
+
+systems = {
+    "3x": lambda x: 3 * x,
+    "3x + 2": lambda x: 3 * x + 2,
+    "x^2": lambda x: x ** 2,
+    "moving average": lambda x: (x + delay(x, 1) + delay(x, 2)) / 3,
+    "n * x[n]": lambda x: np.arange(len(x)) * x,
+}
+
+for name, T in systems.items():
+    linear = np.allclose(T(2 * x1 - 0.5 * x2), 2 * T(x1) - 0.5 * T(x2))
+    # delay the input, compare with the delayed output (skip the first 5 samples)
+    invariant = np.allclose(T(delay(x1, 5))[5:], delay(T(x1), 5)[5:])
+    print(f"{name:15s} linear: {linear!s:5s}  time-invariant: {invariant}")
+
+# the sampled RC circuit, alpha = Ts / tau = 0.1, fed a unit step
+alpha, N = 0.1, 50
+y, prev = np.zeros(N), 0.0
+for n in range(N):
+    prev = prev + alpha * (1.0 - prev)
+    y[n] = prev
+print("y[9] =", round(y[9], 3), "  RC circuit at t = tau:", round(1 - np.exp(-1), 3))
+
+t = np.linspace(0, N, 200)
+plt.stem(np.arange(N) + 1, y, basefmt=" ", label="sampled, y[n] after n + 1 samples")
+plt.plot(t, 1 - np.exp(-t * alpha), label="RC circuit")
+plt.xlabel("time in samples of Ts")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="lti-superposition" title="Test a system for linearity">
+
+Write `is_linear(system, x1, x2, a, b)`. `system` is a function that takes a numpy array and returns one. Return `True` when $\mathcal{T}\lbrace a x_1 + b x_2 \rbrace$ equals $a\,\mathcal{T}\lbrace x_1 \rbrace + b\,\mathcal{T}\lbrace x_2 \rbrace$ within rounding, and `False` otherwise. Use `np.allclose` to compare.
+
+<Starter>
+
+```python
+import numpy as np
+
+def is_linear(system, x1, x2, a, b):
+    # your code here
+    return True
+```
+
+</Starter>
+
+<Tests>
+
+```python
+X1 = np.array([1.0, 2.0, 3.0])
+X2 = np.array([0.0, -1.0, 4.0])
+check(lambda: is_linear(lambda x: 3 * x, X1, X2, 2, -3), "an amplifier 3x is linear")
+check(lambda: not is_linear(lambda x: 3 * x + 2, X1, X2, 2, -3), "3x + 2 is not linear")
+check(lambda: not is_linear(lambda x: x ** 2, X1, X2, 2, -3), "a squarer is not linear")
+check(lambda: is_linear(lambda x: x[::-1], X1, X2, 2, -3), "reversing an array is linear")
+```
+
+</Tests>
+
+<Hint>Compute the left side as system(a * x1 + b * x2) and the right side as a * system(x1) + b * system(x2).</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def is_linear(system, x1, x2, a, b):
+    left = system(a * x1 + b * x2)
+    right = a * system(x1) + b * system(x2)
+    return bool(np.allclose(left, right))
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="lti-rc-impulse" title="Impulse response of the sampled RC circuit">
+
+Write `rc_impulse_response(alpha, n)` that returns a numpy array with the first `n` samples of $h[k] = \alpha (1 - \alpha)^k$, for $k = 0, 1, \ldots, n - 1$.
+
+<Starter>
+
+```python
+import numpy as np
+
+def rc_impulse_response(alpha, n):
+    # your code here
+    return np.zeros(n)
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: len(rc_impulse_response(0.1, 20)) == 20, "it returns n samples")
+check(lambda: close(rc_impulse_response(0.1, 20)[0], 0.1), "h[0] is alpha")
+check(lambda: close(rc_impulse_response(0.1, 20)[3], 0.0729), "h[3] = 0.1 * 0.9 ** 3 = 0.0729")
+check(lambda: close(rc_impulse_response(0.05, 2000).sum(), 1.0), "the samples add up to 1, so the circuit passes DC unchanged")
+```
+
+</Tests>
+
+<Hint>np.arange(n) gives the indices 0 to n - 1. Raise (1 - alpha) to that array.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def rc_impulse_response(alpha, n):
+    k = np.arange(n)
+    return alpha * (1 - alpha) ** k
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="lti-stable"
+  question="Which impulse response belongs to a BIBO-stable system?"
+  options={["h[n] = u[n], the accumulator", "h[n] = 0.5ⁿ u[n]", "h[n] = 2ⁿ u[n]", "h[n] = n · u[n]"]}
+  answer={1}
+  explanation="An LTI system is stable when the sum of |h[n]| is finite. 1 + 0.5 + 0.25 + … = 2. The other three sums grow without end."
+/>
+
+<KeyIdeas>
+
+- A continuous signal $x(t)$ has a value at every instant; a discrete signal has one per sample, $x[n] = x(n T_s)$. A sine has finite power $A^2/2$, a decaying exponential finite energy $A^2\tau/2$.
+- $x(t - t_0)$ delays a signal, $x(at)$ with $a \gt 1$ compresses it, $x(-t)$ mirrors it.
+- Linear means superposition holds, so zero in gives zero out. Time-invariant means a delayed input gives the same output, delayed.
+- An LTI system is described by its impulse response $h$. It is causal when $h = 0$ before 0 and stable when $\sum |h|$ is finite.
+- The RC circuit from an empty capacitor is LTI, with $h(t) = \frac{1}{\tau} e^{-t/\tau} u(t)$. Sampled, it becomes $h[n] = \alpha (1 - \alpha)^n$ with $\alpha = T_s / \tau$.
+
+</KeyIdeas>

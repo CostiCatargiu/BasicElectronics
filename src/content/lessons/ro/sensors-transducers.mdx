@@ -1,0 +1,885 @@
+Un microcontroler înțelege doar tensiuni. Ca să afle cât de cald este într-o cameră, cât de luminoasă este o fereastră sau unde arată un buton rotativ, are nevoie de o componentă care transformă acea mărime într-un semnal electric. Lecția construiește cel mai folosit lanț din electronica embedded: un senzor a cărui rezistență se schimbă, un divizor de tensiune care transformă rezistența în tensiune și un ADC care transformă tensiunea într-un număr.
+
+Întâlnești acest lanț în orice centrală, frigider sau motor de mașină, unde un NTC citește apa, aerul sau lichidul de răcire. Un fotorezistor aprinde iluminatul stradal la amurg, patru mărci tensometrice cântăresc făina într-un cântar de bucătărie, iar un microfon cu electret sau MEMS îți preia vocea în telefon.
+
+<LessonMap recap={["Legea lui Ohm: $I = V / R$", "Divizorul de tensiune: $V_{out} = V_{in} \\cdot R_2 / (R_1 + R_2)$", "Kelvini: $T = t + 273{,}15$, cu $t$ în °C", "Exponențiala $e^x$ și logaritmul natural $\\ln x$ sunt funcții inverse"]}>
+<Stage icon="🌡️" title="Ce face un senzor">Generator sau rezistiv</Stage>
+<Stage icon="🧊" title="Termistorul NTC">Rezistența din temperatură, ecuația Beta</Stage>
+<Stage icon="🔢" title="De la rezistență la un număr">Divizor, cod ADC și drumul înapoi</Stage>
+<Stage icon="🎯" title="Sensibilitate și liniarizare">Ce rezistor fix, cât de dreaptă e curba</Stage>
+<Stage icon="💡" title="Lumină și poziție">Fotorezistorul și potențiometrul</Stage>
+<Stage icon="🧲" title="Alți senzori">Milivolți: termocuplu, marcă tensometrică, Hall, microfon</Stage>
+<Stage icon="🔬" title="În interiorul senzorilor">De ce fiecare material se poartă așa</Stage>
+<Stage icon="🎤" title="În interiorul microfonului">Un condensator de 4,7 pF care își poartă singur sarcina</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">Lampă de veghe, centrală, cântar, cuptor de pizza</Stage>
+<Stage icon="🐍" title="Python">Curbe NTC și de la cod la temperatură</Stage>
+</LessonMap>
+
+<Photos lesson="sensors-transducers" />
+
+## Ce face un senzor
+
+<Columns>
+<Column>
+
+Un <Term id="sensor">senzor</Term> măsoară o mărime fizică, de exemplu temperatura, lumina, forța sau poziția, și dă un semnal electric care depinde de ea. Un <Term id="transducer">traductor</Term> este orice componentă care transformă energia dintr-o formă în alta. Un microfon transformă sunetul în tensiune, iar un difuzor transformă tensiunea înapoi în sunet. Mulți senzori sunt traductoare, iar cele două cuvinte se folosesc des pentru aceeași componentă.
+
+</Column>
+<Column>
+
+<Analogy title="Un termometru lângă o riglă" icon="🌡️" limits="Un senzor real răspunde și la lucruri pe care nu voiai să le măsori, de exemplu la propria încălzire sau la tensiunea de alimentare.">
+
+Mercurul dintr-un termometru de sticlă se dilată la căldură, iar scala de lângă el transformă lungimea în grade. Senzorul joacă rolul mercurului: ceva din el se schimbă cu temperatura. Restul circuitului joacă rolul scalei.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Cards cols={3}>
+<Card title="Generatori" icon="🔋">
+
+Își produc singuri tensiunea. Un <Term id="thermocouple">termocuplu</Term> dă circa 41 µV pentru fiecare grad de diferență între cele două capete. Tot aici intră microfoanele și celulele solare.
+
+</Card>
+<Card title="Rezistivi" icon="〰️">
+
+Își schimbă doar rezistența. Au nevoie de un curent de la o sursă și de un circuit care transformă rezistența în tensiune. Majoritatea senzorilor simpli de temperatură, lumină și poziție funcționează așa.
+
+</Card>
+<Card title="Cu un cip în interior" icon="🧩">
+
+Un senzor digital, de exemplu DS18B20, are într-o singură capsulă elementul sensibil, un amplificator și un ADC, și trimite numărul pe o magistrală. Este comod, dar mai lent și mai scump decât un NTC simplu.
+
+</Card>
+</Cards>
+
+<Steps title="Lanțul de măsurare al unui senzor rezistiv">
+<Step title="Mărimea schimbă senzorul">
+
+Apa se încălzește de la 25 °C la 50 °C, iar termistorul NTC scade de la 10 kΩ la 3,59 kΩ.
+
+</Step>
+<Step title="Un divizor transformă rezistența în tensiune">
+
+Cu un rezistor de 10 kΩ la 3,3 V, ieșirea scade de la 1,65 V la 0,871 V.
+
+</Step>
+<Step title="ADC-ul transformă tensiunea în cod">
+
+Un ADC de 10 biți dă 512 la 1,65 V și 270 la 0,871 V.
+
+</Step>
+<Step title="Programul transformă codul înapoi în grade">
+
+Desface fiecare pas în ordine inversă: cod, tensiune, rezistență, temperatură.
+
+</Step>
+</Steps>
+
+<Formula title="Sensibilitatea unui senzor" kind="def" def="Sensibilitatea unui senzor este raportul dintre variația mărimii de ieșire și variația mărimii măsurate care a produs-o, adică panta caracteristicii lui de transfer; de exemplu 10 mV/°C. Un senzor mai sensibil dă un semnal mai mare pentru aceeași variație a mărimii măsurate." tex="S = \frac{\Delta y}{\Delta x}" symbols={[["S","sensibilitatea senzorului sau a circuitului","unitatea ieșirii pe unitatea mărimii măsurate, de exemplu V/°C"],["\\Delta y","variația mărimii de ieșire","V, Ω sau cod numeric"],["\\Delta x","variația mărimii măsurate","°C, lx, °"]]}>
+
+Exemple: un termocuplu de tip K are 41 µV/°C. Un NTC de 10 kΩ într-un divizor cu 10 kΩ la 3,3 V are 36,7 mV/°C la 25 °C.
+
+</Formula>
+
+<InShort>Senzorul se schimbă. Circuitul transformă schimbarea în tensiune. ADC-ul transformă tensiunea într-un număr.</InShort>
+
+## Termistorul NTC
+
+<Columns>
+<Column>
+
+Un <Term id="ntc-thermistor">termistor NTC</Term> este o mică perlă de oxizi metalici a cărei rezistență scade când se încălzește. NTC vine de la coeficient de temperatură negativ. O componentă obișnuită are 10 kΩ la 25 °C și scade cu circa 4,4 % pentru fiecare grad în jurul temperaturii camerei. Este de circa zece ori mai mult pe grad decât la un fir metalic.
+
+Scăderea nu este liniară. Ecuația Beta o descrie cu două numere din foaia de catalog: rezistența $R_0$ la temperatura de referință $T_0$ și constanta $B$, în kelvini.
+
+</Column>
+<Column>
+
+<Analogy title="Pietre pentru trecut râul" icon="🪨" limits="La un metal este invers: purtătorii sunt mereu liberi, iar căldura doar îi face să se ciocnească mai des, deci rezistența crește.">
+
+În oxid, un electron se poate deplasa doar sărind de la un ion la următorul, ca un drumeț care trece râul pe pietre. Când e frig, puțini drumeți îndrăznesc să sară. Puțină căldură și sar mult mai mulți deodată. Mai mulți purtători în mișcare înseamnă rezistență mai mică, iar efectul crește repede cu temperatura.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Ecuația Beta a termistorului NTC" kind="explain" def="Ecuația Beta este un model empiric care descrie scăderea exponențială a rezistenței unui termistor NTC odată cu creșterea temperaturii. Ea folosește rezistența $R_0$ la temperatura de referință $T_0$, de obicei 25 °C, și constanta de material $B$, ambele date în foaia de catalog; temperaturile se exprimă în kelvini. În jurul temperaturii de referință, eroarea modelului este sub 1 °C pe un interval de câteva zeci de grade." tex="R(T) = R_0 \, e^{B\left(\frac{1}{T} - \frac{1}{T_0}\right)}" symbols={[["R(T)","rezistența la temperatura $T$","Ω"],["R_0","rezistența la temperatura de referință, de obicei 10 kΩ","Ω"],["T, T_0","temperatura și temperatura de referință (298,15 K)","K"],["B","constanta de material, de obicei 3950","K"]]}>
+
+$T$ și $T_0$ sunt în kelvini: adaugi 273,15 la gradele Celsius. Două numere descriu destul de bine toată curba între 0 și 100 °C. Pentru domenii mai largi, foaia de catalog dă un tabel sau ecuația Steinhart-Hart.
+
+</Formula>
+
+</Column>
+<Column>
+
+| Temperatura | Rezistența | Față de 25 °C |
+|---|---|---|
+| 0 °C | 33,6 kΩ | × 3,36 |
+| 25 °C | 10,0 kΩ | referință |
+| 50 °C | 3,59 kΩ | × 0,359 |
+| 100 °C | 698 Ω | × 0,070 |
+
+Între 0 °C și 100 °C rezistența se schimbă de aproape 50 de ori. Un termistor PTC face invers: rezistența lui crește cu temperatura. Componentele PTC se folosesc mai ales ca siguranțe resetabile și în încălzitoare, nu pentru măsurare.
+
+</Column>
+</Columns>
+
+<Steps title="Rezistența la 50 °C">
+<Step title="Treci în kelvini">$T = 50 + 273{,}15 = 323{,}15$ K și $T_0 = 298{,}15$ K.</Step>
+<Step title="Paranteza">$\frac{1}{323{,}15} - \frac{1}{298{,}15} = 0{,}0030945 - 0{,}0033540 = -0{,}00025948$ pe kelvin.</Step>
+<Step title="Înmulțește cu B">$3950 \cdot (-0{,}00025948) = -1{,}0250$.</Step>
+<Step title="Rezistența">$R = 10\,000 \cdot e^{-1{,}0250} = 10\,000 \cdot 0{,}3588 = 3588$ Ω, circa 3,6 kΩ.</Step>
+</Steps>
+
+<Quiz
+  id="st-ntc-warmer"
+  question="Un termistor NTC de 10 kΩ (B = 3950 K) se încălzește de la 25 °C la 50 °C. Rezistența lui este acum de circa:"
+  options={["20 kΩ", "10 kΩ, nu se schimbă", "5 kΩ", "3,6 kΩ"]}
+  answer={3}
+  explanation="NTC înseamnă că rezistența scade cu temperatura. Ecuația Beta dă 10 kΩ · e^(−1,025) = 3,59 kΩ. Componenta pierde circa 4 % pentru fiecare grad, deci în 25 de grade ajunge la circa o treime din valoare."
+/>
+
+<InShort>Un NTC pierde circa 4,4 % din rezistență pe grad în jurul a 25 °C, iar ecuația Beta, cu $T$ în kelvini, dă toată curba.</InShort>
+
+## De la rezistență la un număr
+
+Un microcontroler nu poate măsura direct o rezistență. El măsoară o tensiune. Un <Term id="voltage-divider">divizor de tensiune</Term> face conversia: un rezistor fix $R_f$ de la alimentarea de 3,3 V la ieșire și senzorul $R_s$ de la ieșire la masă.
+
+<Columns>
+<Column>
+
+Un <Term id="adc">ADC</Term>, un convertor analog-numeric, compară intrarea cu tensiunea lui de referință și dă un număr întreg. Un ADC de 10 biți are $2^{10} = 1024$ de coduri, de la 0 la 1023. Cu o referință de 3,3 V, un pas este $3{,}3 / 1023 = 3{,}23$ mV. Unele foi de catalog, de exemplu cea a lui ATmega328P, împart la 1024 în loc de 1023. Cele două rezultate diferă cu cel mult un cod.
+
+</Column>
+<Column>
+
+<Analogy title="O riglă cu 1024 de diviziuni" icon="📏" limits="Un ADC real are și zgomot și mici erori, așa că ultimul cod sau ultimele două sar des între citiri.">
+
+ADC-ul pune o riglă cu 1024 de diviziuni între 0 V și referința lui și raportează diviziunea cea mai apropiată de intrare. O tensiune aflată între două diviziuni se rotunjește. Un semnal care se mișcă mai puțin de o diviziune, 3,23 mV, nu schimbă deloc numărul.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Divizorul de tensiune cu senzor rezistiv" kind="explain" def="Un senzor rezistiv înseriat cu un rezistor fix formează un divizor de tensiune, care transformă variația rezistenței senzorului într-o variație de tensiune ce poate fi citită de un convertor analog-numeric. Tensiunea de ieșire nu este proporțională cu rezistența senzorului, iar relația presupune că intrarea convertorului absoarbe un curent neglijabil." tex="V_{out} = V_{cc} \cdot \frac{R_s}{R_s + R_f}" symbols={[["V_{out}","tensiunea la intrarea convertorului analog-numeric","V"],["V_{cc}","tensiunea de alimentare a divizorului, aici 3,3","V"],["R_s","senzorul, conectat între ieșire și masă","Ω"],["R_f","rezistorul fix, conectat între alimentare și ieșire","Ω"]]}>
+
+Cu $R_s = R_f$, tensiunea de ieșire este jumătate din tensiunea de alimentare, 1,65 V. Când $R_s$ scade, tensiunea de ieșire scade.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Codul convertorului analog-numeric" kind="explain" def="Un convertor analog-numeric pe 10 biți transformă tensiunea de intrare într-un număr întreg între 0 și 1023: raportul dintre tensiunea de intrare și tensiunea de referință, înmulțit cu 1023 și rotunjit. O treaptă a codului corespunde unei tensiuni de aproximativ $V_{ref}/1023$, adică circa 3,2 mV pentru o referință de 3,3 V." tex="N = \text{round}\left(\frac{V_{out}}{V_{ref}} \cdot 1023\right)" symbols={[["N","codul, de la 0 la 1023",""],["V_{out}","tensiunea aplicată la intrarea convertorului","V"],["V_{ref}","tensiunea de referință a convertorului, aici 3,3","V"],["1023","cel mai mare cod pe 10 biți, $2^{10} - 1$",""]]}>
+
+Un convertor pe 12 biți, ca la ESP32, folosește 4095 în loc de 1023. Când divizorul este alimentat de la aceeași tensiune de 3,3 V ca referința convertorului, $V_{cc}$ se simplifică, iar codul nu mai depinde de valoarea exactă a alimentării.
+
+</Formula>
+
+</Column>
+</Columns>
+
+La 25 °C termistorul NTC are 10 kΩ. Cu un rezistor fix de 10 kΩ, ieșirea este jumătate din alimentare, 1,65 V, iar codul este 512. La 50 °C termistorul are 3,59 kΩ, deci $V_{out} = 3{,}3 \cdot 3{,}59 / 13{,}59 = 0{,}871$ V, iar codul este 270.
+
+<SensorLab />
+
+<Callout type="exercise" title="Trei experimente cu laboratorul de senzori">
+
+1. Cu termistorul NTC și un rezistor fix de 10 kΩ, mută temperatura de la 0 °C la 100 °C. Unde este curba cea mai abruptă?
+2. Pune 80 °C. Încearcă rezistoarele fixe de la 1 kΩ la 100 kΩ. Care dă cea mai mare sensibilitate și cât de aproape este de rezistența termistorului?
+3. Treci la fotorezistor. Câte coduri ADC pierzi între 1000 și 10 000 de lucși, față de 1 și 10 lucși?
+
+</Callout>
+
+Drumul invers dă temperatura. Programul desface fiecare pas:
+
+<Steps title="De la cod înapoi la grade">
+<Step title="Din cod în tensiune">
+
+$V_{out} = N \cdot 3{,}3 / 1023$. Codul 310 dă $V_{out} = 1{,}00$ V.
+
+</Step>
+<Step title="Din tensiune în rezistență">
+
+Rezolvi divizorul pentru senzor: $R_s = R_f \cdot V_{out} / (3{,}3 - V_{out}) = 10\,000 \cdot 1{,}00 / 2{,}30 = 4348$ Ω.
+
+</Step>
+<Step title="Din rezistență în temperatură">
+
+Rezolvi ecuația Beta pentru $T$ (formula de mai jos): $1/T = 1/298{,}15 + \ln(0{,}4348) / 3950$, deci $T = 318{,}15$ K.
+
+</Step>
+<Step title="Înapoi în Celsius și verificare">
+
+$318{,}15 - 273{,}15 = 45{,}0$ °C. Este între 25 °C (codul 512) și 50 °C (codul 270), cum trebuie.
+
+</Step>
+</Steps>
+
+<Formula title="Temperatura calculată din ecuația Beta" kind="explain" def="Rezolvând ecuația Beta în raport cu temperatura, se obține temperatura termistorului din rezistența lui măsurată. Rezultatul este în kelvini; temperatura în grade Celsius se obține scăzând 273,15." tex="\frac{1}{T} = \frac{1}{T_0} + \frac{1}{B} \ln\frac{R_s}{R_0}" symbols={[["T","temperatura termistorului","K"],["T_0","temperatura de referință, 298,15","K"],["B","constanta de material","K"],["R_s","rezistența termistorului, aflată din cod","Ω"],["R_0","rezistența la temperatura de referință","Ω"],["\\ln","logaritmul natural",""]]}>
+
+La final iei inversul, apoi scazi 273,15 ca să ai grade Celsius. Exact asta calculează un termostat la fiecare citire.
+
+</Formula>
+
+<InShort>Divizor, apoi ADC: rezistența devine tensiune, tensiunea devine cod. Programul parcurge același drum înapoi ca să obțină grade.</InShort>
+
+## Sensibilitate și liniarizare
+
+<Columns>
+<Column>
+
+<Term id="sensor-sensitivity">Sensibilitatea</Term> unei măsurări este variația ieșirii pentru o unitate de variație a intrării. Cu termistorul NTC și un rezistor fix de 10 kΩ, la 25 °C ieșirea se schimbă cu $-36{,}7$ mV pe °C. Asta înseamnă 11,4 coduri ADC pe grad, deci un cod este mai puțin de 0,1 °C. Departe de 25 °C, același circuit este mult mai puțin sensibil.
+
+</Column>
+<Column>
+
+<Analogy title="O lupă deasupra unei rigle" icon="🔍" limits="O lupă o poți muta oricând. Rezistorul fix este lipit pe placă, deci îi alegi domeniul o singură dată.">
+
+Rezistorul fix este o lupă: face ca o parte din scala de temperatură să pară mare pe ADC, iar restul mică. O așezi deasupra părții pe care o citești cel mai des.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="De ce cel mai bun rezistor fix este egal cu senzorul">
+<Step title="Derivezi divizorul">
+
+$\dfrac{dV_{out}}{dT} = V_{cc} \cdot \dfrac{R_s R_f}{(R_s + R_f)^2} \cdot \dfrac{1}{R_s}\dfrac{dR_s}{dT}$
+
+</Step>
+<Step title="Partea termistorului">
+
+Din ecuația Beta, $\dfrac{1}{R_s}\dfrac{dR_s}{dT} = -\dfrac{B}{T^2}$, circa $-4{,}4$ % pe kelvin la 25 °C.
+
+</Step>
+<Step title="Partea divizorului">
+
+$R_s R_f / (R_s + R_f)^2$ este maxim, $\tfrac{1}{4}$, când $R_f = R_s$. Orice alt raport dă mai puțin.
+
+</Step>
+<Step title="Maximul">
+
+$|S|_{max} = V_{cc} B / (4T^2) = 3{,}3 \cdot 3950 / (4 \cdot 298{,}15^2) = 36{,}7$ mV/°C la 25 °C.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Sensibilitatea divizorului cu NTC" kind="explain" def="Sensibilitatea unui divizor cu termistor NTC este variația tensiunii de ieșire la o variație a temperaturii de un kelvin. Ea este maximă atunci când rezistorul fix are aceeași valoare ca rezistența termistorului la temperatura de interes." tex="|S| = V_{cc} \, \frac{R_s R_f}{(R_s + R_f)^2} \, \frac{B}{T^2}" symbols={[["S","panta tensiunii de ieșire față de temperatură","V/K"],["V_{cc}","tensiunea de alimentare a divizorului","V"],["R_s","rezistența termistorului la temperatura de interes","Ω"],["R_f","rezistorul fix","Ω"],["B","constanta de material a termistorului","K"],["T","temperatura","K"]]}>
+
+Termenul cu rezistoare este cel mult $\tfrac{1}{4}$, când $R_f = R_s$.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Autoîncălzirea termistorului" kind="explain" def="Curentul de măsură încălzește termistorul cu o valoare egală cu puterea disipată în el împărțită la constanta de disipare termică $\delta$, exprimată în mW/K și dată în foaia de catalog. Senzorul indică astfel o temperatură prea mare. Puterea disipată este maximă, $V_{cc}^2/(4R_f)$, când rezistența termistorului este egală cu cea a rezistorului fix." tex="P_{max} = \frac{V_{cc}^2}{4 R_f} \qquad \Delta T = \frac{P}{\delta}" symbols={[["P_{max}","puterea maximă disipată în termistor, la $R_s = R_f$","W"],["P","puterea disipată în termistor","W"],["V_{cc}","tensiunea de alimentare a divizorului","V"],["R_f","rezistorul fix","Ω"],["\\delta","constanta de disipare termică","W/K"],["\\Delta T","supraîncălzirea termistorului, adică eroarea de măsurare","K"]]}>
+
+Cu 3,3 V și 10 kΩ: $P_{max} = 3{,}3^2 / 40\,000 = 0{,}27$ mW. Un termistor cu $\delta = 1{,}5$ mW/K se încălzește cu 0,18 K.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+| Rezistorul fix | La 0 °C | La 25 °C | La 80 °C |
+|---|---|---|---|
+| 2,2 kΩ | 10,1 mV/°C | 21,7 mV/°C | 24,3 mV/°C |
+| 10 kΩ | 30,9 mV/°C | 36,7 mV/°C | 10,5 mV/°C |
+| 47 kΩ | 42,5 mV/°C | 21,2 mV/°C | 2,7 mV/°C |
+
+Regula: alege rezistorul fix egal cu rezistența senzorului la mijlocul domeniului care te interesează. Pentru un termometru de cameră, asta înseamnă 10 kΩ. Pentru un cuptor la 80 °C, mai aproape de 1,3 kΩ.
+
+</Column>
+<Column>
+
+<Compare title="Două feluri de a îndrepta curba" options={["În circuit", "În software"]} rows={[["Cum", "rezistor fix egal cu rezistența de la mijloc, apoi o dreaptă", "din cod în rezistență, apoi ecuația Beta"], ["Eroarea între 15 și 35 °C", "sub 0,5 °C", "doar toleranța componentei"], ["Eroarea la 50 °C", "3,8 °C", "doar toleranța componentei"], ["Costul", "gratuit, un rezistor", "un logaritm sau un tabel"]]} verdict="Alegi oricum rezistorul fix pentru domeniu. Restul îl lași în seama software-ului." />
+
+</Column>
+</Columns>
+
+Curba lui $V_{out}$ nu este o dreaptă, iar liniarizarea înseamnă felul în care rezolvi asta. Divizorul cu $R_f$ egal cu rezistența de la mijloc îndoaie exponențiala termistorului într-o curbă în formă de S, al cărei mijloc este aproape drept. Un microcontroler mic poate folosi și un tabel de coduri și temperaturi, cu interpolare între rânduri, în loc să calculeze un logaritm.
+
+<InShort>Divizorul este cel mai sensibil acolo unde $R_f = R_s$, cu $|S| = V_{cc} B / (4T^2)$. Alegi $R_f$ pentru mijlocul domeniului și ții curentul mic ca să eviți autoîncălzirea.</InShort>
+
+## Lumină și poziție
+
+<Columns>
+<Column>
+
+Un <Term id="photoresistor">fotorezistor</Term>, sau LDR (rezistor dependent de lumină), este un strat de sulfură de cadmiu a cărui rezistență scade la lumină. Lumina eliberează electroni în material, iar mai mulți electroni liberi înseamnă rezistență mai mică. O componentă tipică are circa 10 kΩ la 10 lucși, o cameră slab luminată, și circa 400 Ω la 1000 de lucși, o zi înnorată. De zece ori mai multă lumină împarte rezistența la circa 5.
+
+Un LDR este ieftin și ușor de citit, dar lent: are nevoie de zeci de milisecunde ca să urmărească o schimbare. Cadmiul este restricționat în UE, așa că produsele noi folosesc des o fotodiodă sau un fototranzistor.
+
+</Column>
+<Column>
+
+Un <Term id="potentiometer">potențiometru</Term> folosit ca senzor de poziție este singur un divizor. Capetele lui merg la 3,3 V și la masă, iar cursorul dă o tensiune proporțională cu unghiul. La un buton care se rotește 270°, un sfert de tură de 90° dă $3{,}3 \cdot 90 / 270 = 1{,}1$ V, adică codul 341.
+
+Un potențiometru este liniar prin construcție, deci nu trebuie niciun calcul ca să-l citești. Cursorul lui se uzează pentru că freacă pista. Acolo unde piesa se mișcă toată ziua, îl înlocuiește des un senzor Hall, fără contact.
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Caracteristica fotorezistorului" kind="explain" def="Rezistența unui fotorezistor scade când iluminarea crește, după o lege de tip putere: la rapoarte egale ale iluminării corespund rapoarte egale ale rezistenței. Foaia de catalog indică rezistența la 10 lucși și exponentul $\gamma$, de obicei între 0,6 și 0,9." tex="R(E) = R_{10} \left(\frac{E}{10\ \text{lx}}\right)^{-\gamma}" symbols={[["R(E)","rezistența la iluminarea $E$","Ω"],["R_{10}","rezistența la 10 lucși, de obicei 10 kΩ","Ω"],["E","iluminarea","lx"],["\\gamma","exponentul, panta caracteristicii în coordonate logaritmice, aici 0,7",""]]}>
+
+$\gamma = 0{,}7$ înseamnă că de zece ori mai multă lumină împarte $R$ la $10^{0{,}7} = 5$. La 100 de lucși: 2 kΩ.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Potențiometrul ca traductor de unghi" kind="explain" def="Un potențiometru cu variație liniară, conectat între alimentare și masă, este un divizor de tensiune al cărui raport este egal cu fracțiunea din cursa totală de rotație. Tensiunea cursorului este deci proporțională cu unghiul de rotație și nu depinde de rezistența pistei, dacă de la cursor nu se absoarbe curent." tex="V_{w} = V_{cc} \cdot \frac{\theta}{\theta_{max}}" symbols={[["V_w","tensiunea cursorului","V"],["V_{cc}","tensiunea de alimentare","V"],["\\theta","unghiul de rotație al axului","°"],["\\theta_{max}","cursa totală de rotație, de obicei 270","°"]]}>
+
+Relația este liniară prin construcție. Rezistența pistei nu apare în formulă, deci un potențiometru de 10 kΩ și unul de 100 kΩ dau aceeași tensiune.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Circuitul de mai jos este un divizor cu aparate de măsură: 12 V pe un rezistor de 1 kΩ sus și unul de 2 kΩ jos, deci voltmetrul arată 8 V. Gândește-te la rezistorul de jos ca la senzor.
+
+<CircuitPlayground example="divider" />
+
+<Callout type="exercise" title="Trei experimente în atelier">
+
+1. Selectează rezistorul de 2 kΩ și pune-l la 1 kΩ, cum ar face un NTC care se încălzește. Ce arată acum voltmetrul?
+2. Pune-l la 10 kΩ. De ce se schimbă citirea mai puțin pentru fiecare kiloohm decât înainte?
+3. Pune-l înapoi la 2 kΩ și schimbă rezistorul de sus la 2 kΩ, apoi la 20 kΩ. Cu ce valoare sus mișcă cel mai mult voltmetrul o mică schimbare a rezistorului de jos?
+
+</Callout>
+
+<InShort>Un fotorezistor intră într-un divizor la fel ca un NTC, cu o lege de putere în loc de exponențială. Un potențiometru este singur un divizor și dă o tensiune proporțională cu unghiul.</InShort>
+
+## Alți senzori
+
+<Cards cols={2}>
+<Card title="Termocuplul" icon="🔥">
+
+Un termocuplu înseamnă două metale diferite sudate la un capăt. O diferență de temperatură între capătul sudat și capetele libere produce o tensiune mică, efectul Seebeck. Tipul K dă circa 41 µV pe grad, deci 100 °C de diferență dau circa 4,1 mV. Funcționează până pe la 1200 °C, mult peste orice termistor, dar are nevoie de un amplificator.
+
+</Card>
+<Card title="Marca tensometrică" icon="🏗️">
+
+O <Term id="strain-gauge">marcă tensometrică</Term> este un traseu metalic subțire lipit pe o piesă. Când piesa se alungește, traseul devine mai lung și mai subțire, iar rezistența lui crește. O marcă de 120 Ω cu factorul de marcă 2, alungită cu 0,1 %, se schimbă cu doar 0,24 Ω. O <Term id="wheatstone-bridge">punte Wheatstone</Term> transformă asta în circa 1,65 mV la o alimentare de 3,3 V.
+
+</Card>
+<Card title="Senzorul Hall" icon="🧲">
+
+Un senzor Hall dă o tensiune proporțională cu câmpul magnetic care îl străbate. Unul liniar dă jumătate din alimentare fără câmp și urcă sau coboară după intensitatea și sensul câmpului. Detectează poziția unui magnet fără să-l atingă, viteza unei roți de mașină sau curentul dintr-un conductor.
+
+</Card>
+<Card title="Microfonul" icon="🎤">
+
+Un microfon cu electret este o membrană încărcată electric în fața unei plăci metalice. Sunetul mișcă membrana, iar tensiunea urmărește presiunea. O capsulă tipică dă circa 6 mV pe pascal. Vorbirea la 1 m înseamnă circa 0,02 Pa, deci semnalul are circa 0,1 mV și are nevoie de un amplificator înainte de ADC.
+
+</Card>
+</Cards>
+
+<Columns>
+<Column>
+
+<Formula title="Termocuplul" kind="explain" def="Termocuplul este un traductor de temperatură format din două conductoare din metale diferite, sudate la un capăt. Datorită efectului Seebeck, între capetele libere apare o tensiune termoelectromotoare aproximativ proporțională cu diferența de temperatură dintre sudură și capetele libere. Termocuplul măsoară deci o diferență, iar temperatura capetelor libere (joncțiunea de referință) trebuie cunoscută separat." tex="V = S \cdot (T_{cald} - T_{rece})" symbols={[["V","tensiunea termoelectromotoare","V"],["S","coeficientul Seebeck, la tipul K circa 41","µV/°C"],["T_{cald}","temperatura sudurii (joncțiunea de măsură)","°C"],["T_{rece}","temperatura capetelor libere (joncțiunea de referință)","°C"]]}>
+
+Citește o diferență. Un vârf la 125 °C și o placă la 25 °C dau $100 \cdot 41\,\mu\text{V} = 4{,}1$ mV.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Marca tensometrică în sfert de punte" kind="explain" def="Marca tensometrică este un rezistor din folie metalică lipit pe o piesă. Variația relativă a rezistenței ei este produsul dintre factorul de marcă $GF$, aproximativ 2 la mărcile metalice, și deformația specifică $\varepsilon$ a piesei. Variația fiind foarte mică, marca se montează într-o punte Wheatstone, a cărei tensiune de ieșire este aproximativ $V_{cc}\,GF\,\varepsilon/4$." tex="\frac{\Delta R}{R} = GF \cdot \varepsilon \qquad V_{out} \approx V_{cc}\,\frac{GF \cdot \varepsilon}{4}" symbols={[["\\Delta R / R","variația relativă a rezistenței mărcii",""],["GF","factorul de marcă, circa 2 la mărcile metalice",""],["\\varepsilon","deformația specifică (alungirea relativă)",""],["V_{cc}","tensiunea de alimentare a punții","V"],["V_{out}","tensiunea de ieșire a punții","V"]]}>
+
+La $\varepsilon = 0{,}001$ și 3,3 V: $3{,}3 \cdot 2 \cdot 0{,}001 / 4 = 1{,}65$ mV.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Analogy title="O scrisoare pe un cântar de camioane" icon="⚖️" limits="Un amplificator înmulțește și propriul decalaj de la intrare și propriul zgomot, așa că de calitatea lui depinde limita reală.">
+
+Un cântar pentru camioane numără în pași de 20 kg. Pui o scrisoare pe el și arată tot 0. Un ADC de 10 biți este un astfel de cântar pentru semnale de milivolți: pașii lui au 3,23 mV, iar majoritatea acestor senzori dau mai puțin de un pas. Un amplificator face scrisoarea destul de grea ca s-o vezi.
+
+</Analogy>
+
+</Column>
+<Column>
+
+<Steps title="Câte coduri ADC dă fiecare senzor">
+<Step title="Un cod">$3{,}3\ \text{V} / 1023 = 3{,}23$ mV la un ADC de 10 biți și 3,3 V.</Step>
+<Step title="Termocuplu, 100 °C de diferență">$4{,}1\ \text{mV} / 3{,}23\ \text{mV} = 1{,}3$ coduri.</Step>
+<Step title="Punte cu marcă tensometrică la 0,1 %">$1{,}65\ \text{mV} / 3{,}23\ \text{mV} = 0{,}5$ coduri.</Step>
+<Step title="Microfon, vorbire la 1 m">$0{,}12\ \text{mV} / 3{,}23\ \text{mV} = 0{,}04$ coduri. Toate trei au nevoie întâi de un <Term id="op-amp">amplificator operațional</Term> sau de un convertor dedicat.</Step>
+</Steps>
+
+</Column>
+</Columns>
+
+<InShort>Termocuplurile, mărcile tensometrice și microfoanele dau microvolți până la milivolți, mai puțin de unul sau două coduri ADC. Au nevoie de amplificare înainte de ADC.</InShort>
+
+## În interiorul senzorilor
+
+Fiecare senzor din lecție este o bucată mică de material cu o proprietate care urmărește o singură mărime. Un termistor NTC este un cip din oxizi de mangan, nichel și cobalt, presat și sinterizat la peste 1000 °C într-o ceramică din granule sudate între ele. Pe fiecare față se arde un electrod de argint, se lipesc două terminale, iar o picătură de epoxid de circa 2 mm închide totul. Un fotorezistor este un strat de sulfură de cadmiu (CdS) pe un disc ceramic de circa 5 mm, între doi electrozi metalici în formă de pieptene care lasă între ei un spațiu îngust în serpentină.
+
+O marcă tensometrică din folie este o folie de constantan (cupru-nichel) groasă de circa 5 µm, corodată într-o grilă de linii lungi și subțiri și lipită pe un film de poliimidă gros de circa 25 µm. Un termocuplu de tip K este un fir de cromel (nichel-crom) și un fir de alumel (nichel cu aluminiu, mangan și siliciu) sudate împreună în vârf. Într-o sondă, cele două fire trec prin pulbere de oxid de magneziu, într-un tub de oțel inoxidabil gros de câțiva milimetri.
+
+<SensorsInsideAnimDiagram />
+
+Comportarea pe care ai văzut-o mai devreme în lecție vine direct din aceste structuri.
+
+<Cards cols={2}>
+<Card title="NTC: electroni care sar" icon="🧊">
+
+Un electron trebuie să sară de la un ion metalic la următorul, iar fiecare salt cere circa $k_B B = 8{,}617 \times 10^{-5} \cdot 3950 = 0{,}34$ eV. La 25 °C energia termică $k_B T$ este doar 0,026 eV, așa că doar o mică parte din electroni pot sări. Fiecare grad în plus mărește această parte cu circa 4,4 %, iar rezistența scade cu $B / T^2 = 3950 / 298{,}15^2 = 4{,}4$ % pe grad.
+
+</Card>
+<Card title="Fotorezistor: un foton, un electron" icon="💡">
+
+Fiecare foton absorbit în CdS eliberează un electron. CdS-ul dopat răspunde cel mai bine la lumina verde din jur de 540 nm, aproape de vârful de 555 nm al ochiului. Pieptenele face drumul scurt și lat: un spațiu de 0,2 mm de-a lungul a 40 mm de serpentină se comportă ca 200 de pătrate puse alături, deci rezistența este de 200 de ori mai mică decât a unui pătrat.
+
+</Card>
+<Card title="Marca tensometrică: mai lungă și mai subțire" icon="🏗️">
+
+Alungești folia cu 0,1 %: $L$ crește cu 0,1 %, lățimea și grosimea scad fiecare cu circa 0,03 %, deci $A$ scade cu 0,06 %. Numai asta crește $R$ cu 0,16 %. Rezistivitatea constantanului crește și ea puțin și aduce totalul la 0,2 %, un factor de marcă de 2. Buclele late de la capete împiedică marca să măsoare pe direcția transversală.
+
+</Card>
+<Card title="Termocuplu: electronii fug spre capătul rece" icon="🔥">
+
+La capătul cald al fiecărui fir electronii se împrăștie spre capătul rece. Fiecare metal face asta în altă măsură, așa că două metale diferite unite la capătul cald păstrează o tensiune netă între capetele reci, circa 41 µV pe °C la cromel și alumel. Dacă fiecare fir este omogen, lungimea firelor nu contează.
+
+</Card>
+</Cards>
+
+<Columns>
+<Column>
+
+<Formula title="Energia de activare a termistorului NTC" kind="explain" def="Rezistența unui termistor NTC scade cu temperatura deoarece agitația termică furnizează purtătorilor de sarcină energia necesară conducției. Constanta $B$ este legată de această energie de activare prin $E_a = k_B B$. Coeficientul de temperatură al rezistenței este $-B/T^2$, deci un $B$ mai mare înseamnă un termistor mai sensibil." tex="E_a = k_B \, B \qquad \frac{1}{R}\frac{dR}{dT} = -\frac{B}{T^2}" symbols={[["E_a","energia de activare","eV"],["k_B","constanta lui Boltzmann, $8{,}617 \\times 10^{-5}$","eV/K"],["B","constanta de material a termistorului","K"],["T","temperatura","K"]]}>
+
+$B = 3950$ K dă 0,34 eV și $-4{,}4$ % pe kelvin la 25 °C, $-3{,}2$ % la 80 °C.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Rezistența unei benzi conductoare" kind="explain" def="Rezistența unui conductor filiform omogen este direct proporțională cu lungimea lui și invers proporțională cu aria secțiunii transversale. Factorul de proporționalitate este rezistivitatea materialului, $\rho$. Rezistivitatea metalelor crește cu temperatura, deci și rezistența unui conductor încălzit crește." tex="R = \rho \, \frac{L}{A}" symbols={[["R","rezistența conductorului","Ω"],["\\rho","rezistivitatea materialului","Ω·m"],["L","lungimea conductorului","m"],["A","aria secțiunii transversale","m²"]]}>
+
+La fotorezistor, pista este scurtă și lată, deci $L$ mic și $A$ mare. Marca tensometrică își modifică $L$ și $A$ când se alungește.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Timeline title="De la Seebeck la senzorii de azi">
+<Milestone year="1821" title="Efectul Seebeck">Thomas Johann Seebeck încălzește o joncțiune a unei bucle din două metale diferite și vede cum se mișcă acul unei busole: primul termocuplu.</Milestone>
+<Milestone year="1833" title="Faraday și sulfura de argint">Michael Faraday descoperă că rezistența sulfurii de argint scade când se încălzește. Este prima comportare de tip NTC consemnată și primul semiconductor.</Milestone>
+<Milestone year="1856" title="Fire alungite">William Thomson, mai târziu Lord Kelvin, arată că rezistența firelor de cupru și de fier se schimbă când sunt întinse, efectul din spatele oricărei mărci tensometrice.</Milestone>
+<Milestone year="1873" title="Fotoconductivitatea">Willoughby Smith descoperă că rezistența seleniului scade la lumină, efectul folosit de fotorezistor.</Milestone>
+<Milestone year="1930" title="Termistorul">Samuel Ruben inventează termistorul, un rezistor făcut să se schimbe cu temperatura. Producția comercială începe în anii 1930.</Milestone>
+<Milestone year="1938" title="Marca tensometrică lipită">Edward Simmons la Caltech și Arthur Ruge la MIT, lucrând separat, lipesc un fir rezistiv subțire pe o piesă ca să-i măsoare deformația.</Milestone>
+<Milestone year="Azi" title="Cipuri și folii">Un termistor NTC SMD poate avea 1,0 pe 0,5 mm. Mărcile din folie se află în orice doză de forță, iar un circuit precum MAX31855 citește direct un termocuplu și capătul lui rece.</Milestone>
+</Timeline>
+
+<InShort>Fiecare senzor este un material cu o proprietate care urmărește o singură mărime: electronii care sar în NTC, fotonii în CdS, geometria în marca tensometrică, deriva electronilor în termocuplu.</InShort>
+
+## În interiorul microfonului
+
+O capsulă cu electret este un condensator care își poartă singur sarcina. Armătura din față este o folie de teflon groasă de circa 12 µm, metalizată pe exterior și încărcată permanent la fabricare. Un inel distanțier o ține la circa 30 µm deasupra unei plăci de spate perforate din alamă. Sub placă se află o cameră de aer și un JFET pe o plăcuță mică de circuit, toate într-o carcasă de aluminiu cu diametrul de 6 mm. Găurile din placă lasă aerul de sub folie să se miște, ca distanța să se poată schimba. În multe capsule mai noi filmul încărcat stă pe placa de spate, iar membrana este un film de plastic metalizat gros de doar câțiva micrometri.
+
+<MicrophoneInsideAnimDiagram />
+
+<Columns>
+<Column>
+
+<Formula title="Capsula microfonului cu electret este un condensator" kind="explain" def="Capsula unui microfon cu electret este un condensator a cărui sarcină $Q$ este menținută constantă de electret. Presiunea acustică deplasează membrana și modifică distanța $d$ dintre armături; la sarcină constantă, tensiunea este proporțională cu această distanță, deci reproduce variațiile presiunii sonore." tex="C = \frac{\varepsilon_0 A}{d} \qquad V = \frac{Q}{C} = \frac{Q\,d}{\varepsilon_0 A}" symbols={[["C","capacitatea capsulei","F"],["V","tensiunea dintre armături","V"],["\\varepsilon_0","permitivitatea vidului (practic aceeași în aer), $8{,}85 \\times 10^{-12}$","F/m"],["A","aria activă, 15,9 mm² pentru o membrană cu diametrul de 4,5 mm","m²"],["d","distanța dintre armături, circa 30 µm","m"],["Q","sarcina menținută de electret","C"]]}>
+
+$C = 8{,}85 \times 10^{-12} \cdot 15{,}9 \times 10^{-6} / 30 \times 10^{-6} = 4{,}7$ pF. Cu $Q$ fix, $V$ urmărește distanța.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Impedanța de ieșire a capsulei" kind="explain" def="Capsula are o capacitate de numai câțiva picofarazi, deci la 1 kHz reactanța ei este de ordinul zecilor de megaohmi. Orice cablu sau intrare de amplificator ar încărca-o puternic; de aceea în interiorul capsulei se află un tranzistor JFET care transformă această impedanță foarte mare într-una mică." tex="|Z| = \frac{1}{2\pi f C}" symbols={[["|Z|","modulul impedanței capsulei (reactanța ei capacitivă)","Ω"],["f","frecvența sunetului","Hz"],["C","capacitatea capsulei","F"]]}>
+
+La 1 kHz și 4,7 pF: $1 / (2\pi \cdot 1000 \cdot 4{,}7 \times 10^{-12}) = 34$ MΩ. Câțiva centimetri de cablu adaugă câțiva picofarazi, cât capsula însăși, și ar reduce semnalul la jumătate sau mai mult.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Să presupunem că electretul se comportă ca 100 V pe distanța dintre armături. O capsulă care dă 6 mV pe pascal își mișcă atunci folia cu $30\,\mu\text{m} \cdot 6\,\text{mV} / 100\,\text{V} = 1{,}8$ nm la 1 Pa (94 dB), o parte din 17 000 a distanței. Capacitatea se schimbă cu doar 0,28 fF.
+
+De aceea JFET-ul stă în carcasă: grila lui nu absoarbe aproape niciun curent, iar drena lui comandă linia. Electretul nu are nevoie de alimentare, dar JFET-ul are, de obicei 2 până la 10 V printr-un rezistor de circa 2,2 kΩ.
+
+<Cards cols={3}>
+<Card title="Cu electret" icon="🎤">
+
+O folie încărcată și un JFET într-o carcasă de 6 până la 10 mm. Circa 6 mV/Pa, cere 2 până la 10 V. Căști cu microfon, jucării, interfoane și telefoane mai vechi.
+
+</Card>
+<Card title="Dinamic" icon="🎙️">
+
+O bobină de cupru de pe membrană se mișcă în întrefierul unui magnet, $V = B l v$. Circa 2 mV/Pa, nu cere alimentare, suportă sunete puternice. Voce pe scenă și tobe.
+
+</Card>
+<Card title="MEMS" icon="📱">
+
+O membrană de siliciu groasă de circa 1 µm deasupra unei plăci de spate perforate, cu un cip care o polarizează și deseori digitizează semnalul. Capsule de câțiva milimetri, lipite prin retopire. Telefoane, laptopuri și căști fără fir.
+
+</Card>
+</Cards>
+
+<Timeline title="De la capsula cu cărbune la cipul MEMS">
+<Milestone year="1878" title="Microfonul cu cărbune">David Edward Hughes arată că granulele de cărbune își schimbă rezistența cu presiunea sonoră și își numește dispozitivul microfon. Capsulele cu cărbune sunt folosite în telefoane timp de circa un secol.</Milestone>
+<Milestone year="1916" title="Microfonul cu condensator">E. C. Wente de la Western Electric face primul microfon cu condensator: o membrană în fața unei plăci fixe, încărcată de o tensiune exterioară.</Milestone>
+<Milestone year="1923" title="Bobina mobilă">H. J. Round construiește primul microfon practic cu bobină mobilă, microfonul Marconi-Sykes (numit „magnetophone”), folosit în studiourile BBC.</Milestone>
+<Milestone year="1962" title="Microfonul cu electret">Gerhard Sessler și James West de la Bell Labs înlocuiesc tensiunea exterioară cu o folie de teflon metalizată, încărcată permanent. Nu mai este nevoie de o sursă de polarizare.</Milestone>
+<Milestone year="Anii 2000" title="Microfoanele MEMS">Microfoanele de siliciu făcute ca cipurile, de exemplu Knowles SiSonic, intră în producție de masă și înlocuiesc electretele în telefoanele mobile.</Milestone>
+<Milestone year="Azi" title="Mai multe într-un telefon">Un smartphone are mai multe microfoane MEMS și le compară semnalele ca să elimine zgomotul.</Milestone>
+</Timeline>
+
+<InShort>O capsulă cu electret este un condensator de 4,7 pF cu sarcină fixă, deci tensiunea ei urmărește distanța. Impedanța de 34 MΩ la 1 kHz este motivul pentru care un JFET stă în carcasă.</InShort>
+
+<UseCases title="Unde le întâlnești" intro="Orice măsurare făcută de un aparat începe cu una dintre aceste componente.">
+<UseCase sector="Locuință" icon="🏠" title="Termostate și centrale" impact="Un NTC într-un divizor dă temperatura camerei.">O centrală termică își citește temperatura apei cu un NTC și pornește și oprește arzătorul în jurul valorii setate. Aceeași componentă se găsește în fierbătoare, frigidere și duzele imprimantelor 3D.</UseCase>
+<UseCase sector="Auto" icon="🚗" title="Senzorii motorului" impact="Lichid de răcire, aer și poziția pedalelor.">Senzorul de temperatură a lichidului de răcire al unei mașini este un NTC citit de calculatorul motorului printr-un divizor. Senzorii de viteză ai roților și mulți senzori de poziție a pedalei folosesc efectul Hall.</UseCase>
+<UseCase sector="Industrie" icon="⚖️" title="Cântare și doze de forță" impact="Mărcile tensometrice cântăresc de la scrisori la camioane.">O doză de forță este un bloc metalic cu patru mărci tensometrice legate în punte. Cântarele de bucătărie, cârligele macaralelor și cântarele pentru camioane folosesc una.</UseCase>
+<UseCase sector="Consum" icon="💡" title="Lămpi de veghe și iluminat stradal" impact="Nivelul luminii comută lampa.">Un fotorezistor într-un divizor comandă un tranzistor care aprinde o lampă la amurg. Telefoanele fac același lucru pentru luminozitatea ecranului, cu o fotodiodă.</UseCase>
+<UseCase sector="Industrie" icon="🍕" title="Cuptoare de pizza și de ceramică" impact="Termocuplurile citesc până la 1200 °C.">O sondă de tip K cu un circuit convertor precum MAX31855 controlează cuptoare de pizza, cuptoare de ceramică și cuptoare de lipire, unde niciun termistor nu ar rezista.</UseCase>
+<UseCase sector="Telecom" icon="📱" title="Telefoane și căști" impact="Mai multe microfoane MEMS într-un telefon.">Microfoanele MEMS trimit sunetul digital direct procesorului, care le compară ca să elimine zgomotul de fond în timpul unui apel.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Fiecare problemă pornește de la un senzor real și un convertor real. Metoda este de fiecare dată aceeași: valoarea senzorului, divizorul sau câștigul, codul, apoi o verificare pe care ai putea-o face pe masa de lucru cu un multimetru.
+
+<Problem title="O lampă de veghe cu fotorezistor" level={1} given={["LDR: 10 kΩ la 10 lucși, de zece ori mai multă lumină împarte $R$ la 5", "LDR de la intrarea ADC la masă", "10 kΩ de la 3,3 V la intrare", "ADC de 10 biți, referință 3,3 V", "aprinsă la 8 lucși, stinsă la 15 lucși"]} find={["codul de aprindere", "codul de stingere"]}>
+<Step title="LDR-ul la cele două niveluri de lumină">
+
+$R(8) = 10\ \text{kΩ} \cdot 0{,}8^{-0{,}7} = 11{,}69$ kΩ și $R(15) = 10\ \text{kΩ} \cdot 1{,}5^{-0{,}7} = 7{,}53$ kΩ.
+
+</Step>
+<Step title="Tensiunile">
+
+$V_{on} = 3{,}3 \cdot 11{,}69 / 21{,}69 = 1{,}78$ V și $V_{off} = 3{,}3 \cdot 7{,}53 / 17{,}53 = 1{,}42$ V.
+
+</Step>
+<Step title="Codurile">
+
+Alimentarea se simplifică, deci $N = 1023 \cdot R_s / (R_s + R_f)$: $N_{on} = 1023 \cdot 11{,}69 / 21{,}69 = 551$ și $N_{off} = 1023 \cdot 7{,}53 / 17{,}53 = 439$.
+
+</Step>
+<Step title="Histerezisul">
+
+Diferența de 112 coduri este histerezisul: un nor trecător sau lumina lămpii nu o fac să pâlpâie. Montează LDR-ul acolo unde lampa nu-l poate lumina.
+
+</Step>
+<Step title="Verifici capetele">
+
+La 1 lux (50 kΩ) codul este 853, iar la 1000 de lucși (400 Ω) este 39. Mai întuneric dă un cod mai mare, deci „aprinde peste 551” are sensul corect.
+
+</Step>
+<Answer>Aprinde peste codul 551 și stinge sub codul 439.</Answer>
+</Problem>
+
+<Problem title="Senzorul unei centrale, de la 40 °C la 80 °C" level={2} given={["NTC: 10 kΩ la 25 °C, $B = 3950$ K", "NTC de la intrare la masă", "3,3 V, ADC de 10 biți", "domeniul 40 la 80 °C"]} find={["rezistorul fix E12", "codurile la 40, 60 și 80 °C", "autoîncălzirea"]}>
+<Step title="Mijlocul domeniului">
+
+La 60 °C ecuația Beta dă $R = 10\,000 \cdot e^{3950(1/333{,}15 - 1/298{,}15)} = 2486$ Ω. Cea mai apropiată valoare E12 este 2,7 kΩ.
+
+</Step>
+<Step title="Tensiuni și coduri">
+
+La 40 °C termistorul are 5301 Ω: $V_{out} = 3{,}3 \cdot 5301 / 8001 = 2{,}19$ V, codul 678. La 60 °C: 1,58 V, codul 490. La 80 °C, cu 1270 Ω: 1,06 V, codul 327.
+
+</Step>
+<Step title="Sensibilitatea">
+
+În jur de 60 °C ieșirea se mișcă cu 29,3 mV/°C, adică 9,1 coduri pe grad. La 80 °C sunt încă 7,0 coduri pe grad. Cu rezistorul de 10 kΩ al unui termometru de cameră ar fi doar 3,2 coduri pe grad la 80 °C.
+
+</Step>
+<Step title="Autoîncălzirea">
+
+Puterea maximă apare la $R_s = R_f$: $3{,}3^2 / (4 \cdot 2700) = 1{,}0$ mW. O perlă mică în epoxid are 1,5 până la 3 mW/°C în aer liniștit, deci se încălzește cu 0,3 până la 0,7 °C. În apă eroarea este mult mai mică.
+
+</Step>
+<Step title="Verificare pe masa de lucru">
+
+La 25 °C intrarea trebuie să arate $3{,}3 \cdot 10\,000 / 12\,700 = 2{,}60$ V, codul 806. Un multimetru pe pinul ADC dă tensiunea, iar un termometru de sticlă în apă dă referința.
+
+</Step>
+<Answer>2,7 kΩ. Codurile 678, 490 și 327 la 40, 60 și 80 °C, cel puțin 7 coduri pe grad. Autoîncălzirea rămâne sub 1 °C.</Answer>
+</Problem>
+
+<Problem title="Un cântar de bucătărie cu doză de forță" level={2} given={["doză de forță de 1 kg, ieșire nominală 1 mV/V", "alimentare 5 V", "Arduino Uno: ADC de 10 biți, referință 5 V", "HX711: câștig 128, 24 de biți"]} find={["semnalul pe gram", "dacă Uno îl poate citi", "ce schimbă HX711"]}>
+<Step title="Semnalul pe gram">
+
+Sarcina maximă dă $1\ \text{mV/V} \cdot 5\ \text{V} = 5$ mV, deci 1 g înseamnă $5\ \text{mV} / 1000 = 5$ µV.
+
+</Step>
+<Step title="ADC-ul plăcii Arduino">
+
+Un cod înseamnă $5 / 1023 = 4{,}89$ mV. Tot kilogramul este circa un cod, iar 1 g este de 978 de ori mai mic decât un cod.
+
+</Step>
+<Step title="HX711">
+
+Câștigul de 128 face din cei 5 mV $5 \cdot 128 = 640$ mV în interiorul circuitului, iar pașii lui de 24 de biți sunt mult sub 5 µV.
+
+</Step>
+<Step title="De ce se simplifică alimentarea">
+
+Ieșirea punții este o fracțiune din alimentare, iar HX711 folosește aceeași alimentare ca referință. Dacă alimentarea scade cu 1 %, semnalul și referința scad împreună, iar greutatea rămâne corectă.
+
+</Step>
+<Step title="Calibrezi și verifici">
+
+Citești codul cu cântarul gol, apoi cu 500 g, și scalezi în software. Un multimetru pe domeniul de 200 mV trebuie să arate circa 2,5 mV pentru 500 g.
+
+</Step>
+<Answer>5 µV pe gram, invizibili pentru Uno. HX711 amplifică de 128 de ori și rezolvă mult sub un gram. [Deschide o punte Wheatstone în atelier](/ro/playground?example=wheatstone)</Answer>
+</Problem>
+
+<Problem title="Un termocuplu într-un cuptor de pizza" level={3} given={["tip K, 41 µV/°C", "cuptor până la 400 °C", "capătul rece pe placă, la 25 °C", "3,3 V, ADC de 10 biți"]} find={["câștigul amplificatorului", "rezoluția în °C", "bugetul de erori"]}>
+<Step title="Semnalul brut">
+
+La 400 °C diferența este de 375 °C: $375 \cdot 41\,\mu\text{V} = 15{,}4$ mV. Un cod înseamnă 3,23 mV, deci ADC-ul vede doar 4 sau 5 coduri.
+
+</Step>
+<Step title="Câștigul">
+
+Cel mai mare câștig care încape este $3{,}3\ \text{V} / 15{,}4\ \text{mV} = 214$. Un amplificator neinversor cu $1 + 200\ \text{kΩ} / 1\ \text{kΩ} = 201$ dă $201 \cdot 15{,}4\ \text{mV} = 3{,}09$ V la 400 °C.
+
+</Step>
+<Step title="Rezoluția">
+
+Un cod înseamnă acum $3{,}23\ \text{mV} / 201 = 16\ \mu\text{V}$, adică $16 / 41 = 0{,}39$ °C.
+
+</Step>
+<Step title="Verifici decalajul">
+
+Un LM358 poate avea 3 mV tensiune de decalaj la intrare: $3\ \text{mV} / 41\ \mu\text{V} = 73$ °C de eroare. Folosește un amplificator operațional de precizie și calibrează, sau un circuit precum MAX31855.
+
+</Step>
+<Step title="Capătul rece">
+
+Termocuplul citește o diferență. Dacă placa se încălzește de la 25 °C la 35 °C și nimic nu măsoară asta, fiecare citire este cu 10 °C prea mică. MAX31855 își măsoară propria temperatură și o adună.
+
+</Step>
+<Answer>Un câștig de circa 200 dă 3,09 V la 400 °C și 0,39 °C pe cod. Decalajul amplificatorului și capătul rece stabilesc precizia reală, deci le măsori pe amândouă sau folosești un circuit dedicat termocuplurilor.</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Un frigider trebuie să citească între −5 °C și 10 °C, cu 4 °C la mijloc. Cu același NTC de 10 kΩ la 3,3 V, ce rezistor fix E12 alegi și ce cod dă 4 °C?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+La 4 °C: $R = 10\,000 \cdot e^{3950(1/277{,}15 - 1/298{,}15)} = 27{,}3$ kΩ, deci alegi 27 kΩ. Atunci $V_{out} = 3{,}3 \cdot 27{,}3 / 54{,}3 = 1{,}66$ V, iar codul este 514. La −5 °C (44,0 kΩ) codul este 634, iar la 10 °C (20,2 kΩ) este 437. În jur de 4 °C citirea se mișcă cu circa 13 coduri pe grad.
+
+</details>
+
+</Column>
+<Column>
+
+Un potențiometru pe un buton de 270° dă codul 682 pe un ADC de 10 biți la 3,3 V. La ce unghi este butonul?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$V = 682 \cdot 3{,}3 / 1023 = 2{,}20$ V. Unghiul este $2{,}20 / 3{,}3 \cdot 270^\circ = 180^\circ$, două treimi din cursa completă.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Pui grade Celsius în ecuația Beta">Ea cere kelvini: 25 °C înseamnă 298,15 K. Cu Celsius rezultatul este complet greșit.</Mistake>
+<Mistake wrong="Inversezi termistorul cu rezistorul fix">Codul crește atunci cu temperatura, iar formula pentru rezistența senzorului dă rezultate fără sens. Verifică care dintre ei merge la masă.</Mistake>
+<Mistake wrong="Alimentezi divizorul din altă sursă decât ADC-ul">5 V de la USB variază între circa 4,75 și 5,25 V. Folosește aceeași tensiune pentru divizor și referință, ca citirea să fie un raport.</Mistake>
+<Mistake wrong="Alegi un rezistor fix de 1 kΩ ca să ai semnal mai mare">Încălzește senzorul și ajută doar în jurul propriei valori. Potrivește-l cu senzorul la mijlocul domeniului.</Mistake>
+<Mistake wrong="Legi un termocuplu sau o doză de forță direct la ADC">Milivolții înseamnă un cod sau mai puțin. Amplifici întâi sau folosești un convertor precum HX711 sau MAX31855.</Mistake>
+<Mistake wrong="Uiți capătul rece al termocuplului">Măsoară o diferență. O placă încălzită cu 10 °C mută fiecare citire cu 10 °C, dacă nu o măsori.</Mistake>
+</Mistakes>
+
+## Calculează în Python
+
+Celula desenează ieșirea pentru trei rezistoare fixe și afișează sensibilitatea la 25 °C. Schimbă lista de rezistoare și rulează din nou.
+
+<CodeCell title="ntc_divider.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+R0, B, T0 = 10_000.0, 3950.0, 298.15   # NTC: 10 kOhm la 25 C
+VCC = 3.3
+
+def r_ntc(t_c):
+    return R0 * np.exp(B * (1 / (t_c + 273.15) - 1 / T0))
+
+def v_out(t_c, r_fixed):
+    rs = r_ntc(t_c)
+    return VCC * rs / (rs + r_fixed)
+
+t = np.linspace(-20, 120, 300)
+for rf in [2_200, 10_000, 47_000]:
+    s = (v_out(25.01, rf) - v_out(24.99, rf)) / 0.02
+    print(f"R fix = {rf:6d} ohm: {s * 1000:6.1f} mV/C la 25 C, {s / VCC * 1023:5.1f} coduri/C")
+    plt.plot(t, v_out(t, rf), label=f"{rf / 1000:g} kOhm")
+
+plt.xlabel("temperatura (C)")
+plt.ylabel("Vout (V)")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="st-ntc-resistance" title="Rezistența termistorului NTC">
+
+Scrie `ntc_resistance(t_c, r0=10000, beta=3950)` care întoarce rezistența în ohmi a unui termistor NTC la `t_c` grade Celsius. Folosește ecuația Beta cu temperatura de referință 25 °C, adică 298,15 K. Folosește `np.exp`.
+
+<Starter>
+
+```python
+import numpy as np
+
+def ntc_resistance(t_c, r0=10000, beta=3950):
+    # codul tău aici
+    return r0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(ntc_resistance(25), 10000), "la 25 C are valoarea de referință")
+check(lambda: close(ntc_resistance(0), 33620.6, tol=1e-4), "la 0 C un NTC de 10 kOhm are circa 33,6 kOhm")
+check(lambda: close(ntc_resistance(100), 697.5, tol=1e-3), "la 100 C are circa 698 ohmi")
+check(lambda: ntc_resistance(50) < ntc_resistance(20), "mai cald înseamnă rezistență mai mică")
+check(lambda: close(ntc_resistance(25, r0=100000, beta=4250), 100000), "o componentă de 100 kOhm are 100 kOhm la 25 C")
+```
+
+</Tests>
+
+<Hint>Treci întâi în kelvini: T = t_c + 273.15.</Hint>
+
+<Hint>Apoi r0 * np.exp(beta * (1 / T - 1 / 298.15)).</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def ntc_resistance(t_c, r0=10000, beta=3950):
+    t = t_c + 273.15
+    return r0 * np.exp(beta * (1 / t - 1 / 298.15))
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="st-code-to-temp" title="De la codul ADC la temperatură">
+
+Un termistor NTC (10 kΩ la 25 °C, B = 3950 K) este legat între intrarea ADC-ului și masă. Un rezistor fix `r_fixed` merge de la 3,3 V la intrare. ADC-ul are 10 biți și o referință de 3,3 V. Scrie `temp_from_code(code, r_fixed=10000)` care întoarce temperatura în grade Celsius.
+
+<Starter>
+
+```python
+import numpy as np
+
+def temp_from_code(code, r_fixed=10000):
+    v = code * 3.3 / 1023
+    r = 0  # rezistența senzorului, din divizor
+    # temperatura, din ecuația Beta rezolvată pentru T
+    return 25
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(temp_from_code(310), 45.0, tol=1e-3), "codul 310 înseamnă 1,00 V, 4348 ohmi, 45,0 C")
+check(lambda: close(temp_from_code(512), 24.96, tol=1e-3), "codul 512 este puțin sub 25 C")
+check(lambda: close(temp_from_code(700), 8.55, tol=1e-3), "codul 700 înseamnă circa 8,6 C")
+check(lambda: temp_from_code(200) > temp_from_code(300), "un cod mai mic înseamnă un senzor mai cald")
+```
+
+</Tests>
+
+<Hint>Rezistența senzorului este r = r_fixed * v / (3.3 - v).</Hint>
+
+<Hint>Apoi 1 / T = 1 / 298.15 + np.log(r / 10000) / 3950, cu T în kelvini. La final scazi 273.15.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def temp_from_code(code, r_fixed=10000):
+    v = code * 3.3 / 1023
+    r = r_fixed * v / (3.3 - v)
+    t = 1 / (1 / 298.15 + np.log(r / 10000) / 3950)
+    return t - 273.15
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="st-adc-code"
+  question="Un ADC de 10 biți cu referință de 3,3 V citește 1,00 V. Ce cod dă?"
+  options={["100", "310", "512", "1000"]}
+  answer={1}
+  explanation="N = 1,00 / 3,3 · 1023 = 310. Jumătate din referință, 1,65 V, ar da circa 512."
+/>
+
+<KeyIdeas>
+
+- Un senzor transformă o mărime fizică într-un semnal electric. Senzorii generatori produc o tensiune, cei rezistivi au nevoie de un divizor.
+- Un termistor NTC urmează ecuația Beta $R = R_0 \, e^{B(1/T - 1/T_0)}$, cu $T$ în kelvini: o componentă de 10 kΩ are 33,6 kΩ la 0 °C și 3,59 kΩ la 50 °C.
+- Un divizor transformă o rezistență în tensiune, $V_{out} = V_{cc} \, R_s / (R_s + R_f)$. Un ADC de 10 biți transformă 0 până la 3,3 V în codurile 0 până la 1023, circa 3,23 mV pe cod.
+- Divizorul este cel mai sensibil acolo unde rezistorul fix este egal cu rezistența senzorului, $|S| = V_{cc} B / (4T^2)$. Alege-l pentru mijlocul domeniului.
+- Termocuplurile, mărcile tensometrice și microfoanele dau milivolți sau mai puțin, circa un cod ADC. Au nevoie de un amplificator sau de un convertor dedicat.
+
+</KeyIdeas>

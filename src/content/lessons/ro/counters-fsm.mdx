@@ -1,0 +1,722 @@
+Un bistabil stochează un bit. Pune câteva împreună, trimite-le ieșirile înapoi printr-o logică, iar circuitul trece printr-o succesiune de stări la fiecare front de ceas. Fără intrări, succesiunea este un numărător. Cu intrări, este un automat cu stări finite, circuitul din spatele semafoarelor, al automatelor de vânzare și al oricărui protocol serial.
+
+Le întâlnești pe amândouă în orice aparat cu ceas. Un ceas cu cuarț divide 32 768 Hz până la un impuls pe secundă, Timer1 de pe un Arduino numără ca să dea o întrerupere pe secundă, iar UART-ul unui ESP32 este un mic automat care așteaptă bitul de start și numără 8 biți de date. Lecția le construiește pe amândouă, de la bistabilul T din lecția trecută până la un semafor scris în Python.
+
+<LessonMap recap={["Un bistabil T cu T = 1 comută la fiecare front și înjumătățește frecvența", "Un bistabil D încarcă D pe frontul crescător al ceasului", "Perioada de ceas trebuie să cuprindă $t_{cq} + t_{logic} + t_{su}$", "Puterile lui doi și $\\log_2$: $2^{10} = 1024$"]}>
+<Stage icon="🔢" title="Numărarea cu bistabile">Numărătorul asincron și valorile lui greșite</Stage>
+<Stage icon="🎼" title="Numărătoare sincrone">Toți biții se schimbă pe același front</Stage>
+<Stage icon="➗" title="Numărătoare modulo N">Numeri până la N și divizi o frecvență</Stage>
+<Stage icon="🎲" title="Automate cu stări finite">Stări, tranziții, Moore și Mealy</Stage>
+<Stage icon="🚦" title="Un semafor">Un automat de la tabel la ecuații</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">Timer Arduino, CD4017, BCD, buton</Stage>
+<Stage icon="🐍" title="Python">Numărătoare și detectoare în cod</Stage>
+</LessonMap>
+
+<Photos lesson="counters-fsm" />
+
+## Numărarea cu bistabile
+
+<Columns>
+<Column>
+
+Un bistabil T cu T = 1 comută la fiecare front crescător, deci ieșirea lui are jumătate din frecvența ceasului. Folosește ieșirea lui negată, $\overline{Q}$, drept ceas pentru un al doilea bistabil și obții un sfert din frecvență. Patru etaje dau $f/2$, $f/4$, $f/8$ și $f/16$.
+
+Citește cele patru ieșiri ca număr binar, $Q_3 Q_2 Q_1 Q_0$, și vei vedea că numără 0, 1, 2, până la 15, apoi o ia de la capăt. Etajul $k$ comută când etajul $k-1$ coboară de la 1 la 0, adică exact când un transport binar trece la bitul următor. Frontul descrescător al lui $Q$ este un front crescător al lui $\overline{Q}$. Dacă dai fiecărui etaj ceasul din $Q$, lanțul numără invers: 15, 14, 13 și așa mai departe.
+
+</Column>
+<Column>
+
+<Analogy title="Rotițele unui kilometraj mecanic" icon="🚗" limits="O rotiță de kilometraj are 10 poziții. Un bistabil are 2.">
+
+Fiecare rotiță o împinge pe următoarea cu un pas doar când trece de la 9 la 0. La trecerea de la 0999 la 1000 vezi trei rotițe întorcându-se una după alta, înainte să se miște ultima. Un numărător asincron face la fel, în baza 2.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Lanțul de n bistabile T" kind="explain" def="Într-un lanț de bistabile T cu intrarea menținută la 1, fiecare etaj divizează cu 2 frecvența etajului anterior. Cele $n$ etaje parcurg în binar $2^n$ stări, deci lanțul este în același timp numărător și divizor de frecvență." tex="f_{Q_k} = \frac{f_{clk}}{2^{k+1}} \qquad \text{stări} = 2^n" symbols={[["f_{clk}", "ceasul de intrare", "Hz"], ["f_{Q_k}", "frecvența ieșirii $Q_k$", "Hz"], ["n", "numărul de etaje", ""]]}>
+
+Cristalul unui ceas de mână oscilează la 32 768 Hz $= 2^{15}$ Hz. Cincisprezece etaje îl divid exact la 1 Hz.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Timpul de stabilizare al numărătorului asincron" kind="explain" def="Într-un numărător asincron, fiecare bistabil este comandat de ieșirea celui anterior, astfel încât o schimbare se propagă de la un etaj la altul cu câte o întârziere ceas-ieșire. Cazul cel mai defavorabil apare când comută toate cele $n$ etaje; pe durata propagării, ieșirile indică pentru scurt timp valori intermediare eronate." tex="t_{stab} = n \cdot t_{cq}" symbols={[["t_{stab}","timpul de stabilizare, în cazul cel mai defavorabil","s"],["n","numărul de etaje care comută",""],["t_{cq}","întârzierea ceas-ieșire a unui bistabil","s"]]}>
+
+Cu 10 ns pe etaj, trecerea de la 7 la 8 pe 4 biți durează 40 ns, pentru că toate cele patru etaje comută unul după altul.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Acesta este un <Term id="ripple-counter">numărător asincron</Term> (ripple): schimbarea se propagă din etaj în etaj, iar fiecare etaj își adaugă propria întârziere. Pe drum ieșirile arată numere greșite.
+
+<Steps title="De la 7 la 8 într-un numărător asincron">
+<Step title="La 10 ns după front">$Q_0$ coboară: 0111 devine 0110, adică 6.</Step>
+<Step title="20 ns">$Q_1$ coboară: 0100, adică 4.</Step>
+<Step title="30 ns">$Q_2$ coboară: 0000, adică 0.</Step>
+<Step title="40 ns">$Q_3$ trece pe 1: 1000, adică 8. Numărul este din nou corect.</Step>
+</Steps>
+
+O logică ce citește numărul în acele 30 ns vede 6, 4 și 0. La un divizor de frecvență nimeni nu se uită la biții intermediari, deci un numărător asincron este în regulă. Pentru orice circuit care decodifică numărul, nu este.
+
+<InShort>Etajele T legate în lanț divid fiecare cu 2 și numără în binar. Într-un numărător asincron schimbarea trece din etaj în etaj, deci numărul arată valori greșite timp de $n \cdot t_{cq}$.</InShort>
+
+## Numărătoare sincrone
+
+<Columns>
+<Column>
+
+Un <Term id="synchronous-counter">numărător sincron</Term> dă tuturor bistabilelor același ceas. Fiecare decide din numărul actual dacă va comuta la frontul următor. Toți biții se schimbă atunci împreună, la o întârziere de bistabil după front, deci numărul trece direct de la 7 la 8.
+
+</Column>
+<Column>
+
+<Analogy title="Un cor cu dirijor" icon="🎼" limits="Coriștii pot asculta și se pot corecta. Bistabilele acționează doar pe front, cu ce au văzut chiar înainte de el.">
+
+Într-un numărător asincron fiecare corist îl așteaptă pe cel dinainte. Într-un numărător sincron toți urmăresc mâna dirijorului și intră pe aceeași bătaie. Fiecare a stabilit dinainte dacă trebuie să cânte.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Ce bit comută când aduni 1">
+<Step title="Bitul 0 comută mereu">
+
+Adunarea cu 1 inversează mereu bitul cel mai de jos, deci $T_0 = 1$.
+
+</Step>
+<Step title="Transportul trece peste biții de 1">
+
+Bitul 1 se inversează când bitul 0 produce transport, adică atunci când $Q_0 = 1$. Deci $T_1 = Q_0$.
+
+</Step>
+<Step title="Regula generală">
+
+Un bit se inversează când toți biții de sub el sunt 1, pentru că doar atunci ajunge transportul la el. De la 0111 la 1000 se inversează biții 0 până la 3.
+
+</Step>
+<Step title="Verificare cu 0101">
+
+$T_0 = 1$, $T_1 = Q_0 = 1$, $T_2 = Q_0 Q_1 = 0$, $T_3 = 0$. Se inversează biții 0 și 1: 0110, adică 6. Corect.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Intrările T ale numărătorului sincron" kind="explain" def="Într-un numărător binar sincron, toate bistabilele primesc același semnal de ceas. Bitul cel mai puțin semnificativ basculează la fiecare front, iar orice alt bit basculează numai când toți biții de rang inferior sunt 1, adică atunci când la el ajunge transportul." tex="T_0 = 1 \qquad T_k = Q_0\,Q_1 \cdots Q_{k-1}" symbols={[["T_k", "intrarea de comutare a bitului $k$", "bit"], ["Q_j", "valoarea actuală a bitului $j$", "bit"]]}>
+
+Pe 4 biți: $T_1 = Q_0$, $T_2 = Q_0 Q_1$, $T_3 = Q_0 Q_1 Q_2$. Costul îl reprezintă porțile AND, al căror număr crește cu numărul de biți.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Frecvența maximă a numărătorului sincron" kind="explain" def="Drumul critic al unui numărător sincron pornește de la ieșirea unui bistabil, trece prin poarta ȘI și ajunge la intrarea T a bistabilului următor. Perioada ceasului trebuie să acopere întârzierea bistabilului, întârzierea porții și timpul de prestabilire. Formula presupune că fiecare intrare T este comandată de o singură poartă ȘI, nu de un lanț de porți." tex="f_{\max} = \frac{1}{t_{cq} + t_{AND} + t_{su}}" symbols={[["f_{\\max}","frecvența maximă a ceasului","Hz"],["t_{cq}","întârzierea ceas-ieșire a bistabilului","s"],["t_{AND}","întârzierea porții ȘI","s"],["t_{su}","timpul de prestabilire (setup)","s"]]}>
+
+Cu câte 10 ns pentru fiecare termen: $1 / 30\ \text{ns} = 33$ MHz. Toate ieșirile se schimbă la un $t_{cq}$ după front, fără valori intermediare eronate.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Compare title="Asincron sau sincron?" options={["Numărător asincron", "Numărător sincron"]} rows={[["Ceasul fiecărui etaj", "ieșirea etajului dinainte", "ceasul comun"], ["Logică în plus", "niciuna", "porți AND pentru intrările T"], ["Biții se schimbă", "unul după altul", "împreună"], ["Valori greșite la stabilizare", "da, până la n · t_cq", "nu"], ["Potrivit pentru", "divizarea frecvenței", "orice circuit care decodifică numărul"]]} verdict="Folosește un numărător asincron doar când nimeni nu citește biții intermediari. Altfel folosește unul sincron, ca orice temporizator de microcontroler." />
+
+Comută demonstrația între asincron și sincron și compară rândul cu numărul. În modul asincron fiecare etaj comută aici la o optime de perioadă după cel dinainte, ca valorile greșite să fie destul de late ca să se vadă. Sunt marcate cu roz.
+
+<FlipFlopLab mode="counter" />
+
+<Callout type="exercise" title="Trei experimente cu numărătorul">
+
+1. În modul sincron cu N = 16, câte perioade de ceas îi trebuie lui $Q_3$ pentru o perioadă proprie? Compară cu eticheta de lângă el.
+2. Treci în modul asincron și găsește trecerea de la 7 la 8 în lista de valori de sub diagramă.
+3. Pune N = 10. Ce valori atinge numărul? În câte din cele 10 perioade este $Q_3$ pe 1?
+
+</Callout>
+
+<InShort>Un numărător sincron dă ceas tuturor bistabilelor deodată. Bitul $k$ comută când toți biții de sub el sunt 1, deci numărul nu trece niciodată prin valori greșite.</InShort>
+
+## Numărătoare modulo N și divizarea frecvenței
+
+<Columns>
+<Column>
+
+Un <Term id="modulo-n-counter">numărător modulo N</Term> numără de la 0 la $N - 1$ și apoi revine la 0. Un numărător zecimal (decadic) este modulo 10: numără de la 0 la 9, folosește 4 bistabile și nu trece niciodată prin cele 6 stări de la 10 la 15.
+
+</Column>
+<Column>
+
+<Analogy title="Limba orelor de pe cadran" icon="🕛" limits="Cadranul numără de la 1 la 12. Un numărător numără de la 0 la N - 1.">
+
+După 12 vine din nou 1, nu 13. Limba orelor este un numărător modulo 12, iar limba minutelor un numărător modulo 60 care îi dă ceasul o dată pe tură.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Două feluri de a te opri la N">
+<Step title="Sincron: încarci 0 după N - 1">
+
+Logica detectează $N - 1$ și face starea următoare 0. Numărul trece curat de la $N - 1$ la 0, pe front.
+
+</Step>
+<Step title="Asincron: ștergi la N">
+
+Un numărător asincron șterge de obicei toate bistabilele imediat ce ieșirile arată N. Deci N apare câteva nanosecunde, ca un impuls scurt, apoi numărătorul este 0.
+
+</Step>
+<Step title="Alegi dimensiunea">
+
+Numărătorul are nevoie de destule bistabile pentru N stări: cel mai mic $n$ pentru care $2^n \ge N$.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Numărul de bistabile și frecvența de ieșire" kind="explain" def="Un numărător modulo $N$ necesită cel mai mic număr de bistabile care oferă cel puțin $N$ stări. Folosit ca divizor de frecvență, el produce o perioadă a semnalului de ieșire la fiecare $N$ perioade de ceas." tex="n = \lceil \log_2 N \rceil \qquad f_{out} = \frac{f_{clk}}{N}" symbols={[["N","modulul numărătorului, numărul de stări",""],["n","numărul de bistabile",""],["f_{clk}","frecvența ceasului","Hz"],["f_{out}","frecvența semnalului de ieșire","Hz"],["\\lceil x \\rceil","$x$ rotunjit în sus la cel mai apropiat întreg",""]]}>
+
+Pentru a obține 1 kHz dintr-un ceas de 50 MHz, $N = 50\,000$. $2^{15} = 32\,768$ nu ajunge, iar $2^{16} = 65\,536$ ajunge, deci sunt necesare 16 bistabile.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Factorul de umplere al bitului cel mai semnificativ" kind="def" def="Factorul de umplere al unui semnal dreptunghiular este fracțiunea din perioadă în care semnalul are valoarea 1. Pentru bitul cel mai semnificativ al unui numărător binar modulo $N$, el este numărul stărilor în care acest bit este 1, împărțit la $N$; valoarea este exact 50 % numai dacă $N$ este o putere a lui 2." tex="D = \frac{\text{stări cu } Q_{sus} = 1}{N}" symbols={[["D","factorul de umplere","%"],["Q_{sus}","bitul cel mai semnificativ","bit"],["N","modulul numărătorului",""]]}>
+
+Într-un numărător zecimal, $Q_3$ este 1 doar în stările 8 și 9: 2 din 10 stări, deci 20 %. Frecvența lui este tot $f_{clk}/10$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Quiz
+  id="cfsm-mod60"
+  question="Câte bistabile are nevoie un numărător care numără secundele unui minut, de la 0 la 59?"
+  options={["5", "6", "7", "60"]}
+  answer={1}
+  explanation="Are nevoie de 60 de stări. 2 la puterea 5 înseamnă 32, prea puține. 2 la puterea 6 înseamnă 64, suficiente, deci 6 bistabile."
+/>
+
+<InShort>Un numărător modulo N are nevoie de $\lceil \log_2 N \rceil$ bistabile și divide frecvența ceasului cu N. Bitul de sus are factor de umplere de 50 % doar când N este o putere a lui 2.</InShort>
+
+## Automate cu stări finite
+
+<Columns>
+<Column>
+
+Un numărător urmează mereu același drum. Adaugă intrări și starea următoare poate depinde de ele. Acesta este un <Term id="finite-state-machine">automat cu stări finite</Term> (FSM): un set fix de stări păstrate în bistabile, o logică ce calculează starea următoare din starea actuală și din intrări, și o logică ce calculează ieșirile. La fiecare front de ceas, registrul de stare încarcă starea următoare.
+
+O <Term id="state-diagram">diagramă de stări</Term> desenează fiecare stare ca un cerc și fiecare tranziție ca o săgeată, etichetată cu intrarea care o produce. Aceeași informație sub formă de tabel este tabelul de stări. Cu $n$ bistabile, automatul poate avea până la $2^n$ stări.
+
+</Column>
+<Column>
+
+<Analogy title="Un joc de societate" icon="🎲" limits="Un joc de societate poate fi aleator. Un automat este determinist: aceeași stare și aceeași intrare dau mereu aceeași stare următoare.">
+
+Căsuța pe care stai este starea. Zarul aruncat este intrarea. Regulile spun unde mergi mai departe, iar unele căsuțe îți cer să faci ceva: acelea sunt ieșirile.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Proiectarea unui automat">
+<Step title="Enumeri stările">
+
+Scrii ce trebuie să țină minte automatul, câte o stare pentru fiecare situație. Pentru un detector de 101: nimic văzut, „1”, „10”, „101”.
+
+</Step>
+<Step title="Desenezi tranzițiile">
+
+Pentru fiecare stare și fiecare valoare a intrării spui unde merge automatul. Fiecare săgeată trebuie să existe, și pentru intrările pe care nu le aștepți.
+
+</Step>
+<Step title="Codifici stările">
+
+Dai fiecărei stări un cod binar. Codul binar folosește cele mai puține bistabile; one-hot folosește câte un bistabil pe stare și o logică mai simplă; Gray schimbă un singur bit pe pas.
+
+</Step>
+<Step title="Scrii ecuațiile">
+
+Din tabelul de stări scrii fiecare bit de stare următoare și fiecare ieșire ca funcție de biții de stare și de intrări. Minimizezi cu o diagramă Karnaugh.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Automatul Moore" kind="def" def="Automatul Moore este un automat secvențial ale cărui ieșiri depind numai de starea curentă. Intrările influențează numai starea următoare, deci ieșirile se modifică la frontul de ceas care urmează schimbării intrărilor." tex="S^+ = \delta(S, X) \qquad Y = \lambda(S)" symbols={[["S","starea actuală",""],["S^+","starea următoare",""],["X","intrările",""],["Y","ieșirile",""],["\\delta","funcția de tranziție (logica stării următoare)",""],["\\lambda","funcția de ieșire",""]]}>
+
+Ieșirile depind doar de stare, deci se pot schimba doar după un front de ceas.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Automatul Mealy" kind="def" def="Automatul Mealy este un automat secvențial ale cărui ieșiri depind atât de starea curentă, cât și de valorile curente ale intrărilor. El reacționează în aceeași perioadă de ceas și necesită de obicei mai puține stări decât un automat Moore echivalent." tex="S^+ = \delta(S, X) \qquad Y = \lambda(S, X)" symbols={[["S","starea actuală",""],["S^+","starea următoare",""],["X","intrările",""],["Y","ieșirile",""],["\\delta","funcția de tranziție (logica stării următoare)",""],["\\lambda","funcția de ieșire, care depinde și de intrări",""]]}>
+
+Ieșirile depind și de intrări, deci reacționează în aceeași perioadă de ceas, cu un front mai devreme decât la automatul Moore.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Compare
+  title="Moore sau Mealy?"
+  options={["Automat Moore", "Automat Mealy"]}
+  rows={[["Ieșirile depind de", "Doar de stare", "De stare și de intrări"], ["În diagrama de stări", "Scrise în fiecare cerc", "Scrise pe fiecare săgeată, ca intrare / ieșire"], ["Ieșirea răspunde la o intrare", "La următorul front de ceas", "Imediat, în aceeași perioadă de ceas"], ["Detectarea secvenței 101", "4 stări", "3 stări"], ["Impulsuri parazite la ieșire", "Niciunul între fronturi", "Posibile, dacă intrările au impulsuri parazite"]]}
+  verdict="Un automat Moore se verifică mai ușor, iar ieșirile lui se schimbă doar pe fronturi de ceas. Un automat Mealy are nevoie de mai puține stări și răspunde cu un tact mai devreme."
+/>
+
+Un <Term id="moore-machine">automat Moore</Term> care detectează secvența de biți 101 într-un flux serial ține minte cât din secvență a văzut: nimic (S0), „1” (S1), „10” (S2) sau „101” (S3, ieșire 1). Un <Term id="mealy-machine">automat Mealy</Term> are nevoie doar de primele trei. Când se află în „10” și intrarea este 1, dă ieșirea 1 pe acea săgeată, în aceeași perioadă de ceas.
+
+<InShort>Un automat cu stări finite este un registru de stare plus logica pentru starea următoare și pentru ieșiri. Ieșirile Moore vin doar din stare; ieșirile Mealy folosesc și intrările.</InShort>
+
+## Un semafor
+
+<Columns>
+<Column>
+
+Un semafor de tipul celor din Germania sau Marea Britanie trece prin verde, galben, roșu, apoi roșu și galben împreună, apoi din nou verde. Intrarea $t$ vine de la un temporizator și este 1 când lumina actuală a stat aprinsă destul. Ieșirile sunt cele trei lămpi. Lămpile depind doar de stare, deci este un automat Moore.
+
+Patru stări cer două bistabile, $q_1 q_0$. Codificarea urmează un <Term id="gray-code">cod Gray</Term>, în care la fiecare pas se schimbă un singur bit: G = 00, Y = 01, R = 11, RY = 10. Literele vin din engleză (green, yellow, red), ca în codul de mai jos.
+
+</Column>
+<Column>
+
+| Starea | $q_1 q_0$ | Lămpi aprinse | Următoarea dacă $t = 0$ | Următoarea dacă $t = 1$ |
+|---|---|---|---|---|
+| G | 00 | verde | G (00) | Y (01) |
+| Y | 01 | galben | Y (01) | R (11) |
+| R | 11 | roșu | R (11) | RY (10) |
+| RY | 10 | roșu și galben | RY (10) | G (00) |
+
+</Column>
+</Columns>
+
+Ecuațiile se citesc din tabel. Cu $t = 0$ starea rămâne. Cu $t = 1$, noul $q_1$ este egal cu vechiul $q_0$, iar noul $q_0$ este negatul vechiului $q_1$.
+
+<Columns>
+<Column>
+
+<Formula title="Ecuațiile de tranziție ale semaforului" kind="explain" def="Ecuațiile de tranziție ale semaforului determină faza în care trece acesta la următorul front de ceas. Cât timp $t = 0$ faza se păstrează, iar pentru $t = 1$ semaforul trece în faza următoare; codificarea stărilor este aleasă astfel încât la fiecare tranziție să se schimbe un singur bit." tex="q_1^+ = \overline{t}\,q_1 + t\,q_0 \qquad q_0^+ = \overline{t}\,q_0 + t\,\overline{q_1}" symbols={[["t", "intrarea de la temporizator, 1 când a expirat timpul", "bit"], ["q_1, q_0", "biții de stare", "bit"]]}>
+
+Verifică R: $q_1 q_0 = 11$ și $t = 1$ dau $q_1^+ = q_0 = 1$ și $q_0^+ = \overline{q_1} = 0$, deci 10, adică RY.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Ecuațiile de ieșire ale semaforului" kind="explain" def="Ecuațiile de ieșire ale semaforului indică lămpile aprinse în fiecare stare. Ele depind numai de cei doi biți de stare, deci semaforul este un automat Moore." tex="\text{roșu} = q_1 \qquad \text{galben} = q_1 \oplus q_0 \qquad \text{verde} = \overline{q_1}\,\overline{q_0}" symbols={[["q_1, q_0","biții de stare","bit"],["\\oplus","SAU-exclusiv (XOR): 1 când biții diferă",""]]}>
+
+Galbenul este aprins în Y (01) și în RY (10), exact unde cei doi biți diferă.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<CodeCell title="traffic_light.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+STATES = {"G": (0, 0), "Y": (0, 1), "R": (1, 1), "RY": (1, 0)}   # (q1, q0), Gray code
+TIME = {"G": 5, "Y": 2, "R": 4, "RY": 1}                          # clock periods in each state
+NAME = {code: s for s, code in STATES.items()}
+
+def next_state(q1, q0, t):
+    n1 = (q1 and not t) or (t and q0)
+    n0 = (q0 and not t) or (t and not q1)
+    return int(n1), int(n0)
+
+def lamps(q1, q0):
+    return {"red": q1, "yellow": q1 ^ q0, "green": int(not q1 and not q0)}
+
+q1, q0, timer = 0, 0, 0
+names, lights = [], []
+for clock in range(24):
+    name = NAME[(q1, q0)]
+    names.append(name)
+    lights.append(lamps(q1, q0))
+    t = int(timer == TIME[name] - 1)   # the timer says: time is up
+    timer = 0 if t else timer + 1
+    q1, q0 = next_state(q1, q0, t)
+
+print(" ".join(names))
+print("one full cycle:", sum(TIME.values()), "clock periods")
+
+fig, ax = plt.subplots(figsize=(8, 2.5))
+for k, color in enumerate(["green", "yellow", "red"]):
+    on = np.array([l[color] for l in lights])
+    ax.step(range(24), on * 0.7 + k, where="post", color=color, lw=2)
+ax.set_yticks([0.35, 1.35, 2.35])
+ax.set_yticklabels(["green", "yellow", "red"])
+ax.set_xlabel("clock period (1 s each)")
+plt.show()
+```
+
+</CodeCell>
+
+<Callout type="exercise" title="Două experimente cu semaforul">
+
+1. Celula afișează starea din fiecare perioadă de ceas. Cu 5, 2, 4 și 1 perioade pe stare, un ciclu complet durează 12 perioade, deci în 24 de perioade ciclul apare de două ori. Schimbă `TIME` astfel încât verdele să dureze 8 perioade: cât durează acum un ciclu?
+2. Înlocuiește codul Gray cu cel binar, R = 10 și RY = 11. Mai merg ecuațiile din `next_state`?
+
+</Callout>
+
+<InShort>Tabelul de stări dă direct ecuațiile de stare următoare și de ieșire. Un cod Gray le scurtează, pentru că la fiecare pas se schimbă un singur bit.</InShort>
+
+<UseCases title="Unde le întâlnești" intro="Numărătoarele divid și măsoară timpul. Automatele cu stări comandă tot ce trece prin pași.">
+<UseCase sector="Consum" icon="⌚" title="Ceasuri cu cuarț" impact="De la 32 768 Hz la 1 Hz.">Un numărător asincron cu 15 etaje divide frecvența cristalului până la un impuls pe secundă. Numărătoare modulo 60 și modulo 24 țin apoi secundele, minutele și orele.</UseCase>
+<UseCase sector="Telecom" icon="📡" title="Sintetizoare de frecvență" impact="O referință, multe canale.">Un PLL dintr-un aparat radio îi divide frecvența oscilatorului cu un numărător modulo N programabil. Schimbând N, radioul trece pe alt canal.</UseCase>
+<UseCase sector="Calculatoare" icon="🔌" title="Protocoale seriale" impact="Câte un automat pentru fiecare interfață.">Un receptor UART așteaptă bitul de start, numără 8 biți de date, apoi verifică bitul de stop. Fiecare pas este o stare a unui automat mic.</UseCase>
+<UseCase sector="Industrie" icon="🚦" title="Semafoare, lifturi, automate de vânzare" impact="Pași care urmează reguli.">Fiecare trece prin stări fixe și reacționează la butoane, senzori sau temporizatoare, exact ce face un automat cu stări finite.</UseCase>
+<UseCase sector="Auto" icon="🚗" title="Poziția motorului" impact="Un numărător găsește unghiul arborelui cotit.">Calculatorul motorului numără dinții unei roți 60-2 de pe arborele cotit. Golul celor doi dinți lipsă resetează numărul, deci fiecare dinte înseamnă 6 grade de rotație.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Patru numărătoare și automate așa cum le-ai construi: într-un temporizator de microcontroler, cu circuite din seria 4000 și în program. Sunt ordonate de la ușor la greu.
+
+<Problem title="Un tact de 1 Hz pe un Arduino de 16 MHz" level={1} given={["ATmega328P la 16 MHz", "Timer1: numărător de 16 biți, modul CTC", "prescalere 1, 8, 64, 256, 1024"]} find={["prescalerul", "valoarea din OCR1A"]}>
+<Step title="Timer1 este modulo N">
+
+În modul CTC numără de la 0 până la OCR1A, apoi revine la 0, deci $N = \text{OCR1A} + 1$. Pe 16 biți, N poate fi cel mult 65 536.
+
+</Step>
+<Step title="Încearcă un prescaler de 64">
+
+$16\ \text{MHz} / 64 = 250\,000$ de impulsuri pe secundă. N ar fi 250 000, mai mult decât 65 536. Nu încape.
+
+</Step>
+<Step title="Încearcă un prescaler de 256">
+
+$16\ \text{MHz} / 256 = 62\,500$ de impulsuri pe secundă. $N = 62\,500$ încape, iar fiecare impuls durează $1 / 62\,500 = 16$ µs.
+
+</Step>
+<Step title="Pune valoarea de comparare">
+
+$\text{OCR1A} = N - 1 = 62\,499$. Numărătorul trece prin valorile de la 0 la 62 499, adică 62 500 de stări, o secundă.
+
+</Step>
+<Step title="Verifică precizia">
+
+Un cristal de ±50 ppm deviază cu până la $50 \cdot 10^{-6} \cdot 86\,400 = 4{,}3$ s pe zi. Multe plăci Uno folosesc un rezonator ceramic de circa ±0,5 %, până la 432 s pe zi. Comută un pin în întrerupere: frecvențmetrul arată 0,5 Hz.
+
+</Step>
+<Answer>Prescaler 256 și OCR1A = 62 499. Tactul este cât de precis e ceasul: 4,3 s pe zi cu un cristal de 50 ppm.</Answer>
+</Problem>
+
+<Problem title="Lumini care se aprind pe rând cu NE555 și CD4017" level={2} given={["NE555: $R_1 = 1$ kΩ, $R_2 = 68$ kΩ, $C = 10$ µF", "numărătorul zecimal CD4017, 10 ieșiri", "LED-uri roșii, 2,0 V, alimentare 5 V"]} find={["frecvența ceasului", "durata unei ture", "curentul prin LED"]}>
+<Step title="Ceasul cu 555">
+
+$f = \dfrac{1{,}44}{(R_1 + 2R_2)\,C} = \dfrac{1{,}44}{137\ \text{k}\Omega \cdot 10\ \mu\text{F}} = 1{,}05$ Hz. Fiecare LED stă aprins 0,95 s, iar o tură de 10 LED-uri durează 9,5 s.
+
+</Step>
+<Step title="În interiorul lui CD4017">
+
+Este un numărător Johnson: 5 bistabile în inel, cu ultima ieșire inversată. Succesiunea este 00000, 00001, 00011 până la 11111, apoi 11110, 11100 înapoi la 00000: 10 stări. La fiecare pas se schimbă un singur bit, deci fiecare ieșire este un AND cu 2 intrări între doi biți vecini și nu are niciodată impulsuri parazite.
+
+</Step>
+<Step title="Leagă pinii de comandă">
+
+Leagă resetul (pinul 15) și blocarea ceasului (pinul 13) la masă. Ca să folosești doar 6 LED-uri, leagă ieșirea Q6 la reset: numărătorul se șterge imediat ce ajunge la 6, un numărător modulo 6.
+
+</Step>
+<Step title="Curentul prin LED-uri">
+
+O singură ieșire este pe 1 la un moment dat, deci un singur rezistor de 1 kΩ pe firul comun al catozilor servește toate cele zece LED-uri: $(5 - 2) / 1\ \text{k}\Omega = 3$ mA. Pentru LED-uri mai luminoase, adaugă câte un BC547 pe ieșire.
+
+</Step>
+<Step title="Verifică toleranța">
+
+Condensatorul electrolitic are ±20 %, deci frecvența reală poate fi oriunde între 0,88 Hz și 1,31 Hz. Un cronometru pe 10 ture o măsoară cu o precizie de câteva procente.
+
+</Step>
+<Answer>1,05 Hz, 9,5 s pe tura de 10 LED-uri, 3 mA pe LED printr-un singur rezistor comun de 1 kΩ.</Answer>
+</Problem>
+
+<Problem title="Numărătorul de secunde în BCD pentru afișaj" level={2} given={["două cifre cu 7 segmente, de la 00 la 59", "numărătorul BCD dublu CD4518", "decodoare pentru 7 segmente CD4511"]} find={["bistabilele pe cifră", "cum primește ceasul cifra zecilor", "cum sare de la 5 la 0"]}>
+<Step title="De ce BCD">
+
+În binar ar fi nevoie doar de $\lceil \log_2 60 \rceil = 6$ bistabile, dar atunci o logică trebuie să despartă numărul în două cifre. BCD folosește câte un numărător pe cifră, care merge direct la un CD4511.
+
+</Step>
+<Step title="Unitățile și zecile">
+
+Cifra unităților este un numărător zecimal: 4 bistabile, de la 0 la 9. Cifra zecilor numără de la 0 la 5: ajung 3 bistabile. În total 7 bistabile în loc de 6.
+
+</Step>
+<Step title="Ceasul zecilor">
+
+$Q_3$ al unităților coboară de la 1 la 0 exact când 9 devine 0. Într-un CD4518, această ieșire merge la intrarea de validare a celui de-al doilea numărător, care numără pe acel front descrescător.
+
+</Step>
+<Step title="Saltul de la 5 la 0">
+
+6 este 0110, prima valoare cu $Q_2 = Q_1 = 1$, deci o poartă AND pe $Q_2 Q_1$ comandă resetul. Valoarea 6 apare câteva nanosecunde, ca un impuls scurt pe care un afișaj nu îl poate arăta.
+
+</Step>
+<Step title="Verificare la 59">
+
+59 înseamnă 0101 1001. Secunda următoare aduce unitățile la 0, iar $Q_3$ care coboară duce zecile la 6, care se resetează imediat la 0. Afișajul arată 00, iar un impuls pleacă spre numărătorul de minute.
+
+</Step>
+<Answer>4 bistabile pentru unități, 3 pentru zeci. $Q_3$ al unităților dă ceasul zecilor, iar o poartă AND pe $Q_2 Q_1$ le resetează la 6.</Answer>
+</Problem>
+
+<Problem title="Apăsare scurtă sau lungă: un automat pentru buton" level={3} given={["un buton citit la fiecare 10 ms", "apăsare scurtă: schimbă modul", "apăsare de cel puțin 1 s: oprește aparatul", "vibrațiile contactului până la 30 ms"]} find={["stările și tranzițiile", "biții de stare și de contor", "Moore sau Mealy"]}>
+<Step title="IDLE">
+
+Butonul este eliberat, nu se întâmplă nimic. La apăsare, treci în WAIT și pui contorul la 0.
+
+</Step>
+<Step title="WAIT filtrează vibrațiile">
+
+Dacă butonul este eliberat, înapoi în IDLE. Dacă rămâne apăsat până când contorul ajunge la 3 (30 ms), treci în HELD. O apăsare mai scurtă de 30 ms este ignorată.
+
+</Step>
+<Step title="HELD decide scurt sau lung">
+
+Eliberat înainte ca contorul să ajungă la 100 (1 s): ieșirea SHORT și treci în IDLE. Încă apăsat la 100: ieșirea LONG și treci în LONG.
+
+</Step>
+<Step title="LONG așteaptă eliberarea">
+
+Când butonul este eliberat, treci în IDLE fără nicio ieșire, deci o apăsare nu dă niciodată și SHORT, și LONG.
+
+</Step>
+<Step title="Dimensionare">
+
+Patru stări încap în 2 biți. Contorul are nevoie de 7 biți, pentru că $2^7 = 128 \ge 100$. Ieșirile țin de tranziții, deci este un automat Mealy.
+
+</Step>
+<Answer>Patru stări, IDLE, WAIT, HELD și LONG, pe 2 biți, plus un contor de 7 biți. Un automat Mealy: SHORT apare la eliberare din HELD, LONG la 1 s cât butonul e încă apăsat.</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Un ATmega lucrează la 8 MHz. Timer2, de 8 biți, cu prescaler de 64, trebuie să dea un tact de 1 ms. Ce valoare pui în OCR2A?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$8\ \text{MHz} / 64 = 125\,000$ de impulsuri pe secundă, deci 1 ms înseamnă 125 de impulsuri. $\text{OCR2A} = 125 - 1 = 124$, care încape pe 8 biți (cel mult 255).
+
+</details>
+
+</Column>
+<Column>
+
+Un automat pentru o trecere de pietoni are 6 stări. Câte bistabile îi trebuie cu codificare binară și câte cu codificare one-hot (câte un bistabil pe stare)? Ce se întâmplă cu codurile nefolosite?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+Binar: $\lceil \log_2 6 \rceil = 3$ bistabile, care lasă $8 - 6 = 2$ coduri nefolosite. One-hot: 6 bistabile, cu o logică de stare următoare mai simplă. În ambele cazuri, logica de stare următoare trebuie să ducă orice cod nefolosit într-o stare sigură, de exemplu toate luminile pe roșu. Altfel un impuls parazit poate bloca automatul într-o stare din care nu mai iese.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Scrii N în loc de N - 1 în registrul de comparare">Numărătorul are N stări, de la 0 la N - 1. Cu 62 500 în OCR1A, fiecare secundă durează cu 16 µs prea mult, adică 1,38 s pe zi.</Mistake>
+<Mistake wrong="Un prescaler care lasă N prea mare">N trebuie să încapă în temporizator: cel mult 65 536 pe 16 biți, 256 pe 8 biți. Încearcă un prescaler mai mare.</Mistake>
+<Mistake wrong="Decodifici ieșirile unui numărător asincron">Trec prin valori greșite cât timp se propagă transportul. Folosește un numărător sincron sau citește abia după stabilizare.</Mistake>
+<Mistake wrong="Legi un buton direct la logica de stare următoare">O intrare asincronă poate încălca timpul de setup. Trece-o întâi prin două bistabile de sincronizare.</Mistake>
+<Mistake wrong="Uiți de stările nefolosite">Un impuls parazit poate duce automatul într-un cod neplanificat. Trimite orice cod nefolosit într-o stare sigură.</Mistake>
+<Mistake wrong="Aștepți 50 % de la orice bit de sus">Doar când N este o putere a lui 2. Bitul de sus al unui numărător zecimal stă pe 1 doar 20 % din timp.</Mistake>
+</Mistakes>
+
+## Simulează în Python
+
+Prima celulă rulează un numărător zecimal, arată biții și dimensionează un divizor de la 50 MHz la 1 kHz. Cele două exerciții construiesc valorile asincrone și un detector de secvență.
+
+<CodeCell title="counters.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+def mod_counter(n_mod, clocks):
+    count, out = 0, []
+    for _ in range(clocks):
+        out.append(count)
+        count = 0 if count + 1 >= n_mod else count + 1
+    return np.array(out)
+
+counts = mod_counter(10, 30)
+bits = [(counts >> k) & 1 for k in range(4)]
+print("counts:", counts[:12])
+print("Q3 is high for", int(bits[3][:10].sum()), "of 10 clock periods")
+
+f_clk, f_out = 50e6, 1e3
+N = int(f_clk / f_out)
+print(f"N = {N}, flip-flops needed = {int(np.ceil(np.log2(N)))}")
+
+fig, ax = plt.subplots(figsize=(8, 3))
+for k in range(4):
+    ax.step(range(30), bits[k] * 0.7 + 1.2 * k, where="post", label=f"Q{k}")
+ax.set_yticks([1.2 * k + 0.35 for k in range(4)])
+ax.set_yticklabels([f"Q{k}" for k in range(4)])
+ax.set_xlabel("clock period")
+ax.set_title("decade counter (modulo 10)")
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="cfsm-ripple" title="Valori greșite într-un numărător asincron">
+
+Scrie `ripple_values(count, bits=4)` care întoarce lista valorilor pe care le arată, una după alta, ieșirile unui numărător asincron când frontul de ceas vine la valoarea `count`. Etajul 0 comută primul. Fiecare etaj următor comută doar dacă etajul dinaintea lui tocmai a coborât de la 1 la 0. Ultima valoare din listă este noul număr.
+
+<Starter>
+
+```python
+def ripple_values(count, bits=4):
+    # ignoră propagarea prin etaje: corectează
+    return [(count + 1) % 2 ** bits]
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: ripple_values(4) == [5], "de la 4 se schimbă doar Q0")
+check(lambda: ripple_values(3) == [2, 0, 4], "de la 3: 2, apoi 0, apoi 4")
+check(lambda: ripple_values(7) == [6, 4, 0, 8], "de la 7: 6, 4, 0, apoi 8")
+check(lambda: ripple_values(15) == [14, 12, 8, 0], "de la 15 coboară până la 0")
+```
+
+</Tests>
+
+<Hint>Pornește cu `v = count`. Pentru k = 0, 1, 2, ... inversează bitul k cu `v ^= 1 << k` și adaugă `v` în listă.</Hint>
+
+<Hint>Oprește-te imediat ce bitul inversat a devenit 1: un bit care crește nu dă ceas etajului următor.</Hint>
+
+<Solution>
+
+```python
+def ripple_values(count, bits=4):
+    seen = []
+    v = count
+    for k in range(bits):
+        v ^= 1 << k
+        seen.append(v)
+        if (v >> k) & 1:
+            break
+    return seen
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="cfsm-detect" title="Detectează 101, inclusiv suprapunerile">
+
+Automatul Moore de mai jos caută secvența 101 într-un flux de biți. `detect_101(bits)` întoarce câte o ieșire pentru fiecare bit de intrare: ieșirea stării în care se află automatul după ce bitul a fost preluat. Găsește 101 în `[1, 0, 1]`, dar ratează al doilea 101 din `[1, 0, 1, 0, 1]`, unde cele două secvențe au un 1 comun. Corectează tabelul astfel încât să găsească și secvențele suprapuse.
+
+<Starter>
+
+```python
+NEXT = {
+    ("S0", 0): "S0", ("S0", 1): "S1",
+    ("S1", 0): "S2", ("S1", 1): "S1",
+    ("S2", 0): "S0", ("S2", 1): "S3",
+    ("S3", 0): "S0", ("S3", 1): "S1",
+}
+
+def detect_101(bits):
+    state = "S0"
+    out = []
+    for b in bits:
+        state = NEXT[(state, b)]
+        out.append(1 if state == "S3" else 0)
+    return out
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: detect_101([1, 0, 1]) == [0, 0, 1], "o secvență")
+check(lambda: detect_101([1, 0, 1, 0, 1]) == [0, 0, 1, 0, 1], "două secvențe cu un 1 comun")
+check(lambda: detect_101([1, 1, 0, 1, 1, 0, 1]) == [0, 0, 0, 1, 0, 0, 1], "două secvențe separate")
+check(lambda: detect_101([0, 1, 0, 0, 1, 0, 1]) == [0, 0, 0, 0, 0, 0, 1], "100 nu este 101")
+```
+
+</Tests>
+
+<Hint>În S3 automatul tocmai a văzut 101. Ce stare înseamnă "ultimii biți sunt 10"?</Hint>
+
+<Hint>După 101 vine 0: ultimii doi biți sunt acum 10, deci automatul trebuie să treacă în S2, nu în S0.</Hint>
+
+<Solution>
+
+```python
+NEXT = {
+    ("S0", 0): "S0", ("S0", 1): "S1",
+    ("S1", 0): "S2", ("S1", 1): "S1",
+    ("S2", 0): "S0", ("S2", 1): "S3",
+    ("S3", 0): "S2", ("S3", 1): "S1",
+}
+
+def detect_101(bits):
+    state = "S0"
+    out = []
+    for b in bits:
+        state = NEXT[(state, b)]
+        out.append(1 if state == "S3" else 0)
+    return out
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="cfsm-mealy"
+  question="În ce tip de automat se poate schimba o ieșire imediat ce se schimbă o intrare, fără să aștepte un front de ceas?"
+  options={["Automatul Moore", "Automatul Mealy", "Ambele", "Niciunul"]}
+  answer={1}
+  explanation="O ieșire Mealy se calculează din stare și din intrări, deci urmează imediat intrările. O ieșire Moore depinde doar de stare, care se schimbă doar pe un front de ceas."
+/>
+
+<KeyIdeas>
+
+- Un lanț de bistabile T divide ceasul cu 2 la fiecare etaj și numără în binar. Într-un numărător asincron fiecare etaj dă ceasul următorului, deci numărul trece prin valori greșite până se stabilizează.
+- Un numărător sincron dă ceas tuturor bistabilelor deodată. Bitul $k$ comută când toți biții de sub el sunt 1, deci toți biții se schimbă pe același front.
+- Un numărător modulo N are nevoie de $\lceil \log_2 N \rceil$ bistabile și divide frecvența ceasului cu N. Un temporizator în modul CTC este unul, cu N = valoarea de comparare + 1.
+- Un automat cu stări finite este un registru de stare plus logica pentru starea următoare și pentru ieșiri. Îl descrie o diagramă de stări sau un tabel de stări, iar orice cod nefolosit trebuie să ducă într-o stare sigură.
+- Ieșirile Moore depind doar de stare. Ieșirile Mealy depind și de intrări, deci au nevoie de mai puține stări și reacționează cu un tact mai devreme.
+
+</KeyIdeas>

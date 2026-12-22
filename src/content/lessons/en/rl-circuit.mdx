@@ -1,0 +1,567 @@
+A capacitor fights a change of voltage. A coil fights a change of current. Switch a coil on and its current climbs slowly. Switch it off and it tries to keep the current going, so hard that it can make a spark of thousands of volts. This lesson shows both sides: the time constant that sets the speed, the energy the coil holds, and the one diode that keeps a transistor alive.
+
+You meet coils in every relay board for an Arduino or an ESP32, in solenoid valves, motors and car ignition coils, and in every switch-mode power supply. Each of them needs the same two numbers: how fast the current builds up, and where the stored energy goes when the current is cut.
+
+<LessonMap recap={["Ohm's law: $I = V / R$", "The RC circuit: $\\tau = R C$, 63 % after one $\\tau$", "Power: $P = V \\cdot I$, energy is power times time", "A diode conducts one way, with about 0.7 V across it"]}>
+<Stage icon="🌀" title="What a coil does">Why its current cannot jump</Stage>
+<Stage icon="⚡" title="Switching a coil on">The current climbs with τ = L / R</Stage>
+<Stage icon="🔋" title="Energy in the field">W = ½ L I²</Stage>
+<Stage icon="💥" title="Switching off">The kick and the flyback diode</Stage>
+<Stage icon="🛠️" title="Real problems">Relay, solenoid valve, scope</Stage>
+<Stage icon="🐍" title="Python">Compute and check</Stage>
+</LessonMap>
+
+<Photos lesson="rl-circuit" />
+
+## What a coil does
+
+<Columns>
+<Column>
+
+An <Term id="inductor">inductor</Term>, or coil, is a wire wound in turns, often around an iron or ferrite core. A current through it makes a magnetic field. When the current changes, the field changes, and a changing field induces a voltage in the same turns. That voltage pushes against the change. This is <Term id="self-induction">self-induction</Term>.
+
+How strongly a coil pushes against the change is its <Term id="inductance">inductance</Term> $L$, measured in henries (H). Small coils on a circuit board have from a few microhenries (µH) to a few millihenries (mH). A relay coil is about 0.1 to 1 H.
+
+</Column>
+<Column>
+
+<Analogy title="Water in a long pipe" icon="🚰" limits="Water has mass. The charge in a wire has almost none: the inertia of a coil lives in its magnetic field.">
+
+The current is the flow of water in a long, heavy pipe. A pump pressure (the voltage) cannot start the flow at once: the water must be pushed up to speed. Once it flows, it does not want to stop. Shut a valve fast and the moving water slams into it. Plumbers call this water hammer. A coil does the same thing with current.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="The coil law" kind="explain" def="The voltage across a coil is proportional to how fast its current changes; the factor is the inductance $L$, in henries. A coil therefore opposes sudden changes of current, and an ideal coil carrying a steady current has no voltage across it." tex="v = L\,\frac{di}{dt}" symbols={[["v", "voltage across the coil", "V"], ["L", "inductance", "H"], ["\\dfrac{di}{dt}", "how fast the current changes", "A/s"]]}>
+
+A 10 mH coil whose current rises by 2 A in 1 ms has $v = 0.01 \cdot 2 / 0.001 = 20$ V across it. Make the same change in 1 µs and the voltage is 20 000 V. A steady current, of any size, gives zero volts across an ideal coil.
+
+</Formula>
+
+<Cards cols={3}>
+<Card title="The current cannot jump" icon="🐢">To change the current in an instant you would need an infinite voltage. So the current in a coil always changes gradually.</Card>
+<Card title="At first, a gap" icon="⛔">The moment you switch it on, the coil still carries 0 A. For the rest of the circuit it behaves like an open circuit.</Card>
+<Card title="Settled, a wire" icon="➖">Once the current is steady, $di/dt = 0$ and the coil has 0 V. Only its winding resistance is left.</Card>
+</Cards>
+
+<InShort>A coil sets how fast its current may change: $v = L \, di/dt$. The current itself never jumps.</InShort>
+
+## Switching a coil on
+
+Connect a coil $L$ to a source $V$ through a resistor $R$ and close the switch. What happens follows from the coil law and Kirchhoff's voltage law:
+
+<Steps title="Why the current starts at zero and climbs">
+<Step title="The source voltage is shared">
+
+Round the loop, $V = v_R + v_L = iR + L\,di/dt$. Whatever the resistor takes, the coil no longer has.
+
+</Step>
+<Step title="At first, everything is on the coil">
+
+Just before the switch closed the current was zero, and it cannot jump, so just after it is still zero. The resistor has 0 V, and the coil has the full $V$. The current starts rising at $di/dt = V / L$.
+
+</Step>
+<Step title="The resistor takes over">
+
+As the current grows, $v_R = iR$ grows, so the coil gets less voltage and the current grows more slowly.
+
+</Step>
+<Step title="The end state">
+
+The current settles at $V / R$. The coil has 0 V and acts like a plain wire.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="The time constant" kind="def" def="The time constant of an RL circuit is the inductance divided by the resistance, in seconds. It is the time the coil current needs to reach 63 % of its final value $V/R$. A larger inductance makes it longer, a larger resistance shorter." tex="\tau = \frac{L}{R}" symbols={[["\\tau", "time constant", "s"], ["L", "inductance", "H"], ["R", "total resistance in the loop", "Ω"]]}>
+
+Henries divided by ohms give seconds. Example: 0.5 H and 100 Ω give 5 ms.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Current and coil voltage" kind="explain" def="When a coil in series with a resistor is connected to a constant voltage, the current rises gradually to $V/R$ while the coil voltage falls from $V$ to zero. The current follows the same curve as the capacitor voltage in an RC circuit." tex="i(t) = \frac{V}{R}\left(1 - e^{-t/\tau}\right) \qquad v_L(t) = V\,e^{-t/\tau}" symbols={[["i(t)", "current at time $t$", "A"], ["v_L(t)", "voltage across the coil", "V"], ["V", "source voltage", "V"]]}>
+
+The current climbs like the capacitor voltage in the RC circuit, and the coil voltage falls like the RC current.
+
+</Formula>
+
+</Column>
+</Columns>
+
+These are the same curves as in the RC circuit, with the roles swapped. The <Term id="rl-time-constant">time constant</Term> is now $L / R$, and the same table applies:
+
+<Columns>
+<Column>
+
+| Time | Current | Of the way to V / R |
+|---|---|---|
+| $1\tau$ | $0.632\,V/R$ | 63 % |
+| $2\tau$ | $0.865\,V/R$ | 86 % |
+| $3\tau$ | $0.950\,V/R$ | 95 % |
+| $5\tau$ | $0.993\,V/R$ | 99 % |
+
+A worked example: $V = 12$ V, $R = 100$ Ω and $L = 0.5$ H. Then $\tau = 5$ ms and the final current is 120 mA. At $t = 2$ ms the current is $120 \cdot (1 - e^{-0.4}) = 39.6$ mA and the coil still has $12 \cdot e^{-0.4} = 8.04$ V. After $5\tau = 25$ ms the current is 119 mA.
+
+</Column>
+<Column>
+
+<Compare
+  title="RC or RL?"
+  options={["Capacitor with R", "Coil with R"]}
+  rows={[["Stores energy in", "An electric field", "A magnetic field"], ["Cannot jump", "Its voltage", "Its current"], ["Time constant", "τ = R · C", "τ = L / R"], ["At the first instant it acts as", "A wire", "An open circuit"], ["After 5 τ it acts as", "An open circuit", "A wire"], ["Stored energy", "1/2 · C · V²", "1/2 · L · I²"]]}
+  verdict="The two circuits are mirror images: swap voltage and current, and C and L, and the formulas match."
+/>
+
+</Column>
+</Columns>
+
+<Quiz
+  id="rl-tau"
+  question="A 0.2 H coil is switched onto a 10 V source through 50 Ω. What is the time constant, and what current does it settle at?"
+  options={["4 ms and 0.2 A", "10 s and 0.2 A", "4 ms and 0.5 A", "250 ms and 2 A"]}
+  answer={0}
+  explanation="τ = L / R = 0.2 / 50 = 4 ms. The final current is V / R = 10 / 50 = 0.2 A, because the settled coil acts like a wire."
+/>
+
+<InShort>A larger L makes the coil slower. A larger R makes it faster, the opposite of the RC circuit: the current starts rising at the same rate V / L, but has a smaller final value V / R to reach.</InShort>
+
+## Energy in the magnetic field
+
+<Columns>
+<Column>
+
+While the current rises, the source pushes charge against the coil's voltage, so it does work. That work does not turn into heat in an ideal coil. It is stored in the magnetic field, and the coil gives it back when the current falls.
+
+The <Term id="magnetic-energy">energy of the magnetic field</Term> is why a coil cannot stop its current at once: the energy has to go somewhere first.
+
+</Column>
+<Column>
+
+<Analogy title="A flywheel" icon="🎡" limits="A flywheel keeps its energy for minutes. A coil loses it through its winding resistance in a few time constants once the source is gone.">
+
+Spinning up a heavy flywheel takes effort, and the effort is stored as motion. Try to stop it at once and it pushes back hard. The current in a coil is the speed of the flywheel, and $L$ is its mass.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="Where the energy formula comes from">
+<Step title="Power into the coil">
+
+The power into any part is voltage times current: $p = v \cdot i = L \, i \, \dfrac{di}{dt}$.
+
+</Step>
+<Step title="Add it up while the current grows">
+
+The energy is the power summed over time. Each small step adds $L \, i \, di$, so going from 0 to $I$ gives $W = \int_0^I L \, i \, di$.
+
+</Step>
+<Step title="The result">
+
+$W = \frac{1}{2} L I^2$. Double the current and the energy is four times larger.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Energy in a coil" kind="explain" def="A coil carrying a current stores energy in its magnetic field. The energy grows with the square of the current, and the coil gives it back when the current falls, for example when the circuit is switched off." tex="W = \frac{1}{2}\,L\,I^2" symbols={[["W", "stored energy", "J"], ["L", "inductance", "H"], ["I", "current through the coil", "A"]]}>
+
+The coil of the worked example stores $0.5 \cdot 0.5 \cdot 0.12^2 = 3.6$ mJ at 120 mA. Released in 1 µs, that is 3600 W on average.
+
+</Formula>
+
+</Column>
+<Column>
+
+| Coil | L | I | Energy |
+|---|---|---|---|
+| 12 V relay | 0.2 H | 30 mA | 0.09 mJ |
+| 12 V solenoid valve | 60 mH | 0.5 A | 7.5 mJ |
+| Workshop lamp circuit | 10 H | 83 mA | 35 mJ |
+| Ignition coil, primary | 3 mH | 7 A | 74 mJ |
+
+</Column>
+</Columns>
+
+<InShort>A coil carrying $I$ stores $\frac{1}{2} L I^2$. It is little energy, but it comes out fast when the current is cut.</InShort>
+
+## Switching off and the flyback diode
+
+Now open the switch. The coil current wants to keep flowing, but the path is gone.
+
+<Steps title="What happens at switch-off">
+<Step title="The current must fall">
+
+A transistor turns off in about a microsecond, so the current would have to fall from $I$ to zero in that time.
+
+</Step>
+<Step title="The voltage soars">
+
+In the worked example, 120 mA stopped in 1 µs gives $0.5 \cdot 0.12 / 10^{-6} = 60\,000$ V in theory.
+
+</Step>
+<Step title="Something gives way">
+
+The voltage rises until a spark jumps across the switch contacts or the switching transistor breaks down. This <Term id="inductive-kick">inductive kick</Term> has the opposite polarity to the voltage the coil had while the source drove it.
+
+</Step>
+<Step title="Give the current a path">
+
+A <Term id="flyback-diode">flyback diode</Term> across the coil blocks while the source drives it. At switch-off the coil current turns into the diode and flows round the small loop. The coil voltage is held at about 0.7 V, reversed, and the switch sees the supply plus 0.7 V.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="The kick" kind="explain" def="When the current of a coil is cut suddenly, the coil produces a voltage spike that tries to keep the current flowing. The faster the cut, the higher the spike; it can reach hundreds of volts and destroy the switch unless a freewheeling diode gives the current a path." tex="v \approx L\,\frac{\Delta I}{\Delta t}" symbols={[["\\Delta I", "current that is cut", "A"], ["\\Delta t", "time it takes to cut it", "s"]]}>
+
+A 12 V relay coil of 0.2 H carries 30 mA. Cut off in 1 µs it would try to make 6000 V.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Release time with a clamp" kind="explain" def="A relay drops out only after its coil current has fallen below the release current $I_1$. If the voltage across the coil is allowed to rise to $V_c$ at switch-off, for example with a Zener diode in series with the freewheeling diode, the energy is removed faster and the relay releases sooner." tex="t = \tau \ln \frac{I_0 + V_c/R}{I_1 + V_c/R}" symbols={[["I_0", "current at switch-off", "A"], ["I_1", "current at which the relay drops out", "A"], ["V_c", "clamp voltage across the coil", "V"]]}>
+
+A higher clamp voltage empties the coil faster, but the switch must stand the supply plus $V_c$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+The workshop below has a 6 V battery, a switch, a lamp of 72 Ω, a 10 H coil and a flyback diode. With the switch closed, $\tau = 10 / 72 \approx 0.14$ s and the final current is $6 / 72 \approx 83$ mA.
+
+<CircuitPlayground example="rl" />
+
+<Callout type="exercise" title="Three experiments in the workshop">
+
+1. Close the switch. Does the lamp light at once, or does it brighten over a fraction of a second?
+2. Open the switch and watch the diode. Which way does the current flow through the coil now, and through the diode?
+3. Remove the diode and open the switch again. What does the workshop show across the coil?
+
+</Callout>
+
+<Columns>
+<Column>
+
+<Callout type="warning" title="Every coil you switch needs a path">
+
+A relay, a solenoid or a motor driven by a transistor needs a flyback diode, or another clamp such as a Zener diode. Without it the transistor breaks down at the first switch-off.
+
+</Callout>
+
+The diode has one cost: the current fades slowly, so a relay releases later. When that matters, a Zener diode in series with the flyback diode lets the coil voltage rise to a set value, for example 24 V, and the current falls faster.
+
+</Column>
+<Column>
+
+<Compare title="Three ways to switch off a relay coil" options={["Diode", "Diode and Zener", "Nothing"]} rows={[["Coil voltage", "0.7 V", "24.7 V", "until breakdown"], ["Release", "slow", "fast", "very fast"], ["Switch peak, 12 V supply", "12.7 V", "36.7 V", "above 45 V"], ["Transistor", "safe", "safe if rated", "fails"]]} verdict="A plain diode is the default. Add a Zener when the release time matters." />
+
+</Column>
+</Columns>
+
+<InShort>Cutting a coil current makes a voltage spike. A flyback diode gives the current a path, holds the coil at about 0.7 V and lets the energy fade as heat.</InShort>
+
+<UseCases title="Where you meet this" intro="Anywhere a current flows through turns of wire, the coil slows its changes and stores energy.">
+<UseCase sector="Industry" icon="🔌" title="Relay and solenoid drivers" impact="A flyback diode protects the transistor.">Every relay board has a small diode next to each relay. Without it the transistor that switches the coil would see hundreds of volts at each switch-off.</UseCase>
+<UseCase sector="Automotive" icon="🚗" title="Ignition coil" impact="The kick is used on purpose.">A car ignition coil stores energy while current flows, then a switch cuts it. The kick, multiplied by a second winding, reaches 20 to 40 kV and fires the spark plug.</UseCase>
+<UseCase sector="Energy" icon="🔋" title="Switch-mode power supplies" impact="A coil moves energy in small packets.">A boost converter charges a coil from the input, then lets the coil push its stored energy into the output at a higher voltage, tens of thousands of times per second.</UseCase>
+<UseCase sector="Consumer" icon="🎛️" title="Chokes and filters" impact="A coil smooths a current.">A coil in series with a supply resists fast changes of its current, so it blocks ripple and noise while it passes the steady current.</UseCase>
+<UseCase sector="Robotics" icon="🤖" title="Motor drivers" impact="The H-bridge has four diodes.">A DC motor winding is a coil. Each transistor of an H-bridge has a diode beside it that carries the winding current while the transistor is off.</UseCase>
+<UseCase sector="Automotive" icon="⛽" title="Fuel injectors" impact="Opening time in milliseconds.">An injector is a small solenoid. Its L / R limits how fast the current, and so the magnetic force, builds up. Many engine computers drive it with a high current to open it fast, then with a lower holding current that heats it less.</UseCase>
+</UseCases>
+
+## Worked problems
+
+Every problem below uses the same method: find $\tau$ and the final current, then check what the diode and the switch must stand. They use real parts and their datasheet figures, from easy to hard.
+
+<Problem title="A 12 V relay driven by a BC547" level={1} given={["Songle SRD-12VDC: 400 Ω, about 0.2 H", "12 V supply", "1N4148 across the coil", "pull-in at 75 % of rated voltage"]} find={["$\\tau$", "pull-in time", "what the transistor sees"]}>
+<Step title="Final current and time constant">
+
+$I = 12 / 400 = 30$ mA and $\tau = 0.2 / 400 = 0.5$ ms.
+
+</Step>
+<Step title="When the relay pulls in">
+
+Pull-in at 75 % means $0.75 \cdot 30 = 22.5$ mA. Solve $1 - e^{-t/\tau} = 0.75$: $t = \tau \ln 4 = 0.69$ ms. The armature then needs a few milliseconds to move: the datasheet allows up to 10 ms.
+
+</Step>
+<Step title="Check the diode">
+
+At switch-off the diode carries 30 mA at first. A 1N4148 is rated 150 mA average and 100 V reverse. The coil stores only $0.5 \cdot 0.2 \cdot 0.03^2 = 0.09$ mJ.
+
+</Step>
+<Step title="Check the transistor">
+
+The collector rises to $12 + 0.7 = 12.7$ V. The BC547 allows 45 V and 100 mA. On a scope the collector shows 0.2 V while on, then a clean step to 12.7 V.
+
+</Step>
+<Answer>$\tau$ = 0.5 ms, the coil current reaches pull-in after 0.69 ms, and the transistor sees 12.7 V. [Open it in the workshop](/en/playground?example=rl)</Answer>
+</Problem>
+
+<Problem title="Measuring an unknown coil with a scope" level={2} given={["coil marked 682 (6.8 mH)", "winding: 2.2 Ω", "generator: 0 to 5 V square, 50 Ω output", "100 Ω to ground"]} find={["$L$ from the time constant"]}>
+<Step title="Total resistance">
+
+$R = 50 + 100 + 2.2 = 152.2$ Ω.
+
+</Step>
+<Step title="Choose the frequency">
+
+The expected $\tau$ is $6.8\,\text{mH} / 152.2\,\Omega = 45$ µs. Each half period should last at least $5\tau$, about 225 µs, so 1 kHz (500 µs per half) is right.
+
+</Step>
+<Step title="Read the scope">
+
+The 100 Ω voltage follows the current. It settles at $5 \cdot 100 / 152.2 = 3.29$ V, and 63.2 % of that is 2.08 V. The cursors show the rising edge reaches 2.08 V after 47 µs.
+
+</Step>
+<Step title="Compute and check">
+
+$L = \tau \cdot R = 47\,\mu\text{s} \cdot 152.2\,\Omega = 7.15$ mH, 5 % above the marking and inside a ±10 % tolerance. Forget the 50 Ω of the generator and you get 4.8 mH, a third too low.
+
+</Step>
+<Answer>$L$ = 7.15 mH, within the ±10 % tolerance of the 6.8 mH marking</Answer>
+</Problem>
+
+<Problem title="Releasing the relay faster with a Zener" level={2} given={["the relay above: 30 mA, $\\tau$ = 0.5 ms", "drop-out at 3 mA", "BZX55C24 in series with the 1N4148"]} find={["release time with and without the Zener", "collector peak"]}>
+<Step title="The current while the clamp holds">
+
+The coil now obeys $L \, di/dt = -(iR + V_c)$, so $i(t) = (I_0 + V_c/R)\,e^{-t/\tau} - V_c/R$.
+
+</Step>
+<Step title="Diode only">
+
+$V_c = 0.7$ V, $V_c / R = 1.75$ mA, and $t = 0.5 \cdot \ln(31.75 / 4.75) = 0.95$ ms.
+
+</Step>
+<Step title="With the Zener">
+
+$V_c = 24.7$ V, $V_c / R = 61.75$ mA, and $t = 0.5 \cdot \ln(91.75 / 64.75) = 0.17$ ms.
+
+</Step>
+<Step title="Check the transistor">
+
+The collector now rises to $12 + 24.7 = 36.7$ V, still below the 45 V of the BC547. A 33 V Zener would give 45.7 V and break that limit.
+
+</Step>
+<Answer>The coil current falls to 3 mA in 0.17 ms instead of 0.95 ms, and the collector peaks at 36.7 V</Answer>
+</Problem>
+
+<Problem title="A 12 V solenoid valve held with PWM" level={3} given={["coil: 24 Ω, 60 mH", "IRLZ44N MOSFET", "holds open at 0.2 A", "PWM: 50 %, 20 kHz"]} find={["switch-on time", "holding current and heat", "the diode"]}>
+<Step title="Switch-on">
+
+$I = 12 / 24 = 0.5$ A and $\tau = 0.06 / 24 = 2.5$ ms, so 95 % after $3\tau = 7.5$ ms. The coil heats with $12^2 / 24 = 6$ W.
+
+</Step>
+<Step title="Hold at half the current">
+
+The PWM period, 50 µs, is 50 times shorter than $\tau$, so the coil smooths the current to its average, $0.5 \cdot 12 / 24 = 0.25$ A. That is above the 0.2 A holding current, and the heat falls to $0.25^2 \cdot 24 = 1.5$ W.
+
+</Step>
+<Step title="Ripple">
+
+During each 25 µs on-time the coil has about $12 - 0.25 \cdot 24 = 6$ V, so the current rises by $6 \cdot 25\,\mu\text{s} / 60\,\text{mH} = 2.5$ mA, then falls back.
+
+</Step>
+<Step title="Choose the diode">
+
+The coil stores $0.5 \cdot 0.06 \cdot 0.5^2 = 7.5$ mJ, and the diode must take 0.5 A. A 1N4148 (150 mA) is too small, and a 1N4007 recovers too slowly at 20 kHz. Use a Schottky diode such as the 1N5819 (1 A, 40 V).
+
+</Step>
+<Answer>The current reaches 95 % after about 7.5 ms. The valve is then held at 0.25 A with 1.5 W instead of 6 W, with a 1N5819 across the coil. A multimeter in series reads about 0.25 A.</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+A 24 V contactor coil has 120 Ω and 1.2 H. Find the time constant, the final current, the time to reach 90 % of it, the stored energy, and the voltage the coil would try to make if the current were cut in 10 µs without a diode.
+
+<details>
+<summary>Show the answer</summary>
+
+$\tau = 1.2 / 120 = 10$ ms and $I = 24 / 120 = 0.2$ A. 90 % needs $1 - e^{-t/\tau} = 0.9$, so $t = \tau \ln 10 = 23$ ms. The energy is $W = 0.5 \cdot 1.2 \cdot 0.2^2 = 24$ mJ. Cut in 10 µs: $v = 1.2 \cdot 0.2 / 10^{-5} = 24\,000$ V. A 1N4007 across the coil (1 A, 1000 V) keeps the switch at about 24.7 V.
+
+</details>
+
+</Column>
+<Column>
+
+A 5 V relay module for an Arduino has a coil of 70 Ω and about 30 mH. An Arduino pin may give 20 mA (40 mA absolute maximum). Can the pin drive the coil directly? Find $\tau$ and the stored energy.
+
+<details>
+<summary>Show the answer</summary>
+
+The coil needs $5 / 70 = 71$ mA, far above 40 mA, so no: use a transistor with a flyback diode, as the relay modules do. $\tau = 0.03 / 70 = 0.43$ ms and $W = 0.5 \cdot 0.03 \cdot 0.071^2 = 77$ µJ.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Computing τ = R · L">For a coil it is $L / R$. A larger R makes an RL circuit faster, not slower.</Mistake>
+<Mistake wrong="Fitting the diode the wrong way round">It then shorts the supply each time the transistor turns on. The stripe, the cathode, goes to the end of the coil that is positive while the coil is driven, which is the supply side when the transistor switches the ground side.</Mistake>
+<Mistake wrong="Putting the diode across the transistor">It must sit across the coil, so the coil current has a loop of its own at switch-off.</Mistake>
+<Mistake wrong="Leaving out part of R">The winding resistance and the 50 Ω of a generator are in the loop too. Without them τ and L come out wrong.</Mistake>
+<Mistake wrong="Using a 1N4007 for fast PWM">It recovers too slowly at tens of kilohertz. Use a Schottky or a fast-recovery diode.</Mistake>
+<Mistake wrong="Thinking a coil blocks a steady current">A settled coil is a wire: only its winding resistance limits the current.</Mistake>
+</Mistakes>
+
+## Compute and check it in Python
+
+The cell below computes the worked example: the current rising after switch-on, the voltage across the coil, and the current fading after switch-off if it flows through a path of the same 100 Ω. Change `L` or `R` and run it again.
+
+<CodeCell title="rl.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+V = 12.0     # volts
+R = 100.0    # ohms
+L = 0.5      # henries
+tau = L / R
+I = V / R
+print(f"tau = {tau * 1000:.1f} ms, final current = {I * 1000:.0f} mA")
+print(f"stored energy at full current = {0.5 * L * I**2 * 1000:.2f} mJ")
+for k in (1, 3, 5):
+    print(f"after {k} tau: i = {I * (1 - np.exp(-k)) * 1000:.1f} mA")
+
+t = np.linspace(0, 5 * tau, 300)
+i_on = I * (1 - np.exp(-t / tau))
+v_coil = V * np.exp(-t / tau)
+i_off = I * np.exp(-t / tau)
+
+fig, ax = plt.subplots()
+ax.plot(t * 1000, i_on * 1000, label="i after switch-on (mA)")
+ax.plot(t * 1000, i_off * 1000, "--", label="i after switch-off (mA)")
+ax.set_xlabel("time (ms)")
+ax.set_ylabel("current (mA)")
+ax2 = ax.twinx()
+ax2.plot(t * 1000, v_coil, color="tab:green", label="v across L (V)")
+ax2.set_ylabel("voltage (V)")
+ax.legend(loc="center right")
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="rl-current" title="Current in a coil after switch-on">
+
+Write `rl_current(v, r, l, t)` that returns the current in amperes through a coil of `l` henries, `t` seconds after it is connected to a source of `v` volts through a resistor of `r` ohms. The current was zero before. Use `np.exp` so that `t` can also be an array.
+
+<Starter>
+
+```python
+import numpy as np
+
+def rl_current(v, r, l, t):
+    # your code here
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(rl_current(10, 100, 1.0, 0), 0), "at t = 0 the current is still zero")
+check(lambda: close(rl_current(10, 100, 1.0, 0.01), 0.1 * (1 - np.exp(-1))), "after one time constant it is 63.2 % of V / R")
+check(lambda: rl_current(12, 100, 0.5, 1.0) > 0.1199, "after many time constants it is almost V / R")
+check(lambda: close(rl_current(5, 50, 0.5, np.array([0.0, 0.01])), [0.0, 0.1 * (1 - np.exp(-1))]), "it works on arrays of times")
+```
+
+</Tests>
+
+<Hint>The time constant of a coil is tau = l / r, not r * l.</Hint>
+
+<Hint>Then (v / r) * (1 - np.exp(-t / tau)).</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def rl_current(v, r, l, t):
+    tau = l / r
+    return v / r * (1 - np.exp(-t / tau))
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="rl-energy" title="Energy stored in a coil">
+
+Write `coil_energy(v, r, l)` that returns the energy in joules stored in a coil of `l` henries once its current has settled, when it is connected to `v` volts through `r` ohms.
+
+<Starter>
+
+```python
+def coil_energy(v, r, l):
+    i = v / r
+    # this is not the energy yet: fix it
+    return l * i
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(coil_energy(12, 100, 0.5), 3.6e-3), "12 V, 100 ohms and 0.5 H store 3.6 mJ")
+check(lambda: close(coil_energy(6, 72, 10), 0.5 * 10 * (6 / 72) ** 2), "the lamp circuit of the playground stores about 35 mJ")
+check(lambda: close(coil_energy(24, 400, 0.2), 3.6e-4), "a 24 V relay coil of 400 ohms and 0.2 H stores 0.36 mJ")
+check(lambda: close(coil_energy(24, 100, 0.5), 4 * coil_energy(12, 100, 0.5)), "twice the current stores four times the energy")
+```
+
+</Tests>
+
+<Hint>The settled current is v / r. The energy is 1/2 times L times the current squared.</Hint>
+
+<Solution>
+
+```python
+def coil_energy(v, r, l):
+    i = v / r
+    return 0.5 * l * i ** 2
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="rl-flyback"
+  question="A transistor switches off a relay coil that has a flyback diode across it. Right after the switch-off, the coil current:"
+  options={["Stops at once", "Keeps flowing round the loop through the diode, and fades", "Reverses direction in the coil", "Flows through the transistor at a high voltage"]}
+  answer={1}
+  explanation="A coil current cannot jump. It keeps its direction in the coil and turns into the diode, and the energy of the field fades as heat. The coil voltage stays near 0.7 V, so the transistor sees only the supply plus 0.7 V."
+/>
+
+<KeyIdeas>
+
+- A coil obeys $v = L \, di/dt$: its current cannot jump, and a steady current gives no voltage.
+- Switched on through a resistor, the current rises as $(V/R)(1 - e^{-t/\tau})$ with $\tau = L / R$. At first the coil acts like an open circuit, at the end like a wire.
+- A coil carrying a current $I$ stores $W = \frac{1}{2} L I^2$ in its magnetic field.
+- Cutting the current fast makes a voltage spike of opposite polarity, $v \approx L \, \Delta I / \Delta t$, often hundreds or thousands of volts.
+- A flyback diode across the coil gives the current a path and holds the coil voltage to about 0.7 V. A Zener in series makes the release faster at the cost of a higher switch voltage.
+
+</KeyIdeas>

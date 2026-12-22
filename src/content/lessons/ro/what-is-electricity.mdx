@@ -1,0 +1,793 @@
+Nimeni nu a văzut vreodată un curent electric. Vedem doar ce face el: un bec care luminează, un motor care se învârte, o scânteie. Lecția aceasta pornește de la ce se întâmplă în interiorul unui fir, explică de unde vine „împingerea” pe care o numim tensiune și arată cum au aflat oamenii toate acestea, pas cu pas, în 2 600 de ani.
+
+Aceleași câteva idei stau la baza oricărui aparat pe care îl ai: cei 5 V ai unui încărcător USB, cei 12 V ai unei mașini, acumulatorul de 3,7 V din telefon, cei 230 V din priză. Fiecare idee apare întâi ca imagine, apoi ca o formulă scurtă cu care verifici un număr real.
+
+<LessonMap recap={["Atomii au un nucleu pozitiv și electroni negativi în jurul lui", "Puteri ale lui zece: $10^{18}$ înseamnă un miliard de miliarde", "Prefixe: 1 mA = 0,001 A, 1 µV = 0,000 001 V", "Energia se măsoară în jouli (J), timpul în secunde (s)"]}>
+<Stage icon="🔎" title="Ce se mișcă într-un fir">Electronii liberi și de ce sunt lenți</Stage>
+<Stage icon="⛷️" title="Tensiunea este împingerea">Energie pe sarcină, mereu între două puncte</Stage>
+<Stage icon="🔋" title="De unde vine tensiunea">Chimie, mișcare, lumină, căldură</Stage>
+<Stage icon="📜" title="Cum au fost descoperite">De la chihlimbar la electron</Stage>
+<Stage icon="🧲" title="Cum vezi ce nu se vede">Efecte, aparate de măsură și siguranță</Stage>
+<Stage icon="🛠️" title="Probleme rezolvate">LED pe Arduino, far de mașină, ESP32, senzor de cuptor</Stage>
+<Stage icon="🐍" title="Python">Numeri electroni și desenezi tensiunea rețelei</Stage>
+</LessonMap>
+
+<Photos ids={["multimeter", "piezo-buzzer", "thermocouple", "dc-motor"]} />
+
+## Ce se mișcă de fapt într-un fir
+
+<Columns>
+<Column>
+
+Orice obiect este făcut din atomi. Fiecare atom are în centru un nucleu cu <Term id="charge">sarcină</Term> pozitivă, iar în jurul lui se află <Term id="electron">electroni</Term>, cu sarcină negativă. Sarcinile de semn opus se atrag, cele de același semn se resping. Din această regulă decurge aproape tot în electricitate.
+
+Într-un metal, cum este cuprul, fiecare atom își lasă liber cam un electron. Acești electroni nu mai aparțin unui atom anume: se plimbă prin tot metalul, ca un gaz printre ionii ficși. De aceea cuprul este un bun <Term id="conductor">conductor</Term>.
+
+Într-un <Term id="insulator">izolator</Term>, cum sunt plasticul, sticla sau cauciucul, electronii sunt ținuți strâns de atomii lor. Nu au cum să plece, deci curentul nu trece. Un cablu de casă este exact combinația celor două: cupru în interior, plastic în exterior.
+
+</Column>
+<Column>
+
+<Cards cols={2}>
+<Card title="Conductori" icon="🟠">
+
+Cupru, aluminiu, argint, aur, apă sărată, corpul omenesc.
+
+</Card>
+<Card title="Izolatori" icon="⚪">
+
+Plastic, sticlă, cauciuc, ceramică, lemn uscat, aer uscat.
+
+</Card>
+</Cards>
+
+<Analogy title="Turnichetul de la metrou" icon="🚇" limits="Oamenii pleacă și sosesc unde vor. Electronii dintr-un circuit fac un cerc închis: câți intră într-un fir, atâția ies din el.">
+
+Stai lângă un turnichet și numeri câte persoane trec pe minut. Nu te interesează cât de repede merge fiecare om, ci câți trec. Curentul este acest număr pentru sarcini: câte trec în fiecare secundă printr-un punct al firului.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+### Curentul înseamnă sarcină în mișcare
+
+Fără baterie, electronii liberi se agită în toate direcțiile, foarte repede. Câți trec spre dreapta, atâția trec spre stânga, așa că în medie nu se deplasează nimic. Când legi o baterie, ea creează în fir un <Term id="electric-field">câmp electric</Term> care împinge toți electronii în același sens. Mulțimea începe să înainteze: acesta este un <Term id="current">curent electric</Term>.
+
+<WireInsideAnimDiagram />
+
+Curentul se măsoară numărând câtă sarcină trece printr-o secțiune a firului într-o secundă. Unitatea este amperul (A). Un încărcător de telefon dă 1 până la 3 A, un LED folosește circa 0,01 A, iar un ochi de plită electrică circa 10 A.
+
+<Columns>
+<Column>
+
+<Formula title="Intensitatea curentului electric" kind="def" def="Intensitatea curentului electric este sarcina electrică ce străbate secțiunea transversală a unui conductor în unitatea de timp. Unitatea de măsură este amperul: 1 A = 1 C/s. Dacă intensitatea variază în timp, relația dă valoarea ei medie pe intervalul $t$." tex="I = \dfrac{Q}{t}" symbols={[["I","intensitatea curentului","A"],["Q","sarcina care trece prin secțiune","C"],["t","durata trecerii","s"]]}>
+
+1 A înseamnă 1 coulomb pe secundă. Exemplu: un curent de 10 mA transportă într-o oră $0{,}01 \cdot 3600 = 36$ C.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Cuantificarea sarcinii electrice" kind="explain" def="Sarcina electrică este cuantificată: orice sarcină este un multiplu întreg al sarcinii elementare $e$, egală în modul cu sarcina electronului. Prin urmare, unui coulomb îi corespund aproximativ $6{,}24 \cdot 10^{18}$ sarcini elementare." tex="Q = N \cdot e \qquad e = 1{,}602 \cdot 10^{-19}\ \text{C}" symbols={[["Q","sarcina electrică","C"],["N","numărul de sarcini elementare (de electroni)",""],["e","sarcina elementară, egală în modul cu sarcina electronului","C"]]}>
+
+Un coulomb înseamnă $1 / e \approx 6{,}24 \cdot 10^{18}$ electroni, circa 6,24 miliarde de miliarde. Deci 1 A înseamnă atâția electroni pe secundă.
+
+</Formula>
+
+</Column>
+</Columns>
+
+### Electronii merg încet, dar becul se aprinde imediat
+
+Iată un lucru care surprinde pe aproape toată lumea. Într-un fir de cupru de 1 mm², prin care trece 1 A, electronii înaintează cu circa 0,07 mm pe secundă. Un electron ar avea nevoie de aproape 4 ore ca să parcurgă un metru. Viteza aceasta se numește <Term id="drift-velocity">viteza de drift</Term>.
+
+<Steps title="De ce becul nu așteaptă electronii">
+<Step title="Firul este deja plin">
+
+Cuprul are circa $8{,}5 \cdot 10^{28}$ electroni liberi în fiecare metru cub, de la un capăt al firului la celălalt, înainte să apeși ceva.
+
+</Step>
+<Step title="Întrerupătorul creează un câmp">
+
+Când închizi întrerupătorul, câmpul electric apare de-a lungul întregului fir. El se propagă aproape cu viteza luminii, circa $2 \cdot 10^8$ m/s într-un cablu.
+
+</Step>
+<Step title="Toți electronii pornesc deodată">
+
+Fiecare electron simte câmpul acolo unde se află. Cei din bec încep să înainteze în aceleași câteva nanosecunde ca și cei de lângă întrerupător.
+
+</Step>
+<Step title="Becul se aprinde">
+
+Electronii care aprind becul sunt cei care erau deja în bec. Cei de lângă întrerupător nu trebuie să ajungă până acolo.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Viteza de drift a electronilor" kind="def" def="Viteza de drift este viteza medie de deplasare ordonată a electronilor liberi sub acțiunea câmpului electric din conductor. Ea este mică, de regulă sub 1 mm/s în cupru, deoarece concentrația electronilor liberi este foarte mare. La aceeași intensitate a curentului, viteza scade când secțiunea conductorului crește." tex="v = \dfrac{I}{n \cdot A \cdot e}" symbols={[["v","viteza de drift","m/s"],["I","intensitatea curentului","A"],["n","concentrația electronilor liberi (cupru: $8{,}5 \\cdot 10^{28}$)","1/m³"],["A","aria secțiunii conductorului","m²"],["e","sarcina elementară, $1{,}602 \\cdot 10^{-19}$","C"]]}>
+
+Pentru 1 A într-un conductor de cupru de 1 mm² ($10^{-6}$ m²): $v = 1 / (8{,}5 \cdot 10^{28} \cdot 10^{-6} \cdot 1{,}602 \cdot 10^{-19}) = 7{,}3 \cdot 10^{-5}$ m/s, adică 0,073 mm/s. Într-un conductor mai gros sau la un curent mai mic, electronii se deplasează și mai încet.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Analogy title="Un furtun plin cu apă" icon="🚿" limits="Apa este împinsă de presiune din spate. Electronii sunt împinși de câmpul electric de-a lungul întregului fir în același timp, de aceea împingerea ajunge și mai repede.">
+
+Dacă furtunul este deja plin, apa iese la capăt în clipa în care deschizi robinetul. Picătura care iese nu este cea care a intrat acum, ci una care stătea deja la capăt.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Callout type="tip" title="În ce sens curge curentul">
+
+Pe scheme desenăm curentul de la + prin circuit înapoi la −. Este <Term id="conventional-current">sensul convențional</Term>, ales de Benjamin Franklin în 1747, cu 150 de ani înainte să se descopere electronul. Electronii merg de fapt de la − la +. Ambele imagini dau aceleași rezultate.
+
+</Callout>
+
+<Quiz
+  id="lamp-instant"
+  question="Într-un fir electronii înaintează cu circa 0,07 mm pe secundă. De ce se aprinde totuși becul în momentul în care apeși întrerupătorul?"
+  options={["Electronii accelerează până la viteza luminii", "Firul este deja plin de electroni, iar împingerea se transmite aproape cu viteza luminii", "Becul are propriii electroni de rezervă", "Întrerupătorul trimite lumină prin fir"]}
+  answer={1}
+  explanation="Electronii din bec încep să se miște imediat, pentru că firul este plin de la un capăt la altul și câmpul electric apare de-a lungul lui aproape instantaneu. Nu este nevoie ca electronii de la întrerupător să ajungă la bec."
+/>
+
+<InShort>Curentul este sarcină în mișcare, $I = Q/t$. Electronii înaintează cu fracțiuni de milimetru pe secundă, dar împingerea se transmite aproape cu viteza luminii.</InShort>
+
+## Tensiunea este împingerea
+
+Un fir de cupru singur pe masă are un număr uriaș de electroni liberi, circa $10^{23}$ într-un metru de fir de 1 mm², dar niciun curent. Ca să curgă un curent, ai nevoie de ceva care să împingă sarcinile. Această împingere este <Term id="voltage">tensiunea electrică</Term>. Se măsoară în volți (V), iar în manualele românești este notată adesea cu U.
+
+<Columns>
+<Column>
+
+Mai precis, tensiunea spune câtă energie primește fiecare sarcină care trece de la un punct la altul. O baterie de 1,5 V dă fiecărui coulomb de sarcină 1,5 jouli. O baterie de 9 V dă 9 jouli. Priza dă 230 V, deci fiecare coulomb primește de circa 150 de ori mai multă energie decât de la o baterie AA.
+
+Înălțimea unui munte are sens doar față de ceva, de obicei față de nivelul mării. La fel, tensiunea are sens doar între două puncte. La o baterie de 9 V, borna + este cu 9 V „mai sus” decât borna −. De aceea un voltmetru are mereu două cordoane.
+
+</Column>
+<Column>
+
+<Analogy title="Teleschiul și pârtia" icon="⛷️" limits="Schiorii coboară fiecare în ritmul lui. Electronii se împing unii pe alții și curg ca un întreg, iar energia lor se transformă mai ales în căldură, nu în viteză.">
+
+Teleschiul urcă schiorii și le dă energie. Ei coboară pe pârtie și pierd energia pe drum. Bateria este teleschiul: ridică sarcinile la un „nivel” mai înalt. Becul este pârtia, unde energia lor devine lumină și căldură. Diferența de înălțime este tensiunea. Câți schiori trec pe minut pe sub un panou este curentul.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Callout type="info" title="De ce nu pățește o pasăre pe un fir de înaltă tensiune">
+
+Firul poate avea 20 000 V față de pământ. Pasărea stă însă cu ambele picioare pe același fir, deci între ele tensiunea este aproape zero și prin pasăre nu trece curent. Dacă ar atinge și stâlpul sau un alt fir, ar apărea o tensiune mare la capetele corpului ei.
+
+</Callout>
+
+### Tensiune fără curent, curent fără pericol
+
+Tensiunea și curentul nu sunt același lucru și pot exista separat.
+
+<Cards cols={3}>
+<Card title="Tensiune, fără curent" icon="🔋">
+
+O baterie pe raft are 1,5 V între borne, dar niciun curent: circuitul nu este închis. Este ca o pârtie fără schiori.
+
+</Card>
+<Card title="Tensiune mare, energie mică" icon="🚪">
+
+Atingi clanța după ce ai mers pe mochetă: câteva mii de volți, dar curentul durează sub o microsecundă. Simți o înțepătură și atât.
+
+</Card>
+<Card title="Mari amândouă" icon="🌩️">
+
+Un fulger are sute de milioane de volți și zeci de mii de amperi. Aici sunt mari amândouă, de aceea este distrugător.
+
+</Card>
+</Cards>
+
+Pune cele două idei împreună și obții energia dată în fiecare secundă, <Term id="power">puterea</Term>:
+
+<Steps title="De la energie pe sarcină la putere">
+<Step title="Tensiunea este energie pe sarcină">
+
+$V = W / Q$, deci energia este $W = V \cdot Q$. Exemplu: 5 V și 2 C dau 10 J.
+
+</Step>
+<Step title="Curentul este sarcină pe secundă">
+
+$I = Q / t$: în fiecare secundă sosesc $I$ coulombi.
+
+</Step>
+<Step title="Le înmulțești">
+
+Energia pe secundă este $\dfrac{W}{t} = V \cdot \dfrac{Q}{t} = V \cdot I$. Aceasta este puterea, în wați: 1 W = 1 J/s.
+
+</Step>
+<Step title="Verifici cu un încărcător">
+
+Un încărcător de 5 V și 2 A: în fiecare secundă sosesc 2 C, fiecare cu 5 J, deci 10 J pe secundă, 10 W.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Tensiunea electrică" kind="def" def="Tensiunea electrică dintre două puncte este diferența de potențial dintre ele, egală cu lucrul mecanic efectuat de câmpul electric pentru a deplasa unitatea de sarcină de la un punct la celălalt. Unitatea de măsură este voltul: 1 V = 1 J/C. Tensiunea se definește întotdeauna între două puncte." tex="V = \dfrac{W}{Q}" symbols={[["V", "tensiunea între două puncte", "V"], ["W", "energia primită de sarcini", "J"], ["Q", "sarcina", "C"]]}>
+
+1 V = 1 J/C. Un acumulator de telefon de 3,7 V dă fiecărui coulomb 3,7 J.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Puterea electrică" kind="def" def="Puterea electrică este energia electrică transferată în unitatea de timp. Unitatea de măsură este wattul: 1 W = 1 J/s. Pentru orice element de circuit, puterea este produsul dintre tensiunea la bornele lui și intensitatea curentului care îl străbate." tex="P = V \cdot I" symbols={[["P", "puterea, energia pe secundă", "W"], ["V", "tensiunea", "V"], ["I", "curentul", "A"]]}>
+
+Un bec auto de 12 V parcurs de un curent de 4,6 A consumă $12 \cdot 4{,}6 \approx 55$ W.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Formula title="Energia electrică" kind="explain" def="Energia electrică consumată de un aparat care funcționează la putere constantă este produsul dintre putere și durata funcționării. Dacă puterea variază, energia este aria de sub graficul puterii în funcție de timp. În practică energia se exprimă în kilowați-oră: 1 kWh = 3,6 MJ." tex="W = P \cdot t" symbols={[["W", "energia transformată", "J"], ["P", "puterea constantă", "W"], ["t", "durata", "s"]]}>
+
+Un bec de 60 W aprins 10 h consumă 0,6 kWh, iar 1 kWh înseamnă 3,6 MJ.
+
+</Formula>
+
+<InShort>Curentul spune câtă sarcină trece pe secundă. Tensiunea spune câtă energie primește fiecare sarcină. Produsul lor, $P = V \cdot I$, este energia pe secundă.</InShort>
+
+## De unde vine tensiunea
+
+O sursă de tensiune nu „creează” electroni: electronii sunt deja în fire. Sursa doar îi împinge, luând energia de altundeva: din reacții chimice, din mișcare, din lumină sau din căldură.
+
+<Columns>
+<Column>
+
+### Bateria: energie chimică
+
+O baterie are doi electrozi din materiale diferite, separați de un electrolit. Un electrod cedează electroni mai ușor decât celălalt. Reacția chimică lasă electroni în plus pe borna − și ia electroni de pe borna +. Tensiunea depinde în principal de perechea de materiale: o baterie alcalină dă 1,5 V, un acumulator Li-ion 3,7 V, un element de plumb 2,1 V. O baterie de 9 V conține de fapt șase elemente de 1,5 V în serie.
+
+Poți face chiar tu o baterie: înfige un cui zincat și o monedă de cupru într-o lămâie. Între ele apare circa 0,9 V. Patru lămâi în serie aprind un LED roșu.
+
+</Column>
+<Column>
+
+### Generatorul: energie de mișcare
+
+În 1831 Michael Faraday a descoperit că un magnet care se mișcă lângă o bobină produce o tensiune în ea. Fenomenul se numește <Term id="electromagnetic-induction">inducție electromagnetică</Term>. Cu cât magnetul se mișcă mai repede, cu cât bobina are mai multe spire și cu cât magnetul este mai puternic, cu atât tensiunea este mai mare.
+
+Aproape orice centrală funcționează așa, cu excepția celor solare: hidrocentrala, termocentrala, centrala nucleară și turbina eoliană învârt toate un magnet într-o bobină. Diferă doar ce învârte turbina: apa, aburul sau vântul. Dinamul unei biciclete este un generator mic.
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Gruparea în serie a elementelor galvanice" kind="explain" def="La gruparea în serie, polul pozitiv al fiecărui element galvanic se leagă la polul negativ al următorului; tensiunile electromotoare se adună, iar toate elementele sunt străbătute de același curent. Pentru $N$ elemente identice, tensiunea bateriei este de $N$ ori tensiunea unui element. Se adună și rezistențele interne, de aceea tensiunea la borne scade la curenți mari." tex="V_{\text{total}} = N \cdot V_{\text{element}}" symbols={[["V_{\\text{total}}","tensiunea bateriei","V"],["N","numărul de elemente în serie",""],["V_{\\text{element}}","tensiunea unui element","V"]]}>
+
+Șase elemente de 1,5 V dau 9 V. Patru lămâi dau $4 \cdot 0{,}9 = 3{,}6$ V. Trei elemente Li-ion dau 11,1 V.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Termocuplul" kind="explain" def="Termocuplul este un traductor de temperatură format din două conductoare din metale diferite, sudate la un capăt. Datorită efectului Seebeck, între capetele libere apare o tensiune termoelectromotoare aproximativ proporțională cu diferența de temperatură dintre sudură și capetele libere. Termocuplul măsoară deci o diferență, iar temperatura capetelor libere (joncțiunea de referință) trebuie cunoscută separat." tex="V_{TC} = S \cdot \Delta T" symbols={[["V_{TC}","tensiunea termoelectromotoare","V"],["S","sensibilitatea (tip K: circa 41 µV/°C)","V/°C"],["\\Delta T","diferența de temperatură dintre sudură și joncțiunea de referință","°C"]]}>
+
+Formula aproximează bine pe câteva sute de grade. O diferență de 100 °C dă circa 4,1 mV.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Steps title="Cum produce un magnet rotitor curent alternativ">
+<Step title="Magnetul se rotește">
+
+Rotorul poartă un magnet prin fața unei bobine fixe. Cât timp câmpul prin bobină se schimbă, la bornele ei apare o tensiune.
+
+</Step>
+<Step title="Nord, apoi sud">
+
+Întâi trece prin fața bobinei polul nord, apoi polul sud. Câmpul prin bobină se inversează, deci tensiunea își schimbă semnul.
+
+</Step>
+<Step title="O rotație, o perioadă">
+
+Fiecare rotație completă dă o semiundă pozitivă și una negativă. La 50 de rotații pe secundă (pentru o mașină cu doi poli) obții 50 Hz.
+
+</Step>
+<Step title="Viteza dă mărimea">
+
+Rotești de două ori mai repede și câmpul se schimbă de două ori mai repede: se dublează și tensiunea de vârf, și frecvența.
+
+</Step>
+</Steps>
+
+<GeneratorLab />
+
+<Callout type="exercise" title="Experimente cu generatorul">
+
+1. Pune viteza la zero. De ce dispare tensiunea, deși magnetul este tot acolo?
+2. Dublează viteza de rotație. Ce se întâmplă cu tensiunea de vârf și cu frecvența?
+3. Caută o combinație care aprinde complet becul de 6 V (valoarea efectivă în jur de 6 V).
+
+</Callout>
+
+Așa apare <Term id="alternating-current">curentul alternativ</Term>, cel din priză. Bateria, în schimb, împinge mereu în același sens și dă <Term id="direct-current">curent continuu</Term>.
+
+<Compare
+  title="Curent continuu sau curent alternativ?"
+  options={["Curent continuu (c.c.)", "Curent alternativ (c.a.)"]}
+  rows={[["Sensul curentului", "Mereu același", "Se schimbă de 100 de ori pe secundă la 50 Hz"], ["Surse tipice", "Baterii, acumulatoare, panouri solare, încărcătoare", "Generatoarele din centrale, priza"], ["Tensiuni obișnuite", "1,5 V, 3,7 V, 5 V, 12 V", "230 V în casă, 400 V trifazat, sute de mii de volți pe linii"], ["Unde se folosește", "Toată electronica: telefoane, calculatoare, LED-uri", "Transportul energiei pe distanțe mari, motoare mari"]]}
+  verdict="Rețeaua aduce curent alternativ pentru că tensiunea lui se poate ridica și coborî ușor cu transformatoare. Încărcătorul îl transformă apoi în curent continuu pentru electronica din telefon."
+/>
+
+### Alte surse de tensiune
+
+<Cards cols={3}>
+<Card title="Celula solară" icon="☀️">
+
+Lumina scoate electroni din atomii de siliciu, iar o joncțiune îi împinge într-un singur sens. O celulă dă circa 0,5 V; un panou leagă 60 de celule în serie.
+
+</Card>
+<Card title="Efectul piezoelectric" icon="🔥">
+
+Unele cristale dau o tensiune când sunt apăsate. Brichetele cu buton fac astfel o scânteie de câteva mii de volți, fără baterie.
+
+</Card>
+<Card title="Termocuplul" icon="🌡️">
+
+Două metale diferite sudate dau o tensiune mică, circa 41 µV pe grad la tipul K, când capetele lor au temperaturi diferite. Așa se măsoară temperatura într-un cuptor.
+
+</Card>
+<Card title="Frecarea (electricitatea statică)" icon="🎈">
+
+Frecând un balon de păr, muți electroni de pe păr pe balon. Apar mii de volți, dar sarcina este foarte mică, deci curentul durează o clipă.
+
+</Card>
+<Card title="Celulele vii" icon="🧠">
+
+Fiecare celulă nervoasă ține circa 0,07 V între interior și exterior. Inima și creierul lucrează cu impulsuri de tensiune; EKG-ul le măsoară pe piele.
+
+</Card>
+<Card title="Țiparul electric" icon="🐟">
+
+Un pește din Amazon are mii de celule speciale legate în serie și poate da peste 600 V, destul ca să-și amețească prada.
+
+</Card>
+</Cards>
+
+<InShort>O sursă nu produce electroni, ci îi împinge. Energia vine din chimie, mișcare, lumină sau căldură. Bateria dă c.c.; un magnet rotitor dă c.a.</InShort>
+
+## Cum au fost descoperite
+
+Electricitatea nu a fost inventată de un singur om. Fiecare descoperire a răspuns la o întrebare lăsată deschisă de cea dinainte.
+
+<Timeline title="De la chihlimbar la centrala electrică">
+<Milestone year="circa 600 î.Hr." title="Chihlimbarul care atrage">Grecii observă că chihlimbarul frecat cu lână atrage firicele de paie. Cuvântul grecesc pentru chihlimbar este „elektron”, de unde vine numele electricității.</Milestone>
+<Milestone year="1600" title="Electricitatea are un nume">William Gilbert, medicul reginei Angliei, arată că multe materiale se electrizează prin frecare și le deosebește de magneți. El inventează cuvântul „electricus”.</Milestone>
+<Milestone year="1745" title="Primul condensator">Ewald von Kleist, iar un an mai târziu Pieter van Musschenbroek la Leiden, rețin sarcina într-un borcan de sticlă îmbrăcat în metal. Butelia de Leyda dă descărcări puternice, la comandă.</Milestone>
+<Milestone year="1747-1752" title="Plus, minus și fulgerul">Benjamin Franklin numește sarcinile pozitive și negative și propune că fulgerul este o scânteie uriașă. Experimentul cu zmeul îl sprijină, iar din el se naște paratrăsnetul.</Milestone>
+<Milestone year="1791" title="Picioarele de broască">Luigi Galvani vede picioarele unei broaște mișcându-se când le atinge cu două metale diferite. Crede că electricitatea vine din animal.</Milestone>
+<Milestone year="1800" title="Pila lui Volta">Alessandro Volta arată că electricitatea vine din cele două metale, nu din broască. Stivuiește discuri de zinc și cupru cu carton înmuiat în saramură: prima baterie, primul curent continuu și stabil. Voltul îi poartă numele.</Milestone>
+<Milestone year="1820" title="Curentul face magnetism">Hans Christian Ørsted vede acul unei busole deviind lângă un fir prin care trece curent. Electricitatea și magnetismul sunt legate. André-Marie Ampère măsoară imediat forțele dintre fire; amperul îi poartă numele.</Milestone>
+<Milestone year="1827" title="Legea lui Ohm">Georg Simon Ohm arată că un fir dat lasă să treacă un curent proporțional cu tensiunea aplicată. Este legea pe care o vei folosi în aproape fiecare calcul.</Milestone>
+<Milestone year="1831" title="Magnetismul face curent">Michael Faraday mișcă un magnet într-o bobină și obține o tensiune: inducția electromagnetică. Joseph Henry descoperă același lucru în America. De aici vin generatorul și transformatorul.</Milestone>
+<Milestone year="1839" title="Lumina face curent">Edmond Becquerel, la 19 ani, observă o tensiune când luminează un electrod dintr-o soluție: efectul fotovoltaic, baza panourilor solare de azi.</Milestone>
+<Milestone year="1882" title="Prima centrală">Thomas Edison pornește la New York centrala de pe Pearl Street, care alimentează becuri cu curent continuu.</Milestone>
+<Milestone year="1884" title="Timișoara se luminează">Timișoara aprinde 731 de lămpi electrice pe străzi și devine primul oraș din Europa continentală cu iluminat public electric.</Milestone>
+<Milestone year="1888-1896" title="Curentul alternativ câștigă">Nikola Tesla și George Westinghouse impun curentul alternativ, ușor de transportat la distanță cu transformatoare. Centrala de la Niagara Falls trimite energie la 40 km, în Buffalo.</Milestone>
+<Milestone year="1897" title="Electronul">J. J. Thomson descoperă electronul: particula care duce curentul prin fire. Abia acum se înțelege ce se mișcă de fapt.</Milestone>
+<Milestone year="1909" title="Sarcina unui electron">Robert Millikan măsoară sarcina unui singur electron cu picături de ulei: circa 1,6 · 10⁻¹⁹ coulombi.</Milestone>
+</Timeline>
+
+<Callout type="info" title="Observă ordinea">
+
+Oamenii au folosit curentul aproape 100 de ani, de la pila lui Volta până la Thomson, fără să știe ce particulă se mișcă. Au măsurat efectele: căldura, magnetismul, reacțiile chimice. Așa lucrezi și tu: nu vezi electronii, dar le măsori efectele.
+
+</Callout>
+
+<InShort>Fiecare pas a răspuns întrebării lăsate de cel dinainte: Volta a dat un curent stabil, Ørsted și Faraday l-au legat de magnetism, iar Thomson a numit, în sfârșit, ce se mișcă.</InShort>
+
+## Cum „vezi” ce nu se vede
+
+Curentul se recunoaște după efectele lui. Fiecare efect este folosit undeva în casa ta.
+
+<Cards cols={3}>
+<Card title="Efectul termic" icon="♨️">
+
+Orice curent încălzește firul prin care trece. Fierbătorul, prăjitorul de pâine și siguranța fuzibilă se bazează pe asta.
+
+</Card>
+<Card title="Efectul luminos" icon="💡">
+
+Un fir încălzit la 2 500 °C strălucește (becul clasic). Un LED dă lumină direct, fără să se încălzească mult.
+
+</Card>
+<Card title="Efectul magnetic" icon="🧲">
+
+Un fir cu curent deviază acul unei busole. Motoarele, difuzoarele, releele și cititoarele de carduri folosesc acest efect.
+
+</Card>
+<Card title="Efectul chimic" icon="🧪">
+
+Curentul poate descompune substanțe sau depune metale. Așa se încarcă un acumulator și așa se cromează o piesă.
+
+</Card>
+<Card title="Efectul asupra corpului" icon="🫀">
+
+Nervii și mușchii lucrează cu semnale electrice. Un curent din afară îi poate declanșa la momentul greșit, de aceea priza este periculoasă.
+
+</Card>
+<Card title="Aparatele de măsură" icon="📟">
+
+Multimetrul transformă curentul și tensiunea în cifre. Osciloscopul arată cum se schimbă ele în timp.
+
+</Card>
+</Cards>
+
+<Columns>
+<Column>
+
+### Un experiment pe care îl poți face acasă
+
+Ai nevoie de o baterie plată de 4,5 V, un bec mic de lanternă, două fire și o busolă. Pune firul care duce la bec direct peste busolă, paralel cu acul. Când închizi circuitul, becul se aprinde și acul se rotește. Inversează bateria: acul se rotește în sens opus. Tocmai ai repetat experimentul lui Ørsted din 1820.
+
+</Column>
+<Column>
+
+### Cum măsori fiecare mărime
+
+<Steps title="Cum folosești multimetrul">
+<Step title="Tensiunea: între două puncte">
+
+Pune comutatorul pe V. Atinge cu câte un cordon fiecare punct, în paralel, fără să desfaci nimic.
+
+</Step>
+<Step title="Curentul: printr-un punct">
+
+Deschide circuitul, mută cordonul roșu în borna A și pune aparatul în serie, ca un turnichet prin care trec toate sarcinile.
+
+</Step>
+<Step title="Înapoi pe volți">
+
+Mută apoi cordonul roșu înapoi pe V. Dacă lași aparatul pe A și îl pui pe bornele unei baterii, faci scurtcircuit.
+
+</Step>
+</Steps>
+
+</Column>
+</Columns>
+
+Atelierul are exact acest circuit: o baterie, un întrerupător și un bec. Deschide-l, apasă pe bec și citește tensiunea și curentul.
+
+<CircuitPlayground example="lamp" />
+
+<Callout type="exercise" title="Trei experimente în atelier">
+
+1. Pornește „Electroni” din bara de unelte. În ce sens merg electronii, față de săgeata sensului convențional?
+2. Citește tensiunea și curentul becului și înmulțește-le. Puterea se potrivește cu cea afișată de bec?
+3. Deschide întrerupătorul. Ce se întâmplă cu curentul și cu tensiunea la bornele bateriei?
+
+</Callout>
+
+<Callout type="warning" title="Ce este periculos">
+
+Circa 30 mA prin piept pot opri inima. La 230 V pielea cedează, iar corpul, de la o mână la cealaltă, are doar 1 până la 3 kΩ, deci priza poate împinge prin el circa 100 mA. Un întrerupător diferențial de 30 mA taie curentul când „lipsesc” 30 mA: conform standardului în cel mult 0,3 s, în practică de obicei în câteva zeci de milisecunde. Lucrează cu baterii de 1,5 V și 9 V până știi exact ce faci.
+
+</Callout>
+
+<InShort>Nu vezi curentul, dar vezi căldura, lumina, magnetismul și efectele chimice. Voltmetrul se pune între două puncte; ampermetrul se pune în serie.</InShort>
+
+<UseCases title="Unde întâlnești aceste idei" intro="Fiecare aparat din casă pune în practică una dintre sursele sau unul dintre efectele din lecție.">
+<UseCase sector="Energie" icon="🏭" title="Hidrocentrala Porțile de Fier" impact="Circa 1 170 MW pe partea românească a Dunării.">Apa învârte turbine legate de generatoare: magneți uriași care se rotesc în bobine. Este inducția lui Faraday la scară mare.</UseCase>
+<UseCase sector="Consum" icon="📱" title="Încărcătorul de telefon" impact="Din 230 V alternativ în 5 V continuu.">Un convertor coboară tensiunea și o face continuă, iar telefonul își încarcă apoi acumulatorul Li-ion de 3,7 V din acești 5 V.</UseCase>
+<UseCase sector="Siguranță" icon="🛡️" title="Întrerupătorul diferențial" impact="Taie curentul în cel mult 0,3 s la o scurgere de 30 mA, de obicei mult mai repede.">Compară curentul care intră în casă cu cel care iese. Dacă diferă, o parte trece pe altundeva, poate printr-un om, și decuplează.</UseCase>
+<UseCase sector="Sănătate" icon="🫀" title="Electrocardiograma (EKG)" impact="Citește tensiuni de circa 1 mV de pe piele.">Fiecare bătaie a inimii începe cu un impuls electric. Electrozii de pe piept măsoară tensiunea dintre puncte ale corpului.</UseCase>
+<UseCase sector="Auto" icon="🚗" title="Instalația de 12 V a mașinii" impact="Un far de 55 W cere circa 4,6 A.">Un acumulator cu plumb, din șase elemente de 2,1 V, alimentează totul cât motorul e oprit. Cu motorul pornit preia alternatorul, un generator mic, care îl și reîncarcă.</UseCase>
+<UseCase sector="Industrie" icon="🌡️" title="Senzorii cuptoarelor" impact="Circa 4 mV la fiecare 100 °C diferență (tip K).">Un termocuplu nu are nevoie de alimentare: căldura însăși produce tensiunea. Un amplificator o ridică la un nivel pe care îl poate citi un microcontroler.</UseCase>
+</UseCases>
+
+## Probleme rezolvate
+
+Metoda este de fiecare dată aceeași: scrii ce știi, cu unități, alegi formula care leagă datele de ce cauți ($I = Q/t$, $V = W/Q$, $P = V \cdot I$), calculezi și verifici pe o a doua cale.
+
+<Problem title="Un LED pe un pin de Arduino" level={1} given={["curentul LED-ului $I = 10$ mA", "aprins $t = 1$ oră", "alimentare USB 5 V"]} find={["sarcina $Q$", "electronii $N$", "energia $W$"]}>
+<Step title="Sarcina">
+
+$Q = I \cdot t = 0{,}01 \cdot 3600 = 36$ C.
+
+</Step>
+<Step title="Electronii">
+
+$N = Q / e = 36 / (1{,}602 \cdot 10^{-19}) = 2{,}25 \cdot 10^{20}$ electroni.
+
+</Step>
+<Step title="Energia dată de sursă">
+
+Fiecare coulomb primește 5 J, deci $W = V \cdot Q = 5 \cdot 36 = 180$ J. O parte ajunge în LED, restul încălzește rezistorul pus în serie cu el.
+
+</Step>
+<Step title="Verificare cu puterea">
+
+$P = V \cdot I = 5 \cdot 0{,}01 = 0{,}05$ W, iar $0{,}05 \cdot 3600 = 180$ J. Cele două căi dau același rezultat.
+
+</Step>
+<Answer>$Q = 36$ C, circa $2{,}25 \cdot 10^{20}$ electroni și 180 J luați de la sursa USB</Answer>
+</Problem>
+
+<Problem title="Farul unei mașini" level={2} given={["bec de 12 V, 55 W", "fir de cupru de 1,5 mm², lung de 3 m", "$n = 8{,}5 \\cdot 10^{28}$ electroni liberi pe m³"]} find={["curentul $I$", "viteza de drift $v$", "timpul unui electron față de cel al împingerii"]}>
+<Step title="Curentul">
+
+$I = P / V = 55 / 12 = 4{,}58$ A.
+
+</Step>
+<Step title="Viteza de drift">
+
+$v = \dfrac{4{,}58}{8{,}5 \cdot 10^{28} \cdot 1{,}5 \cdot 10^{-6} \cdot 1{,}602 \cdot 10^{-19}} = 2{,}24 \cdot 10^{-4}$ m/s, adică 0,22 mm/s.
+
+</Step>
+<Step title="Doi timpi">
+
+Un electron are nevoie de $3 / (2{,}24 \cdot 10^{-4}) \approx 13\,400$ s, circa 3,7 ore, ca să parcurgă cei 3 m. Împingerea, cu circa $2 \cdot 10^8$ m/s, are nevoie de 15 ns.
+
+</Step>
+<Step title="Verificare cu lecția">
+
+1 A în 1 mm² dă 0,073 mm/s. Aici curentul este de 4,58 ori mai mare, iar secțiunea de 1,5 ori mai mare: $0{,}073 \cdot 4{,}58 / 1{,}5 = 0{,}22$ mm/s.
+
+</Step>
+<Answer>$I = 4{,}6$ A, $v = 0{,}22$ mm/s. Un electron are nevoie de circa 3,7 ore pentru fir; becul se aprinde în nanosecunde</Answer>
+</Problem>
+
+<Problem title="Cât merge un ESP32 pe un acumulator 18650" level={2} given={["Li-ion 18650: 3,7 V, 2 500 mAh", "ESP32 cu Wi-Fi pornit: circa 80 mA în medie (presupunere)"]} find={["sarcina $Q$", "autonomia $t$", "energia $W$"]}>
+<Step title="Sarcina în coulombi">
+
+2 500 mAh înseamnă 2,5 A timp de o oră: $Q = 2{,}5 \cdot 3600 = 9000$ C.
+
+</Step>
+<Step title="Autonomia">
+
+$t = Q / I = 9000 / 0{,}08 = 112\,500$ s, adică 31,25 h, circa 31 de ore.
+
+</Step>
+<Step title="Energia">
+
+$W = V \cdot Q = 3{,}7 \cdot 9000 = 33\,300$ J, adică 33,3 kJ.
+
+</Step>
+<Step title="Verificare cu puterea">
+
+$P = 3{,}7 \cdot 0{,}08 = 0{,}296$ W, iar $0{,}296 \cdot 112\,500 = 33\,300$ J. În practică autonomia este mai mică: acumulatorul nu se descarcă sub circa 3 V, iar regulatorul pierde o parte.
+
+</Step>
+<Answer>9 000 C, circa 31 de ore, 33,3 kJ</Answer>
+</Problem>
+
+<Problem title="Un termocuplu citit de un ESP32" level={3} given={["termocuplu tip K: circa 41 µV/°C", "cuptor la 220 °C, placa la 20 °C", "ADC: 12 biți pe 0 până la 3,3 V (considerat ideal)"]} find={["$V_{TC}$", "numărul de trepte ADC", "amplificarea pentru circa 0,2 °C pe treaptă"]}>
+<Step title="Tensiunea termocuplului">
+
+$\Delta T = 220 - 20 = 200$ °C, deci $V_{TC} = 41 \cdot 10^{-6} \cdot 200 = 8{,}2$ mV.
+
+</Step>
+<Step title="O treaptă de ADC">
+
+$3{,}3 / 4096 = 0{,}806$ mV. Deci 8,2 mV înseamnă doar $8{,}2 / 0{,}806 \approx 10$ trepte, iar o treaptă înseamnă $0{,}806 / 0{,}041 \approx 19{,}7$ °C. Mult prea grosier.
+
+</Step>
+<Step title="Adaugi un amplificator">
+
+Cu o amplificare de 100, ADC-ul vede 0,82 V, circa 1 018 trepte. O treaptă înseamnă acum $19{,}7 / 100 \approx 0{,}2$ °C.
+
+</Step>
+<Step title="Verifici domeniul">
+
+Capătul de scală, 3,3 V, înseamnă acum $3{,}3 / (100 \cdot 41 \cdot 10^{-6}) \approx 805$ °C diferență, destul pentru un cuptor de bucătărie. Circuite gata făcute, ca MAX31855, fac amplificarea și corecția capătului rece în locul tău.
+
+</Step>
+<Answer>8,2 mV, doar circa 10 trepte fără ajutor. O amplificare de 100 dă circa 0,2 °C pe treaptă</Answer>
+</Problem>
+
+### Încearcă singur
+
+<Columns>
+<Column>
+
+Pe un încărcător scrie 5 V și 2 A. Câtă energie primește fiecare coulomb de sarcină și câți electroni trec pe secundă?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+Fiecare coulomb primește 5 J, pentru că 5 V înseamnă 5 jouli pe coulomb. Prin fir trec $2 / (1{,}6 \cdot 10^{-19}) \approx 1{,}25 \cdot 10^{19}$ electroni pe secundă. Împreună: 2 coulombi pe secundă ori 5 jouli pe coulomb dau 10 jouli pe secundă, adică 10 W.
+
+</details>
+
+</Column>
+<Column>
+
+O baterie externă are 10 000 mAh la 3,7 V. Câtă energie este asta, în kJ și în wați-oră? De câte ori ar putea umple un acumulator de telefon de 3 000 mAh, fără pierderi?
+
+<details>
+<summary>Arată răspunsul</summary>
+
+$Q = 10 \cdot 3600 = 36\,000$ C și $W = 3{,}7 \cdot 36\,000 = 133\,200$ J, circa 133 kJ. Cum 1 Wh = 3 600 J, asta înseamnă 37 Wh. Fără pierderi, $10\,000 / 3000 = 3{,}3$ încărcări. În practică mai puține, pentru că tensiunea este convertită la 5 V și înapoi.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Bateria se golește de electroni">Câți electroni ies pe la −, atâția intră pe la +. Bateria pierde energie chimică, nu electroni.</Mistake>
+<Mistake wrong="Curentul se consumă în bec">Curentul care intră în bec este egal cu cel care iese. Becul consumă energie, nu sarcină.</Mistake>
+<Mistake wrong="Electronii aleargă prin fir cu viteza luminii">Ei înaintează cu fracțiuni de milimetru pe secundă. Doar împingerea se transmite aproape cu viteza luminii.</Mistake>
+<Mistake wrong="Tensiunea mare înseamnă mereu pericol">Contează cât curent poate împinge sursa prin corp și cât timp. Scânteia statică are mii de volți și este inofensivă; priza are 230 V și poate ucide.</Mistake>
+<Mistake wrong="Pui ampermetrul pe bornele bateriei">Cu cordonul în borna A, aparatul este aproape un fir. Pus pe bornele unei surse, face scurtcircuit și își arde siguranța. Curentul se măsoară în serie.</Mistake>
+<Mistake wrong="Citești mAh ca energie">mAh înseamnă sarcină. Înmulțește cu tensiunea ca să obții energia: 2 500 mAh la 3,7 V înseamnă 33,3 kJ, la 1,5 V doar 13,5 kJ.</Mistake>
+</Mistakes>
+
+## Calculează în Python
+
+Numerele din lecție se pot verifica în câteva rânduri de cod. Prima celulă numără electronii și calculează viteza lor într-un fir.
+
+<CodeCell title="electroni.py">
+
+```python
+e = 1.602176634e-19    # sarcina unui electron, în coulombi
+n = 8.5e28             # electroni liberi într-un metru cub de cupru
+
+for I in [0.01, 1, 10]:                 # curentul, în amperi
+    pe_secunda = I / e
+    print(f"{I:>5} A înseamnă {pe_secunda:.2e} electroni pe secundă")
+
+I = 1.0                 # amperi
+A = 1e-6                # secțiunea firului: 1 mm² = 1e-6 m²
+v = I / (n * A * e)     # viteza de drift, m/s
+print(f"\nviteza de drift: {v * 1000:.3f} mm/s")
+print(f"timpul pentru 1 m: {1 / v / 3600:.1f} ore")
+print(f"semnalul parcurge 1 m în {1 / 2e8 * 1e9:.0f} ns")
+```
+
+</CodeCell>
+
+A doua celulă desenează tensiunea dintr-o priză: 230 V este valoarea efectivă, dar vârful ajunge la 325 V și sensul se schimbă de 100 de ori pe secundă.
+
+<CodeCell title="priza.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+f = 50                          # hertz
+V_ef = 230                      # volți, valoarea efectivă
+V_varf = V_ef * np.sqrt(2)      # volți, valoarea de vârf
+
+t = np.linspace(0, 0.04, 800)   # două perioade, 40 ms
+v = V_varf * np.sin(2 * np.pi * f * t)
+
+print(f"vârful: {V_varf:.0f} V, efectivă calculată: {np.sqrt(np.mean(v**2)):.0f} V")
+
+plt.figure(figsize=(7, 3))
+plt.plot(t * 1000, v)
+plt.axhline(0, color="gray", lw=0.8)
+plt.axhline(V_ef, color="orange", ls="--", label="230 V efectivi")
+plt.xlabel("timp (ms)")
+plt.ylabel("tensiune (V)")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="electrons-per-second" title="Câți electroni trec pe secundă">
+
+Scrie `electrons_per_second(current)`, care primește un curent în amperi și returnează câți electroni trec pe secundă printr-o secțiune a firului. Sarcina unui electron este $e = 1{,}602176634 \cdot 10^{-19}$ C.
+
+<Starter>
+
+```python
+def electrons_per_second(current):
+    # scrie codul tău aici
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(electrons_per_second(1), 6.241509074e18), "1 A înseamnă circa 6,24 · 10^18 electroni pe secundă")
+check(lambda: close(electrons_per_second(0.01), 6.241509074e16), "un LED de 10 mA: circa 6,24 · 10^16 electroni pe secundă")
+check(lambda: close(electrons_per_second(2) / electrons_per_second(1), 2), "un curent de două ori mai mare înseamnă de două ori mai mulți electroni")
+check(lambda: electrons_per_second(0) == 0, "fără curent nu trece niciun electron")
+```
+
+</Tests>
+
+<Hint>Un amper este un coulomb pe secundă. Câți electroni încap într-un coulomb?</Hint>
+
+<Solution>
+
+```python
+def electrons_per_second(current):
+    return current / 1.602176634e-19
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="battery-energy" title="Câtă energie are o baterie">
+
+Pe o baterie scrie tensiunea și capacitatea în mAh (miliamperi-oră), adică sarcina pe care o poate da. Scrie `battery_energy_kj(voltage, capacity_mah)`, care returnează energia bateriei în kilojouli. Folosește ideea că tensiunea este energia pe sarcină: $W = V \cdot Q$.
+
+<Starter>
+
+```python
+def battery_energy_kj(voltage, capacity_mah):
+    # scrie codul tău aici
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(battery_energy_kj(1.5, 2500), 13.5), "o baterie AA de 1,5 V și 2 500 mAh are 13,5 kJ")
+check(lambda: close(battery_energy_kj(3.7, 3000), 39.96), "un acumulator de telefon de 3,7 V și 3 000 mAh are circa 40 kJ")
+check(lambda: close(battery_energy_kj(3, 2500), 2 * battery_energy_kj(1.5, 2500)), "dublarea tensiunii la aceeași sarcină dublează energia")
+check(lambda: close(battery_energy_kj(12, 0), 0), "fără sarcină nu există energie")
+```
+
+</Tests>
+
+<Hint>Transformă întâi capacitatea în coulombi: 1 mAh înseamnă 0,001 A timp de 3 600 s, adică 3,6 C.</Hint>
+
+<Hint>Înmulțește sarcina în coulombi cu tensiunea ca să obții jouli, apoi împarte la 1 000 pentru kilojouli.</Hint>
+
+<Solution>
+
+```python
+def battery_energy_kj(voltage, capacity_mah):
+    charge = capacity_mah / 1000 * 3600   # coulombi
+    return voltage * charge / 1000        # kilojouli
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="bird-wire"
+  question="O pasăre stă pe un singur fir de 20 000 V și nu pățește nimic. De ce?"
+  options={["Penele sunt izolatoare perfecte", "Pasărea este prea mică pentru curent", "Între picioarele ei tensiunea este aproape zero, deci prin ea nu trece curent", "Firele de înaltă tensiune nu au curent"]}
+  answer={2}
+  explanation="Tensiunea există doar între două puncte. Ambele picioare sunt pe același fir, la aceeași tensiune față de pământ, deci diferența dintre ele este aproape zero și nu împinge niciun curent prin pasăre."
+/>
+
+Lecția următoare, [Tensiune, curent și legea lui Ohm](/ro/lessons/ohms-law), adaugă al treilea personaj: rezistența, care decide cât curent împinge o tensiune dată.
+
+<KeyIdeas>
+
+- Curentul este sarcină în mișcare: $I = Q/t$, în amperi. 1 A înseamnă circa $6{,}24 \cdot 10^{18}$ electroni pe secundă.
+- În metale curentul este dus de electronii liberi. Ei înaintează cu fracțiuni de milimetru pe secundă, dar împingerea se transmite aproape cu viteza luminii.
+- Tensiunea este energia primită de fiecare sarcină, $V = W/Q$, și există mereu între două puncte: 1 V înseamnă 1 joule pe coulomb. Puterea este $P = V \cdot I$.
+- Tensiunea vine din chimie (baterie, c.c.), din mișcare (generator, prin inducție, c.a. de 50 Hz în priză), din lumină (celulă solară) sau din căldură (termocuplu).
+- Nu vedem curentul, dar îi vedem efectele: căldură, lumină, magnetism, efecte chimice. Așa l-au studiat oamenii timp de aproape 100 de ani înainte să descopere electronul.
+
+</KeyIdeas>

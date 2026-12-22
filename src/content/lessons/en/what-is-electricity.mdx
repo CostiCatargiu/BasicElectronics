@@ -1,0 +1,793 @@
+Nobody has ever seen an electric current. We only see what it does: a lamp that glows, a motor that turns, a spark. This lesson starts from what happens inside a wire, explains where the "push" we call voltage comes from, and shows how people found all this out, step by step, over 2 600 years.
+
+The same few ideas run every device you own: the 5 V of a USB charger, the 12 V of a car, the 3.7 V cell in a phone, the 230 V of the wall socket. Each idea comes first as a picture, then as one short formula you can use to check a real number.
+
+<LessonMap recap={["Atoms have a positive nucleus and negative electrons around it", "Powers of ten: $10^{18}$ is a billion billion", "Prefixes: 1 mA = 0.001 A, 1 µV = 0.000 001 V", "Energy is measured in joules (J), time in seconds (s)"]}>
+<Stage icon="🔎" title="What moves in a wire">Free electrons, and why they are slow</Stage>
+<Stage icon="⛷️" title="Voltage is the push">Energy per charge, always between two points</Stage>
+<Stage icon="🔋" title="Where voltage comes from">Chemistry, motion, light, heat</Stage>
+<Stage icon="📜" title="How it was discovered">From amber to the electron</Stage>
+<Stage icon="🧲" title="Seeing the invisible">Effects, meters and safety</Stage>
+<Stage icon="🛠️" title="Worked problems">Arduino LED, car lamp, ESP32, oven sensor</Stage>
+<Stage icon="🐍" title="Python">Count electrons and draw the mains</Stage>
+</LessonMap>
+
+<Photos ids={["multimeter", "piezo-buzzer", "thermocouple", "dc-motor"]} />
+
+## What really moves in a wire
+
+<Columns>
+<Column>
+
+Everything is made of atoms. Each atom has a nucleus with a positive <Term id="charge">charge</Term> in the middle, and <Term id="electron">electrons</Term> with a negative charge around it. Opposite charges attract and like charges repel. Almost everything in electricity follows from this rule.
+
+In a metal such as copper, each atom lets go of about one electron. These electrons no longer belong to any one atom: they wander through the whole metal, like a gas between the fixed ions. That is why copper is a good <Term id="conductor">conductor</Term>.
+
+In an <Term id="insulator">insulator</Term>, such as plastic, glass or rubber, the electrons are held tightly by their atoms. They cannot leave, so no current flows. A house cable is exactly the two together: copper inside, plastic outside.
+
+</Column>
+<Column>
+
+<Cards cols={2}>
+<Card title="Conductors" icon="🟠">
+
+Copper, aluminium, silver, gold, salt water, the human body.
+
+</Card>
+<Card title="Insulators" icon="⚪">
+
+Plastic, glass, rubber, ceramic, dry wood, dry air.
+
+</Card>
+</Cards>
+
+<Analogy title="The turnstile at the metro" icon="🚇" limits="People come and go where they like. The electrons in a circuit go round a closed loop: as many enter a wire as leave it.">
+
+Stand by a turnstile and count how many people pass each minute. You do not care how fast each one walks, only how many get through. Current is that count for charges: how many pass a point of the wire each second.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+### Current is charge on the move
+
+Without a battery, the free electrons rush about in every direction, very fast. As many cross to the right as to the left, so on average nothing moves along. Connect a battery and it sets up an <Term id="electric-field">electric field</Term> in the wire that pushes every electron the same way. The crowd starts to drift: that is an <Term id="current">electric current</Term>.
+
+<WireInsideAnimDiagram />
+
+Current is measured by counting how much charge crosses a section of the wire in one second. The unit is the ampere (A). A phone charger gives 1 to 3 A, an LED uses about 0.01 A, and one ring of an electric hob about 10 A.
+
+<Columns>
+<Column>
+
+<Formula title="Current" kind="def" def="Electric current is the amount of electric charge that passes through the cross-section of a conductor in one second. It is measured in amperes: 1 A means 1 coulomb per second. If the current changes in time, the formula gives its average over the interval $t$." tex="I = \dfrac{Q}{t}" symbols={[["I", "current", "A"], ["Q", "charge that crosses the section", "C"], ["t", "time", "s"]]}>
+
+1 A is 1 coulomb per second. Example: 10 mA for one hour moves $0.01 \cdot 3600 = 36$ C.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Charge counted in electrons" kind="explain" def="Electric charge always comes in whole multiples of the charge of one electron, because an electron cannot be split. The charge carried by $N$ electrons is therefore $N$ times the elementary charge $e$. One coulomb is about $6.24 \cdot 10^{18}$ electrons." tex="Q = N \cdot e \qquad e = 1.602 \cdot 10^{-19}\ \text{C}" symbols={[["N", "number of electrons", ""], ["e", "charge of one electron (its size)", "C"]]}>
+
+One coulomb is $1 / e \approx 6.24 \cdot 10^{18}$ electrons, about 6.24 billion billion. So 1 A is that many electrons per second.
+
+</Formula>
+
+</Column>
+</Columns>
+
+### The electrons are slow, yet the lamp lights at once
+
+Here is something that surprises almost everyone. In a copper wire of 1 mm² carrying 1 A, the electrons move along at about 0.07 mm per second. One electron would need almost 4 hours to travel a metre. This speed is called the <Term id="drift-velocity">drift velocity</Term>.
+
+<Steps title="Why the lamp does not wait for the electrons">
+<Step title="The wire is already full">
+
+Copper has about $8.5 \cdot 10^{28}$ free electrons in every cubic metre, from one end of the wire to the other, before you press anything.
+
+</Step>
+<Step title="The switch sets up a field">
+
+Closing the switch sets up the electric field along the whole wire. The field spreads at almost the speed of light, about $2 \cdot 10^8$ m/s in a cable.
+
+</Step>
+<Step title="Every electron starts at once">
+
+Each electron feels the field where it is. The ones inside the lamp start drifting in the same few nanoseconds as the ones near the switch.
+
+</Step>
+<Step title="The lamp lights">
+
+The electrons that light the lamp are the ones that were already in the lamp. The ones near the switch never need to get there.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Drift velocity" kind="def" def="The drift velocity is the average speed at which the free electrons move along a wire that carries a current. It is very small, usually below 1 mm/s in copper, because a wire holds a huge number of free electrons. It grows with the current and falls when the wire is thicker." tex="v = \dfrac{I}{n \cdot A \cdot e}" symbols={[["v", "drift velocity", "m/s"], ["n", "free electrons per cubic metre (copper: $8.5 \\cdot 10^{28}$)", "1/m³"], ["A", "cross-section of the wire", "m²"]]}>
+
+For 1 A in 1 mm² ($10^{-6}$ m²): $v = 7.3 \cdot 10^{-5}$ m/s, that is 0.073 mm/s. A thicker wire or a smaller current means slower electrons.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Analogy title="A hose full of water" icon="🚿" limits="Water is pushed by pressure from behind. Electrons are pushed by the electric field along the whole wire at the same time, so the push arrives even faster.">
+
+If the hose is already full, water comes out of the end the instant you open the tap. The drop that comes out is not the one that just went in, but one that was already at the end.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Callout type="tip" title="Which way the current flows">
+
+On diagrams we draw current from + round the circuit back to −. This is the <Term id="conventional-current">conventional current</Term>, chosen by Benjamin Franklin in 1747, 150 years before the electron was found. The electrons really go from − to +. Both pictures give the same results.
+
+</Callout>
+
+<Quiz
+  id="lamp-instant"
+  question="In a wire, the electrons move along at about 0.07 mm per second. Why does the lamp still light the moment you press the switch?"
+  options={["The electrons speed up to the speed of light", "The wire is already full of electrons, and the push travels at almost the speed of light", "The lamp has its own spare electrons", "The switch sends light down the wire"]}
+  answer={1}
+  explanation="The electrons in the lamp start moving at once, because the wire is full from end to end and the electric field appears along it almost instantly. The electrons near the switch never need to reach the lamp."
+/>
+
+<InShort>Current is charge on the move, $I = Q/t$. The electrons drift at fractions of a millimetre per second, but the push travels at almost the speed of light.</InShort>
+
+## Voltage is the push
+
+A copper wire lying on a table has a huge number of free electrons, about $10^{23}$ in one metre of 1 mm² wire, but no current. For a current to flow, something must push the charges. That push is the <Term id="voltage">voltage</Term>. It is measured in volts (V).
+
+<Columns>
+<Column>
+
+More precisely, voltage says how much energy each charge gets as it moves from one point to another. A 1.5 V battery gives each coulomb of charge 1.5 joules. A 9 V battery gives 9 joules. A European wall socket gives 230 V, so each coulomb gets about 150 times more energy than from an AA battery.
+
+The height of a mountain only makes sense measured from something, usually sea level. In the same way, voltage only makes sense between two points. A 9 V battery has its + terminal 9 V "higher" than its − terminal. That is why a voltmeter always has two leads.
+
+</Column>
+<Column>
+
+<Analogy title="The ski lift and the slope" icon="⛷️" limits="Skiers go down each at their own pace. Electrons push one another and flow as a whole, and their energy turns mostly into heat, not speed.">
+
+The ski lift carries skiers up and gives them energy. They come down the slope and lose that energy on the way. The battery is the ski lift: it lifts charges to a higher "level". The lamp is the slope, where their energy becomes light and heat. The height difference is the voltage. How many skiers pass a sign each minute is the current.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Callout type="info" title="Why a bird on a high-voltage line is safe">
+
+The line can be 20 000 V above the ground. But both feet stand on the same wire, so the voltage between them is almost zero and no current flows through the bird. If it also touched the pole or another wire, a large voltage would appear across its body.
+
+</Callout>
+
+### Voltage without current, current without danger
+
+Voltage and current are not the same thing, and one can exist without the other.
+
+<Cards cols={3}>
+<Card title="Voltage, no current" icon="🔋">
+
+A battery on the shelf has 1.5 V between its terminals but no current: the circuit is not closed. It is a slope with no skiers.
+
+</Card>
+<Card title="High voltage, tiny energy" icon="🚪">
+
+Touch a door handle after walking on carpet: a few thousand volts, but the current lasts less than a microsecond. You feel a sting and nothing more.
+
+</Card>
+<Card title="Both large" icon="🌩️">
+
+Lightning has hundreds of millions of volts and tens of thousands of amperes. Here both are large, which is why it is destructive.
+
+</Card>
+</Cards>
+
+Put the two ideas together and you get the energy delivered each second, the <Term id="power">power</Term>:
+
+<Steps title="From energy per charge to power">
+<Step title="Voltage is energy per charge">
+
+$V = W / Q$, so the energy is $W = V \cdot Q$. Example: 5 V and 2 C give 10 J.
+
+</Step>
+<Step title="Current is charge per second">
+
+$I = Q / t$: each second, $I$ coulombs arrive.
+
+</Step>
+<Step title="Multiply them">
+
+Energy per second is $\dfrac{W}{t} = V \cdot \dfrac{Q}{t} = V \cdot I$. That is the power, in watts: 1 W = 1 J/s.
+
+</Step>
+<Step title="Check with a charger">
+
+A 5 V, 2 A charger: each second 2 C arrive, each with 5 J, so 10 J per second, 10 W.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Voltage" kind="def" def="The voltage between two points is the energy that one coulomb of charge gains or gives up when it moves from one point to the other. It is measured in volts: 1 V means 1 joule per coulomb. A voltage always exists between two points, never at a single point." tex="V = \dfrac{W}{Q}" symbols={[["V", "voltage between two points", "V"], ["W", "energy each charge gets", "J"], ["Q", "charge", "C"]]}>
+
+1 V = 1 J/C. A 3.7 V phone cell gives each coulomb 3.7 J.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Power" kind="def" def="Electric power is the energy a component takes in or gives out each second. It is measured in watts: 1 W means 1 joule per second. For any component it equals the voltage across it times the current through it." tex="P = V \cdot I" symbols={[["P", "power, energy per second", "W"], ["V", "voltage", "V"], ["I", "current", "A"]]}>
+
+A 12 V car lamp drawing 4.6 A uses $12 \cdot 4.6 \approx 55$ W.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Formula title="Energy" kind="explain" def="The energy a device converts is its power multiplied by the time it works. The formula holds when the power is constant; when it varies, the energy is the area under the power-time graph. Electricity meters count energy in kilowatt-hours: 1 kWh is 3.6 MJ." tex="W = P \cdot t" symbols={[["W", "energy converted", "J"], ["P", "constant power", "W"], ["t", "duration", "s"]]}>
+
+A 60 W lamp left on for 10 h uses 0.6 kWh, and 1 kWh is 3.6 MJ.
+
+</Formula>
+
+<InShort>Current says how much charge passes each second. Voltage says how much energy each charge gets. Their product, $P = V \cdot I$, is the energy per second.</InShort>
+
+## Where voltage comes from
+
+A voltage source does not "create" electrons: they are already in the wires. The source only pushes them, taking the energy from somewhere else: from chemical reactions, from motion, from light or from heat.
+
+<Columns>
+<Column>
+
+### The battery: chemical energy
+
+A battery has two electrodes of different materials, separated by an electrolyte. One electrode gives up electrons more easily than the other. The chemical reaction leaves extra electrons on the − terminal and takes electrons away from the + terminal. The voltage depends mainly on the pair of materials: an alkaline cell gives 1.5 V, a Li-ion cell 3.7 V, a lead cell 2.1 V. A 9 V battery is really six 1.5 V cells in series.
+
+You can make a battery yourself: push a galvanised nail (zinc) and a copper coin into a lemon. About 0.9 V appears between them. Four lemons in series light a red LED.
+
+</Column>
+<Column>
+
+### The generator: energy of motion
+
+In 1831 Michael Faraday found that a magnet moving near a coil makes a voltage in it. This is <Term id="electromagnetic-induction">electromagnetic induction</Term>. The faster the magnet moves, the more turns the coil has and the stronger the magnet, the larger the voltage.
+
+Almost every power station works this way, solar plants being the exception: hydro, coal, gas, nuclear and wind all turn a magnet inside a coil. Only what turns the turbine differs: water, steam or wind. The dynamo on a bicycle is a small generator.
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Cells in series" kind="explain" def="Cells connected in series, the plus of one to the minus of the next, add their voltages, and the same current flows through all of them. This follows from Kirchhoff's voltage law. Their internal resistances add too, so the battery voltage drops when it supplies a large current." tex="V_{\text{total}} = N \cdot V_{\text{cell}}" symbols={[["N", "number of cells in series", ""], ["V_{\\text{cell}}", "voltage of one cell", "V"]]}>
+
+Six 1.5 V cells give 9 V. Four lemons give $4 \cdot 0.9 = 3.6$ V. Three Li-ion cells give 11.1 V.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Thermocouple" kind="explain" def="A thermocouple is a temperature sensor made of two different metals joined at one end. It produces a small voltage, roughly proportional to the temperature difference between the joined end and the free ends (the Seebeck effect). Because it measures a difference, the temperature of the free ends must be measured separately." tex="V_{TC} = S \cdot \Delta T" symbols={[["S", "sensitivity (type K: about 41 µV/°C)", "V/°C"], ["\\Delta T", "hot end minus cold end", "°C"]]}>
+
+The formula is a good approximation over a few hundred degrees. A 100 °C difference gives about 4.1 mV.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Steps title="How a turning magnet makes alternating current">
+<Step title="The magnet turns">
+
+The rotor carries a magnet past a fixed coil. While the field through the coil changes, a voltage appears across it.
+
+</Step>
+<Step title="North, then south">
+
+First the north pole passes the coil, then the south pole. The field through the coil reverses, so the voltage changes sign.
+
+</Step>
+<Step title="One turn, one period">
+
+Each full turn gives one positive and one negative half-wave. At 50 turns per second (for a two-pole machine) you get 50 Hz.
+
+</Step>
+<Step title="Speed sets the size">
+
+Turn twice as fast and the field changes twice as fast: the peak voltage and the frequency both double.
+
+</Step>
+</Steps>
+
+<GeneratorLab />
+
+<Callout type="exercise" title="Experiments with the generator">
+
+1. Set the speed to zero. Why does the voltage disappear, although the magnet is still there?
+2. Double the speed. What happens to the peak voltage and to the frequency?
+3. Find a setting that lights the 6 V lamp fully (an effective value around 6 V).
+
+</Callout>
+
+That is how <Term id="alternating-current">alternating current</Term> appears, the kind in the wall socket. A battery, on the other hand, always pushes the same way and gives <Term id="direct-current">direct current</Term>.
+
+<Compare
+  title="Direct or alternating current?"
+  options={["Direct current (DC)", "Alternating current (AC)"]}
+  rows={[["Direction of the current", "Always the same", "Changes 100 times a second at 50 Hz"], ["Typical sources", "Batteries, accumulators, solar panels, chargers", "Power station generators, the wall socket"], ["Usual voltages", "1.5 V, 3.7 V, 5 V, 12 V", "230 V at home, 400 V three-phase, hundreds of kilovolts on lines"], ["Where it is used", "All electronics: phones, computers, LEDs", "Carrying energy over long distances, large motors"]]}
+  verdict="The grid carries alternating current because transformers can raise and lower its voltage easily. A charger then turns it into direct current for the electronics in the phone."
+/>
+
+### Other sources of voltage
+
+<Cards cols={3}>
+<Card title="The solar cell" icon="☀️">
+
+Light knocks electrons out of silicon atoms, and a junction pushes them one way only. One cell gives about 0.5 V; a panel joins 60 cells in series.
+
+</Card>
+<Card title="Piezoelectricity" icon="🔥">
+
+Some crystals give a voltage when they are pressed. Push-button lighters make a spark of a few thousand volts this way, with no battery.
+
+</Card>
+<Card title="The thermocouple" icon="🌡️">
+
+Two different metals welded together give a small voltage, about 41 µV per degree for type K, when their ends are at different temperatures. That is how an oven measures its temperature.
+
+</Card>
+<Card title="Friction (static electricity)" icon="🎈">
+
+Rubbing a balloon on your hair moves electrons from the hair to the balloon. Thousands of volts appear, but the charge is tiny, so the current lasts an instant.
+
+</Card>
+<Card title="Living cells" icon="🧠">
+
+Every nerve cell holds about 0.07 V between its inside and outside. The heart and the brain work with voltage pulses; an ECG reads them on the skin.
+
+</Card>
+<Card title="The electric eel" icon="🐟">
+
+A fish from the Amazon has thousands of special cells in series and can give more than 600 V, enough to stun its prey.
+
+</Card>
+</Cards>
+
+<InShort>A source does not make electrons, it pushes them. The energy comes from chemistry, motion, light or heat. A battery gives DC; a turning magnet gives AC.</InShort>
+
+## How it was discovered
+
+Electricity was not invented by one person. Each discovery answered a question left open by the one before.
+
+<Timeline title="From amber to the power station">
+<Milestone year="about 600 BC" title="Amber that attracts">The Greeks notice that amber rubbed with wool attracts bits of straw. The Greek word for amber is "elektron", which gave electricity its name.</Milestone>
+<Milestone year="1600" title="Electricity gets a name">William Gilbert, physician to the Queen of England, shows that many materials become electric when rubbed and tells them apart from magnets. He coins the word "electricus".</Milestone>
+<Milestone year="1745" title="The first capacitor">Ewald von Kleist, and a year later Pieter van Musschenbroek in Leiden, store charge in a glass jar coated with metal. The Leyden jar gives strong discharges on demand.</Milestone>
+<Milestone year="1747-1752" title="Plus, minus and lightning">Benjamin Franklin calls charges positive and negative and proposes that lightning is a giant spark. The kite experiment supports it, and the lightning rod follows.</Milestone>
+<Milestone year="1791" title="Frog legs">Luigi Galvani sees a frog's legs twitch when he touches them with two different metals. He believes the electricity comes from the animal.</Milestone>
+<Milestone year="1800" title="Volta's pile">Alessandro Volta shows that the electricity comes from the two metals, not from the frog. He stacks discs of zinc and copper with card soaked in brine: the first battery, the first steady direct current. The volt is named after him.</Milestone>
+<Milestone year="1820" title="Current makes magnetism">Hans Christian Ørsted sees a compass needle turn next to a wire carrying a current. Electricity and magnetism are linked. André-Marie Ampère soon measures the forces between wires; the ampere is named after him.</Milestone>
+<Milestone year="1827" title="Ohm's law">Georg Simon Ohm shows that a given wire carries a current in proportion to the voltage applied. It is the law you will use in almost every calculation.</Milestone>
+<Milestone year="1831" title="Magnetism makes current">Michael Faraday moves a magnet in a coil and gets a voltage: electromagnetic induction. Joseph Henry finds the same in America. The generator and the transformer come from here.</Milestone>
+<Milestone year="1839" title="Light makes current">Edmond Becquerel, aged 19, notices a voltage when he shines light on an electrode in a solution: the photovoltaic effect, the basis of today's solar panels.</Milestone>
+<Milestone year="1882" title="The first power station">Thomas Edison starts the Pearl Street station in New York, which feeds lamps with direct current.</Milestone>
+<Milestone year="1884" title="Timișoara lights up">Timișoara switches on 731 electric street lamps and becomes the first city in mainland Europe with electric street lighting.</Milestone>
+<Milestone year="1888-1896" title="Alternating current wins">Nikola Tesla and George Westinghouse push alternating current, easy to carry far with transformers. The Niagara Falls station sends power 40 km to Buffalo.</Milestone>
+<Milestone year="1897" title="The electron">J. J. Thomson discovers the electron: the particle that carries current in wires. Only now is it clear what actually moves.</Milestone>
+<Milestone year="1909" title="The charge of one electron">Robert Millikan measures the charge of a single electron with oil drops: about 1.6 · 10⁻¹⁹ coulombs.</Milestone>
+</Timeline>
+
+<Callout type="info" title="Notice the order">
+
+People used current for almost 100 years, from Volta's pile to Thomson, without knowing which particle moves. They measured the effects: heat, magnetism, chemical reactions. That is how you work too: you do not see electrons, but you measure what they do.
+
+</Callout>
+
+<InShort>Each step answered the question left by the one before: Volta gave a steady current, Ørsted and Faraday linked it to magnetism, and Thomson finally named what moves.</InShort>
+
+## How to "see" what is invisible
+
+You recognise a current by its effects. Each effect is used somewhere in your home.
+
+<Cards cols={3}>
+<Card title="Heating" icon="♨️">
+
+Every current warms the wire it flows through. Kettles, toasters and fuses all rely on this.
+
+</Card>
+<Card title="Light" icon="💡">
+
+A wire heated to 2 500 °C glows (the old filament lamp). An LED gives light directly, without getting very hot.
+
+</Card>
+<Card title="Magnetism" icon="🧲">
+
+A wire with a current turns a compass needle. Motors, loudspeakers, relays and card readers use this effect.
+
+</Card>
+<Card title="Chemistry" icon="🧪">
+
+Current can split substances or deposit metals. That is how an accumulator charges and how a part gets chrome-plated.
+
+</Card>
+<Card title="The body" icon="🫀">
+
+Nerves and muscles work with electrical signals. A current from outside can trigger them at the wrong moment, which is why the wall socket is dangerous.
+
+</Card>
+<Card title="Meters" icon="📟">
+
+The multimeter turns current and voltage into digits. The oscilloscope shows how they change over time.
+
+</Card>
+</Cards>
+
+<Columns>
+<Column>
+
+### An experiment you can do at home
+
+You need a 4.5 V flat battery, a small torch bulb, two wires and a compass. Lay the wire that goes to the bulb straight over the compass, parallel to the needle. When you close the circuit, the bulb lights and the needle turns. Reverse the battery: the needle turns the other way. You have just repeated Ørsted's experiment of 1820.
+
+</Column>
+<Column>
+
+### How to measure each quantity
+
+<Steps title="Using a multimeter">
+<Step title="Voltage: between two points">
+
+Turn the dial to V. Touch one lead to each point, in parallel, without opening anything.
+
+</Step>
+<Step title="Current: through one point">
+
+Open the circuit, move the red lead to the A socket and put the meter in series, like a turnstile every charge must pass.
+
+</Step>
+<Step title="Back to volts">
+
+Move the red lead back to V afterwards. A meter left on A across a battery is a short circuit.
+
+</Step>
+</Steps>
+
+</Column>
+</Columns>
+
+The workshop has exactly this circuit: a battery, a switch and a lamp. Open it, click the lamp and read its voltage and current.
+
+<CircuitPlayground example="lamp" />
+
+<Callout type="exercise" title="Three experiments in the workshop">
+
+1. Turn on "Electrons" in the toolbar. Which way do the electrons go, compared with the arrow of the conventional current?
+2. Read the lamp's voltage and current, and multiply them. Does the power match what the lamp shows?
+3. Open the switch. What happens to the current, and to the voltage across the battery?
+
+</Callout>
+
+<Callout type="warning" title="What is dangerous">
+
+About 30 mA through the chest can stop the heart. At 230 V the skin breaks down and the body, hand to hand, has only 1 to 3 kΩ, so a socket can push around 100 mA through it. A 30 mA residual current device cuts the supply when 30 mA go "missing": by the standard within 0.3 s, in practice usually in a few tens of milliseconds. Work with 1.5 V and 9 V batteries until you know exactly what you are doing.
+
+</Callout>
+
+<InShort>You cannot see current, but you can see heat, light, magnetism and chemistry. A voltmeter goes across two points; an ammeter goes in series.</InShort>
+
+<UseCases title="Where you meet these ideas" intro="Every appliance at home puts one of the sources or effects from this lesson to work.">
+<UseCase sector="Energy" icon="🏭" title="The Iron Gates hydro plant" impact="About 1 170 MW on the Romanian side of the Danube.">Water turns turbines connected to generators: huge magnets spinning inside coils. It is Faraday's induction on a giant scale.</UseCase>
+<UseCase sector="Consumer" icon="📱" title="The phone charger" impact="From 230 V AC to 5 V DC.">A converter lowers the voltage and makes it steady, and the phone then charges its 3.7 V Li-ion cell from those 5 V.</UseCase>
+<UseCase sector="Safety" icon="🛡️" title="The residual current device" impact="Cuts the supply within 0.3 s at a 30 mA leak, usually much faster.">It compares the current going into the house with the current coming out. If they differ, some current is going somewhere else, maybe through a person, and it trips.</UseCase>
+<UseCase sector="Healthcare" icon="🫀" title="The electrocardiogram (ECG)" impact="Reads voltages of about 1 mV on the skin.">Every heartbeat starts with an electrical pulse. Electrodes on the chest measure the voltage between points of the body.</UseCase>
+<UseCase sector="Automotive" icon="🚗" title="The car's 12 V system" impact="A 55 W headlamp draws about 4.6 A.">A lead battery of six 2.1 V cells feeds everything while the engine is off. Running, the alternator, a small generator, takes over and recharges it.</UseCase>
+<UseCase sector="Industry" icon="🌡️" title="Oven and kiln sensors" impact="About 4 mV for every 100 °C of difference (type K).">A thermocouple needs no supply: the heat itself makes the voltage. An amplifier raises it to a level a microcontroller can read.</UseCase>
+</UseCases>
+
+## Worked problems
+
+The method is the same each time: write what you know with units, pick the formula that links it to what you need ($I = Q/t$, $V = W/Q$, $P = V \cdot I$), compute, and check by a second route.
+
+<Problem title="An LED on an Arduino pin" level={1} given={["LED current $I = 10$ mA", "on for $t = 1$ hour", "USB supply 5 V"]} find={["charge $Q$", "electrons $N$", "energy $W$"]}>
+<Step title="Charge">
+
+$Q = I \cdot t = 0.01 \cdot 3600 = 36$ C.
+
+</Step>
+<Step title="Electrons">
+
+$N = Q / e = 36 / (1.602 \cdot 10^{-19}) = 2.25 \cdot 10^{20}$ electrons.
+
+</Step>
+<Step title="Energy from the supply">
+
+Each coulomb gets 5 J, so $W = V \cdot Q = 5 \cdot 36 = 180$ J. Part goes to the LED, the rest heats its series resistor.
+
+</Step>
+<Step title="Check with power">
+
+$P = V \cdot I = 5 \cdot 0.01 = 0.05$ W, and $0.05 \cdot 3600 = 180$ J. Both routes agree.
+
+</Step>
+<Answer>$Q = 36$ C, about $2.25 \cdot 10^{20}$ electrons, and 180 J from the USB supply</Answer>
+</Problem>
+
+<Problem title="The headlamp of a car" level={2} given={["12 V, 55 W bulb", "copper wire, 1.5 mm², 3 m long", "$n = 8.5 \\cdot 10^{28}$ free electrons per m³"]} find={["current $I$", "drift velocity $v$", "time for one electron vs. for the push"]}>
+<Step title="Current">
+
+$I = P / V = 55 / 12 = 4.58$ A.
+
+</Step>
+<Step title="Drift velocity">
+
+$v = \dfrac{4.58}{8.5 \cdot 10^{28} \cdot 1.5 \cdot 10^{-6} \cdot 1.602 \cdot 10^{-19}} = 2.24 \cdot 10^{-4}$ m/s, that is 0.22 mm/s.
+
+</Step>
+<Step title="Two times">
+
+One electron needs $3 / (2.24 \cdot 10^{-4}) \approx 13\,400$ s, about 3.7 hours, to cover the 3 m. The push, at about $2 \cdot 10^8$ m/s, takes 15 ns.
+
+</Step>
+<Step title="Check against the lesson">
+
+1 A in 1 mm² gives 0.073 mm/s. Here the current is 4.58 times larger and the area 1.5 times larger: $0.073 \cdot 4.58 / 1.5 = 0.22$ mm/s.
+
+</Step>
+<Answer>$I = 4.6$ A, $v = 0.22$ mm/s. An electron needs about 3.7 h for the wire; the lamp lights in nanoseconds</Answer>
+</Problem>
+
+<Problem title="How long an ESP32 runs on an 18650 cell" level={2} given={["Li-ion 18650: 3.7 V, 2 500 mAh", "ESP32 with Wi-Fi on: about 80 mA on average (assumption)"]} find={["charge $Q$", "run time $t$", "energy $W$"]}>
+<Step title="Charge in coulombs">
+
+2 500 mAh is 2.5 A for one hour: $Q = 2.5 \cdot 3600 = 9000$ C.
+
+</Step>
+<Step title="Run time">
+
+$t = Q / I = 9000 / 0.08 = 112\,500$ s, that is 31.25 h, about 31 hours.
+
+</Step>
+<Step title="Energy">
+
+$W = V \cdot Q = 3.7 \cdot 9000 = 33\,300$ J, that is 33.3 kJ.
+
+</Step>
+<Step title="Check with power">
+
+$P = 3.7 \cdot 0.08 = 0.296$ W, and $0.296 \cdot 112\,500 = 33\,300$ J. In practice expect less: the cell is not emptied below about 3 V, and the regulator wastes some.
+
+</Step>
+<Answer>9 000 C, about 31 hours, 33.3 kJ</Answer>
+</Problem>
+
+<Problem title="A thermocouple read by an ESP32" level={3} given={["type K thermocouple: about 41 µV/°C", "oven at 220 °C, board at 20 °C", "ADC: 12 bits over 0 to 3.3 V (taken as ideal)"]} find={["$V_{TC}$", "ADC counts", "gain for about 0.2 °C per count"]}>
+<Step title="Thermocouple voltage">
+
+$\Delta T = 220 - 20 = 200$ °C, so $V_{TC} = 41 \cdot 10^{-6} \cdot 200 = 8.2$ mV.
+
+</Step>
+<Step title="One ADC step">
+
+$3.3 / 4096 = 0.806$ mV. So 8.2 mV is only $8.2 / 0.806 \approx 10$ counts, and one count is $0.806 / 0.041 \approx 19.7$ °C. Far too coarse.
+
+</Step>
+<Step title="Add an amplifier">
+
+With a gain of 100 the ADC sees 0.82 V, about 1 018 counts. One count is now $19.7 / 100 \approx 0.2$ °C.
+
+</Step>
+<Step title="Check the range">
+
+Full scale, 3.3 V, now means $3.3 / (100 \cdot 41 \cdot 10^{-6}) \approx 805$ °C of difference, enough for a kitchen oven. Ready-made chips such as the MAX31855 do the amplifying and the cold-end correction for you.
+
+</Step>
+<Answer>8.2 mV, only about 10 counts without help. A gain of 100 gives about 0.2 °C per count</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+A charger is labelled 5 V and 2 A. How much energy does each coulomb of charge get, and how many electrons pass each second?
+
+<details>
+<summary>Show the answer</summary>
+
+Each coulomb gets 5 J, because 5 V means 5 joules per coulomb. Through the wire pass $2 / (1.6 \cdot 10^{-19}) \approx 1.25 \cdot 10^{19}$ electrons per second. Together: 2 coulombs per second times 5 joules per coulomb give 10 joules per second, that is 10 W.
+
+</details>
+
+</Column>
+<Column>
+
+A power bank holds 10 000 mAh at 3.7 V. How much energy is that, in kJ and in watt-hours? How many times could it fill a 3 000 mAh phone cell, ignoring losses?
+
+<details>
+<summary>Show the answer</summary>
+
+$Q = 10 \cdot 3600 = 36\,000$ C and $W = 3.7 \cdot 36\,000 = 133\,200$ J, about 133 kJ. Since 1 Wh = 3 600 J, that is 37 Wh. Ignoring losses, $10\,000 / 3000 = 3.3$ charges. In practice fewer, because the voltage is converted to 5 V and back.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="The battery runs out of electrons">As many electrons leave through − as enter through +. The battery loses chemical energy, not electrons.</Mistake>
+<Mistake wrong="The current is used up in the lamp">The current going into the lamp equals the current coming out. The lamp uses energy, not charge.</Mistake>
+<Mistake wrong="Electrons race through the wire at the speed of light">They drift at fractions of a millimetre per second. Only the push travels at almost the speed of light.</Mistake>
+<Mistake wrong="High voltage always means danger">What matters is how much current the source can push through the body, and for how long. A static spark has thousands of volts and is harmless; the socket has 230 V and can kill.</Mistake>
+<Mistake wrong="Putting the ammeter across a battery">On the A socket the meter is almost a wire. Across a source it is a short circuit and blows the meter's fuse. Current is measured in series.</Mistake>
+<Mistake wrong="Reading mAh as energy">mAh is charge. Multiply by the voltage to get energy: 2 500 mAh at 3.7 V is 33.3 kJ, at 1.5 V only 13.5 kJ.</Mistake>
+</Mistakes>
+
+## Calculate it in Python
+
+The numbers in this lesson can be checked in a few lines of code. The first cell counts the electrons and works out how fast they move in a wire.
+
+<CodeCell title="electrons.py">
+
+```python
+e = 1.602176634e-19    # charge of one electron, in coulombs
+n = 8.5e28             # free electrons in one cubic metre of copper
+
+for I in [0.01, 1, 10]:                 # current, in amperes
+    per_second = I / e
+    print(f"{I:>5} A means {per_second:.2e} electrons per second")
+
+I = 1.0                 # amperes
+A = 1e-6                # wire cross-section: 1 mm² = 1e-6 m²
+v = I / (n * A * e)     # drift velocity, m/s
+print(f"\ndrift velocity: {v * 1000:.3f} mm/s")
+print(f"time for 1 m: {1 / v / 3600:.1f} hours")
+print(f"the signal covers 1 m in {1 / 2e8 * 1e9:.0f} ns")
+```
+
+</CodeCell>
+
+The second cell draws the voltage of a wall socket: 230 V is the effective value, but the peak reaches 325 V and the direction changes 100 times a second.
+
+<CodeCell title="socket.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+f = 50                          # hertz
+V_rms = 230                     # volts, effective value
+V_peak = V_rms * np.sqrt(2)     # volts, peak value
+
+t = np.linspace(0, 0.04, 800)   # two periods, 40 ms
+v = V_peak * np.sin(2 * np.pi * f * t)
+
+print(f"peak: {V_peak:.0f} V, effective value computed: {np.sqrt(np.mean(v**2)):.0f} V")
+
+plt.figure(figsize=(7, 3))
+plt.plot(t * 1000, v)
+plt.axhline(0, color="gray", lw=0.8)
+plt.axhline(V_rms, color="orange", ls="--", label="230 V effective")
+plt.xlabel("time (ms)")
+plt.ylabel("voltage (V)")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="electrons-per-second" title="How many electrons pass each second">
+
+Write `electrons_per_second(current)`, which takes a current in amperes and returns how many electrons cross a section of the wire each second. The charge of an electron is $e = 1.602176634 \cdot 10^{-19}$ C.
+
+<Starter>
+
+```python
+def electrons_per_second(current):
+    # your code here
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(electrons_per_second(1), 6.241509074e18), "1 A is about 6.24 · 10^18 electrons per second")
+check(lambda: close(electrons_per_second(0.01), 6.241509074e16), "a 10 mA LED: about 6.24 · 10^16 electrons per second")
+check(lambda: close(electrons_per_second(2) / electrons_per_second(1), 2), "twice the current means twice the electrons")
+check(lambda: electrons_per_second(0) == 0, "no current, no electrons")
+```
+
+</Tests>
+
+<Hint>One ampere is one coulomb per second. How many electrons make one coulomb?</Hint>
+
+<Solution>
+
+```python
+def electrons_per_second(current):
+    return current / 1.602176634e-19
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="battery-energy" title="How much energy is in a battery">
+
+A battery is labelled with its voltage and its capacity in mAh (milliampere-hours), the charge it can deliver. Write `battery_energy_kj(voltage, capacity_mah)`, which returns the battery's energy in kilojoules. Use the idea that voltage is energy per charge: $W = V \cdot Q$.
+
+<Starter>
+
+```python
+def battery_energy_kj(voltage, capacity_mah):
+    # your code here
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(battery_energy_kj(1.5, 2500), 13.5), "a 1.5 V, 2 500 mAh AA cell holds 13.5 kJ")
+check(lambda: close(battery_energy_kj(3.7, 3000), 39.96), "a 3.7 V, 3 000 mAh phone battery holds about 40 kJ")
+check(lambda: close(battery_energy_kj(3, 2500), 2 * battery_energy_kj(1.5, 2500)), "doubling the voltage for the same charge doubles the energy")
+check(lambda: close(battery_energy_kj(12, 0), 0), "no charge, no energy")
+```
+
+</Tests>
+
+<Hint>First turn the capacity into coulombs: 1 mAh is 0.001 A for 3 600 s, that is 3.6 C.</Hint>
+
+<Hint>Multiply the charge in coulombs by the voltage to get joules, then divide by 1 000 for kilojoules.</Hint>
+
+<Solution>
+
+```python
+def battery_energy_kj(voltage, capacity_mah):
+    charge = capacity_mah / 1000 * 3600   # coulombs
+    return voltage * charge / 1000        # kilojoules
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="bird-wire"
+  question="A bird sits on a single 20 000 V line and comes to no harm. Why?"
+  options={["Feathers are perfect insulators", "The bird is too small for the current", "The voltage between its feet is almost zero, so no current flows through it", "High-voltage lines carry no current"]}
+  answer={2}
+  explanation="Voltage only exists between two points. Both feet are on the same wire, at the same voltage above the ground, so the difference between them is almost zero and pushes no current through the bird."
+/>
+
+The next lesson, [Voltage, current and Ohm's law](/en/lessons/ohms-law), adds the third character: resistance, which decides how much current a given voltage pushes.
+
+<KeyIdeas>
+
+- Current is charge on the move: $I = Q/t$, in amperes. 1 A is about $6.24 \cdot 10^{18}$ electrons per second.
+- In metals the current is carried by free electrons. They drift at fractions of a millimetre per second, but the push travels at almost the speed of light.
+- Voltage is the energy each charge gets, $V = W/Q$, and it always exists between two points: 1 V is 1 joule per coulomb. Power is $P = V \cdot I$.
+- Voltage comes from chemistry (a battery, DC), from motion (a generator, by induction, AC at 50 Hz in the socket), from light (a solar cell) or from heat (a thermocouple).
+- We cannot see current, but we see its effects: heat, light, magnetism, chemistry. That is how people studied it for almost 100 years before they discovered the electron.
+
+</KeyIdeas>

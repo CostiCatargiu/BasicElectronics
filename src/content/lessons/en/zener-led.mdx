@@ -1,0 +1,748 @@
+A normal diode blocks in reverse up to its rated voltage. Beyond that it breaks down and is usually destroyed. A Zener diode is built to break down in reverse at a precise voltage, and to survive it. That makes it a simple voltage reference. This lesson also looks closer at the LED: why each colour needs a different voltage, how to choose its resistor, and how to drive several LEDs from one supply.
+
+You meet both parts on almost every board: a Zener clamps an input that comes from a car wire, a 5.1 V Zener holds a reference for a battery monitor, and every status light on an ESP32 or Arduino board is an LED with a resistor sized by the rules below.
+
+<LessonMap recap={["A diode conducts forward with about 0.7 V and blocks in reverse", "Ohm's law: $I = V / R$", "Kirchhoff's current law: the currents into a node equal the currents out", "Power: $P = V \\cdot I$"]}>
+<Stage icon="🧯" title="Breakdown in reverse">What a Zener does above its voltage</Stage>
+<Stage icon="🔬" title="Inside the Zener diode">How doping picks the voltage</Stage>
+<Stage icon="🛡️" title="The shunt regulator">A resistor and a Zener hold a voltage</Stage>
+<Stage icon="📐" title="Sizing the series resistor">Worst cases, power and regulation</Stage>
+<Stage icon="🌈" title="LEDs: colour and voltage">Why blue needs 3 V and red 2 V</Stage>
+<Stage icon="💡" title="Inside the LED">Die, cup, gold wire and phosphor</Stage>
+<Stage icon="🔗" title="Driving LEDs">One resistor, or a series string</Stage>
+<Stage icon="🛠️" title="Worked problems">ESP32, car 12 V, Arduino input</Stage>
+<Stage icon="🐍" title="Python">Plot the regulator, size the parts</Stage>
+</LessonMap>
+
+<Photos lesson="zener-led" />
+
+## Breakdown in reverse
+
+<Columns>
+<Column>
+
+In the previous lesson a diode in <Term id="reverse-bias">reverse bias</Term> carried almost no current. That holds only up to a limit. Raise the reverse voltage far enough and the field across the junction becomes so strong that current suddenly flows. This is reverse breakdown.
+
+A <Term id="zener-diode">Zener diode</Term> is a <Term id="diode">diode</Term> doped so that breakdown happens at a chosen, well-defined voltage, the <Term id="zener-voltage">Zener voltage</Term> $V_Z$. Parts are sold from about 2.4 V to 200 V, in steps such as 3.3 V, 5.1 V, 6.2 V and 12 V.
+
+</Column>
+<Column>
+
+<Analogy title="A pressure relief valve" icon="🧯" limits="A valve opens at one pressure and stays shut below it. A real Zener has a soft knee and a small slope: its voltage still rises a little as its current grows.">
+
+A boiler has a valve that stays shut until the pressure reaches a set level. Above that level it opens just enough to let out the extra steam, so the pressure stays at the set level. A Zener does the same with voltage: below $V_Z$ it takes no current, above it takes whatever current keeps the voltage at $V_Z$.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="What happens as the reverse voltage rises">
+<Step title="Below the Zener voltage">
+
+Only a leakage current of microamperes flows. The Zener behaves like any diode in reverse.
+
+</Step>
+<Step title="At the knee">
+
+Near $V_Z$ the field in the junction is strong enough to free electrons, and the current starts to grow. Below $I_{Z,\min}$, often 1 to 5 mA, the knee is still too soft to hold the voltage well.
+
+</Step>
+<Step title="In breakdown">
+
+Now the current rises steeply while the voltage barely moves. The outside circuit, not the Zener, decides how much current flows.
+
+</Step>
+<Step title="Forward direction">
+
+Turned the other way, a Zener is an ordinary diode that drops about 0.7 V.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="Zener model in breakdown" kind="explain" def="In reverse breakdown, a Zener diode behaves like a fixed voltage source $V_Z$ in series with a small resistance $r_Z$, its dynamic resistance. The model holds only while the reverse current stays above the minimum $I_{Z,\min}$ needed to regulate." tex="V = V_Z + r_Z \, I_Z \qquad I_Z \gt I_{Z,\min}" symbols={[["V_Z", "Zener voltage", "V"], ["r_Z", "dynamic resistance, the slope", "Ω"], ["I_Z", "reverse current through the Zener", "A"], ["I_{Z,\\min}", "smallest current that still regulates", "A"]]}>
+
+The slope $r_Z$ is the <Term id="dynamic-resistance">dynamic resistance</Term>. A 1N4733A (5.1 V, 1 W) has about 7 Ω, so 10 mA more current raises its voltage by only 70 mV.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Compare title="Two ways to break down" options={["Zener effect", "Avalanche"]} rows={[["Where", "below about 5 V", "above about 6 V"], ["Mechanism", "electrons tunnel through a very thin junction", "fast electrons knock more electrons loose"], ["Knee", "softer", "sharper"], ["When it warms up", "voltage falls", "voltage rises"]]} verdict="Both give the same steep curve, so all such parts are called Zener diodes. Near 5.6 V the two temperature effects cancel, so 5.1 to 6.2 V Zeners drift the least." />
+
+</Column>
+</Columns>
+
+<InShort>Above $V_Z$ a Zener takes whatever current holds its voltage near $V_Z$, with a small slope $r_Z$ of a few ohms to a few tens of ohms.</InShort>
+
+## Inside the Zener diode
+
+<Columns>
+<Column>
+
+A BZX55C5V1 is a glass tube about 4 mm long and 2 mm across, with a black band at the cathode. Two short dumet slugs press the silicon die between them, and the glass is melted around them. Dumet is a nickel-iron wire clad in copper: it expands with heat about as much as the glass, so the seal does not crack.
+
+</Column>
+<Column>
+
+The die looks like the die of any diode, but both sides are doped heavily, with about $10^{18}$ boron or phosphorus atoms per cm³. That is thousands of times more than in the N layer of a 1N4007, and it is what sets the Zener voltage.
+
+</Column>
+</Columns>
+
+<DiodeInsideAnimDiagram zener />
+
+<Steps title="Why heavy doping gives a low Zener voltage">
+<Step title="A critical field">
+
+Electrons tunnel straight through a junction when the field in it reaches about 100 V/µm, or 1 MV/cm.
+
+</Step>
+<Step title="Field from voltage and width">
+
+Across a depletion region of width $W$, a reverse voltage $V$ makes a field of roughly $V / W$.
+
+</Step>
+<Step title="Dense ions, thin region">
+
+Heavy doping packs the fixed ions closely, so they build up the field over a short distance and the region stays thin.
+
+</Step>
+<Step title="The factory picks the voltage">
+
+A thinner region reaches the critical field at a lower voltage. So choosing the doping chooses $V_Z$.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="How thin the junction must be" kind="explain" def="A low-voltage Zener diode has a very heavily doped junction and therefore a very thin depletion region, only hundredths of a micrometre. The electric field in it becomes so strong that electrons cross it by the tunnel effect." tex="W \approx \frac{V_Z}{E_{crit}} = \frac{5.1\ \text{V}}{100\ \text{V}/\mu\text{m}} = 0.05\ \mu\text{m}" symbols={[["W", "width of the depletion region", "µm"], ["E_{crit}", "field at which electrons tunnel", "V/µm"]]}>
+
+That is almost 2000 times thinner than the 93 µm that holds 1000 V in a 1N4007.
+
+</Formula>
+
+</Column>
+<Column>
+
+With lighter doping the region is wider and the tunnelling field is reached only at a higher voltage. Above about 6 V, electrons crossing the wider region gain enough energy to knock new electrons loose before tunnelling starts. That is the avalanche of the 12 V Zener in the last step of the animation, and it is why the temperature drift changes sign near 5.6 V.
+
+</Column>
+</Columns>
+
+<Timeline title="From breakdown theory to Zener diodes">
+<Milestone year="1934" title="Clarence Zener">Explains electrical breakdown in insulators by electrons tunnelling across a forbidden energy gap. The diodes are later named after him.</Milestone>
+<Milestone year="1954" title="Kenneth McKay, Bell Labs">Measures avalanche multiplication in silicon PN junctions and shows that breakdown in most of them is an avalanche, not tunnelling.</Milestone>
+<Milestone year="1957" title="Leo Esaki">Dopes a germanium junction so heavily that electrons tunnel even in forward bias: the tunnel diode.</Milestone>
+<Milestone year="1973" title="Nobel Prize in Physics">Esaki shares the prize for the experimental discovery of tunnelling in semiconductors.</Milestone>
+</Timeline>
+
+<InShort>Doping sets the width of the junction, and the width sets the voltage at which the field gets strong enough to break down.</InShort>
+
+## The shunt regulator
+
+<Columns>
+<Column>
+
+A Zener alone cannot be connected across a supply: above $V_Z$ it would take any current the supply can give. A resistor $R$ in series limits that current. The Zener sits in parallel with the load, which is why the circuit is called a <Term id="shunt-regulator">shunt regulator</Term>.
+
+</Column>
+<Column>
+
+<Analogy title="A tank with an overflow pipe" icon="🚰" limits="The overflow wastes water all the time. A shunt regulator also wastes current, even with no load.">
+
+A pipe fills a tank at a fixed rate. Taps below draw water, and an overflow pipe at the top drains the rest. The level stays at the overflow height whatever the taps take, until they take more than the pipe brings in.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Steps title="How the regulator holds the output">
+<Step title="The input sets the resistor current">
+
+With the output at $V_Z$, the resistor has $V_{in} - V_Z$ across it, so its current is fixed by the input.
+
+</Step>
+<Step title="The current splits">
+
+By <Term id="kirchhoff-current-law">Kirchhoff's current law</Term> at the output node, this current goes partly to the Zener and partly to the load.
+
+</Step>
+<Step title="The Zener takes what is left">
+
+If the load takes less, the Zener takes more, and the reverse. The output stays at $V_Z$.
+
+</Step>
+<Step title="Until nothing is left">
+
+When the load wants more than the resistor brings, the Zener current falls to zero and the output drops below $V_Z$.
+
+</Step>
+</Steps>
+
+<Formula title="Currents in a shunt regulator" kind="explain" def="In a Zener regulator the series resistor takes the difference between the input voltage and the Zener voltage, which fixes its current. That current splits between the load and the Zener diode: whatever the load does not use flows through the Zener." tex="I_R = \frac{V_{in} - V_Z}{R} = I_Z + I_L" symbols={[["I_R", "current through the series resistor", "A"], ["V_{in}", "input voltage", "V"], ["I_Z", "Zener current", "A"], ["I_L", "load current", "A"]]}>
+
+Example: 12 V in, 5.1 V Zener, 180 Ω. The resistor passes $6.9 / 180 = 38$ mA. With a 20 mA load, the Zener takes 18 mA.
+
+</Formula>
+
+<ZenerRegulatorLab />
+
+<Callout type="exercise" title="Three experiments with the regulator">
+
+1. Set 180 Ω and 330 Ω, then slide the input from 20 V down to 0 V. Below what input does the output leave 5.1 V?
+2. Press the button to remove the load. What happens to the Zener current and its power at 20 V?
+3. Lower the load resistance to 100 Ω. Why does regulation start at a higher input voltage now?
+
+</Callout>
+
+The same circuit, with 330 Ω and a 1 kΩ load, is ready in the workshop with a BZX55C5V1:
+
+<CircuitPlayground example="zener-reg" />
+
+<InShort>The input fixes the resistor current. The Zener takes whatever the load leaves, and the output stays at $V_Z$ while that share stays above $I_{Z,\min}$.</InShort>
+
+## Sizing the series resistor
+
+The resistor must work at both ends of the range. Take an input that varies from 10 V to 14 V, a 5.1 V Zener, a load that takes up to 20 mA, and at least 5 mA left for the Zener.
+
+<Steps title="Designing a 5.1 V regulator">
+<Step title="Worst case for regulation">
+
+The least current through $R$ flows at the lowest input, and the load then takes the most. $R$ must still pass $I_{L,\max} + I_{Z,\min}$: $R \le \dfrac{10 - 5.1}{0.020 + 0.005} = 196\ \Omega$.
+
+</Step>
+<Step title="Pick a standard value">
+
+The next E12 value below is 180 Ω. At 10 V it passes $(10 - 5.1)/180 = 27.2$ mA: 20 mA for the load and 7.2 mA for the Zener.
+
+</Step>
+<Step title="Worst case for the Zener">
+
+The Zener gets the most current at the highest input with the load removed: $I_{Z,\max} = (14 - 5.1)/180 = 49.4$ mA, so $P_Z = 5.1 \cdot 0.0494 = 0.25$ W. A 0.5 W Zener runs at half its rating.
+
+</Step>
+<Step title="Power in the resistor">
+
+At 14 V the resistor drops 8.9 V at 49.4 mA, so it dissipates 0.44 W. A 0.5 W resistor would run at 88 % of its rating. Choose 1 W.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="The largest series resistor" kind="explain" def="The series resistor has a largest allowed value: above it, the Zener does not get enough current to regulate. It is calculated for the hardest case, the lowest input voltage together with the largest load current." tex="R \le \frac{V_{in,\min} - V_Z}{I_{L,\max} + I_{Z,\min}}" symbols={[["V_{in,\\min}", "lowest input voltage", "V"], ["I_{L,\\max}", "largest load current", "A"], ["I_{Z,\\min}", "least Zener current", "A"]]}>
+
+Round down to a standard value, so the resistor passes a little more, never less.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="The largest Zener power" kind="explain" def="The Zener heats most at the highest input voltage with no load, when it takes the whole current of the series resistor. Its rated power must be above this value, with a margin." tex="P_{Z,\max} = V_Z \cdot \frac{V_{in,\max} - V_Z}{R}" symbols={[["V_{in,\\max}", "highest input voltage", "V"], ["P_{Z,\\max}", "Zener power with no load", "W"]]}>
+
+With no load the Zener carries the whole resistor current. Check it against the rating with some margin.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Two numbers describe how good a regulator is. <Term id="line-regulation">Line regulation</Term> is how much the output moves when the input changes. <Term id="load-regulation">Load regulation</Term> is how much it moves when the load current changes.
+
+<Columns>
+<Column>
+
+<Formula title="Line regulation" kind="def" def="Line regulation is the fraction of a change in the input voltage that still reaches the output. For changes, the series resistor and the Zener's small dynamic resistance form a voltage divider, so only $r_Z/(R + r_Z)$ gets through." tex="\frac{\Delta V_{out}}{\Delta V_{in}} = \frac{r_Z}{R + r_Z}" symbols={[["\\Delta V_{in}", "change of the input", "V"], ["\\Delta V_{out}", "change of the output", "V"]]}>
+
+For changes, $r_Z$ and $R$ form a divider. With 7 Ω and 180 Ω: $7/187 = 0.037$, so a 4 V input swing moves the output by 0.15 V.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Load regulation" kind="explain" def="When the load current rises, the output voltage drops slightly. The output behaves like a source with a small internal resistance, the series resistor in parallel with the Zener's dynamic resistance, which is close to $r_Z$." tex="\Delta V_{out} = -\left(R \parallel r_Z\right) \Delta I_L" symbols={[["R \\parallel r_Z", "R and $r_Z$ in parallel", "Ω"], ["\\Delta I_L", "change of the load current", "A"]]}>
+
+Seen from the output, 180 Ω and 7 Ω in parallel make 6.7 Ω. Going from no load to 20 mA lowers the output by $6.7 \cdot 0.020 = 0.13$ V.
+
+</Formula>
+
+</Column>
+</Columns>
+
+Regulation ends when the resistor cannot supply the load plus $I_{Z,\min}$. With 180 Ω and 20 mA that happens below $5.1 + 180 \cdot 0.025 = 9.6$ V. Below 8.7 V the Zener carries no current at all, and the output follows the divider of $R$ and the load. A 20 mA load at 5.1 V is 255 Ω, and that divider gives exactly $8.7 \cdot 255/(180 + 255) = 5.1$ V at 8.7 V input. The demo shows this point as the end of the pink zone.
+
+<Callout type="warning" title="Wasted power">
+
+A shunt regulator draws the same input current with or without load. At 12 V it takes 38 mA, 0.46 W, to deliver 0.10 W to a 20 mA load: 22 % efficiency. For loads above a few tens of milliamperes, use a regulator chip.
+
+</Callout>
+
+<Quiz
+  id="zl-noload-current"
+  question="A 5.1 V Zener is fed from 12 V through 180 Ω, with no load. The Zener current is about:"
+  options={["5.1 mA", "28 mA", "38 mA", "67 mA"]}
+  answer={2}
+  explanation="The resistor drops 12 - 5.1 = 6.9 V, so it passes 6.9 / 180 = 38 mA. With no load, all of it flows through the Zener. 67 mA would need the whole 12 V across the resistor."
+/>
+
+<InShort>The lowest input with the largest load sets R. The highest input with no load sets the Zener and resistor power.</InShort>
+
+## LEDs: colour and forward voltage
+
+<Columns>
+<Column>
+
+An <Term id="led">LED</Term> gives off light when electrons cross the junction and fall into holes. Each recombination releases one photon. The photon energy is set by the band gap of the material, and the energy sets the colour.
+
+To push an electron across that gap, the junction needs about that many volts. So the <Term id="forward-voltage">forward voltage</Term> $V_f$ of an LED is roughly its photon energy in eV. In blue, white and InGaN green LEDs it is a few tenths of a volt higher, because of losses in the material and its contacts.
+
+</Column>
+<Column>
+
+<Analogy title="A ball down a staircase" icon="🪜" limits="A real electron does not always give off a photon: some give up their energy as heat, which is why LEDs warm up.">
+
+Each electron is lifted to the top of a step and falls down it once, throwing out one photon as it lands. A taller step gives a more energetic photon, so a bluer colour. To lift the electron up a taller step you need a higher voltage.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Photon energy and colour" kind="explain" def="The energy of a photon is inversely proportional to its wavelength: blue photons carry more energy than red ones. With the energy in electronvolts and the wavelength in nanometres the constant is about 1240. An LED needs roughly as many volts as its photons have electronvolts, so a blue LED needs a higher voltage than a red one." tex="E = \frac{h c}{\lambda} \approx \frac{1240}{\lambda}" symbols={[["E", "photon energy", "eV"], ["\\lambda", "wavelength", "nm"], ["h c", "Planck constant times speed of light", ""]]}>
+
+Example: red at 630 nm gives $1240 / 630 = 1.97$ eV, so a red LED needs about 2 V.
+
+</Formula>
+
+</Column>
+<Column>
+
+| Colour | Wavelength | Photon energy | Typical $V_f$ at 20 mA |
+|---|---|---|---|
+| Infrared | 940 nm | 1.32 eV | 1.2 to 1.4 V |
+| Red | 630 nm | 1.97 eV | 1.8 to 2.1 V |
+| Yellow | 590 nm | 2.10 eV | 2.0 to 2.2 V |
+| Green (GaP) | 570 nm | 2.18 eV | 2.1 to 2.3 V |
+| Green (InGaN) | 525 nm | 2.36 eV | 2.8 to 3.3 V |
+| Blue, white | 465 nm | 2.67 eV | 2.8 to 3.3 V |
+
+</Column>
+</Columns>
+
+A white LED is a blue LED coated with a phosphor that turns part of the blue into yellow, so it has the forward voltage of a blue one. As in any PN junction, $V_f$ falls by about 2 mV for each degree of warming.
+
+In the board below, four LEDs of different colours share a 9 V battery, each with its own 330 Ω resistor. Open it in the workshop and click an LED to read its voltage and current. The blue LED has the highest forward voltage, so its resistor gets the least voltage and it carries the least current.
+
+<CircuitPlayground example="led-colors" />
+
+<Callout type="exercise" title="Three experiments in the workshop">
+
+1. Read the current of the red and of the blue LED at 9 V. Why does blue carry less?
+2. Lower the battery to 3.3 V. Which LEDs still glow?
+3. Change the blue LED's resistor to 220 Ω. Does it now carry more or less than the red one?
+
+</Callout>
+
+<InShort>The colour fixes the photon energy, and the photon energy in eV is about the forward voltage: 2 V for red, 3 V for blue and white.</InShort>
+
+## Inside the LED
+
+<Columns>
+<Column>
+
+A 5 mm LED is an epoxy dome 5 mm across and 8.6 mm tall, cast around two metal lead frames. In most LEDs the cathode lead ends in a wide anvil with a polished reflector cup, and the anode lead ends in a thin post. The die, a chip about 0.3 mm square, is glued into the cup with conductive epoxy. A gold wire 25 µm thick, a third of a hair, joins its top contact to the post.
+
+</Column>
+<Column>
+
+The light comes from a layer only a few micrometres thick at the junction of the die, and in modern InGaN chips from layers of a few nanometres. Everything else holds the die, feeds it current and steers the light out. A white LED adds a phosphor: a yellow powder of cerium-doped YAG mixed into silicone or epoxy and put over a blue die.
+
+</Column>
+</Columns>
+
+<LedInsideAnimDiagram />
+
+<Cards cols={3}>
+<Card title="GaAs, infrared" icon="🌑">Gallium arsenide has a gap of 1.42 eV and gives infrared at $1240 / 1.42 = 873$ nm.</Card>
+<Card title="GaAsP, red" icon="🔴">Replacing part of the arsenic with phosphorus widens the gap to about 1.9 eV: red.</Card>
+<Card title="InGaN, blue" icon="🔵">Gallium nitride has 3.4 eV, in the ultraviolet. Adding indium narrows it to 2.67 eV: blue.</Card>
+</Cards>
+
+<Columns>
+<Column>
+
+<Formula title="One electron, one photon" kind="explain" def="Each electron crossing the LED junction produces at most one photon. The light power can therefore never exceed the number of electrons per second, $I/e$, times the energy of one photon; real LEDs reach only a part of this limit." tex="P_{light} \le I \cdot \frac{E_{ph}}{e}" symbols={[["I", "LED current", "A"], ["E_{ph}", "photon energy", "J"], ["e", "electron charge, $1.6 \\times 10^{-19}$", "C"]]}>
+
+At 20 mA, $1.25 \times 10^{17}$ electrons cross every second. If each gave one red photon of 1.91 eV (650 nm), the light would be $0.02 \cdot 1.91 = 38$ mW, out of $0.02 \cdot 2.0 = 40$ mW of electrical power.
+
+</Formula>
+
+</Column>
+<Column>
+
+Real red LEDs give much less, because most photons never leave the die. The semiconductor has a refractive index of about 3.5, so light that meets its surface more than about 17° away from the perpendicular is reflected back inside, and much of it is absorbed. The cup and the epoxy dome, with an index of about 1.5, let more of it escape.
+
+</Column>
+</Columns>
+
+<Timeline title="From a glowing crystal to white LEDs">
+<Milestone year="1907" title="Henry Joseph Round">At Marconi, sees a crystal of silicon carbide give off yellowish light when a current passes through a point contact.</Milestone>
+<Milestone year="1927" title="Oleg Losev">Publishes detailed studies of the light from silicon carbide contacts and links it to the rectifying contact.</Milestone>
+<Milestone year="1962" title="Nick Holonyak Jr.">At General Electric, makes the first LED with visible light: red, from GaAsP.</Milestone>
+<Milestone year="1968" title="Monsanto">Starts mass production of red GaAsP LEDs for indicator lights.</Milestone>
+<Milestone year="1993" title="Shuji Nakamura">At Nichia, makes the first bright blue LED, from InGaN.</Milestone>
+<Milestone year="1996" title="Nichia">Introduces the first white LEDs: a blue InGaN die under a yellow YAG phosphor.</Milestone>
+<Milestone year="2014" title="Nobel Prize in Physics">Isamu Akasaki, Hiroshi Amano and Shuji Nakamura share the prize for efficient blue LEDs, which made white LED lighting possible.</Milestone>
+</Timeline>
+
+<InShort>The material sets the band gap and so the colour. The package exists to feed the die and get the light out of it.</InShort>
+
+## Driving LEDs
+
+Above $V_f$ the LED current rises steeply, so a small change in voltage gives a large change in current. That is why a series resistor, not the voltage, sets the current. With $n$ identical LEDs in series, the resistor takes what the LEDs leave.
+
+<Formula title="A string of LEDs" kind="explain" def="LEDs in series carry the same current, set by one resistor that takes the voltage left over after the $n$ forward voltages. The larger the share of the supply taken by the LEDs, the less power is wasted in the resistor; $\eta$ is that share." tex="R = \frac{V_s - n V_f}{I} \qquad \eta = \frac{n V_f}{V_s}" symbols={[["V_s", "supply voltage", "V"], ["n", "number of LEDs in series", ""], ["V_f", "forward voltage of one LED", "V"], ["I", "wanted current", "A"], ["\\eta", "share of the power that reaches the LEDs", ""]]}>
+
+The rest of the power heats the resistor. The string lights only if $n V_f \lt V_s$.
+
+</Formula>
+
+<Columns>
+<Column>
+
+Take a 12 V supply and white LEDs with $V_f$ = 3.1 V at 20 mA:
+
+| | One LED | Three in series |
+|---|---|---|
+| Resistor | 445 Ω | 135 Ω |
+| Share to the LEDs | 26 % | 77.5 % |
+| Power in the resistor | 178 mW | 54 mW |
+| Current, $V_f$ from 3.2 V to 3.0 V | 20.5 to 20.9 mA (430 Ω) | 18.5 to 23.1 mA (130 Ω) |
+
+There is a price. With three LEDs the resistor has only 2.7 V left. A change of 0.2 V in each $V_f$ changes the string voltage by 0.6 V and moves the current from 18.5 to 23.1 mA, as the last row shows. With less than 1 to 2 V across the resistor, the current becomes hard to control.
+
+</Column>
+<Column>
+
+<Compare title="Series string or one resistor each" options={["One resistor per LED", "Series string"]} rows={[["Current in each LED", "set by its own resistor", "the same in all"], ["Power wasted at 12 V", "large", "small"], ["Sensitive to the spread of Vf", "little", "more, if little voltage is left"], ["If one LED opens", "the others stay lit", "the whole string goes dark"]]} verdict="A series string saves power when the LED voltages add up to nearly the supply. One resistor per LED is simpler and more forgiving." />
+
+</Column>
+</Columns>
+
+<Cards cols={3}>
+<Card title="One resistor per LED" icon="✅">Each LED gets a current set by its own resistor. Simple and safe, but most of the power goes into the resistors when the supply is high.</Card>
+<Card title="LEDs in series" icon="🔗">One current flows through all of them, so they glow equally. Efficient when $n V_f$ is close to the supply, as long as a volt or two is left for the resistor.</Card>
+<Card title="Parallel with one resistor" icon="⚠️">Avoid it. The LED with the lowest $V_f$ takes most of the current, warms up, its $V_f$ drops further, and it takes even more.</Card>
+</Cards>
+
+A lamp is judged by its luminous efficacy: lumens of light per watt of electrical power. An incandescent bulb gives about 15 lm/W. A good white LED gives 100 to 200 lm/W, because it turns roughly 30 to 40 % of its power into light instead of 2 to 3 %. Its resistor still wastes power, which is why large LED lamps use a switching current driver instead.
+
+<InShort>The resistor sets the LED current. Put LEDs in series to waste less power, but leave at least a volt or two across the resistor.</InShort>
+
+<UseCases title="Where you meet this" intro="Zeners hold a voltage still. LEDs turn a current into light.">
+<UseCase sector="Industry" icon="📏" title="Voltage references" impact="A fixed voltage to compare against.">A comparator that watches a battery needs a known threshold. A Zener with a resistor gives a few volts that barely change with the battery voltage.</UseCase>
+<UseCase sector="Automotive" icon="🛡️" title="Input protection" impact="Clamps spikes on a signal line.">A Zener across a microcontroller input holds the pin below its limit when a spike arrives from a long cable. Car electronics use the same idea against load-dump surges.</UseCase>
+<UseCase sector="Consumer" icon="📺" title="Backlights" impact="Long strings of LEDs in series.">A laptop screen is lit by strings of white LEDs in series. A driver chip sets one current for each string, so every LED glows the same.</UseCase>
+<UseCase sector="Telecom" icon="📡" title="Optical links" impact="Infrared LEDs carry data.">A TV remote flashes an infrared LED at 940 nm. Short fibre links use LEDs too, switched millions of times per second.</UseCase>
+</UseCases>
+
+## Worked problems
+
+These problems use parts from a hobby drawer: LEDs on a microcontroller pin, a car battery, a BZX55C5V1 Zener (5.1 V, 500 mW, 5 % tolerance) and a 1N4733A Zener (5.1 V, 1 W). They go from easy to hard.
+
+<Problem title="A red and a blue status LED on an ESP32" level={1} given={["pin voltage 3.3 V", "red: $V_f \\approx 2.0$ V", "blue: $V_f$ from 2.9 to 3.2 V", "$I \\approx 5$ mA"]} find={["$R$ for each LED", "the current spread"]}>
+<Step title="The red LED">
+
+$R = (3.3 - 2.0)/0.005 = 260$ Ω. The next E12 value above is 270 Ω, which gives $1.3/270 = 4.8$ mA. If $V_f$ is really 1.8 V or 2.1 V, the current is 5.6 or 4.4 mA. The LED looks the same in all three cases.
+
+</Step>
+<Step title="The blue LED">
+
+With the typical 3.0 V, $R = 0.3/0.005 = 60$ Ω, so take the next E12 value above, 68 Ω. At 2.9 V the current is $0.4/68 = 5.9$ mA, at 3.2 V only $0.1/68 = 1.5$ mA. Two LEDs from the same bag differ four times in current.
+
+</Step>
+<Step title="The fix">
+
+Feed the blue LED from the 5 V USB rail and switch it with a transistor. Now $R = (5 - 3.0)/0.005 = 400$ Ω, so take 390 Ω.
+
+</Step>
+<Step title="Check">
+
+With 390 Ω the spread of $V_f$ moves the current only from 5.4 to 4.6 mA. Across the resistor you would measure about $5 - 3.0 = 2.0$ V, a little less because the transistor keeps 0.1 to 0.2 V.
+
+</Step>
+<Answer>Red: 270 Ω on the 3.3 V pin. Blue: 390 Ω from 5 V through a transistor. [Open the colour board in the workshop](/en/playground?example=led-colors)</Answer>
+</Problem>
+
+<Problem title="Three red LEDs on a car battery" level={2} given={["12 V engine off, 14.4 V charging", "1N4007 in series: 0.7 V", "three red LEDs, 2.0 V each", "$I \\le 15$ mA"]} find={["$R$", "the current range", "$P_R$"]}>
+<Step title="Design at the highest voltage">
+
+The current is largest at 14.4 V: $R = \dfrac{14.4 - 0.7 - 3 \cdot 2.0}{0.015} = \dfrac{7.7}{0.015} = 513$ Ω. Take the next E12 value above, 560 Ω: $7.7/560 = 13.8$ mA.
+
+</Step>
+<Step title="The lowest voltage">
+
+With the engine off, $(12 - 6.7)/560 = 9.5$ mA. The LEDs get 31 % less current, which the eye barely notices.
+
+</Step>
+<Step title="Power">
+
+At 14.4 V the resistor dissipates $7.7 \cdot 0.0138 = 0.11$ W. A 0.25 W resistor runs at 42 % of its rating.
+
+</Step>
+<Step title="Check with a multimeter">
+
+Measure across the 560 Ω resistor: 7.7 V means 13.8 mA. Do not choose 470 Ω because it is closer: it gives 16.4 mA at 14.4 V, above your limit.
+
+</Step>
+<Answer>560 Ω, 0.25 W. The current stays between 9.5 and 13.8 mA.</Answer>
+</Problem>
+
+<Problem title="A 12 V switch into a 5 V Arduino input" level={2} given={["door switch: up to 14.4 V", "1 kΩ in series", "BZX55C5V1 from pin to ground", "pin limit: 5.5 V"]} find={["pin voltage", "$P_Z$ and $P_R$", "a 40 V spike"]}>
+<Step title="Normal input">
+
+At 14.4 V the Zener holds the pin at 5.1 V, and the resistor passes $(14.4 - 5.1)/1000 = 9.3$ mA. The Zener dissipates $5.1 \cdot 0.0093 = 47$ mW and the resistor 86 mW.
+
+</Step>
+<Step title="Tolerance">
+
+The C in BZX55C means 5 %, so $V_Z$ lies between 4.85 and 5.36 V. Even the highest is below the 5.5 V limit of the pin.
+
+</Step>
+<Step title="A 40 V spike">
+
+The current is $(40 - 5.1)/1000 = 34.9$ mA. The Zener takes 0.18 W, still within 500 mW. The resistor takes 1.2 W, fine for a few milliseconds but not for long. A load-dump surge can last hundreds of milliseconds, so car inputs add a TVS diode as well.
+
+</Step>
+<Step title="Check: digital only">
+
+This works for a digital input. For an analog reading, the Zener's soft knee already leaks current below $V_Z$ and bends the measurement, so use a voltage divider there.
+
+</Step>
+<Answer>The pin stays between 4.85 and 5.36 V. The Zener takes 47 mW and the resistor 86 mW in normal use.</Answer>
+</Problem>
+
+<Problem title="A 5.1 V sensor supply in a car" level={3} given={["12 to 14.4 V, then a 1N4007 (0.7 V)", "1N4733A, assume $r_Z = 7$ Ω", "sensor: 10 mA", "$I_{Z,\\min} = 5$ mA"]} find={["$R$ and its power", "$P_{Z,\\max}$", "how far the output moves"]}>
+<Step title="Input range after the diode">
+
+The regulator sees 12 - 0.7 = 11.3 V to 14.4 - 0.7 = 13.7 V.
+
+</Step>
+<Step title="The resistor">
+
+$R \le \dfrac{11.3 - 5.1}{0.010 + 0.005} = 413$ Ω, so take 390 Ω. At 11.3 V it passes 15.9 mA: 10 mA for the sensor and 5.9 mA for the Zener.
+
+</Step>
+<Step title="Worst-case power">
+
+At 13.7 V with the sensor unplugged, $I_Z = 8.6/390 = 22.1$ mA. $P_Z = 5.1 \cdot 0.0221 = 0.11$ W and $P_R = 8.6^2/390 = 0.19$ W. A 0.25 W resistor would run at 76 %, so take 0.5 W.
+
+</Step>
+<Step title="Regulation">
+
+Line: $2.4 \cdot \dfrac{7}{397} = 42$ mV. Load: $390 \parallel 7 = 6.9$ Ω, and $6.9 \cdot 0.010 = 69$ mV.
+
+</Step>
+<Step title="Check">
+
+The worst total change is about 0.11 V, 2 % of 5.1 V. The 7 Ω is the datasheet figure at 49 mA; at 6 to 22 mA the real slope is larger, so measure before you trust the last decimal.
+
+</Step>
+<Answer>390 Ω, 0.5 W. The Zener takes at most 0.11 W, and the output stays within about 0.11 V. [Open a similar regulator in the workshop](/en/playground?example=zener-reg)</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+A green InGaN LED ($V_f$ = 3.0 V) runs from USB 5 V at 10 mA. Choose the E12 resistor and its power.
+
+<details>
+<summary>Show the answer</summary>
+
+$R = (5 - 3.0)/0.010 = 200$ Ω. The next E12 value above is 220 Ω, which gives $2.0/220 = 9.1$ mA. The resistor dissipates $2.0 \cdot 0.0091 = 18$ mW, so any 0.125 W resistor is fine.
+
+</details>
+
+</Column>
+<Column>
+
+A 9 V battery falls from 9.6 V to 7.0 V as it discharges. It feeds a 5.1 V Zener regulator for a sensor that draws 5 mA, and the Zener needs at least 5 mA. Find $R$, the largest Zener power, and how long a 500 mAh battery lasts.
+
+<details>
+<summary>Show the answer</summary>
+
+$R \le (7.0 - 5.1)/(0.005 + 0.005) = 190$ Ω, so take 180 Ω. At 9.6 V with the sensor unplugged, $I_Z = (9.6 - 5.1)/180 = 25$ mA and $P_Z = 5.1 \cdot 0.025 = 0.13$ W. The battery gives this current whatever the sensor does: 25 mA when fresh, $(7.0 - 5.1)/180 = 10.6$ mA near the end. So 500 mAh last only 20 to 47 hours. A shunt regulator is a poor choice for a battery.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Fitting the Zener the wrong way round">Forward biased, it holds only 0.7 V. The band marks the cathode, which goes to the positive side.</Mistake>
+<Mistake wrong="Rounding an LED resistor down">That raises the current above your limit. Round an LED's resistor up and a Zener's series resistor down.</Mistake>
+<Mistake wrong="Using the typical Vf when little voltage is left">With under 1 V across the resistor, the spread of $V_f$ sets the current. Check both ends of the datasheet range.</Mistake>
+<Mistake wrong="Checking the Zener power with the load connected">The worst case is the highest input with no load. Then the Zener carries the whole resistor current.</Mistake>
+<Mistake wrong="Sharing one resistor between parallel LEDs">The LED with the lowest $V_f$ takes most of the current and overheats. Give each LED its own resistor.</Mistake>
+<Mistake wrong="Forgetting the resistor power">The series resistor of a shunt regulator can dissipate half a watt. Compute $(V_{in,\max} - V_Z)^2/R$ and pick a rating with margin.</Mistake>
+</Mistakes>
+
+## Compute it in Python
+
+The cell uses the Zener model with $V_Z$ = 5.1 V and $r_Z$ = 7 Ω. It plots the output against the input, with and without the 20 mA load, and prints the numbers of the design above. Change `R` and run it again.
+
+<CodeCell title="zener.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+VZ, RZ = 5.1, 7.0     # Zener voltage (V) and dynamic resistance (ohm)
+R = 180.0             # series resistor (ohm)
+
+def regulator(vin, r, rl):
+    """Output voltage and Zener current. rl=None means no load."""
+    vth = vin if rl is None else vin * rl / (r + rl)
+    rth = r if rl is None else r * rl / (r + rl)
+    iz = np.maximum(vth - VZ, 0) / (rth + RZ)
+    vout = np.where(iz > 0, VZ + RZ * iz, vth)
+    return vout, iz
+
+vin = np.linspace(0, 16, 400)
+for rl, name in [(None, "no load"), (255.0, "20 mA load")]:
+    vout, iz = regulator(vin, R, rl)
+    plt.plot(vin, vout, label=name)
+
+for v in (10, 12, 14):
+    vo, iz = regulator(v, R, 255.0)
+    print(f"Vin = {v} V: Vout = {float(vo):.3f} V, Iz = {float(iz) * 1000:.1f} mA")
+vo, iz = regulator(14, R, None)
+print(f"14 V, no load: Iz = {float(iz) * 1000:.1f} mA, Pz = {float(vo * iz):.3f} W")
+
+plt.axhline(VZ, color="gray", linestyle="--")
+plt.xlabel("input voltage (V)")
+plt.ylabel("output voltage (V)")
+plt.legend()
+plt.show()
+```
+
+</CodeCell>
+
+The output changes by about 0.15 V between 10 V and 14 V, as the line regulation predicted. With $r_Z$ included, the Zener current at 10 V is 6.8 mA, a little less than the 7.2 mA of the simple model.
+
+<Exercise id="zl-series-r" title="The largest series resistor">
+
+Write `zener_resistor(vin_min, vz, il_max, iz_min)` that returns the largest series resistor in ohms that still keeps the Zener regulating. The input can fall to `vin_min` volts, the Zener voltage is `vz`, the load takes up to `il_max` amperes and the Zener needs at least `iz_min` amperes.
+
+<Starter>
+
+```python
+def zener_resistor(vin_min, vz, il_max, iz_min):
+    # this forgets the Zener's own minimum current: fix it
+    return (vin_min - vz) / il_max
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(zener_resistor(10, 5.1, 0.02, 0.005), 196), "10 V, 5.1 V Zener, 20 mA load, 5 mA minimum gives 196 ohms")
+check(lambda: close(zener_resistor(12, 5.1, 0.0, 0.01), 690), "with no load the resistor only has to feed the Zener")
+check(lambda: close(zener_resistor(9, 3.3, 0.05, 0.005), 5.7 / 0.055), "9 V, 3.3 V Zener, 50 mA load gives about 104 ohms")
+check(lambda: close(zener_resistor(15, 12, 0.01, 0.002), 250), "15 V to 12 V at 12 mA in total gives 250 ohms")
+```
+
+</Tests>
+
+<Hint>At the lowest input, the resistor must carry the load current and the Zener's minimum current together.</Hint>
+
+<Solution>
+
+```python
+def zener_resistor(vin_min, vz, il_max, iz_min):
+    return (vin_min - vz) / (il_max + iz_min)
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="zl-led-string" title="A string of LEDs">
+
+Write `led_string(vs, vf, n, i)` for `n` identical LEDs in series with one resistor, on a supply of `vs` volts. Each LED has forward voltage `vf` and the wanted current is `i` amperes. Return a tuple `(r, eta)`: the resistor in ohms and the share of the supply power that reaches the LEDs. If the LEDs need the whole supply or more, the string cannot light: return `None`.
+
+<Starter>
+
+```python
+def led_string(vs, vf, n, i):
+    # this treats the string as one LED: fix it
+    r = (vs - vf) / i
+    return r, vf / vs
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(led_string(12, 3.1, 3, 0.02)[0], 135), "three white LEDs on 12 V at 20 mA need 135 ohms")
+check(lambda: close(led_string(12, 3.1, 3, 0.02)[1], 0.775), "and use 77.5 % of the power")
+check(lambda: close(led_string(5, 2.0, 1, 0.01)[0], 300), "one 2 V LED on 5 V at 10 mA needs 300 ohms")
+check(lambda: led_string(9, 3.1, 3, 0.02) is None, "three white LEDs need 9.3 V, more than 9 V")
+check(lambda: close(led_string(24, 3.0, 6, 0.35)[1], 0.75), "six 3 V LEDs on 24 V use 75 % of the power")
+```
+
+</Tests>
+
+<Hint>The LEDs together drop n * vf. The resistor takes the rest.</Hint>
+
+<Hint>Check n * vf >= vs first and return None in that case.</Hint>
+
+<Solution>
+
+```python
+def led_string(vs, vf, n, i):
+    v_leds = n * vf
+    if v_leds >= vs:
+        return None
+    return (vs - v_leds) / i, v_leds / vs
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="zl-parallel-leds"
+  question="Why should LEDs in parallel not share one series resistor?"
+  options={["They share the current equally, so the resistor is too small", "The LED with the lowest forward voltage takes most of the current and can overheat", "The resistor would have to be n times larger", "Parallel LEDs do not light at all"]}
+  answer={1}
+  explanation="LEDs of the same type differ by a tenth of a volt or more. The one with the lowest forward voltage takes most of the current, warms up, its forward voltage falls further and it takes even more. Give each LED its own resistor, or put them in series."
+/>
+
+<KeyIdeas>
+
+- A Zener diode breaks down in reverse at its Zener voltage and holds it, with a small dynamic resistance of a few ohms to a few tens of ohms.
+- In a shunt regulator, a series resistor sets the current and the Zener takes what the load leaves: $I_R = I_Z + I_L$.
+- Size R at the lowest input and the largest load: $R \le (V_{in,\min} - V_Z)/(I_{L,\max} + I_{Z,\min})$. Check the Zener power at the highest input with no load.
+- An LED's forward voltage follows its photon energy: about 2 V for red, about 3 V for blue and white.
+- LEDs in series share one current and waste less power in the resistor, as long as a volt or two is left across it. Never share one resistor between LEDs in parallel.
+
+</KeyIdeas>

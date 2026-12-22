@@ -1,0 +1,646 @@
+The mains socket, an audio signal and a radio carrier are all sine waves. A resistor treats every sine the same way. A coil and a capacitor do not: they react to how fast the voltage or current changes, so their effect depends on the frequency. This lesson describes a sine with a few numbers, turns it into a rotating arrow, and gives every part one complex number, its impedance, that gives both the size of the current and its phase shift.
+
+You need impedance for the crossover in a loudspeaker, the RC filter after an Arduino PWM pin, the capacitors that correct the power factor of a motor, and the 50 Ω match of an antenna. In every case the method is the same: find each reactance, add the impedances as complex numbers, divide.
+
+<LessonMap recap={["Ohm's law: $I = V / R$", "The coil law $v = L\\,di/dt$ and the capacitor law $i = C\\,dv/dt$", "Sine and cosine, angles in degrees and radians", "Complex numbers: $a + jb$, magnitude $\\sqrt{a^2 + b^2}$"]}>
+<Stage icon="〰️" title="Describing a sine">Amplitude, frequency, phase, RMS</Stage>
+<Stage icon="🧭" title="Phasors">A sine as a rotating arrow</Stage>
+<Stage icon="🔣" title="Impedance of R, L, C">One complex number per part</Stage>
+<Stage icon="📐" title="Series RC and RL">Add as arrows, not as numbers</Stage>
+<Stage icon="🛠️" title="Real problems">Choke, tweeter, PWM, motor</Stage>
+<Stage icon="🐍" title="Python">Complex numbers built in</Stage>
+</LessonMap>
+
+<Photos lesson="ac-impedance" />
+
+## Describing a sine wave
+
+<Columns>
+<Column>
+
+<Formula title="A sinusoidal voltage" kind="def" def="A sinusoidal voltage is described by three numbers: its amplitude $V_p$ (the peak value), its frequency $f$ (complete cycles per second) and its phase $\varphi$ (where the wave is at $t = 0$). The angular frequency $\omega = 2\pi f$ counts the same cycles in radians per second." tex="v(t) = V_p \sin(\omega t + \varphi) \qquad \omega = 2\pi f = \frac{2\pi}{T}" symbols={[["V_p", "amplitude, the peak voltage", "V"], ["f", "frequency, full cycles per second", "Hz"], ["T", "period, the time of one cycle", "s"], ["\\omega", "angular frequency", "rad/s"], ["\\varphi", "phase, where the wave is at $t = 0$", "rad"]]}>
+
+The European mains: 50 Hz, so $T$ = 20 ms and $\omega = 2\pi \cdot 50 = 314$ rad/s.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Analogy title="The valve of a bicycle wheel" icon="🚲" limits="A real wheel can speed up or slow down. In a steady AC circuit every sine turns at exactly the same rate for ever.">
+
+Watch the valve of a turning wheel from the side. Its height goes up and down as a sine. The radius is the amplitude, the turns per second are the frequency, and where the valve starts is the phase. Two valves on two wheels turning at the same speed keep the same gap for ever.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+$\omega$ is the <Term id="angular-frequency">angular frequency</Term>: one cycle is $2\pi$ radians. $\varphi$ is the <Term id="phase-angle">phase</Term>. Two waves of the same frequency can be shifted in time: a phase difference $\varphi$ is a time shift $\Delta t = \varphi / \omega$. A phase of 90°, a quarter of a cycle, is 5 ms at 50 Hz. A wave that reaches its peak earlier leads, one that reaches it later lags.
+
+<Steps title="Where the RMS value comes from">
+<Step title="The peak overstates">
+
+A sine spends most of its time below its peak, so the peak overstates how much it can heat a resistor.
+
+</Step>
+<Step title="Square and average">
+
+The power in a resistor is $v^2 / R$. Square the wave and average it over one period: $\sin^2$ averages to exactly one half, so the average of $v^2$ is $V_p^2 / 2$.
+
+</Step>
+<Step title="Take the square root">
+
+The DC voltage with the same heating is $\sqrt{V_p^2 / 2} = V_p / \sqrt{2}$. That is the <Term id="rms-value">RMS value</Term>, the root of the mean of the square.
+
+</Step>
+</Steps>
+
+<Columns>
+<Column>
+
+<Formula title="RMS value of a sine" kind="def" def="The RMS (effective) value of an alternating voltage is the DC voltage that would heat the same resistor just as much. For a sine wave it is the peak divided by $\sqrt{2}$, about 0.707 of the peak. Mains voltage (230 V) and multimeter readings are RMS values." tex="V_{\text{rms}} = \frac{V_p}{\sqrt{2}} \approx 0.707\,V_p" symbols={[["V_{\\text{rms}}", "DC value with the same heating", "V"]]}>
+
+Meters and nameplates give RMS values unless they say otherwise. 230 V RMS has a peak of $230 \cdot \sqrt{2} = 325$ V.
+
+</Formula>
+
+</Column>
+<Column>
+
+| Waveform, peak $V_p$ | RMS value |
+|---|---|
+| Sine | $V_p / \sqrt{2} = 0.707\,V_p$ |
+| Square, from $-V_p$ to $+V_p$ | $V_p$ |
+| Triangle | $V_p / \sqrt{3} = 0.577\,V_p$ |
+
+The factor $\sqrt{2}$ holds only for a sine. A 1 kW heater on 230 V RMS takes $1000 / 230 = 4.35$ A RMS, and its resistance is $230^2 / 1000 = 52.9$ Ω.
+
+</Column>
+</Columns>
+
+<Quiz
+  id="ac-rms-mains"
+  question="A mains socket gives 230 V RMS. Its peak voltage is about:"
+  options={["163 V", "230 V", "325 V", "460 V"]}
+  answer={2}
+  explanation="For a sine, the peak is the RMS value times √2: 230 · 1.414 = 325 V. 163 V is 230 / √2, the wrong way round."
+/>
+
+<InShort>A sine is set by its amplitude, frequency and phase. Its RMS value, $V_p / \sqrt{2}$, is the DC value that heats a resistor just as much.</InShort>
+
+## Phasors: a sine as a rotating arrow
+
+<Columns>
+<Column>
+
+Picture an arrow of length $V_p$ that turns counterclockwise around the origin, once per period. Its angle at time $t$ is $\omega t + \varphi$. Its height, the vertical projection, is $V_p \sin(\omega t + \varphi)$: exactly the wave. This arrow is the <Term id="phasor">phasor</Term> of the wave.
+
+In a linear circuit driven by one sine source, once the switch-on transients have died out, every voltage and current is a sine of the same frequency. All the arrows turn together, so the picture is fully described by their lengths and the angles between them. Freeze it at $t = 0$ and write each arrow as a complex number.
+
+</Column>
+<Column>
+
+<Analogy title="Runners on a round track" icon="🏃" limits="Runners tire and change pace. The arrows of a steady AC circuit never change length or speed.">
+
+Runners going round a track at the same speed keep the same gaps for ever. One photo taken at any moment tells you everything about the race: who is ahead and by how much. A phasor diagram is that photo of the circuit's sines.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Formula title="A phasor" kind="def" def="A phasor is a complex number that stands for a sinusoid: its length is the amplitude and its angle is the phase. With phasors, a capacitor or a coil becomes a complex resistance, so AC circuits are solved with the same rules as DC circuits." tex="\underline{V} = V_p\,e^{j\varphi} = V_p(\cos\varphi + j\sin\varphi)" symbols={[["\\underline{V}", "the phasor, a complex number", "V"], ["j", "the imaginary unit, $j^2 = -1$", ""], ["\\varphi", "phase angle", "rad"]]}>
+
+Engineers write $j$ because $i$ already means current. The real part is the horizontal component of the arrow, the imaginary part the vertical one. Multiplying by $j$ turns an arrow by 90° counterclockwise.
+
+</Formula>
+
+<Steps title="Why phasors make AC easy">
+<Step title="Adding sines is adding arrows">
+
+Two sines of the same frequency add to one sine. Their phasors add tip to tail. For example $3 \sin\omega t + 4 \cos\omega t$ has phasors $3$ and $4j$, which add to $3 + 4j$: length 5, angle 53.1°. So the sum is $5 \sin(\omega t + 53.1^\circ)$.
+
+</Step>
+<Step title="A derivative is a quarter turn">
+
+The derivative of $\sin\omega t$ is $\omega \cos\omega t$: the same wave, $\omega$ times larger and 90° ahead. On the phasor this is a multiplication by $j\omega$, because multiplying by $j$ turns an arrow by 90°.
+
+</Step>
+<Step title="Calculus becomes algebra">
+
+The coil law $v = L \, di/dt$ becomes $\underline{V} = j\omega L \, \underline{I}$. The capacitor law $i = C \, dv/dt$ becomes $\underline{I} = j\omega C \, \underline{V}$. Both look like Ohm's law with a complex resistance.
+
+</Step>
+</Steps>
+
+<InShort>A phasor is the sine frozen as a complex number. Same-frequency sines add as arrows, and a derivative becomes a multiplication by $j\omega$.</InShort>
+
+## Impedance of R, L and C
+
+The <Term id="impedance">impedance</Term> of a part is the ratio of its voltage phasor to its current phasor, $\underline{Z} = \underline{V} / \underline{I}$, in ohms. Its magnitude $|Z|$ is the ratio of the amplitudes. Its angle is how far the voltage leads the current.
+
+<Columns>
+<Column>
+
+<Formula title="Ohm's law for AC" kind="def" def="Impedance is the opposition of a component to an alternating current, measured in ohms. It is a complex number: its real part is the resistance, which turns energy into heat, and its imaginary part is the reactance, which only stores energy. Its magnitude is the ratio of the voltage and current amplitudes." tex="\underline{Z} = \frac{\underline{V}}{\underline{I}} = R + jX \qquad |Z| = \frac{V_p}{I_p}" symbols={[["\\underline{Z}", "impedance", "Ω"], ["R", "resistance, the real part", "Ω"], ["X", "reactance, the imaginary part", "Ω"]]}>
+
+The real part turns energy into heat. The imaginary part only stores it and gives it back.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Analogy title="A heavy trolley and a soft spring" icon="🛒" limits="Mechanical parts have friction and limits. Ideal coils and capacitors lose no energy at all.">
+
+Push a heavy trolley back and forth: slowly is easy, fast is almost impossible. That is a coil. Push a soft spring back and forth: fast is easy, but a slow push meets the full spring force. That is a capacitor.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Cards cols={3}>
+<Card title="Resistor" icon="〰️">
+
+$$
+\underline{Z}_R = R
+$$
+
+Real and the same at every frequency. Voltage and current are in phase.
+
+</Card>
+<Card title="Coil" icon="🌀">
+
+$$
+\underline{Z}_L = j\omega L
+$$
+
+The voltage leads the current by 90°: the current lags. $|Z|$ grows with frequency.
+
+</Card>
+<Card title="Capacitor" icon="🔋">
+
+$$
+\underline{Z}_C = \frac{1}{j\omega C} = -\frac{j}{\omega C}
+$$
+
+The current leads the voltage by 90°. $|Z|$ falls as the frequency rises.
+
+</Card>
+</Cards>
+
+The size of the imaginary part of an impedance is its <Term id="reactance">reactance</Term> $X$: $X_L = \omega L$ for a coil, $X_C = 1 / (\omega C)$ for a capacitor. A reactance limits the current like a resistance does, but it does not turn energy into heat: it stores energy for a quarter cycle and gives it back in the next.
+
+<Columns>
+<Column>
+
+| Part | At 50 Hz | At 1 kHz |
+|---|---|---|
+| Coil of 100 mH | $X_L = 31.4$ Ω | $X_L = 628$ Ω |
+| Capacitor of 1 µF | $X_C = 3183$ Ω | $X_C = 159$ Ω |
+
+A twenty times higher frequency makes the coil twenty times stiffer and the capacitor twenty times more conductive.
+
+</Column>
+<Column>
+
+<Compare title="R, L and C at a glance" options={["Resistor", "Coil", "Capacitor"]} rows={[["Impedance", "R", "jωL", "1/(jωC)"], ["At DC", "R", "a wire", "a gap"], ["At high frequency", "R", "a gap", "a wire"], ["Current against voltage", "in phase", "lags 90°", "leads 90°"], ["Heats up", "yes", "no (ideal)", "no (ideal)"]]} verdict="The coil and the capacitor are mirror images: one blocks high frequencies, the other low ones." />
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Inductive reactance" kind="def" def="Inductive reactance is the opposition of a coil to an alternating current, in ohms. It grows in proportion to the frequency: a coil is a plain wire for DC and holds back high frequencies. The coil current lags its voltage by 90°." tex="X_L = \omega L = 2 \pi f L" symbols={[["X_L", "inductive reactance", "Ω"], ["f", "frequency", "Hz"], ["L", "inductance", "H"]]}>
+
+10 mH at 1 kHz is about 63 Ω.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Capacitive reactance" kind="def" def="Capacitive reactance is the opposition of a capacitor to an alternating current, in ohms. It falls as the frequency or the capacitance rises: a capacitor blocks DC and lets high frequencies through. The capacitor current leads its voltage by 90°." tex="X_C = \frac{1}{\omega C} = \frac{1}{2 \pi f C}" symbols={[["X_C", "capacitive reactance", "Ω"], ["f", "frequency", "Hz"], ["C", "capacitance", "F"]]}>
+
+100 nF at 1 kHz is about 1.6 kΩ.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<InShort>At DC a coil is a wire and a capacitor is a gap. As the frequency rises, the coil blocks more and the capacitor passes more.</InShort>
+
+## Series RC and RL circuits
+
+<Columns>
+<Column>
+
+In a series circuit the same current flows through every part, and the impedances add like resistances, as complex numbers. The resistance and the reactance stand at 90° to each other, so the magnitude comes from Pythagoras, not from a plain sum.
+
+</Column>
+<Column>
+
+<Analogy title="Walking across a square" icon="🧭" limits="Distances are always positive. A reactance has a sign: a coil and a capacitor in series partly cancel.">
+
+Walk 3 m east and then 4 m north. You are 5 m from the start, not 7. A resistance and a reactance in series add the same way.
+
+</Analogy>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Series R and L" kind="explain" def="In series, impedances add as complex numbers. The resistance and the coil's reactance are at 90° to each other, so the total is found with Pythagoras, not by plain addition. The current lags the voltage by an angle between 0° and 90°, which grows with the frequency." tex="\underline{Z} = R + j\omega L \qquad |Z| = \sqrt{R^2 + (\omega L)^2} \qquad \varphi = \arctan\frac{\omega L}{R}" symbols={[["\\varphi", "how far the current lags the source", "°"]]}>
+
+The current amplitude is $I_p = V_p / |Z|$. At high frequency the coil dominates and $\varphi$ tends to 90°.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Series R and C" kind="explain" def="A resistor in series with a capacitor has an impedance that falls towards $R$ as the frequency rises, because the capacitor's reactance falls. The current leads the voltage by an angle between 0° and 90°; it is 45° at $f = 1/(2\pi RC)$, where the reactance equals $R$." tex="\underline{Z} = R - \frac{j}{\omega C} \qquad |Z| = \sqrt{R^2 + \left(\tfrac{1}{\omega C}\right)^2} \qquad \varphi = -\arctan\frac{1}{\omega C R}" symbols={[["\\varphi", "negative: the current leads the source", "°"]]}>
+
+At $f = 1/(2\pi R C)$ the reactance equals $R$, the angle is −45° and $|Z| = \sqrt{2}\,R$.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Columns>
+<Column>
+
+<Formula title="Series RLC impedance" kind="explain" def="In a series RLC circuit, the reactances of the coil and the capacitor act in opposite directions and partly cancel, so only their difference adds to the resistance. Above resonance the coil wins and the circuit behaves like a coil; below it, like a capacitor." tex="\underline{Z} = R + j\left(X_L - X_C\right) \qquad |Z| = \sqrt{R^2 + \left(X_L - X_C\right)^2}" symbols={[["|Z|", "impedance magnitude", "Ω"], ["X_L, X_C", "reactances of the coil and the capacitor", "Ω"]]}>
+
+The reactances have opposite signs, so a coil and a capacitor in series partly cancel.
+
+</Formula>
+
+</Column>
+<Column>
+
+<Formula title="Resonance frequency" kind="def" def="The resonance frequency of a coil and a capacitor is the frequency at which their reactances are equal and cancel each other. A series RLC circuit then has its smallest impedance, equal to $R$, and the current is in phase with the voltage. A radio tunes to a station by bringing its resonance onto the station's frequency." tex="f_0 = \frac{1}{2 \pi \sqrt{L C}}" symbols={[["f_0", "resonance frequency", "Hz"], ["L", "inductance", "H"], ["C", "capacitance", "F"]]}>
+
+At $f_0$, $X_L = X_C$ and a series RLC has $|Z| = R$, its smallest value.
+
+</Formula>
+
+</Column>
+</Columns>
+
+<Steps title="A worked example: 1 kΩ and 1 µF at 100 Hz, 10 V peak">
+<Step title="The reactance">
+
+$\omega = 2\pi \cdot 100 = 628$ rad/s and $X_C = 1 / (628 \cdot 10^{-6}) = 1592$ Ω.
+
+</Step>
+<Step title="Impedance and angle">
+
+$|Z| = \sqrt{1000^2 + 1592^2} = 1880$ Ω and $\varphi = -\arctan(1592 / 1000) = -57.9^\circ$.
+
+</Step>
+<Step title="The current">
+
+$I_p = 10 / 1880 = 5.32$ mA, so $I_{\text{rms}} = 3.76$ mA. The current leads the source by 57.9°, which is 1.61 ms.
+
+</Step>
+<Step title="The part voltages">
+
+RMS voltages: $V_R = 3.76$ mA · 1 kΩ $= 3.76$ V and $V_C = 3.76$ mA · 1592 Ω $= 5.99$ V.
+
+</Step>
+<Step title="Check: they add as arrows">
+
+The two part voltages add to 9.75 V, more than the source's 7.07 V RMS. Nothing is wrong: they peak at different times, so they add as arrows at 90°, and $\sqrt{3.76^2 + 5.99^2} = 7.07$ V.
+
+</Step>
+</Steps>
+
+The demo starts from this example. It draws the phasors of the source, the current and the two part voltages, and the waves they make.
+
+<PhasorLab />
+
+<Callout type="exercise" title="Three experiments with the demo">
+
+1. In RC mode, move the frequency until the angle is −45°. Check that this is $f = 1 / (2\pi R C)$, about 159 Hz for 1 kΩ and 1 µF, and that $|Z| = \sqrt{2} \cdot R = 1414$ Ω there.
+2. Switch to RL with 1 kΩ and 1 H. At 100 Hz the current lags by 32°. What happens to the lag and to the current at 1 kHz?
+3. Watch the arrows for $V_R$ and the reactive part. Whatever you change, what angle stays between them?
+
+</Callout>
+
+The workshop has the same RC circuit, with a 5 V peak source at 2 Hz, 1 kΩ and 220 µF. At 2 Hz $X_C = 362$ Ω, so the capacitor gets $5 \cdot 362 / 1063 = 1.7$ V peak, and its voltage lags the source by about 70°.
+
+<CircuitPlayground example="lowpass" />
+
+<InShort>In series, impedances add as complex numbers. The part voltages add as arrows, so their RMS values add up to more than the source.</InShort>
+
+<UseCases title="Where you meet this" intro="Every AC circuit, from the power grid to a radio, is designed with impedances.">
+<UseCase sector="Energy" icon="🏭" title="Power factor" impact="Motors draw a lagging current.">An induction motor behaves like a resistor in series with a coil, so its current lags the voltage. Factories add capacitors, whose current leads, to bring the current back in phase and cut the losses in the cables.</UseCase>
+<UseCase sector="Consumer" icon="🔊" title="Loudspeaker crossover" impact="Each speaker gets its frequencies.">A capacitor in series with the tweeter blocks the bass, because its reactance is high at low frequency. A coil in series with the woofer blocks the treble.</UseCase>
+<UseCase sector="Telecom" icon="📡" title="Antenna matching" impact="Most power reaches the antenna.">A transmitter, its cable and its antenna are designed for 50 Ω. Coils and capacitors cancel the antenna's reactance at the working frequency, so little power is reflected back.</UseCase>
+<UseCase sector="Consumer" icon="💡" title="Capacitive droppers" impact="A capacitor in place of a hot resistor.">Cheap LED bulbs and smart plugs limit their mains current with an X2 capacitor. Its reactance of a few kilohms drops the voltage without turning it into heat.</UseCase>
+<UseCase sector="Embedded" icon="🎛️" title="PWM to analog" impact="An RC filter turns a duty cycle into a voltage.">A microcontroller makes an analog level from a PWM pin and an RC low-pass. The capacitor passes the switching frequency to ground and keeps the average.</UseCase>
+<UseCase sector="Measurement" icon="🔬" title="LCR meters" impact="Impedance at a chosen frequency.">An LCR meter drives a part with a small sine, measures the current phasor and computes $R$, $L$ or $C$ from $\underline{Z} = \underline{V} / \underline{I}$.</UseCase>
+</UseCases>
+
+## Worked problems
+
+Each problem uses real parts at real frequencies. The method is always the same: find each reactance, add the impedances as complex numbers, then divide. They go from easy to hard.
+
+<Problem title="A choke on 12 V AC" level={1} given={["transformer: 12 V RMS, 50 Hz", "choke: 50 mH", "winding: 10 Ω"]} find={["$I$", "heat in the choke"]}>
+<Step title="Reactance">
+
+$X_L = 2\pi \cdot 50 \cdot 0.05 = 15.7$ Ω.
+
+</Step>
+<Step title="Impedance and angle">
+
+$|Z| = \sqrt{10^2 + 15.7^2} = 18.6$ Ω and $\varphi = \arctan(15.7 / 10) = 57.5^\circ$. The current lags the voltage by 57.5°, which is 3.2 ms at 50 Hz.
+
+</Step>
+<Step title="Current">
+
+$I = 12 / 18.6 = 0.644$ A RMS. On 12 V DC the same choke would take $12 / 10 = 1.2$ A, almost twice as much.
+
+</Step>
+<Step title="Heat and check">
+
+Only the resistance heats: $P = 0.644^2 \cdot 10 = 4.15$ W. The product $V \cdot I = 7.73$ VA is larger, and $4.15 / 7.73 = 0.537 = \cos 57.5^\circ$, the power factor. Inside, the resistance takes 6.44 V and the reactance 10.1 V, which add as arrows to 12 V.
+
+</Step>
+<Answer>0.644 A RMS, lagging by 57.5°, and 4.15 W of heat. A multimeter in series on AC amps reads about 0.64 A.</Answer>
+</Problem>
+
+<Problem title="A capacitor in front of a tweeter" level={2} given={["tweeter: 8 Ω", "cut at 3 kHz", "amplifier: 100 W into 8 Ω"]} find={["$C$", "the voltage rating"]}>
+<Step title="The cut-off frequency">
+
+At the cut-off, $X_C = R$, the angle is 45° and the tweeter gets $1 / \sqrt{2}$ of the voltage. So $C = 1 / (2\pi \cdot 3000 \cdot 8) = 6.63$ µF.
+
+</Step>
+<Step title="Standard value">
+
+The nearest standard value is 6.8 µF, which gives $f_c = 1 / (2\pi \cdot 8 \cdot 6.8\,\mu\text{F}) = 2.93$ kHz.
+
+</Step>
+<Step title="Check three frequencies">
+
+The tweeter gets $R / |Z|$ of the voltage. At 1 kHz: $X_C = 23.4$ Ω, $|Z| = 24.7$ Ω, 32 % of the voltage and 10 % of the power. At 2.93 kHz: 71 % and 50 %. At 10 kHz: $|Z| = 8.3$ Ω, 96 % and 92 %.
+
+</Step>
+<Step title="Voltage rating">
+
+100 W into 8 Ω is $\sqrt{100 \cdot 8} = 28.3$ V RMS, so 40 V peak. At low frequencies almost all of it sits on the capacitor. Choose a polypropylene film capacitor rated 100 V, not a polarised electrolytic.
+
+</Step>
+<Answer>6.8 µF film capacitor rated 100 V, with the cut at 2.93 kHz</Answer>
+</Problem>
+
+<Problem title="Smoothing an Arduino PWM pin" level={2} given={["Arduino Uno pin 9: 0 to 5 V, 490 Hz", "duty cycle 50 %", "$R = 10$ kΩ, $C = 10$ µF"]} find={["DC output", "ripple", "settling time"]}>
+<Step title="The DC part passes">
+
+At 0 Hz the capacitor is a gap, so the average, 2.5 V, reaches the output unchanged.
+
+</Step>
+<Step title="The largest AC part">
+
+A square wave is a sum of sines. The largest one is at 490 Hz, with an amplitude of $\frac{4}{\pi} \cdot 2.5 = 3.18$ V.
+
+</Step>
+<Step title="The divider at 490 Hz">
+
+The output is $\underline{Z}_C / (R + \underline{Z}_C)$ of the input, of size $1 / \sqrt{1 + (\omega R C)^2}$, with $\omega R C = 2\pi \cdot 490 \cdot 0.1 = 308$. That is 0.00325, so the 490 Hz component leaves $3.18 \cdot 0.00325 = 10.3$ mV peak, about 21 mV peak to peak. The higher harmonics add a little more: the real ripple is a triangle of $5 \cdot T / (4\tau) \approx 25$ mV peak to peak, with $T = 2.04$ ms.
+
+</Step>
+<Step title="The price and the check">
+
+$\tau = R C = 0.1$ s, so a new duty cycle takes $5\tau = 0.5$ s to settle. A multimeter on DC reads 2.50 V and a scope on AC coupling shows the 25 mV ripple. A 10 kΩ load would halve the output, so buffer it with an LM358 or TL071 voltage follower.
+
+</Step>
+<Answer>2.50 V with about 25 mV peak-to-peak ripple, settled after 0.5 s. [Open it in the workshop](/en/playground?example=lowpass)</Answer>
+</Problem>
+
+<Problem title="Power factor of a workshop motor" level={3} given={["230 V RMS, 50 Hz", "motor: 2 A RMS", "power factor 0.6, lagging"]} find={["$C$ in parallel for a power factor near 1", "the new line current"]}>
+<Step title="Split the current">
+
+$\varphi = \arccos 0.6 = 53.1^\circ$. The current phasor has a real part $2 \cdot 0.6 = 1.2$ A, in phase, and a reactive part $2 \cdot 0.8 = 1.6$ A, lagging by 90°. The motor uses $230 \cdot 1.2 = 276$ W.
+
+</Step>
+<Step title="Cancel the reactive part">
+
+A capacitor in parallel draws a current that leads by 90°. To cancel 1.6 A it needs $X_C = 230 / 1.6 = 144$ Ω, so $C = 1 / (2\pi \cdot 50 \cdot 144) = 22.1$ µF.
+
+</Step>
+<Step title="A standard part">
+
+A 22 µF motor-run capacitor rated 450 V AC draws $230 \cdot 2\pi \cdot 50 \cdot 22\,\mu\text{F} = 1.59$ A. The line current is $\sqrt{1.2^2 + (1.6 - 1.59)^2} = 1.20$ A.
+
+</Step>
+<Step title="Check">
+
+The motor still gets 230 V and still uses 276 W, so its work is unchanged. The cable now carries 1.2 A instead of 2 A, and its losses, proportional to $I^2$, fall to 36 %.
+
+</Step>
+<Answer>22 µF in parallel brings the line current from 2 A down to 1.2 A, with a power factor of almost 1</Answer>
+</Problem>
+
+### Try it yourself
+
+<Columns>
+<Column>
+
+A 100 nF X2 capacitor sits across the 230 V, 50 Hz mains in a mains filter. Find its reactance, its RMS current and the peak voltage it must stand.
+
+<details>
+<summary>Show the answer</summary>
+
+$X_C = 1 / (2\pi \cdot 50 \cdot 100\,\text{nF}) = 31.8$ kΩ, so $I = 230 / 31\,831 = 7.23$ mA RMS. The peak voltage is $230 \cdot \sqrt{2} = 325$ V, which a 275 V AC X2 capacitor is rated for. The current is reactive: an ideal capacitor turns none of it into heat.
+
+</details>
+
+</Column>
+<Column>
+
+At what frequency does a 10 mH coil have a reactance of 100 Ω? What is its reactance at 50 Hz?
+
+<details>
+<summary>Show the answer</summary>
+
+$f = X_L / (2\pi L) = 100 / (2\pi \cdot 0.01) = 1.59$ kHz. At 50 Hz, $X_L = 2\pi \cdot 50 \cdot 0.01 = 3.14$ Ω, almost a wire.
+
+</details>
+
+</Column>
+</Columns>
+
+<Mistakes>
+<Mistake wrong="Adding R and X as plain numbers">$1000 + 1592 = 2592$ Ω is wrong. They stand at 90°: $\sqrt{1000^2 + 1592^2} = 1880$ Ω.</Mistake>
+<Mistake wrong="Mixing peak and RMS">A multimeter shows RMS, an oscilloscope shows peak or peak to peak. Write which one you use.</Mistake>
+<Mistake wrong="Using f where the formula needs ω">$X_L = \omega L$ with $\omega = 2\pi f$. Forget the $2\pi$ and the reactance is wrong by a factor of 6.28.</Mistake>
+<Mistake wrong="Leaving the calculator in degrees">$\sin(\omega t)$ needs radians. Convert the result of arctan to degrees only at the end.</Mistake>
+<Mistake wrong="Dividing a square wave by √2">The factor $\sqrt{2}$ holds only for a sine. A square wave of peak $V_p$ has an RMS value of $V_p$.</Mistake>
+<Mistake wrong="Thinking a reactance heats">Only the real part turns energy into heat. A capacitor carrying 7 mA from the mains stays cold.</Mistake>
+</Mistakes>
+
+## Complex numbers in Python
+
+Python has complex numbers built in: `1j` is $j$, `abs(z)` is the magnitude and `np.angle(z)` the angle in radians. This cell repeats the worked example and draws $v(t)$ and $i(t)$. Change `f` and see the angle move.
+
+<CodeCell title="impedance.py">
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+R, C, f, Vp = 1000.0, 1e-6, 100.0, 10.0
+w = 2 * np.pi * f
+
+Z = R + 1 / (1j * w * C)
+print(f"Z = {Z:.1f} ohm")
+print(f"|Z| = {abs(Z):.0f} ohm, angle = {np.degrees(np.angle(Z)):.1f} deg")
+
+I = Vp / Z                      # current phasor (peak)
+VR = I * R
+VC = I / (1j * w * C)
+print(f"I rms = {abs(I) / np.sqrt(2) * 1000:.2f} mA, leads by {np.degrees(np.angle(I)):.1f} deg")
+print(f"VR rms = {abs(VR) / np.sqrt(2):.2f} V, VC rms = {abs(VC) / np.sqrt(2):.2f} V")
+print(f"|VR + VC| rms = {abs(VR + VC) / np.sqrt(2):.2f} V (the source)")
+
+t = np.linspace(0, 2 / f, 400)
+v = Vp * np.sin(w * t)
+i = abs(I) * np.sin(w * t + np.angle(I))
+
+fig, ax = plt.subplots()
+ax.plot(t * 1000, v, label="v(t) (V)")
+ax.plot(t * 1000, i * 1000, label="i(t) (mA)")
+ax.axhline(0, color="gray", lw=0.5)
+ax.set_xlabel("time (ms)")
+ax.legend()
+plt.show()
+```
+
+</CodeCell>
+
+<Exercise id="ac-part-impedance" title="Impedance of one part">
+
+Write `impedance(kind, value, f)` that returns the complex impedance in ohms of one part at the frequency `f` in hertz. `kind` is `"R"` for a resistor of `value` ohms, `"L"` for a coil of `value` henries, or `"C"` for a capacitor of `value` farads.
+
+<Starter>
+
+```python
+import numpy as np
+
+def impedance(kind, value, f):
+    w = 2 * np.pi * f
+    if kind == "R":
+        return value
+    # add the coil "L" and the capacitor "C"
+    return 0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: abs(impedance("R", 470, 50) - 470) < 1e-9, "a resistor is 470 ohms at any frequency")
+check(lambda: abs(impedance("L", 0.1, 50) - 31.4159265j) < 1e-6, "100 mH at 50 Hz is +31.4j ohms")
+check(lambda: abs(impedance("C", 1e-6, 1000) - (-159.1549431j)) < 1e-6, "1 µF at 1 kHz is -159j ohms")
+check(lambda: abs(abs(impedance("C", 1e-6, 2000)) - 79.5774715) < 1e-6, "twice the frequency halves the reactance of a capacitor")
+```
+
+</Tests>
+
+<Hint>In Python, j is written 1j. A coil is 1j * w * value.</Hint>
+
+<Hint>A capacitor is 1 / (1j * w * value).</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def impedance(kind, value, f):
+    w = 2 * np.pi * f
+    if kind == "R":
+        return complex(value)
+    if kind == "L":
+        return 1j * w * value
+    return 1 / (1j * w * value)
+```
+
+</Solution>
+
+</Exercise>
+
+<Exercise id="ac-series-rc" title="Series RC impedance">
+
+Write `series_rc(r, c, f)` that returns a pair `(magnitude, angle)`: the magnitude of the impedance of `r` ohms in series with `c` farads at `f` hertz, in ohms, and its angle in degrees.
+
+<Starter>
+
+```python
+import numpy as np
+
+def series_rc(r, c, f):
+    w = 2 * np.pi * f
+    x_c = 1 / (w * c)
+    # adding r and x_c as plain numbers is wrong: use a complex impedance
+    return r + x_c, 0.0
+```
+
+</Starter>
+
+<Tests>
+
+```python
+check(lambda: close(series_rc(1000, 1e-6, 100)[0], 1879.635, tol=0.01), "1 kΩ and 1 µF at 100 Hz: |Z| = 1880 ohms")
+check(lambda: close(series_rc(1000, 1e-6, 100)[1], -57.858, tol=0.01), "the angle is -57.9 degrees")
+check(lambda: close(series_rc(1000, 1e-6, 1 / (2 * np.pi * 1e-3))[1], -45, tol=1e-6), "at f = 1 / (2 pi R C) the angle is -45 degrees")
+check(lambda: close(series_rc(1000, 1e-6, 1e6)[0], 1000, tol=0.01), "at 1 MHz the capacitor is almost a wire")
+```
+
+</Tests>
+
+<Hint>Build z = r + 1 / (1j * w * c), then use abs(z) and np.angle(z).</Hint>
+
+<Hint>np.degrees turns radians into degrees.</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def series_rc(r, c, f):
+    w = 2 * np.pi * f
+    z = r + 1 / (1j * w * c)
+    return abs(z), np.degrees(np.angle(z))
+```
+
+</Solution>
+
+</Exercise>
+
+<Quiz
+  id="ac-cap-frequency"
+  question="A capacitor has a reactance of 1 kΩ at 1 kHz. What is its reactance at 2 kHz?"
+  options={["500 Ω", "1 kΩ", "2 kΩ", "4 kΩ"]}
+  answer={0}
+  explanation="X_C = 1 / (ωC) falls in proportion to the frequency, so twice the frequency gives half the reactance: 500 Ω. A coil would do the opposite."
+/>
+
+<KeyIdeas>
+
+- A sine is set by its amplitude $V_p$, frequency $f$ (or $\omega = 2\pi f$, period $T = 1/f$) and phase $\varphi$. A phase shift is a time shift $\varphi / \omega$.
+- The RMS value of a sine is $V_p / \sqrt{2}$. It is the DC value that gives the same heating, and it is what meters show.
+- A phasor is the sine as a rotating arrow, written as a complex number. Same-frequency sines add as arrows, and $d/dt$ becomes a multiplication by $j\omega$.
+- Impedances: $R$, $j\omega L$ and $1/(j\omega C)$. In a coil the current lags by 90°, in a capacitor it leads by 90°.
+- In series, impedances add as complex numbers. The part voltages add as arrows, so their RMS values add up to more than the source.
+
+</KeyIdeas>
