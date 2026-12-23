@@ -118,7 +118,7 @@ export const transistorsRo: Record<string, OverviewRo> = {
       },
       {
         name: "De putere și perechi complementare",
-        text: "BD140, TIP42, MJ2955 și altele se livrează ca perechi complementare ale unor tranzistoare NPN de putere. Se folosesc în etajele finale audio în contratimp și în comanda motoarelor, unde fiecare semialternanță a semnalului este preluată de câte un tranzistor.",
+        text: "BD140, TIP42, MJ2955 și altele se livrează ca perechi complementare ale unor tranzistoare NPN de putere. Se folosesc în etajele finale audio în contratimp și în comanda motoarelor, unde fiecare alternanță a semnalului este preluată de câte un tranzistor.",
       },
       {
         name: "Darlington PNP",
@@ -141,7 +141,7 @@ export const transistorsRo: Record<string, OverviewRo> = {
       },
       {
         title: "Etaj final în contratimp",
-        text: "Pe semialternanța pozitivă, un tranzistor NPN debitează curent în sarcină, iar pe cea negativă un tranzistor PNP absoarbe curent din sarcină. Fiecare lucrează ca repetor pe emitor. Două diode sau un multiplicator de V_BE montate între baze mențin ambele tranzistoare ușor deschise, ceea ce elimină distorsiunile de trecere prin zero; aceasta este funcționarea în clasă AB.",
+        text: "Pe alternanța pozitivă, un tranzistor NPN debitează curent în sarcină, iar pe cea negativă un tranzistor PNP absoarbe curent din sarcină. Fiecare lucrează ca repetor pe emitor. Două diode sau un multiplicator de V_BE montate între baze mențin ambele tranzistoare ușor deschise, ceea ce elimină distorsiunile de trecere prin zero; aceasta este funcționarea în clasă AB.",
         example: "O pereche BD139 și BD140, cu rezistoare de emitor de 0,47 Ω și un curent de repaus de 20 mA, alimentată la ±12 V, furnizează câțiva wați unui difuzor de 8 Ω (teoretic cel mult circa 9 W).",
       },
       {
@@ -178,7 +178,7 @@ export const transistorsRo: Record<string, OverviewRo> = {
       },
       {
         title: "Complementar nu înseamnă identic",
-        text: "Chiar și în perechile complementare, β și f_T diferă cu zeci de procente. De aceea, într-un etaj în contratimp, semialternanțele pozitivă și negativă sunt amplificate ușor diferit, ceea ce produce distorsiuni armonice de ordin par, pe care reacția negativă le reduce în mare parte.",
+        text: "Chiar și în perechile complementare, β și f_T diferă cu zeci de procente. De aceea, într-un etaj în contratimp, alternanțele pozitivă și negativă sunt amplificate ușor diferit, ceea ce produce distorsiuni armonice de ordin par, pe care reacția negativă le reduce în mare parte.",
       },
       {
         title: "Căderea pe tranzistor se scade din tensiunea sarcinii",
@@ -235,7 +235,7 @@ export const transistorsRo: Record<string, OverviewRo> = {
       },
       {
         title: "Comanda motoarelor și a LED-urilor prin PWM",
-        text: "Comutat la frecvențe de ordinul kHz, tranzistorul MOSFET stabilește puterea medie transmisă sarcinii prin factorul de umplere; aceasta este modulația în durată a impulsurilor (PWM). Tranzistorul este aproape tot timpul fie complet deschis, fie complet blocat, de aceea disipă puțină putere în ambele stări.",
+        text: "Comutat la frecvențe de ordinul kHz, tranzistorul MOSFET stabilește puterea medie transmisă sarcinii prin factorul de umplere; aceasta este modulația în lățime a impulsurilor (PWM). Tranzistorul este aproape tot timpul fie complet deschis, fie complet blocat, de aceea disipă puțină putere în ambele stări.",
         example: "Ventilator de 12 V comandat la 25 kHz cu factor de umplere de 40 %: tensiunea medie este 4,8 V, iar frecvența de comutație este peste domeniul audibil.",
       },
       {
@@ -273,14 +273,14 @@ export const transistorsRo: Record<string, OverviewRo> = {
       },
       {
         title: "Oxidul de grilă se străpunge ușor",
-        text: "Oxidul de grilă are o grosime de câteva zeci de nanometri, iar tensiunea V_GS maximă admisă este de ±8 V până la ±20 V. O descărcare electrostatică de la deget, de 1 kV sau mai mult, poate distruge o grilă neprotejată. Tranzistoarele se manipulează cu măsuri de protecție împotriva descărcărilor electrostatice, iar tensiunea V_GS maximă nu trebuie depășită nici măcar pentru o nanosecundă.",
+        text: "Oxidul de grilă are o grosime de câteva zeci de nanometri, iar tensiunea V_GS maximă admisă este de ±8 V până la ±20 V. O descărcare electrostatică de la deget, de 1 kV sau mai mult, poate distruge o grilă neprotejată. Tranzistoarele se manipulează cu măsuri de protecție împotriva descărcărilor electrostatice, iar tensiunea V_GS maximă nu trebuie depășită nici de vârfuri scurte.",
       },
       {
         title: "O grilă lăsată în gol își păstrează starea",
         text: "Dacă nu are o cale de descărcare, grila își păstrează sarcina secunde sau minute întregi ori captează perturbații și lasă tranzistorul pe jumătate deschis. Un MOSFET de putere aflat în această stare se poate supraîncălzi în câteva secunde. Un rezistor de 10 kΩ până la 100 kΩ între grilă și sursă asigură o stare de blocare bine definită.",
       },
       {
-        title: "O tensiune mai mare se plătește cu rezistență mai mare",
+        title: "Tranzistoarele de tensiune mare au rezistența în conducție mai mare",
         text: "La siliciu, rezistența în conducție pentru o arie dată a pastilei crește aproximativ cu tensiunea V_DS maximă la puterea 2,5. Un tranzistor de 600 V are o rezistență de sute până la mii de ori mai mare decât unul de 30 V de aceeași mărime (după această lege, 20^2,5 ≈ 1800), iar acesta este motivul pentru care s-au dezvoltat tranzistoarele SiC și GaN.",
       },
     ],
@@ -330,7 +330,7 @@ export const transistorsRo: Record<string, OverviewRo> = {
     uses: [
       {
         title: "Repetor de tensiune",
-        text: "Ieșirea se leagă la intrarea inversoare, iar semnalul se aplică pe intrarea neinversoare, ceea ce dă o amplificare exact egală cu 1. Intrarea încarcă sursa de semnal cu doar câțiva picoamperi, iar ieșirea poate furniza miliamperi. Repetorul separă un divizor sau un senzor de sarcina lui.",
+        text: "Ieșirea se leagă la intrarea inversoare, iar semnalul se aplică pe intrarea neinversoare, ceea ce dă o amplificare practic egală cu 1. Intrarea încarcă sursa de semnal cu doar câțiva picoamperi, iar ieșirea poate furniza miliamperi. Repetorul separă un divizor sau un senzor de sarcina lui.",
         example: "Un potențiometru de 100 kΩ conectat la un convertor analog-numeric cu un condensator de eșantionare de 5 pF: cu repetor, tensiunea citită se stabilizează în câteva microsecunde și nu mai scade la fiecare eșantionare.",
       },
       {
@@ -356,7 +356,7 @@ export const transistorsRo: Record<string, OverviewRo> = {
       {
         title: "Redresor de precizie și detector de vârf",
         text: "O diodă introdusă în bucla de reacție nu mai introduce eroarea dată de căderea ei de 0,6 V, deoarece amplificatorul își ridică tensiunea de ieșire până când rezultatul este corect. Astfel se pot redresa semnale de câțiva milivolți sau li se poate memora valoarea de vârf.",
-        example: "Un semnal audio de 50 mV, pe care o diodă simplă nu l-ar redresa deloc, devine o semialternanță curată de 50 mV.",
+        example: "Un semnal audio de 50 mV, pe care o diodă simplă nu l-ar redresa deloc, devine o alternanță curată de 50 mV.",
       },
       {
         title: "Oscilatoare și comparatoare cu histerezis",
@@ -367,7 +367,7 @@ export const transistorsRo: Record<string, OverviewRo> = {
     properties: [
       {
         title: "Ieșirea nu atinge tensiunile de alimentare",
-        text: "La amplificatoarele mai vechi, tensiunea de ieșire rămâne cu 1 V până la 2 V față de fiecare bornă de alimentare. Alimentat de la o singură sursă de 5 V, un LM358 dă la ieșire cel mult circa 3,5 V, deși poate coborî până aproape de masă. Chiar și ieșirile rail-to-rail rămân cu 10 mV până la 100 mV sub tensiunea de alimentare, iar diferența crește odată cu curentul de sarcină.",
+        text: "La amplificatoarele mai vechi, tensiunea de ieșire nu se poate apropia la mai puțin de 1 V până la 2 V de tensiunile de alimentare. Alimentat de la o singură sursă de 5 V, un LM358 dă la ieșire cel mult circa 3,5 V, deși poate coborî până aproape de masă. Chiar și ieșirile rail-to-rail rămân la 10 mV până la 100 mV de tensiunile de alimentare, iar diferența crește odată cu curentul de sarcină.",
       },
       {
         title: "Tensiunea de decalaj este și ea amplificată",

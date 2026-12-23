@@ -246,7 +246,7 @@ const firstTerms: RawTerm[] = [
     term: { en: "Potentiometer", ro: "Potențiometru" },
     definition: {
       en: "A resistor with a third terminal, the wiper, that slides along the resistive track. It works as an adjustable resistor or an adjustable voltage divider.",
-      ro: "Un rezistor cu o a treia bornă, cursorul, care alunecă pe pista rezistivă. Funcționează ca rezistor reglabil sau ca divizor de tensiune reglabil.",
+      ro: "Un rezistor cu trei borne. Două sunt la capetele stratului rezistiv, numit pistă, iar a treia este legată la cursor, un contact care alunecă pe pistă. Funcționează ca rezistor reglabil sau ca divizor de tensiune reglabil.",
     },
     lesson: "passive-components",
   },

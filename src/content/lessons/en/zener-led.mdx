@@ -520,7 +520,7 @@ At 14.4 V the Zener holds the pin at 5.1 V, and the resistor passes $(14.4 - 5.1
 </Step>
 <Step title="Tolerance">
 
-The C in BZX55C means 5 %, so $V_Z$ lies between 4.85 and 5.36 V. Even the highest is below the 5.5 V limit of the pin.
+The C in BZX55C means 5 %; the datasheet guarantees $V_Z$ between 4.8 and 5.4 V at 5 mA. Even the highest is below the 5.5 V limit of the pin.
 
 </Step>
 <Step title="A 40 V spike">
@@ -533,7 +533,7 @@ The current is $(40 - 5.1)/1000 = 34.9$ mA. The Zener takes 0.18 W, still within
 This works for a digital input. For an analog reading, the Zener's soft knee already leaks current below $V_Z$ and bends the measurement, so use a voltage divider there.
 
 </Step>
-<Answer>The pin stays between 4.85 and 5.36 V. The Zener takes 47 mW and the resistor 86 mW in normal use.</Answer>
+<Answer>The pin stays between about 4.8 and 5.4 V. The Zener takes 47 mW and the resistor 86 mW in normal use.</Answer>
 </Problem>
 
 <Problem title="A 5.1 V sensor supply in a car" level={3} given={["12 to 14.4 V, then a 1N4007 (0.7 V)", "1N4733A, assume $r_Z = 7$ Ω", "sensor: 10 mA", "$I_{Z,\\min} = 5$ mA"]} find={["$R$ and its power", "$P_{Z,\\max}$", "how far the output moves"]}>

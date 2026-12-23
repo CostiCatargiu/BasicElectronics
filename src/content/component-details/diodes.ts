@@ -211,8 +211,8 @@ export const diodeDetails: Record<string, ComponentDetail> = {
         sym: "V_Z at I_ZT",
         typical: { en: "2.4 V to 75 V in E24 steps; ±5 % (C suffix) or ±2 % (B suffix); I_ZT 5 mA (BZX55), 49 mA (1N4733A)", ro: "Între 2,4 V și 75 V, în trepte din seria E24; ±5 % (sufix C) sau ±2 % (sufix B); I_ZT 5 mA (BZX55), 49 mA (1N4733A)" },
         why: {
-          en: "V_Z is only guaranteed at I_ZT. A BZX55C5V1 can be anywhere from 4.85 V to 5.36 V, and at 1 mA it sits lower still.",
-          ro: "V_Z este garantată numai la curentul I_ZT. O diodă BZX55C5V1 (toleranță ±5 %) poate avea orice tensiune între circa 4,85 V și 5,36 V, iar la 1 mA tensiunea este și mai mică.",
+          en: "V_Z is only guaranteed at I_ZT. A BZX55C5V1 can be anywhere from 4.8 V to 5.4 V, and at 1 mA it sits lower still.",
+          ro: "V_Z este garantată numai la curentul I_ZT. O diodă BZX55C5V1 poate avea orice tensiune între 4,8 V și 5,4 V, iar la 1 mA tensiunea este și mai mică.",
         },
       },
       {
@@ -318,20 +318,20 @@ export const diodeDetails: Record<string, ComponentDetail> = {
       given: [
         { en: "Input 12 V ±10 %: 10.8 V to 13.2 V", ro: "Tensiunea de intrare 12 V ±10 %: între 10,8 V și 13,2 V" },
         { en: "Sensor current 5 mA, 0 mA when it is unplugged", ro: "Curentul senzorului 5 mA, respectiv 0 mA când senzorul este deconectat" },
-        { en: "BZX55C5V1: 4.85 V to 5.36 V, 0.5 W, r_Z up to about 60 Ω at 5 mA", ro: "BZX55C5V1: între 4,85 V și 5,36 V, 0,5 W, r_Z de până la circa 60 Ω la 5 mA" },
+        { en: "BZX55C5V1: 4.8 V to 5.4 V, 0.5 W, r_Z up to 35 Ω at 5 mA", ro: "BZX55C5V1: între 4,8 V și 5,4 V, 0,5 W, r_Z de până la 35 Ω la 5 mA" },
         { en: "Minimum Zener current 5 mA", ro: "Curentul Zener minim: 5 mA" },
       ],
       steps: [
-        { en: "R = (10.8 − 5.36) / (0.005 + 0.005) = 5.44 / 0.010 = 544 Ω. Round down to 510 Ω, so the current only rises.", ro: "R = (10,8 − 5,36) / (0,005 + 0,005) = 5,44 / 0,010 = 544 Ω. Se rotunjește în jos la 510 Ω, astfel încât curentul să nu scadă sub valoarea calculată." },
-        { en: "Check at the lowest input: I = 5.44 / 510 = 10.7 mA. The sensor takes 5 mA, so 5.7 mA is left for the Zener.", ro: "Verificarea la tensiunea minimă de intrare: I = 5,44 / 510 = 10,7 mA. Senzorul consumă 5 mA, deci prin dioda Zener rămân 5,7 mA." },
-        { en: "Worst Zener current, 13.2 V and no sensor: I = (13.2 − 4.85) / 510 = 16.4 mA. P_Z ≤ 5.36 V × 16.4 mA = 0.088 W, under a fifth of 0.5 W.", ro: "Curentul Zener în cazul cel mai defavorabil, la 13,2 V și fără senzor: I = (13,2 − 4,85) / 510 = 16,4 mA. P_Z ≤ 5,36 V × 16,4 mA = 0,088 W, sub o cincime din 0,5 W." },
-        { en: "Resistor power: P_R = 8.35² / 510 = 0.137 W. A 0.25 W part gives a margin of only 1.8, so take 0.5 W.", ro: "Puterea pe rezistor: P_R = 8,35² / 510 = 0,137 W. Un rezistor de 0,25 W ar avea o rezervă de numai 1,8, de aceea se alege unul de 0,5 W." },
-        { en: "Input change from 10.8 V to 13.2 V with the sensor on: ΔV_out = 2.4 × 60 / (510 + 60) = 0.25 V.", ro: "La variația intrării între 10,8 V și 13,2 V, cu senzorul conectat: ΔV_ieș = 2,4 × 60 / (510 + 60) = 0,25 V." },
-        { en: "Load step from 5 mA to 0: the output resistance is R ∥ r_Z = 510 ∥ 60 ≈ 54 Ω, so the output rises about 54 × 0.005 = 0.27 V.", ro: "La saltul sarcinii de la 5 mA la 0, rezistența de ieșire este R ∥ r_Z = 510 ∥ 60 ≈ 54 Ω, deci tensiunea de ieșire crește cu circa 54 × 0,005 = 0,27 V." },
+        { en: "R = (10.8 − 5.4) / (0.005 + 0.005) = 5.4 / 0.010 = 540 Ω. Round down to 510 Ω, so the current only rises.", ro: "R = (10,8 − 5,4) / (0,005 + 0,005) = 5,4 / 0,010 = 540 Ω. Se rotunjește în jos la 510 Ω, astfel încât curentul să nu scadă sub valoarea calculată." },
+        { en: "Check at the lowest input: I = 5.4 / 510 = 10.6 mA. The sensor takes 5 mA, so 5.6 mA is left for the Zener.", ro: "Verificarea la tensiunea minimă de intrare: I = 5,4 / 510 = 10,6 mA. Senzorul consumă 5 mA, deci prin dioda Zener rămân 5,6 mA." },
+        { en: "Worst Zener current, 13.2 V and no sensor: I = (13.2 − 4.8) / 510 = 16.5 mA. P_Z ≤ 5.4 V × 16.5 mA = 0.089 W, under a fifth of 0.5 W.", ro: "Curentul Zener în cazul cel mai defavorabil, la 13,2 V și fără senzor: I = (13,2 − 4,8) / 510 = 16,5 mA. P_Z ≤ 5,4 V × 16,5 mA = 0,089 W, sub o cincime din 0,5 W." },
+        { en: "Resistor power: P_R = 8.4² / 510 = 0.138 W. A 0.25 W part gives a margin of only 1.8, so take 0.5 W.", ro: "Puterea pe rezistor: P_R = 8,4² / 510 = 0,138 W. Un rezistor de 0,25 W ar avea o rezervă de numai 1,8, de aceea se alege unul de 0,5 W." },
+        { en: "Input change from 10.8 V to 13.2 V with the sensor on: ΔV_out = 2.4 × 35 / (510 + 35) = 0.15 V.", ro: "La variația intrării între 10,8 V și 13,2 V, cu senzorul conectat: ΔV_ieș = 2,4 × 35 / (510 + 35) = 0,15 V." },
+        { en: "Load step from 5 mA to 0: the output resistance is R ∥ r_Z = 510 ∥ 35 ≈ 33 Ω, so the output rises about 33 × 0.005 = 0.17 V.", ro: "La saltul sarcinii de la 5 mA la 0, rezistența de ieșire este R ∥ r_Z = 510 ∥ 35 ≈ 33 Ω, deci tensiunea de ieșire crește cu circa 33 × 0,005 = 0,17 V." },
       ],
       result: {
-        en: "A BZX55C5V1 with a 510 Ω, 0.5 W resistor. With the sensor on, the output stays between about 4.85 V and 5.65 V. If the sensor needs ±2 %, use a TL431 instead.",
-        ro: "Se folosește o diodă BZX55C5V1 cu un rezistor de 510 Ω, 0,5 W. Cu senzorul conectat, tensiunea de ieșire rămâne între circa 4,85 V și 5,65 V. Dacă senzorul cere o precizie de ±2 %, se folosește în locul diodei un TL431.",
+        en: "A BZX55C5V1 with a 510 Ω, 0.5 W resistor. With the sensor on, the output stays between about 4.8 V and 5.55 V. If the sensor needs ±2 %, use a TL431 instead.",
+        ro: "Se folosește o diodă BZX55C5V1 cu un rezistor de 510 Ω, 0,5 W. Cu senzorul conectat, tensiunea de ieșire rămâne între circa 4,8 V și 5,55 V. Dacă senzorul cere o precizie de ±2 %, se folosește în locul diodei un TL431.",
       },
     },
     parts: [
@@ -547,7 +547,7 @@ export const diodeDetails: Record<string, ComponentDetail> = {
       {
         part: "Cree XLamp XP-G3",
         kind: { en: "White power LED, SMD 3.45 mm × 3.45 mm", ro: "LED alb de putere, SMD 3,45 mm × 3,45 mm" },
-        specs: { en: "About 3 V, up to 3 A, hundreds of lumens; needs a metal-core board", ro: "Circa 3 V, până la 3 A, sute de lumeni; necesită placă cu miez metalic" },
+        specs: { en: "About 3 V, up to 2 A, hundreds of lumens; needs a metal-core board", ro: "Circa 3 V, până la 2 A, sute de lumeni; necesită placă cu miez metalic" },
         use: { en: "Torches, lamps, lighting with a current driver", ro: "Lanterne, lămpi, corpuri de iluminat cu driver de curent" },
       },
       {

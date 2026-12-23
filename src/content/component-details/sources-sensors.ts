@@ -392,12 +392,12 @@ export const sourceSensorDetails: Record<string, ComponentDetail> = {
         title: { en: "Set the load setting to match reality", ro: "Corelarea setării de sarcină cu sarcina reală" },
         text: {
           en: "Set the output to High-Z when it drives a scope or a circuit. Set it to 50 Ω only when a 50 Ω termination is really there.",
-          ro: "Ieșirea se setează pe High-Z când generatorul atacă un osciloscop sau un circuit. Setarea de 50 Ω se folosește numai când există efectiv o terminație de 50 Ω.",
+          ro: "Ieșirea se setează pe High-Z când generatorul este conectat la un osciloscop sau la un circuit cu impedanță mare. Setarea de 50 Ω se folosește numai când există efectiv o terminație de 50 Ω.",
         },
       },
     ],
     example: {
-      title: { en: "Driving an RC low-pass filter from a 50 Ω function generator", ro: "Atacarea unui filtru RC trece-jos cu un generator de funcții de 50 Ω" },
+      title: { en: "Driving an RC low-pass filter from a 50 Ω function generator", ro: "Conectarea unui filtru RC trece-jos la un generator de funcții de 50 Ω" },
       given: [
         { en: "Filter: R = 1 kΩ, C = 100 nF", ro: "Filtru: R = 1 kΩ, C = 100 nF" },
         { en: "Generator: 50 Ω output, load setting left at 50 Ω, display 2 Vpp", ro: "Generator: impedanță de ieșire 50 Ω, setarea de sarcină lăsată pe 50 Ω, valoare afișată 2 Vvv" },

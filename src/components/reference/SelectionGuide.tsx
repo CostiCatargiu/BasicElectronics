@@ -1,13 +1,18 @@
 import { selectionGuide } from "@/content/component-details";
 import type { Locale } from "@/i18n/config";
+import type { Defs } from "@/lib/notation";
+import type { NotationTexts } from "./ComponentDetailTabs";
+import { Notation, NotationList } from "./Notation";
 import { Sub } from "./Sub";
 
 type Texts = { title: string; derating: string; colPart: string; colQuantity: string; colRule: string; example: string };
 
 /** The general guide "How to choose a real component", above the component cards. Folded by default. */
-export function SelectionGuide({ locale, t }: { locale: Locale; t: Texts }) {
+export function SelectionGuide({ locale, t, defs, notation }: { locale: Locale; t: Texts; defs: Defs; notation: NotationTexts }) {
   const g = selectionGuide;
+  const texts = [g.intro, ...g.topics.flatMap((x) => [x.title, x.text, ...x.points, ...(x.example ? [x.example] : [])]), ...g.derating.flatMap((r) => [r.part, r.quantity, r.rule]), g.deratingNote].map((x) => x[locale]);
   return (
+    <Notation defs={defs} ro={locale === "ro"}>
     <details id="choosing" className="group mt-6 scroll-mt-16 rounded-2xl border border-border bg-panel/60">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
         <span>
@@ -69,7 +74,11 @@ export function SelectionGuide({ locale, t }: { locale: Locale; t: Texts }) {
           </table>
         </div>
         <p className="mt-2 text-xs text-foreground/55">{g.deratingNote[locale]}</p>
+        <div className="mt-5">
+          <NotationList t={notation} texts={texts} />
+        </div>
       </div>
     </details>
+    </Notation>
   );
 }

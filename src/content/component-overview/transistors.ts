@@ -454,7 +454,7 @@ export const transistorOverview: Record<string, ComponentOverview> = {
       {
         title: { en: "The oxide breaks easily", ro: "" },
         text: {
-          en: "The gate oxide is tens of nanometres thick and breaks at ±8 V to ±20 V. A static discharge from a finger of 1 kV or more can destroy a bare gate. Handle parts with ESD care and never exceed the V_GS rating, even for a nanosecond.",
+          en: "The gate oxide is tens of nanometres thick, and the V_GS rating is only ±8 V to ±20 V. A static discharge from a finger of 1 kV or more can destroy a bare gate. Handle parts with ESD care and never exceed the V_GS rating, not even with a short spike.",
           ro: "",
         },
       },
@@ -549,7 +549,7 @@ export const transistorOverview: Record<string, ComponentOverview> = {
       {
         title: { en: "Buffer (voltage follower)", ro: "" },
         text: {
-          en: "Output tied to the − input, signal to the + input: gain exactly 1. The input loads the source with picoamperes, the output can give milliamperes. It isolates a divider or a sensor from the load.",
+          en: "Output tied to the − input, signal to the + input: gain practically equal to 1. The input loads the source with picoamperes, the output can give milliamperes. It isolates a divider or a sensor from the load.",
           ro: "",
         },
         example: { en: "A 100 kΩ potentiometer into an ADC with 5 pF sampling capacitor: buffered, the reading settles in microseconds instead of drooping.", ro: "" },

@@ -6,6 +6,8 @@ import type { ComponentGroup, ComponentSymbol as SymbolId } from "@/content/comp
 import { ComponentSymbol } from "./ComponentSymbol";
 import { TabBar } from "../ui/TabBar";
 import { CardPhotos } from "../content/Photos";
+import type { Defs } from "@/lib/notation";
+import { Notation } from "./Notation";
 import { Sub } from "./Sub";
 import {
   DetailBody,
@@ -14,6 +16,7 @@ import {
   type DetailTab,
   type DetailTexts,
   type DetailView,
+  type NotationTexts,
   type OverviewTexts,
   type OverviewView,
 } from "./ComponentDetailTabs";
@@ -41,11 +44,17 @@ export type CardView = {
   detail?: DetailView;
   /** Definition, how it works, kinds, uses with examples, properties, what to watch. */
   overview?: OverviewView;
+  /** The definitions of the symbols and abbreviations in the texts above. */
+  defs: Defs;
+  /** The formula as plain text. */
+  formulaText?: string;
 };
 
 export type GroupView = { id: ComponentGroup; title: string; summary: string; color: string; icon: string };
 
 type Texts = {
+  /** Decimal commas in the drawings. */
+  ro: boolean;
   search: string;
   all: string;
   table: string;
@@ -71,6 +80,7 @@ type Texts = {
   openDetail: string;
   detail: DetailTexts;
   overview: OverviewTexts;
+  notation: NotationTexts;
   noDetail: string;
 };
 
@@ -302,6 +312,7 @@ function Detail({
   const prev = list[i - 1];
   const next = list[i + 1];
   return (
+    <Notation key={c.id} defs={c.defs} ro={t.ro}>
     <article className="overflow-hidden rounded-2xl border border-border bg-panel/70">
       <header className="flex flex-wrap items-center gap-5 border-b border-border p-5" style={{ background: `linear-gradient(90deg, ${g.color}22, transparent)` }}>
         <ComponentSymbol id={c.symbol} className="h-24 w-40 shrink-0 rounded-xl bg-background/50 p-2 text-foreground/90" />
@@ -321,7 +332,7 @@ function Detail({
       <DetailTabBar tab={tab} onChange={onTab} t={t.detail} color={g.color} />
       {tab !== "overview" && (
         <div className="p-5">
-          {c.detail ? <DetailBody tab={tab} d={c.detail} t={t.detail} color={g.color} /> : <p className="text-foreground/60">{t.noDetail}</p>}
+          {c.detail ? <DetailBody tab={tab} d={c.detail} t={t.detail} color={g.color} notation={t.notation} /> : <p className="text-foreground/60">{t.noDetail}</p>}
         </div>
       )}
       {tab === "overview" && c.overview && (
@@ -332,13 +343,17 @@ function Detail({
             color={g.color}
             values={c.values}
             tip={c.tip}
+            symbol={c.symbol}
+            ro={t.ro}
+            notation={t.notation}
+            formulaTexts={[c.formulaText ?? "", c.formulaNote ?? ""]}
             formula={
               c.formulaHtml && (
                 <div className="rounded-xl bg-soft px-4 py-3 text-center text-lg">
                   <span dangerouslySetInnerHTML={{ __html: c.formulaHtml }} />
                   {c.formulaNote && (
                     <p className="mt-1 text-xs text-foreground/55">
-                      <Sub text={c.formulaNote} />
+                      <Sub math text={c.formulaNote} />
                     </p>
                   )}
                 </div>
@@ -401,6 +416,7 @@ function Detail({
         </span>
       </footer>
     </article>
+    </Notation>
   );
 }
 

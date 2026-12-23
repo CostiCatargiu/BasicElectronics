@@ -15,7 +15,8 @@ function Rays({ x, y, out = false }: { x: number; y: number; out?: boolean }) {
   return <path {...s} strokeWidth={1.4} d={`${ray(0)} ${ray(7)}`} />;
 }
 
-function Draw({ id }: { id: SymbolId }) {
+/** The bare drawing, in a 120 × 70 box with the axis at y = 35, for other drawings to reuse. */
+export function SymbolDraw({ id }: { id: SymbolId }) {
   switch (id) {
     case "resistor":
       return <Resistor a={A} b={B} />;
@@ -92,9 +93,10 @@ function Draw({ id }: { id: SymbolId }) {
       return (
         <g {...s}>
           <circle cx={68} cy={35} r={21} strokeWidth={1.4} opacity={0.8} />
-          <path d="M40,35 H62 M62,22 V48" />
+          <path d="M40,35 H62" />
+          <path d="M62,22 V48" strokeWidth={3} />
           <path d="M62,29 L70,19 V5 M62,41 L70,51 V65" />
-          <path d="M62,41 l3,-6 M62,41 l7,-1" />
+          <path d="M62.5,28.5 l1.6,-6.6 l4.4,3.6 z" fill="currentColor" />
         </g>
       );
     case "nmos":
@@ -185,7 +187,7 @@ function Draw({ id }: { id: SymbolId }) {
 export function ComponentSymbol({ id, className }: { id: SymbolId; className?: string }) {
   return (
     <svg viewBox="0 0 120 70" className={className} aria-hidden>
-      <Draw id={id} />
+      <SymbolDraw id={id} />
     </svg>
   );
 }

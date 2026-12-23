@@ -141,7 +141,7 @@ export const sourcesSensorsRo: Record<string, OverviewRo> = {
       },
       {
         title: "Măsurarea unui filtru sau a unui amplificator",
-        text: "La intrarea circuitului se aplică o sinusoidă de o anumită frecvență, iar osciloscopul compară amplitudinea și faza semnalului de ieșire cu cele ale semnalului de intrare. Măsurătoarea repetată la mai multe frecvențe dă caracteristica Bode. Un semnal dreptunghiular arată într-o singură imagine răspunsul la treaptă și oscilațiile amortizate.",
+        text: "La intrarea circuitului se aplică o sinusoidă de o anumită frecvență, iar osciloscopul compară amplitudinea și faza semnalului de ieșire cu cele ale semnalului de intrare. Măsurătoarea repetată la mai multe frecvențe dă diagrama Bode. Un semnal dreptunghiular arată într-o singură imagine răspunsul la treaptă și oscilațiile amortizate.",
         example: "La un filtru RC trece-jos cu frecvența de tăiere de 1,6 kHz, la 16 kHz semnalul de ieșire este de circa 10 ori mai mic și este defazat în urmă cu circa 84°.",
       },
       {
@@ -374,14 +374,14 @@ export const sourcesSensorsRo: Record<string, OverviewRo> = {
     definition:
       "Fotorezistorul este un rezistor a cărui rezistență scade când crește iluminarea, de la circa 1 MΩ la întuneric până la câțiva kΩ la lumina obișnuită dintr-o încăpere. Funcționează pe baza efectului fotoconductiv. Nu are polaritate și nici joncțiune: întregul strat de material devine mai bun conducător când este iluminat. Este simplu și are o sensibilitate spectrală apropiată de cea a ochiului, dar este lent, imprecis și conține cadmiu.",
     how: [
-      "Stratul sensibil este din sulfură de cadmiu (CdS) sau din seleniură de cadmiu (CdSe), un semiconductor care la întuneric are foarte puțini purtători de sarcină liberi. Un foton absorbit în strat aduce un electron în banda de conducție, iar materialul conduce mai bine cât timp electronul rămâne liber. Cu cât iluminarea este mai mare, cu atât sunt mai mulți purtători și rezistența este mai mică. Stratul este depus sub forma unei piste în zigzag între doi electrozi în formă de pieptene. Acest drum lung și îngust permite obținerea unei rezistențe convenabile pe un disc cu diametrul de 5 mm.",
+      "Stratul sensibil este din sulfură de cadmiu (CdS) sau din seleniură de cadmiu (CdSe), un semiconductor care la întuneric are foarte puțini purtători de sarcină liberi. Un foton absorbit în strat aduce un electron în banda de conducție, iar materialul conduce mai bine cât timp electronul rămâne liber. Cu cât iluminarea este mai mare, cu atât sunt mai mulți purtători și rezistența este mai mică. Stratul este depus sub forma unei fâșii în zigzag, între doi electrozi în formă de pieptene. Forma fâșiei permite obținerea unei rezistențe convenabile pe un disc cu diametrul de 5 mm.",
       "Rezistența variază după o lege de putere, R ∝ E^(−γ), unde E este iluminarea în lucși, iar γ are valori între 0,5 și 0,9. Într-un grafic cu ambele axe logaritmice, caracteristica este o dreaptă. Pentru γ = 0,7, o iluminare de zece ori mai mare micșorează rezistența de 5 ori, astfel încât aceeași piesă acoperă domeniul de la lumina lunii până la soarele plin, circa șase decade de iluminare, cu o variație a rezistenței de circa patru decade.",
-      "Purtătorii de sarcină au o durată de viață lungă până la recombinare, ceea ce explică atât sensibilitatea mare, cât și încetineala fotorezistorului. La aprinderea luminii, rezistența scade în circa 10 până la 30 ms. La stingerea luminii, rezistența crește la început în câteva zeci de ms, dar ajunge la valoarea de întuneric abia după câteva secunde. Materialul prezintă și un efect de memorie: un fotorezistor ținut anterior la întuneric are, la aceeași iluminare, o rezistență mai mare decât unul ținut în lumină puternică, iar diferența persistă de la câteva minute la câteva ore.",
+      "Purtătorii de sarcină au o durată de viață lungă până la recombinare, ceea ce explică atât sensibilitatea mare, cât și încetineala fotorezistorului. La aprinderea luminii, rezistența scade în circa 10 până la 30 ms. La stingerea luminii, rezistența crește la început în câteva zeci de ms, dar ajunge la valoarea de întuneric abia după câteva secunde. Materialul prezintă și un efect de memorie: un fotorezistor ținut anterior în lumină puternică are, la aceeași iluminare, o rezistență mai mare decât unul ținut la întuneric, iar diferența persistă de la câteva minute la câteva ore.",
     ],
     types: [
       {
         name: "Fotorezistorul CdS",
-        text: "Este discul obișnuit, cu diametrul de 5 până la 12 mm și o pistă portocalie în zigzag. Sensibilitatea maximă este în jurul lungimii de undă de 540 nm, apropiată de maximul de sensibilitate al ochiului, de 555 nm. Se folosește în comutatoare crepusculare, lămpi de veghe și kituri didactice.",
+        text: "Este discul obișnuit, cu diametrul de 5 până la 12 mm și o fâșie portocalie în zigzag. Sensibilitatea maximă este în jurul lungimii de undă de 540 nm, apropiată de maximul de sensibilitate al ochiului, de 555 nm. Se folosește în comutatoare crepusculare, lămpi de veghe și kituri didactice.",
       },
       {
         name: "Fotorezistorul CdSe",
@@ -412,7 +412,7 @@ export const sourcesSensorsRo: Record<string, OverviewRo> = {
       },
       {
         title: "Compresoare audio cu vactrol",
-        text: "Fotorezistorul este folosit ca rezistență variabilă pe calea semnalului audio, iar LED-ul este comandat în funcție de nivelul semnalului. Timpul de atac lent și timpul de revenire și mai lung ale fotorezistorului produc o variație lină a amplificării, dependentă de conținutul programului, apreciată și astăzi în studiourile de înregistrare.",
+        text: "Fotorezistorul este folosit ca rezistență variabilă pe calea semnalului audio, iar LED-ul este comandat în funcție de nivelul semnalului. Timpul de atac lent și timpul de revenire și mai lung ale fotorezistorului produc o variație lină a amplificării, dependentă de conținutul semnalului audio, apreciată și astăzi în studiourile de înregistrare.",
         example: "Compresoarele optice clasice folosesc un panou electroluminescent și un fotorezistor, cu timpi de revenire de la circa 60 ms până la câteva secunde.",
       },
       {

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Pt } from "./flow";
 
 // Circuit symbols drawn in SVG. Every part is drawn between two terminals on a horizontal or vertical
@@ -8,6 +9,21 @@ import type { Pt } from "./flow";
 type Common = { a: Pt; b: Pt; label?: string; value?: string; color?: string; labelSide?: "above" | "below" | "left" | "right"; ts?: number };
 
 const T = 1.8; // line thickness
+
+/** SVG text where "R_B" means a subscript. */
+export function svgSub(text: string): ReactNode {
+  const m = /^(.*?[A-Za-zΔ])_([A-Za-zăâîșț0-9]+)(.*)$/.exec(text);
+  if (!m) return text;
+  return (
+    <>
+      {m[1]}
+      <tspan dy="0.28em" fontSize="0.75em">
+        {m[2]}
+      </tspan>
+      {m[3] && <tspan dy="-0.21em">{m[3]}</tspan>}
+    </>
+  );
+}
 
 function frame(a: Pt, b: Pt) {
   const dx = b[0] - a[0];
@@ -42,12 +58,12 @@ function Labels({ a, b, label, value, labelSide, color, ts = 1 }: Common) {
     <g fontSize={13 * ts} textAnchor={anchor} fill="currentColor">
       {label && (
         <text x={x} y={y} fontWeight={700} fill={color ?? "currentColor"}>
-          {label}
+          {svgSub(label)}
         </text>
       )}
       {value && (
         <text x={x} y={y + lh} opacity={0.75}>
-          {value}
+          {svgSub(value)}
         </text>
       )}
     </g>
@@ -299,12 +315,12 @@ function PartLabel({ x, y, label, value, color, ts = 1 }: { x: number; y: number
     <g fontSize={13 * ts} fill="currentColor" stroke="none">
       {label && (
         <text x={x} y={y0} fontWeight={700} fill={color ?? "currentColor"}>
-          {label}
+          {svgSub(label)}
         </text>
       )}
       {value && (
         <text x={x} y={y0 + lh} opacity={0.75}>
-          {value}
+          {svgSub(value)}
         </text>
       )}
     </g>

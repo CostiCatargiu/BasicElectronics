@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -21,14 +21,20 @@ import { motionScript } from "@/lib/motion";
 import "katex/dist/katex.min.css";
 import "../globals.css";
 
-const geistSans = Geist({
+// One file per font, not next/font/google: Google puts ă, ș and ț in a separate
+// latin-ext file without the base letters, and Linux then hints them differently
+// from a, s and t, so they look out of line with the rest of the text.
+const geistSans = localFont({
+  src: "../fonts/Geist-Variable.woff2",
   variable: "--font-geist-sans",
-  subsets: ["latin", "latin-ext"],
+  weight: "100 900",
 });
 
-const geistMono = Geist_Mono({
+const geistMono = localFont({
+  src: "../fonts/GeistMono-Variable.woff2",
   variable: "--font-geist-mono",
-  subsets: ["latin", "latin-ext"],
+  weight: "100 900",
+  adjustFontFallback: false,
 });
 
 export function generateStaticParams() {

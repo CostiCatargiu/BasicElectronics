@@ -341,7 +341,7 @@ void loop() {
 <Columns>
 <Column>
 
-<Formula title="Timpul de încărcare pe o legătură serială" kind="explain" def="Pe o legătură serială asincronă, fiecare octet ocupă linia pe durata a 10 biți, deoarece i se adaugă un bit de start și un bit de stop. Timpul de încărcare a programului este deci proporțional cu dimensiunea acestuia; timpul real este puțin mai mare din cauza protocolului și a scrierii în memoria flash." tex="t_{inc} \approx \frac{10 \cdot N_{octeti}}{\text{baud}}" symbols={[["t_{inc}","timpul de încărcare a programului","s"],["N_{octeti}","dimensiunea programului","B"],["\\text{baud}","viteza legăturii","bit/s"]]}>
+<Formula title="Timpul de încărcare pe o legătură serială" kind="explain" def="Pe o legătură serială asincronă, fiecare octet ocupă linia pe durata a 10 biți, deoarece i se adaugă un bit de start și un bit de stop. Timpul de încărcare a programului este deci proporțional cu dimensiunea acestuia; timpul real este puțin mai mare din cauza protocolului și a scrierii în memoria flash." tex="t_{inc} \approx \frac{10 \cdot N_{\text{octeți}}}{\text{baud}}" symbols={[["t_{inc}","timpul de încărcare a programului","s"],["N_{\\text{octeți}}","dimensiunea programului","B"],["\\text{baud}","viteza legăturii","bit/s"]]}>
 
 Fiecare octet se transmite ca 10 biți: un bit de start, 8 biți de date și un bit de stop. La 115 200 baud, programul Blink (900 de octeți) se încarcă în cel puțin 0,08 s, iar memoria plină a unui Uno (32 256 de octeți) în cel puțin 2,8 s.
 

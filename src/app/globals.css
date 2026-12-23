@@ -18,6 +18,8 @@
   --soft-strong: rgba(255, 255, 255, 0.1);
   --glow-1: rgba(124, 92, 255, 0.18);
   --glow-2: rgba(34, 211, 238, 0.12);
+  /* The one tint behind key terms, formulas and symbols (Rich.tsx, Notation.tsx). */
+  --mark: #8f7bff;
   color-scheme: dark;
 }
 
@@ -33,6 +35,7 @@
   --soft-strong: rgba(15, 23, 42, 0.08);
   --glow-1: rgba(124, 92, 255, 0.1);
   --glow-2: rgba(34, 211, 238, 0.08);
+  --mark: #6a4cf5;
   color-scheme: light;
 
   /* Pale accent text made for dark backgrounds is unreadable on white: use the 700 shades. */
@@ -795,4 +798,57 @@ html[data-theme="light"] .text-\[\#fde68a\] { color: #92400e; }
   :where(html[data-theme="light"]) .text-foreground\/65 { color: color-mix(in oklab, var(--foreground) 78%, transparent); }
   :where(html[data-theme="light"]) .text-foreground\/70 { color: color-mix(in oklab, var(--foreground) 80%, transparent); }
   :where(html[data-theme="light"]) .text-foreground\/75 { color: color-mix(in oklab, var(--foreground) 84%, transparent); }
+}
+
+/* A symbol or abbreviation with a definition (Notation.tsx): a fine dotted line, stronger under the pointer. */
+.notation {
+  cursor: help;
+  text-decoration: underline dotted color-mix(in oklab, currentColor 38%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.notation-quiet {
+  text-decoration-color: transparent;
+}
+.notation:hover {
+  text-decoration-color: var(--accent-2);
+}
+
+/* Marked text: a soft tint of one colour, with the weight and colour of the text around it. */
+.mark-key,
+.mark-formula,
+.symbol-chip {
+  color: var(--foreground);
+  border-radius: 0.4em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.mark-key {
+  padding: 0.1em 0.26em;
+  margin-inline: -0.14em;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--mark) 26%, transparent), color-mix(in srgb, var(--mark) 13%, transparent));
+}
+.mark-formula,
+.symbol-chip {
+  font-family: KaTeX_Main, var(--font-sans), serif;
+  background: color-mix(in srgb, var(--mark) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mark) 32%, transparent);
+}
+.mark-formula {
+  padding: 0.12em 0.45em;
+  font-size: 1.06em;
+}
+.symbol-chip {
+  padding-inline: 0.5em;
+}
+.symbol-chip-abbr {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+}
+.mark-formula .notation,
+.mark-key .notation {
+  text-decoration-color: transparent;
+}
+[data-theme="light"] .mark-key {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--mark) 20%, transparent), color-mix(in srgb, var(--mark) 10%, transparent));
 }

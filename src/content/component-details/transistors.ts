@@ -435,8 +435,8 @@ export const transistorDetails: Record<string, ComponentDetail> = {
         sym: "V_GS",
         typical: { en: "±20 V for 10 V parts, ±16 V (IRLZ44N), ±12 V or ±8 V for small logic-level parts", ro: "±20 V la piesele comandate cu 10 V, ±16 V (IRLZ44N), ±12 V sau ±8 V la piesele mici cu comandă la nivel logic" },
         why: {
-          en: "The gate oxide is about 50 nm thick and breaks at once. Driving a ±12 V part with 15 V destroys it. A Zener from gate to source, rated below the V_GS limit (for example 15 V for a ±20 V part), protects it.",
-          ro: "Oxidul de grilă are o grosime de circa 50 nm și se străpunge instantaneu la depășirea limitei. O piesă de ±12 V comandată cu 15 V se distruge. O diodă Zener montată între grilă și sursă, cu tensiunea sub limita V_GS (de exemplu 15 V pentru o piesă de ±20 V), protejează grila.",
+          en: "The gate oxide is only tens of nanometres thick, and once it breaks down the damage is permanent. Driving a ±12 V part with 15 V can destroy it or shorten its life. A Zener from gate to source, rated below the V_GS limit (for example 15 V for a ±20 V part), protects it.",
+          ro: "Oxidul de grilă are o grosime de numai câteva zeci de nanometri, iar străpungerea lui este definitivă. O piesă de ±12 V comandată cu 15 V se poate distruge sau își scurtează durata de viață. O diodă Zener montată între grilă și sursă, cu tensiunea sub limita V_GS (de exemplu 15 V pentru o piesă de ±20 V), protejează grila.",
         },
       },
       {
@@ -565,7 +565,7 @@ export const transistorDetails: Record<string, ComponentDetail> = {
       {
         part: "AO3401A",
         kind: { en: "P-channel, SOT-23", ro: "MOSFET cu canal P, SOT-23" },
-        specs: { en: "−30 V, about −4 A, about 50 mΩ at V_GS = −4.5 V", ro: "−30 V, circa −4 A, circa 50 mΩ la V_GS = −4,5 V" },
+        specs: { en: "−30 V, about −4 A, at most 60 mΩ at V_GS = −4.5 V", ro: "−30 V, circa −4 A, cel mult 60 mΩ la V_GS = −4,5 V" },
         use: { en: "High-side load switch and reverse-polarity protection", ro: "Comutator de sarcină pe plus și protecție la inversarea polarității" },
       },
     ],

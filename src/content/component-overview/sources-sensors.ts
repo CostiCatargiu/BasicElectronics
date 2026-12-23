@@ -621,7 +621,7 @@ export const sourceSensorOverview: Record<string, ComponentOverview> = {
         ro: "",
       },
       {
-        en: "The carriers live long before they recombine, which gives the high sensitivity but also the slowness. When light comes on, the resistance falls in about 10 ms to 30 ms. When it goes off, it rises over tens of ms at first, and needs seconds to reach the full dark value. The material also remembers: a cell kept in the dark reads higher at the same light than one kept in bright light, for minutes to hours.",
+        en: "The carriers live long before they recombine, which gives the high sensitivity but also the slowness. When light comes on, the resistance falls in about 10 ms to 30 ms. When it goes off, it rises over tens of ms at first, and needs seconds to reach the full dark value. The material also remembers: a cell kept in bright light has a higher resistance at the same light level than one kept in the dark, for minutes to hours.",
         ro: "",
       },
     ],

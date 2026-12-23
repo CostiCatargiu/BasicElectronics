@@ -230,7 +230,7 @@ A / (Hz · F) = A · s / F = C / F = V. Cu 100 mA, 50 Hz și 2200 µF: $0{,}1 / 
 <Columns>
 <Column>
 
-<Formula title="Tensiunea maximă la ieșirea redresorului" kind="explain" def="Într-un redresor monoalternanță, condensatorul de filtrare se încarcă până la valoarea maximă a tensiunii alternative, egală la o sinusoidă cu valoarea efectivă înmulțită cu $\sqrt{2}$, din care se scade căderea de tensiune pe dioda în conducție. Pentru 12 V efectivi se obțin aproximativ 16,3 V." tex="V_{varf} = V_{ef} \sqrt{2} - V_F" symbols={[["V_{varf}","tensiunea maximă la ieșire","V"],["V_{ef}","valoarea efectivă a tensiunii alternative de la transformator","V"],["V_F","căderea de tensiune pe dioda în conducție","V"]]}>
+<Formula title="Tensiunea maximă la ieșirea redresorului" kind="explain" def="Într-un redresor monoalternanță, condensatorul de filtrare se încarcă până la valoarea maximă a tensiunii alternative, egală la o sinusoidă cu valoarea efectivă înmulțită cu $\sqrt{2}$, din care se scade căderea de tensiune pe dioda în conducție. Pentru 12 V efectivi se obțin aproximativ 16,3 V." tex="V_{\text{vârf}} = V_{ef} \sqrt{2} - V_F" symbols={[["V_{\\text{vârf}}","tensiunea maximă la ieșire","V"],["V_{ef}","valoarea efectivă a tensiunii alternative de la transformator","V"],["V_F","căderea de tensiune pe dioda în conducție","V"]]}>
 
 12 V efectivi: $12 \cdot \sqrt{2} - 0{,}7 = 16{,}27$ V.
 
@@ -286,17 +286,17 @@ Acum a doua bornă este pozitivă. Conduce cealaltă pereche de diode, iar curen
 </Step>
 <Step title="Două căderi pe drum">
 
-În ambele alternanțe două diode sunt în serie cu sarcina: $V_{varf} = V_{ef}\sqrt{2} - 2V_F$.
+În ambele alternanțe două diode sunt în serie cu sarcina: $V_{\text{vârf}} = V_{ef}\sqrt{2} - 2V_F$.
 
 </Step>
 <Step title="Frecvență dublă">
 
-Condensatorul se reîncarcă de 100 de ori pe secundă, deci $f$ din formula ondulației devine $2 f_{retea}$.
+Condensatorul se reîncarcă de 100 de ori pe secundă, deci $f$ din formula ondulației devine $2 f_{\text{rețea}}$.
 
 </Step>
 </Steps>
 
-<Formula title="Redresorul în punte" kind="explain" def="Redresorul în punte redresează ambele alternanțe, deci condensatorul se reîncarcă de două ori într-o perioadă a rețelei, iar ondulația se înjumătățește. Curentul trece întotdeauna prin două diode în serie, de aceea tensiunea maximă la ieșire scade cu două căderi de tensiune pe diodă." tex="V_{varf} = V_{ef}\sqrt{2} - 2 V_F \qquad \Delta V \approx \frac{I}{2 f_{retea} C}" symbols={[["V_{varf}","tensiunea maximă la ieșire","V"],["V_{ef}","valoarea efectivă a tensiunii alternative","V"],["2 V_F","două căderi de tensiune pe diode, circa 1,4 la siliciu","V"],["\\Delta V","ondulația, vârf la vârf","V"],["I","curentul de sarcină","A"],["f_{retea}","frecvența rețelei, 50 în Europa","Hz"],["C","capacitatea condensatorului de filtrare","F"]]}>
+<Formula title="Redresorul în punte" kind="explain" def="Redresorul în punte redresează ambele alternanțe, deci condensatorul se reîncarcă de două ori într-o perioadă a rețelei, iar ondulația se înjumătățește. Curentul trece întotdeauna prin două diode în serie, de aceea tensiunea maximă la ieșire scade cu două căderi de tensiune pe diodă." tex="V_{\text{vârf}} = V_{ef}\sqrt{2} - 2 V_F \qquad \Delta V \approx \frac{I}{2 f_{\text{rețea}} C}" symbols={[["V_{\\text{vârf}}","tensiunea maximă la ieșire","V"],["V_{ef}","valoarea efectivă a tensiunii alternative","V"],["2 V_F","două căderi de tensiune pe diode, circa 1,4 la siliciu","V"],["\\Delta V","ondulația, vârf la vârf","V"],["I","curentul de sarcină","A"],["f_{\\text{rețea}}","frecvența rețelei, 50 în Europa","Hz"],["C","capacitatea condensatorului de filtrare","F"]]}>
 
 12 V efectivi, 100 mA, 2200 µF: $16{,}97 - 1{,}4 = 15{,}57$ V de vârf și $0{,}1 / (100 \cdot 0{,}0022) = 0{,}45$ V ondulație.
 
@@ -418,7 +418,7 @@ Un multimetru pe curent continuu arată media, circa $16{,}27 - 0{,}91 / 2 = 15{
 <Problem title="Aceeași sursă cu o punte și curentul prin diode" level={3} given={["12 V efectivi, 50 Hz", "punte din patru 1N4007", "2200 µF, sarcină de 100 mA", "căderea din foaia de catalog: 0,85 V"]} find={["vârful și ondulația", "cât timp conduc diodele", "curentul în timpul conducției", "puterea în punte"]}>
 <Step title="Vârful și ondulația">
 
-Modelul de 0,7 V dă $V_{varf} = 16{,}97 - 1{,}4 = 15{,}57$ V. Cu căderea din foaia de catalog, 0,85 V pe diodă, rezultă circa 15,3 V; pașii de mai jos păstrează valoarea din model. Condensatorul se reîncarcă la fiecare 10 ms: $\Delta V = 0{,}1 / (100 \cdot 0{,}0022) = 0{,}45$ V.
+Modelul de 0,7 V dă $V_{\text{vârf}} = 16{,}97 - 1{,}4 = 15{,}57$ V. Cu căderea din foaia de catalog, 0,85 V pe diodă, rezultă circa 15,3 V; pașii de mai jos păstrează valoarea din model. Condensatorul se reîncarcă la fiecare 10 ms: $\Delta V = 0{,}1 / (100 \cdot 0{,}0022) = 0{,}45$ V.
 
 </Step>
 <Step title="Când încep diodele să conducă">

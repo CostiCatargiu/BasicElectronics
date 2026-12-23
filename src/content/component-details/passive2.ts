@@ -17,7 +17,7 @@ export const passive2Details: Record<string, ComponentDetail> = {
         typical: { en: "±20 % carbon panel pots, ±10 % cermet trimmers, ±5 % wirewound", ro: "±20 % potențiometre cu carbon, ±10 % trimere cermet, ±5 % bobinate" },
         why: {
           en: "In a divider the tolerance cancels, because both halves come from the same track. As a variable resistor in series, a 10 kΩ ±20 % part can end at 8 kΩ or 12 kΩ.",
-          ro: "În montajul de divizor, toleranța nu contează, deoarece ambele porțiuni aparțin aceleiași piste rezistive. Folosit ca rezistor variabil în serie, un potențiometru de 10 kΩ ±20 % poate avea între 8 kΩ și 12 kΩ.",
+          ro: "În montajul de divizor, toleranța nu contează, deoarece ambele porțiuni ale pistei au aceeași abatere, iar raportul lor nu se schimbă. Folosit ca rezistor variabil în serie, un potențiometru de 10 kΩ ±20 % poate avea între 8 kΩ și 12 kΩ.",
         },
       },
       {
@@ -31,7 +31,7 @@ export const passive2Details: Record<string, ComponentDetail> = {
       {
         name: { en: "Power rating", ro: "Putere nominală" },
         sym: "P",
-        typical: { en: "0.05 W small carbon panel pots, 0.5 W cermet trimmers, 1 W to 3 W wirewound, at 70 °C", ro: "0,05 W potențiometre mici cu carbon, 0,5 W trimere cermet, 1 W până la 3 W bobinate, la 70 °C" },
+        typical: { en: "0.05 W small carbon panel pots and 0.5 W cermet trimmers, both at 70 °C; 1 W to 3 W wirewound, often rated at 40 °C", ro: "0,05 W potențiometre mici cu carbon, 0,5 W trimere cermet, ambele la 70 °C; 1 W până la 3 W bobinate, adesea la 40 °C" },
         why: {
           en: "The rating is for the whole track. Used as a rheostat with the wiper near one end, all the current flows through a short piece of track and burns it. Keep the wiper current to a few milliamperes.",
           ro: "Puterea nominală se referă la întreaga pistă. În montaj de reostat, cu cursorul aproape de un capăt, întregul curent trece printr-o porțiune scurtă de pistă, care se arde. Curentul prin cursor se limitează la câțiva miliamperi.",
@@ -153,7 +153,7 @@ export const passive2Details: Record<string, ComponentDetail> = {
         part: "Bourns 3296",
         kind: { en: "Cermet trimmer, 25 turns, 3/8 inch square", ro: "Trimer cermet, 25 de ture, pătrat de 3/8 inch" },
         specs: { en: "10 Ω to 2 MΩ, 0.5 W at 70 °C, ±10 %, ±100 ppm/°C, about 200 cycles", ro: "10 Ω până la 2 MΩ, 0,5 W la 70 °C, ±10 %, ±100 ppm/°C, circa 200 de cicluri" },
-        use: { en: "Fine calibration of references, offsets and gains", ro: "Calibrarea fină a referințelor, offseturilor și amplificărilor" },
+        use: { en: "Fine calibration of references, offsets and gains", ro: "Calibrarea fină a tensiunilor de referință, a tensiunilor de decalaj și a amplificărilor" },
       },
       {
         part: "Bourns 3362",
@@ -164,7 +164,7 @@ export const passive2Details: Record<string, ComponentDetail> = {
       {
         part: "Bourns 3590S",
         kind: { en: "Wirewound precision pot, 10 turns", ro: "Potențiometru bobinat de precizie, 10 ture" },
-        specs: { en: "2 W at 70 °C, ±5 %, linearity ±0.25 %", ro: "2 W la 70 °C, ±5 %, liniaritate ±0,25 %" },
+        specs: { en: "2 W at 40 °C, ±5 %, linearity ±0.25 %", ro: "2 W la 40 °C, ±5 %, liniaritate ±0,25 %" },
         use: { en: "Lab supplies and instruments with a fine front-panel setting", ro: "Surse de laborator și aparate cu reglaj fin pe panou" },
       },
     ],
@@ -987,7 +987,7 @@ export const passive2Details: Record<string, ComponentDetail> = {
       },
       {
         name: { en: "Time-current characteristic", ro: "Caracteristică timp-curent" },
-        typical: { en: "FF very fast, F fast, M medium, T time-lag, TT very slow; automotive blade fuses are slow-acting", ro: "FF foarte rapidă, F rapidă, M medie, T lentă, TT foarte lentă; siguranțele auto cu lamele au caracteristică lentă" },
+        typical: { en: "FF very fast, F fast, M medium, T time-lag, TT very slow; automotive blade fuses are fast-acting but tolerate short overloads (0.15 s to 5 s at 2 × I_N)", ro: "FF foarte rapidă, F rapidă, M medie, T lentă, TT foarte lentă; siguranțele auto cu lamele sunt rapide, dar suportă suprasarcini scurte (0,15 s până la 5 s la 2 × I_N)" },
         why: {
           en: "At 10 × I_N an F fuse opens in a few milliseconds and a T fuse in tens of milliseconds. Motors, lamps, transformers and capacitor banks need T. Semiconductors and fine wires need F.",
           ro: "La 10 × I_N, o siguranță F întrerupe circuitul în câteva milisecunde, iar una T în zeci de milisecunde. Motoarele, lămpile cu incandescență, transformatoarele și bateriile de condensatoare necesită caracteristica T, iar semiconductoarele și conductoarele subțiri, caracteristica F.",
@@ -1097,8 +1097,8 @@ export const passive2Details: Record<string, ComponentDetail> = {
         { en: "Voltage: the fuse needs a DC rating of at least 12 V. A 32 V DC blade fuse or a 5 × 20 mm fuse with a DC rating fits.", ro: "Tensiunea: siguranța trebuie să aibă o tensiune nominală în c.c. de cel puțin 12 V. Este potrivită o siguranță cu lamele de 32 V c.c. sau o siguranță de 5 × 20 mm cu tensiune nominală specificată în c.c." },
       ],
       result: {
-        en: "A T 3.15 A time-lag fuse, such as Littelfuse 0218 in 5 × 20 mm, after checking its I²t table, or a 5 A blade fuse in a car. It carries 2 A at 60 °C and survives the 10 A starts for years.",
-        ro: "O siguranță cu caracteristică lentă T 3,15 A, de exemplu Littelfuse 0218 de 5 × 20 mm, după verificarea tabelului I²t, sau o siguranță cu lamele de 5 A pe un autovehicul. Siguranța suportă 2 A la 60 °C și rezistă ani de zile la pornirile de 10 A.",
+        en: "A T 3.15 A time-lag fuse, such as Littelfuse 0218 in 5 × 20 mm, after checking its I²t table, or, in a car, a 5 A blade fuse with I²t of about 26 A²s. Either one carries 2 A at 60 °C and survives the 10 A starts for years.",
+        ro: "O siguranță cu caracteristică lentă T 3,15 A, de exemplu Littelfuse 0218 de 5 × 20 mm, după verificarea tabelului I²t, sau, pe un autovehicul, o siguranță cu lamele de 5 A, cu I²t de circa 26 A²s. Oricare dintre ele suportă 2 A la 60 °C și rezistă ani de zile la pornirile de 10 A.",
       },
     },
     parts: [
@@ -1122,7 +1122,7 @@ export const passive2Details: Record<string, ComponentDetail> = {
       },
       {
         part: "Littelfuse ATOF / Bel ATO",
-        kind: { en: "Automotive blade fuse, regular size", ro: "Siguranță auto cu lamele, mărime normală" },
+        kind: { en: "Automotive blade fuse, regular size, fast-acting", ro: "Siguranță auto cu lamele, mărime normală, rapidă" },
         specs: { en: "1 A to 40 A, 32 V DC, colour-coded by rating", ro: "1 A până la 40 A, 32 V c.c., curentul nominal este codificat prin culoare" },
         use: { en: "Car and truck wiring, fuse boxes", ro: "Instalația electrică a autoturismelor și camioanelor, cutii de siguranțe" },
       },

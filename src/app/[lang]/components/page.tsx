@@ -8,20 +8,53 @@ import { getDictionary, getT } from "@/i18n/server";
 import { getLesson, getLessons } from "@/content/lessons";
 import { PhotoGallery } from "@/components/content/Photos";
 import { componentPhotos, photos } from "@/content/photos";
-import { componentDetails, type ComponentDetail } from "@/content/component-details";
+import { componentDetails, selectionGuide, type ComponentDetail } from "@/content/component-details";
+import { componentCircuits } from "@/content/component-circuits";
+import { componentKeywords, terminalWords } from "@/content/component-keywords";
 import { componentOverviews, type ComponentOverview } from "@/content/component-overview";
+import { allDefs, drawingLegend } from "@/content/symbols";
+import { define, SUBSCRIPT, texToText, tokens, type Defs } from "@/lib/notation";
 import { findLessonHeading } from "@/lib/lessonHeadings";
 import { SelectionGuide } from "@/components/reference/SelectionGuide";
 import type { DetailView, OverviewView } from "@/components/reference/ComponentDetailTabs";
 
-const overviewView = (o: ComponentOverview, locale: Locale): OverviewView => ({
+const overviewView = (id: string, o: ComponentOverview, locale: Locale): OverviewView => ({
   definition: o.definition[locale],
   how: o.how.map((p) => p[locale]),
   types: o.types.map((x) => ({ name: x.name[locale], text: x.text[locale] })),
   uses: o.uses.map((u) => ({ title: u.title[locale], text: u.text[locale], example: u.example?.[locale] })),
   properties: o.properties.map((p) => ({ title: p.title[locale], text: p.text[locale] })),
   watch: o.watch.map((w) => w[locale]),
+  keywords: componentKeywords[id][locale],
+  terminalWords: terminalWords[id]?.[locale] ?? {},
+  terminals: componentCircuits[id].terminals.map((x) => ({ id: x.id, name: x.name[locale], role: x.role[locale] })),
+  note: componentCircuits[id].note?.[locale],
+  circuit: {
+    title: componentCircuits[id].circuit.title[locale],
+    text: componentCircuits[id].circuit.text[locale],
+    href: componentCircuits[id].circuit.example && `/${locale}/playground?example=${componentCircuits[id].circuit.example}`,
+  },
+  legend: drawingLegend(id, locale),
 });
+
+/** Every text inside a value. */
+const strings = (x: unknown): string[] => (typeof x === "string" ? [x] : x && typeof x === "object" ? Object.values(x).flatMap(strings) : []);
+
+/**
+ * The definitions of the symbols and abbreviations these texts use, so the page carries only what it needs.
+ * A symbol with a subscript and no definition in symbols.ts stops the build.
+ */
+function usedDefs(id: string | undefined, locale: Locale, texts: string[], formulas: string[] = []): Defs {
+  const all = allDefs(locale, id);
+  const out: Defs = {};
+  const add = (text: string, math: boolean) => {
+    for (const k of tokens(text, all, math)) if (k.key) out[k.key] = define(all, k.key, locale === "ro")!;
+    for (const m of text.matchAll(SUBSCRIPT)) if (!define(all, m[0], false)) throw new Error(`symbols: "${m[0]}", used on "${id ?? "the guide"}" (${locale}), has no definition.`);
+  };
+  texts.forEach((x) => add(x, false));
+  formulas.forEach((x) => add(x, true));
+  return out;
+}
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/components">): Promise<Metadata> {
   const { lang } = await params;
@@ -92,9 +125,22 @@ export default async function ComponentsPage() {
   const { t, locale } = await getT();
   const href = (p: string) => `/${locale}${p}`;
 
+  const notation = {
+    title: t("notationTitle"),
+    hint: t("notationHint"),
+    voltages: t("notationVoltages"),
+    currents: t("notationCurrents"),
+    resistances: t("notationResistances"),
+    others: t("notationOthers"),
+    abbreviations: t("notationAbbr"),
+  };
+
   const groups: GroupView[] = componentGroups.map((g) => ({ id: g.id, title: g.title[locale], summary: g.summary[locale], color: g.color, icon: g.icon }));
   const cards: CardView[] = components.map((c) => {
     const lesson = c.lesson ? getLesson(c.lesson, locale) : undefined;
+    const detail = componentDetails[c.id] ? detailView(c.id, componentDetails[c.id], locale, (n) => t("compLessonN", { n })) : undefined;
+    const overview = componentOverviews[c.id] ? overviewView(c.id, componentOverviews[c.id], locale) : undefined;
+    const formulaText = c.formula && texToText(c.formula);
     return {
       id: c.id,
       group: c.group,
@@ -113,8 +159,15 @@ export default async function ComponentsPage() {
       lesson: lesson ? { href: href(`/lessons/${lesson.slug}`), title: lesson.title, emoji: lesson.emoji } : undefined,
       playground: c.playground ? href("/playground") : undefined,
       photos: (componentPhotos[c.id] ?? []).filter((id) => photos.some((p) => p.id === id)),
-      detail: componentDetails[c.id] ? detailView(c.id, componentDetails[c.id], locale, (n) => t("compLessonN", { n })) : undefined,
-      overview: componentOverviews[c.id] ? overviewView(componentOverviews[c.id], locale) : undefined,
+      detail,
+      overview,
+      formulaText,
+      defs: usedDefs(
+        c.id,
+        locale,
+        strings([{ ...detail, params: detail?.params.map((p) => [p.name, p.typical, p.why]), lessons: [] }, { ...overview, keywords: [], legend: [] }, c.values[locale], c.tip?.[locale]]),
+        [...(overview?.legend.symbol.map((x) => x.sym) ?? []), formulaText ?? "", c.formulaNote?.[locale] ?? "", ...(detail?.params.map((p) => p.sym ?? "") ?? [])],
+      ),
     };
   });
 
@@ -168,6 +221,8 @@ export default async function ComponentsPage() {
 
       <SelectionGuide
         locale={locale}
+        defs={usedDefs(undefined, locale, strings(selectionGuide))}
+        notation={notation}
         t={{
           title: t("guideTitle"),
           derating: t("guideDerating"),
@@ -189,6 +244,7 @@ export default async function ComponentsPage() {
           groups={groups}
           cards={cards}
           t={{
+            ro: locale === "ro",
             search: t("refSearch"),
             all: t("refAll"),
             table: t("refTable"),
@@ -213,7 +269,11 @@ export default async function ComponentsPage() {
             next: t("refNext"),
             openDetail: t("refOpenDetail"),
             noDetail: t("compNoDetail"),
+            notation,
             overview: {
+              terminals: t("ovTerminals"),
+              circuit: t("ovCircuit"),
+              openCircuit: t("ovOpenCircuit"),
               definition: t("ovDefinition"),
               how: t("refHow"),
               types: t("ovTypes"),

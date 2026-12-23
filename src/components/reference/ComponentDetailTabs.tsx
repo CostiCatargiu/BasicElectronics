@@ -3,6 +3,11 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { TabBar } from "../ui/TabBar";
+import type { ComponentSymbol as SymbolId } from "@/content/components";
+import { ComponentCircuit } from "./ComponentCircuit";
+import { ComponentPinout, PIN_COLORS } from "./ComponentPinout";
+import { Rich, type PinWords } from "./Rich";
+import { DrawingLegend, NotationList, type NotationTexts } from "./Notation";
 import { Sub } from "./Sub";
 
 /** The engineering sheet of one component, already in the reader's language. */
@@ -23,9 +28,23 @@ export type OverviewView = {
   uses: { title: string; text: string; example?: string }[];
   properties: { title: string; text: string }[];
   watch: string[];
+  /** The terms to mark in the texts above. */
+  keywords: string[];
+  /** The words that name a terminal, by terminal id. */
+  terminalWords: Record<string, string[]>;
+  terminals: { id: string; name: string; role: string }[];
+  note?: string;
+  circuit: { title: string; text: string; href?: string };
+  /** What the labels on the two drawings stand for. */
+  legend: { symbol: { sym: string; text: string }[]; circuit: { sym: string; text: string }[] };
 };
 
+export type { NotationTexts } from "./Notation";
+
 export type OverviewTexts = {
+  terminals: string;
+  circuit: string;
+  openCircuit: string;
   definition: string;
   how: string;
   types: string;
@@ -36,6 +55,40 @@ export type OverviewTexts = {
   values: string;
   tip: string;
 };
+
+/** The words that name each terminal. */
+const pinWords = (o: OverviewView): PinWords => o.terminals.flatMap((x) => (o.terminalWords[x.id] ? [o.terminalWords[x.id]] : []));
+
+const overviewTexts = (o: OverviewView) => [
+  o.definition,
+  ...o.how,
+  ...o.types.flatMap((x) => [x.name, x.text]),
+  ...o.uses.flatMap((x) => [x.title, x.text, x.example ?? ""]),
+  ...o.properties.flatMap((x) => [x.title, x.text]),
+  ...o.watch,
+  ...o.terminals.map((x) => x.role),
+  o.note ?? "",
+  o.circuit.title,
+  o.circuit.text,
+];
+
+/** The texts of one tab of the sheet, as `texts` and, where the whole text is a symbol, `formula`. */
+function detailTexts(tab: Exclude<DetailTab, "overview">, d: DetailView): { texts: string[]; formula?: string[] } {
+  switch (tab) {
+    case "params":
+      return { formula: d.params.map((p) => p.sym ?? ""), texts: d.params.flatMap((p) => [p.name, p.typical, p.why]) };
+    case "choose":
+      return { texts: d.choose.flatMap((x) => [x.title, x.text]) };
+    case "example":
+      return { texts: [d.example.title, ...d.example.given, ...d.example.steps, d.example.result] };
+    case "parts":
+      return { texts: d.parts.flatMap((p) => [p.kind, p.specs, p.use]) };
+    case "mistakes":
+      return { texts: d.mistakes.flatMap((m) => [m.wrong, m.right]) };
+    case "course":
+      return { texts: [] };
+  }
+}
 
 type OverviewSection = "how" | "types" | "uses" | "properties" | "watch";
 
@@ -50,6 +103,10 @@ export function OverviewBody({
   formula,
   values,
   tip,
+  symbol,
+  ro,
+  notation,
+  formulaTexts,
 }: {
   o: OverviewView;
   t: OverviewTexts;
@@ -57,6 +114,11 @@ export function OverviewBody({
   formula?: ReactNode;
   values: string;
   tip?: string;
+  symbol: SymbolId;
+  ro: boolean;
+  notation: NotationTexts;
+  /** The main formula as plain text, for the list of symbols. */
+  formulaTexts: string[];
 }) {
   // The open section stays when the reader moves to another component.
   const [section, setSection] = useState<OverviewSection>("how");
@@ -74,7 +136,7 @@ export function OverviewBody({
         <section>
           <h3 className={head}>{t.definition}</h3>
           <p className="text-[17px] leading-relaxed text-foreground/90">
-            <Sub text={o.definition} />
+            <Rich text={o.definition} keywords={o.keywords} pins={pinWords(o)} />
           </p>
         </section>
         <div className="space-y-3">
@@ -84,6 +146,46 @@ export function OverviewBody({
             <Sub text={values} />
           </p>
         </div>
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
+        <section className="rounded-xl border border-border bg-background/40 p-4">
+          <h3 className={head}>{t.terminals}</h3>
+          <ComponentPinout id={symbol} terminals={o.terminals} className="mx-auto w-full max-w-[340px] text-foreground/90" />
+          <ul className={`mt-3 text-sm ${o.terminals.length > 5 ? "grid gap-x-4 gap-y-1 sm:grid-cols-2" : "space-y-1"}`}>
+            {o.terminals.map((x, i) => (
+              <li key={x.id} className="flex gap-2">
+                <span className="min-w-5 shrink-0 font-bold" style={{ color: PIN_COLORS[i % PIN_COLORS.length] }}>
+                  {x.id}
+                </span>
+                <span className="text-foreground/75">
+                  <span className="font-semibold text-foreground">{x.name}</span>: <Sub text={x.role} />
+                </span>
+              </li>
+            ))}
+          </ul>
+          <DrawingLegend items={o.legend.symbol} className="mt-3 border-t border-border pt-2.5" />
+          {o.note && (
+            <p className="mt-3 border-t border-border pt-2.5 text-[13px] text-foreground/65">
+              <Sub text={o.note} />
+            </p>
+          )}
+        </section>
+        <section className="flex flex-col rounded-xl border border-border bg-background/40 p-4">
+          <h3 className={head}>{t.circuit}</h3>
+          <p className="font-semibold">{o.circuit.title}</p>
+          <ComponentCircuit id={symbol} title={o.circuit.title} ro={ro} className="mx-auto my-2 w-full max-w-[560px] text-foreground/90" />
+          <DrawingLegend items={o.legend.circuit} className="mb-3 border-t border-border pt-3" />
+          <p className="text-sm leading-relaxed text-foreground/80">
+            <Rich text={o.circuit.text} keywords={o.keywords} pins={pinWords(o)} />
+          </p>
+          {o.circuit.href && (
+            // A full page load: the workshop reads ?example= once when it starts.
+            <a href={o.circuit.href} className="mt-3 self-start text-sm text-accent-2 hover:underline">
+              🛠️ {t.openCircuit}
+            </a>
+          )}
+        </section>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-border">
@@ -109,7 +211,7 @@ export function OverviewBody({
             <div className="grid gap-4 text-foreground/85 lg:grid-cols-2 2xl:grid-cols-3">
               {o.how.map((p) => (
                 <p key={p} className="leading-relaxed">
-                  <Sub text={p} />
+                  <Rich text={p} keywords={o.keywords} pins={pinWords(o)} />
                 </p>
               ))}
             </div>
@@ -120,6 +222,7 @@ export function OverviewBody({
           {section === "watch" && <WatchList o={o} t={t} color={color} tip={tip} />}
         </div>
       </div>
+      <NotationList t={notation} formula={[...formulaTexts, ...o.legend.symbol.map((x) => x.sym)]} texts={[...overviewTexts(o), values, tip ?? ""]} />
     </div>
   );
 }
@@ -133,7 +236,7 @@ function TypesList({ o, color }: { o: OverviewView; color: string }) {
             <Sub text={x.name} />
           </p>
           <p className="mt-1 text-sm text-foreground/75">
-            <Sub text={x.text} />
+            <Rich text={x.text} keywords={o.keywords} pins={pinWords(o)} />
           </p>
         </div>
       ))}
@@ -150,14 +253,14 @@ function UsesList({ o, t, color }: { o: OverviewView; t: OverviewTexts; color: s
             <Sub text={u.title} />
           </p>
           <p className="mt-1 text-sm text-foreground/80">
-            <Sub text={u.text} />
+            <Rich text={u.text} keywords={o.keywords} pins={pinWords(o)} />
           </p>
           {u.example && (
             <p className="mt-2 rounded-lg bg-background/50 px-2.5 py-1.5 text-[13px] text-foreground/80">
               <span className="font-semibold" style={{ color }}>
                 {t.example}:{" "}
               </span>
-              <Sub text={u.example} />
+              <Rich text={u.example} keywords={o.keywords} pins={pinWords(o)} />
             </p>
           )}
         </div>
@@ -175,7 +278,7 @@ function PropertiesList({ o }: { o: OverviewView }) {
             <Sub text={p.title} />
           </p>
           <p className="mt-1 text-foreground/80">
-            <Sub text={p.text} />
+            <Rich text={p.text} keywords={o.keywords} pins={pinWords(o)} />
           </p>
         </li>
       ))}
@@ -191,7 +294,7 @@ function WatchList({ o, t, color, tip }: { o: OverviewView; t: OverviewTexts; co
           <li key={w} className="flex gap-2.5">
             <span style={{ color }}>✓</span>
             <span className="text-foreground/85">
-              <Sub text={w} />
+              <Rich text={w} keywords={o.keywords} pins={pinWords(o)} />
             </span>
           </li>
         ))}
@@ -243,8 +346,17 @@ export function DetailTabBar({ tab, onChange, t, color }: { tab: DetailTab; onCh
   );
 }
 
-/** The content of every tab except the overview, which stays in the card itself. */
-export function DetailBody({ tab, d, t, color }: { tab: Exclude<DetailTab, "overview">; d: DetailView; t: DetailTexts; color: string }) {
+/** The content of every tab except the overview, which stays in the card itself, with the list of its symbols. */
+export function DetailBody({ notation, ...rest }: { tab: Exclude<DetailTab, "overview">; d: DetailView; t: DetailTexts; color: string; notation: NotationTexts }) {
+  return (
+    <div className="space-y-5">
+      <DetailContent {...rest} />
+      <NotationList t={notation} {...detailTexts(rest.tab, rest.d)} />
+    </div>
+  );
+}
+
+function DetailContent({ tab, d, t, color }: { tab: Exclude<DetailTab, "overview">; d: DetailView; t: DetailTexts; color: string }) {
   switch (tab) {
     case "params":
       return (
@@ -261,9 +373,11 @@ export function DetailBody({ tab, d, t, color }: { tab: Exclude<DetailTab, "over
             <tbody>
               {d.params.map((p) => (
                 <tr key={p.name} className="border-b border-border/50 align-top last:border-0">
-                  <td className="py-2 pr-3 font-semibold">{p.name}</td>
+                  <td className="py-2 pr-3 font-semibold">
+                    <Sub text={p.name} />
+                  </td>
                   <td className="px-3 py-2 font-mono text-[13px] whitespace-nowrap" style={{ color }}>
-                    {p.sym ? <Sub text={p.sym} /> : "–"}
+                    {p.sym ? <Sub math text={p.sym} /> : "–"}
                   </td>
                   <td className="px-3 py-2 text-foreground/80">
                     <Sub text={p.typical} />
@@ -286,7 +400,9 @@ export function DetailBody({ tab, d, t, color }: { tab: Exclude<DetailTab, "over
                 {i + 1}
               </span>
               <div className="min-w-0">
-                <p className="font-semibold leading-snug">{s.title}</p>
+                <p className="font-semibold leading-snug">
+                  <Sub text={s.title} />
+                </p>
                 <p className="mt-1 text-sm text-foreground/75">
                   <Sub text={s.text} />
                 </p>
@@ -349,11 +465,15 @@ export function DetailBody({ tab, d, t, color }: { tab: Exclude<DetailTab, "over
                 {d.parts.map((p) => (
                   <tr key={p.part} className="border-b border-border/50 align-top last:border-0">
                     <td className="py-2 pr-3 font-mono text-[13px] font-semibold">{p.part}</td>
-                    <td className="px-3 py-2 text-foreground/80">{p.kind}</td>
+                    <td className="px-3 py-2 text-foreground/80">
+                      <Sub text={p.kind} />
+                    </td>
                     <td className="px-3 py-2 text-foreground/80">
                       <Sub text={p.specs} />
                     </td>
-                    <td className="py-2 pl-3 text-foreground/75">{p.use}</td>
+                    <td className="py-2 pl-3 text-foreground/75">
+                      <Sub text={p.use} />
+                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -99,8 +99,8 @@ export const formulaGroups: FormulaGroup[] = [
         kind: "def",
         lesson: "what-is-electricity--power",
         def: {
-          en: "Electric power is the energy a component takes in or gives out each second, measured in watts: 1 W is 1 J/s. $P = VI$ holds for any component; the forms with $R$ hold only for resistors, where all of it becomes heat.",
-          ro: "Puterea electrică este energia electrică transferată în unitatea de timp; unitatea de măsură este wattul, 1 W = 1 J/s. Relația $P = VI$ este valabilă pentru orice element de circuit, iar formele care conțin $R$ numai pentru rezistoare, în care întreaga putere se transformă în căldură (efectul Joule).",
+          en: "Electric power is the energy a component takes in or gives out each second, measured in watts: 1 W is 1 J/s. $P = VI$ holds for any component in DC and, in AC, at each instant; the forms with $R$ hold only for resistors, where all of it becomes heat.",
+          ro: "Puterea electrică este energia electrică transferată în unitatea de timp; unitatea de măsură este wattul, 1 W = 1 J/s. Relația $P = VI$ este valabilă pentru orice element de circuit în curent continuu, iar în curent alternativ pentru valorile instantanee; formele care conțin $R$ sunt valabile numai pentru rezistoare, în care întreaga putere se transformă în căldură (efectul Joule).",
         },
         tex: "P = V \\cdot I = I^2 R = \\frac{V^2}{R}",
         vars: { en: "P power (W), V voltage (V), I current (A), R resistance (Ω)", ro: "P puterea (W), V tensiunea (V), I intensitatea curentului (A), R rezistența (Ω)" },
@@ -529,7 +529,7 @@ export const formulaGroups: FormulaGroup[] = [
         kind: "explain",
         lesson: "active-components--the-series-resistor",
         def: {
-          en: "An LED cannot limit its own current: a few tenths of a volt above its forward voltage, the current grows very large. The series resistor takes the supply voltage minus the LED's forward voltage $V_f$ and so fixes the current, usually 5 to 20 mA.",
+          en: "An LED cannot limit its own current: a few tenths of a volt above its forward voltage, the current grows very large. The series resistor takes the supply voltage minus the LED's forward voltage $V_F$ and so fixes the current, usually 5 to 20 mA.",
           ro: "Caracteristica unui LED este exponențială: peste tensiunea directă, o creștere mică a tensiunii produce o creștere mare a curentului. De aceea LED-ul se alimentează printr-un rezistor de limitare, pe care cade diferența dintre tensiunea de alimentare $V_S$ și tensiunea directă $V_F$; rezistorul fixează curentul direct $I_F$, uzual între 5 și 20 mA.",
         },
         tex: "R = \\frac{V_S - V_F}{I_F}",

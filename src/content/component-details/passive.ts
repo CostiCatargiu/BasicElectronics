@@ -16,8 +16,8 @@ export const passiveDetails: Record<string, ComponentDetail> = {
         name: { en: "Tolerance", ro: "Toleranță" },
         typical: { en: "±5 % carbon film, ±1 % metal film, ±0.1 % precision", ro: "±5 % peliculă de carbon, ±1 % peliculă metalică, ±0,1 % precizie" },
         why: {
-          en: "A 10 kΩ ±5 % part can be anywhere from 9.5 kΩ to 10.5 kΩ. In a divider that feeds an ADC this error goes straight into the reading.",
-          ro: "Un rezistor de 10 kΩ ±5 % poate avea orice valoare între 9,5 kΩ și 10,5 kΩ. Într-un divizor conectat la intrarea unui ADC, această eroare se regăsește integral în valoarea citită.",
+          en: "A 10 kΩ ±5 % part can be anywhere from 9.5 kΩ to 10.5 kΩ. In a divider that feeds an ADC this error shifts the ratio, and with it every reading.",
+          ro: "Un rezistor de 10 kΩ ±5 % poate avea orice valoare între 9,5 kΩ și 10,5 kΩ. Într-un divizor conectat la intrarea unui ADC, această eroare modifică raportul de divizare și, odată cu el, fiecare valoare citită.",
         },
       },
       {

@@ -25,7 +25,7 @@ export type ComponentCard = {
   uses: L10n[];               // 3 or 4 uses, each 1 to 4 words, e.g. "LED current limit"
   values: L10n;               // typical values or ratings, max 14 words, with numbers
   tip?: L10n;                 // one practical tip, max 18 words
-  lesson?: string;            // only these slugs exist: "ohms-law", "rc-circuit", "passive-components", "active-components", "circuit-playground", "diode-rectifier"
+  lesson?: string;            // slug of a file in src/content/lessons/{en,ro}
   playground?: boolean;       // true only for: resistor, capacitor, inductor, fuse, diode, led, npn, nmos, battery, ac, switch, button
 };
 
@@ -129,7 +129,7 @@ export const components: ComponentCard[] = [
     formulaNote: { en: "α wiper position, from 0 to 1", ro: "α poziția cursorului, de la 0 la 1" },
     principle: {
       en: "A resistive track with a sliding wiper. The resistance between the two ends is fixed, and the wiper picks off any voltage between the two end voltages.",
-      ro: "Potențiometrul este format dintr-o pistă rezistivă pe care alunecă un cursor. Rezistența dintre capetele pistei este fixă, iar cursorul culege orice tensiune cuprinsă între tensiunile celor două capete.",
+      ro: "Potențiometrul are în interior un strat cu rezistență electrică, numit pistă, pe care alunecă un contact mobil, numit cursor. Rezistența dintre capetele pistei este fixă. Cursorul o împarte în două, astfel încât tensiunea lui poate fi reglată la orice valoare cuprinsă între tensiunile celor două capete.",
     },
     uses: [
       { en: "Volume control", ro: "Reglajul volumului" },
@@ -204,8 +204,8 @@ export const components: ComponentCard[] = [
       ro: "1 µF până la 10 000 µF, cu tensiuni nominale de la 6,3 V la 450 V",
     },
     tip: {
-      en: "Choose a voltage rating at least 1.5 times the working voltage. Never connect it reversed.",
-      ro: "Tensiunea nominală se alege de cel puțin 1,5 ori mai mare decât tensiunea de lucru. Condensatorul nu se conectează niciodată cu polaritatea inversată.",
+      en: "Choose a voltage rating at least 1.25 times the highest working voltage. Never connect it reversed.",
+      ro: "Tensiunea nominală se alege de cel puțin 1,25 ori mai mare decât tensiunea maximă de lucru. Condensatorul nu se conectează niciodată cu polaritatea inversată.",
     },
     lesson: "passive-components",
   },
@@ -282,8 +282,8 @@ export const components: ComponentCard[] = [
     unit: "A",
     unitName: { en: "ampere", ro: "amper" },
     principle: {
-      en: "A thin wire or strip heats up with the current through it. If the current stays above the rating, it melts and opens the circuit.",
-      ro: "Siguranța fuzibilă conține un fir sau o lamelă subțire care se încălzește la trecerea curentului. Dacă curentul rămâne o vreme peste valoarea nominală, elementul fuzibil se topește și întrerupe circuitul.",
+      en: "A thin wire or strip heats up with the current through it. If the current stays well above the rating, it melts and opens the circuit.",
+      ro: "Siguranța fuzibilă conține un fir sau o lamelă subțire care se încălzește la trecerea curentului. Dacă curentul depășește cu mult valoarea nominală un timp suficient de lung, elementul fuzibil se topește și întrerupe circuitul.",
     },
     uses: [
       { en: "Overcurrent protection", ro: "Protecție la supracurent" },
@@ -393,7 +393,7 @@ export const components: ComponentCard[] = [
       en: "Connect it in reverse, cathode to plus, always with a series resistor to limit its current.",
       ro: "Se conectează polarizată invers, cu catodul la plus, întotdeauna în serie cu un rezistor care îi limitează curentul.",
     },
-    lesson: "diode-rectifier",
+    lesson: "zener-led",
   },
   {
     id: "led",
@@ -478,8 +478,8 @@ export const components: ComponentCard[] = [
       { en: "Current source", ro: "Sursă de curent" },
     ],
     values: {
-      en: "BC547 up to 100 mA, 2N2222 up to 600 mA, β about 100 to 300",
-      ro: "BC547 până la 100 mA, 2N2222 până la 600 mA, β între circa 100 și 300",
+      en: "BC547 up to 100 mA, β 110 to 800 by gain group; 2N2222 up to 600 mA, β about 100 to 300",
+      ro: "BC547 până la 100 mA, β între 110 și 800, după grupa de sortare; 2N2222 până la 600 mA, β între circa 100 și 300",
     },
     tip: {
       en: "As a switch, give it a base current of at least one tenth of the collector current.",
@@ -509,8 +509,8 @@ export const components: ComponentCard[] = [
       { en: "Current mirrors", ro: "Oglinzi de curent" },
     ],
     values: {
-      en: "BC557 up to 100 mA, 2N2907 up to 600 mA, β about 100 to 300",
-      ro: "BC557 până la 100 mA, 2N2907 până la 600 mA, β între circa 100 și 300",
+      en: "BC557 up to 100 mA, β about 125 to 800 by gain group; 2N2907 up to 600 mA, β about 100 to 300",
+      ro: "BC557 până la 100 mA, β între circa 125 și 800, după grupa de sortare; 2N2907 până la 600 mA, β între circa 100 și 300",
     },
     tip: {
       en: "To turn it off, pull the base up to the emitter voltage with a resistor.",
@@ -579,7 +579,7 @@ export const components: ComponentCard[] = [
       en: "Many op-amps cannot swing the output to the supply rails. Pick a rail-to-rail type for 3.3 V.",
       ro: "Multe amplificatoare operaționale nu pot aduce ieșirea până la tensiunile de alimentare. La 3,3 V se alege un tip rail-to-rail.",
     },
-    lesson: "active-components",
+    lesson: "op-amp-ideal",
   },
   {
     id: "regulator",
@@ -822,7 +822,7 @@ export const components: ComponentCard[] = [
       en: "Drive the coil through a transistor and put a flyback diode across it.",
       ro: "Bobina releului se comandă printr-un tranzistor și are în paralel o diodă de descărcare (flyback).",
     },
-    lesson: "circuit-playground",
+    lesson: "relays-motors-speakers",
   },
   {
     id: "speaker",
@@ -852,6 +852,7 @@ export const components: ComponentCard[] = [
       en: "Do not drive it straight from a microcontroller pin. Use an amplifier, or a transistor for beeps.",
       ro: "Difuzorul nu se conectează direct la pinul unui microcontroler. Se comandă printr-un amplificator sau, pentru semnale sonore simple, printr-un tranzistor.",
     },
+    lesson: "relays-motors-speakers",
   },
   {
     id: "motor",
@@ -882,6 +883,7 @@ export const components: ComponentCard[] = [
       en: "At start or when stalled it draws several times its running current. Size the driver for that.",
       ro: "La pornire sau cu rotorul blocat, motorul consumă curentul de blocare, de câteva ori mai mare decât curentul nominal. Etajul de comandă se dimensionează pentru acest curent.",
     },
+    lesson: "relays-motors-speakers",
   },
 
   // Sensors
@@ -913,6 +915,7 @@ export const components: ComponentCard[] = [
       en: "Put it in a divider with a 10 kΩ resistor and read the midpoint with an ADC.",
       ro: "Termistorul se montează într-un divizor de tensiune cu un rezistor de 10 kΩ, iar tensiunea din punctul median se citește cu un convertor analog-numeric.",
     },
+    lesson: "sensors-transducers",
   },
   {
     id: "ldr",
@@ -925,7 +928,7 @@ export const components: ComponentCard[] = [
     unitName: { en: "ohm", ro: "ohm" },
     principle: {
       en: "A track of cadmium sulfide whose resistance falls as light frees more charge carriers. It reacts in tens of milliseconds, so it suits slow light changes.",
-      ro: "Fotorezistorul are o pistă de sulfură de cadmiu a cărei rezistență scade când lumina generează mai mulți purtători de sarcină. Răspunde în zeci de milisecunde, deci este potrivit pentru variații lente ale luminii.",
+      ro: "Fotorezistorul are un strat de sulfură de cadmiu a cărui rezistență scade când lumina generează mai mulți purtători de sarcină. Răspunde în zeci de milisecunde, deci este potrivit pentru variații lente ale luminii.",
     },
     uses: [
       { en: "Twilight switches", ro: "Comutatoare crepusculare" },
@@ -940,5 +943,6 @@ export const components: ComponentCard[] = [
       en: "Most LDRs contain cadmium, restricted in the EU by RoHS. A phototransistor is a common replacement.",
       ro: "Majoritatea fotorezistoarelor conțin cadmiu, restricționat în UE prin RoHS. Un fototranzistor este un înlocuitor obișnuit.",
     },
+    lesson: "sensors-transducers",
   },
 ];

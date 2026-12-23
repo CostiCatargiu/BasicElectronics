@@ -3,10 +3,10 @@ import type { OverviewRo } from "./types";
 export const passive2Ro: Record<string, OverviewRo> = {
   potentiometer: {
     definition:
-      "Potențiometrul este un rezistor cu trei terminale: cele două capete ale unei piste rezistive și un contact mobil, numit cursor, care se deplasează pe pistă. Folosit cu toate cele trei terminale, potențiometrul este un divizor de tensiune reglabil. Dacă se folosesc doar cursorul și unul dintre capete, devine un rezistor variabil, numit reostat. Prin potențiometru, utilizatorul sau tehnicianul din fabrică reglează o mărime într-un circuit analogic.",
+      "Potențiometrul este un rezistor reglabil cu trei terminale. În interior are un strat dintr-un material care conduce slab curentul, de exemplu carbon, numit pistă. La fiecare capăt al pistei este legat câte un terminal, iar al treilea terminal este legat la cursor, un contact metalic care alunecă pe pistă atunci când se rotește butonul. Dacă se folosesc toate cele trei terminale, potențiometrul este un divizor de tensiune reglabil. Dacă se folosesc numai cursorul și unul dintre capete, devine un rezistor variabil, numit reostat. Se folosește pentru reglaje făcute de utilizator, de exemplu volumul unui radio, sau pentru calibrarea unui aparat în fabrică.",
     how: [
-      "Pista rezistivă este o bandă de carbon, de cermet, de plastic conductiv sau un fir rezistiv, dispusă pe un arc de circa 270° sau în linie dreaptă, la potențiometrele culisante. Capetele pistei sunt terminale fixe, așa că rezistența dintre ele rămâne constantă, de exemplu 10 kΩ. Cursorul, o piesă metalică cu mai multe lamele elastice, apasă pe pistă și o împarte în două porțiuni. În gol, tensiunea la cursor este U_ieș = α × U_in, unde α variază între 0 și 1 în funcție de poziția cursorului.",
-      "Cursorul nu furnizează o tensiune ideală, ci este o sursă cu rezistență internă. Această rezistență este dată de cele două porțiuni ale pistei legate în paralel și are valoarea maximă la mijlocul cursei, R_T / 4. O sarcină conectată la cursor formează un al doilea divizor, iar dependența liniară a tensiunii de poziție se curbează. Legea de variație, numită caracteristică, este dată de construcția pistei. Pista logaritmică (A) este realizată de obicei din două sau trei porțiuni liniare cu rezistivități diferite, deci doar aproximează o lege logaritmică.",
+      "Pista este elementul care dă rezistența potențiometrului. Ea poate fi o bandă de carbon, de cermet (un amestec de ceramică și metal) sau de plastic conductiv, ori un fir bobinat dintr-un aliaj cu rezistivitate mare. La potențiometrele rotative are forma unui arc de circa 270°, iar la cele culisante este dreaptă. Terminalele de la capete sunt fixe, așa că rezistența dintre ele rămâne constantă, de exemplu 10 kΩ. Cursorul apasă pe pistă cu mai multe lamele elastice și o împarte în două porțiuni, care se comportă ca două rezistoare legate în serie: când una crește, cealaltă scade cu aceeași valoare. Dacă la cursor nu este legată nicio sarcină, tensiunea lui este U_ieș = α × U_in, unde α arată poziția cursorului: 0 la un capăt al pistei și 1 la celălalt.",
+      "Pentru circuitul legat la cursor, potențiometrul este o sursă de tensiune cu rezistență internă. Această rezistență este egală cu cele două porțiuni ale pistei legate în paralel și are valoarea maximă la mijlocul cursei, R_T / 4. Dacă sarcina consumă curent, tensiunea la cursor scade sub valoarea calculată și nu mai variază proporțional cu rotirea butonului. Modul în care tensiunea variază de-a lungul cursei se numește caracteristică și depinde de construcția pistei. La caracteristica liniară (B), tensiunea crește uniform. La caracteristica logaritmică (A), crește încet la început și repede spre final. Pista logaritmică este realizată de obicei din două sau trei porțiuni cu rezistivități diferite, deci doar aproximează o lege logaritmică.",
       "Punctul slab al potențiometrului este contactul alunecător. Rezistența de contact variază în timpul deplasării cursorului, iar dacă prin cursor trece curent apare zgomot, care într-un amplificator audio se aude ca un pârâit. Praful, oxidarea și uzura pistei agravează fenomenul în timp. La capetele pistei există și o rezistență reziduală, de la câțiva ohmi până la câteva procente din R_T, de aceea tensiunea la cursor nu ajunge niciodată exact la 0 sau la U_in.",
     ],
     types: [
@@ -24,7 +24,7 @@ export const passive2Ro: Record<string, OverviewRo> = {
       },
       {
         name: "Bobinat",
-        text: "Pista este un fir rezistiv bobinat pe un suport izolant. Disipă de la 1 W până la zeci de wați și are o derivă mică, dar cursorul trece de pe o spiră pe alta, deci rezistența variază în trepte mici. Se folosește ca reostat și la potențiometrele de precizie cu 10 ture.",
+        text: "Pista este un fir dintr-un aliaj cu rezistivitate mare, bobinat pe un suport izolant. Disipă de la 1 W până la zeci de wați și are o derivă mică, dar cursorul trece de pe o spiră pe alta, deci rezistența variază în trepte mici. Se folosește ca reostat și la potențiometrele de precizie cu 10 ture.",
       },
       {
         name: "Trimer și trimer multitură",
@@ -170,7 +170,7 @@ export const passive2Ro: Record<string, OverviewRo> = {
       },
       {
         title: "Ceramica de clasa 2 îmbătrânește",
-        text: "Un condensator X7R pierde circa 1 până la 2 % din capacitate pe fiecare decadă de ore scursă de la ultima încălzire peste circa 125 °C. Lipirea reface capacitatea inițială, de aceea un condensator măsurat imediat după lipire are o capacitate mai mare decât după o săptămână.",
+        text: "Un condensator X7R pierde circa 1 până la 2 % din capacitate de fiecare dată când timpul scurs de la ultima încălzire peste circa 125 °C crește de 10 ori, de exemplu între 100 h și 1000 h. Lipirea reface capacitatea inițială, de aceea un condensator măsurat imediat după lipire are o capacitate mai mare decât după o săptămână.",
       },
       {
         title: "Ceramica de clasa 2 este piezoelectrică",
@@ -181,7 +181,7 @@ export const passive2Ro: Record<string, OverviewRo> = {
         text: "Stratul metalic al armăturilor are doar câteva zeci de nanometri. Când dielectricul se străpunge într-un punct slab, descărcarea vaporizează metalul din jurul punctului și izolează defectul. Condensatorul pierde puțin din capacitate, dar nu intră în scurtcircuit.",
       },
       {
-        title: "Un MLCC fisurat este un scurtcircuit",
+        title: "Un MLCC fisurat poate intra în scurtcircuit",
         text: "Ceramica este casantă. Încovoierea plăcii sau un șurub strâns prea aproape fisurează condensatorul, electrozii ajung în contact și scurtcircuitează alimentarea, uneori abia după câteva ore. Un MLCC fisurat conectat direct la bateria unui autoturism se poate aprinde.",
       },
     ],
@@ -220,7 +220,7 @@ export const passive2Ro: Record<string, OverviewRo> = {
       },
       {
         name: "Electrolitic bipolar (nepolarizat)",
-        text: "Conține doi anozi formați și legați în opoziție în aceeași carcasă, deci suportă tensiune alternativă. Se folosește în filtrele de separare ale incintelor acustice și ca condensator de pornire pentru motoare.",
+        text: "Conține în aceeași carcasă doi anozi acoperiți cu oxid, legați în opoziție, deci suportă tensiune alternativă. Se folosește în filtrele de separare ale incintelor acustice și ca condensator de pornire pentru motoare.",
       },
       {
         name: "Supercondensator (cu strat dublu)",
@@ -273,7 +273,7 @@ export const passive2Ro: Record<string, OverviewRo> = {
       },
       {
         title: "Banda de marcare are semnificații diferite",
-        text: "Pe condensatoarele cu aluminiu, banda marchează terminalul negativ, care este și cel mai scurt. Pe condensatoarele cu tantal în capsulă SMD, banda marchează terminalul pozitiv. Montarea cu polaritate inversă distruge ambele tipuri.",
+        text: "Pe condensatoarele cu aluminiu, banda marchează terminalul negativ, care este și mai scurt decât cel pozitiv. Pe condensatoarele cu tantal în capsulă SMD, banda marchează terminalul pozitiv. Montarea cu polaritate inversă distruge ambele tipuri.",
       },
     ],
     watch: [
@@ -570,7 +570,7 @@ export const passive2Ro: Record<string, OverviewRo> = {
   },
   crystal: {
     definition:
-      "Cristalul de cuarț este un rezonator piezoelectric pasiv: o plăcuță subțire de cuarț, tăiată cu precizie și prevăzută cu electrozi metalici, care vibrează mecanic la o frecvență determinată de dimensiunile și de orientarea tăieturii. Cuarțul este piezoelectric, deci vibrația mecanică este legată de tensiunea dintre electrozi, iar cristalul este echivalent cu un circuit rezonant cu selectivitate foarte mare. Într-un oscilator, cristalul fixează frecvența de ceas cu o abatere de 10 până la 50 ppm, de sute până la mii de ori mai mică decât la un oscilator RC sau LC.",
+      "Cristalul de cuarț este un rezonator piezoelectric pasiv: o plăcuță subțire de cuarț, tăiată cu precizie și prevăzută cu electrozi metalici, care vibrează mecanic la o frecvență determinată de dimensiunile plăcuței și de unghiul la care a fost tăiată din cristal. Cuarțul este piezoelectric, deci vibrația mecanică este legată de tensiunea dintre electrozi, iar cristalul este echivalent cu un circuit rezonant cu selectivitate foarte mare. Într-un oscilator, cristalul fixează frecvența de ceas cu o abatere de 10 până la 50 ppm, de sute până la mii de ori mai mică decât la un oscilator RC sau LC.",
     how: [
       "O tensiune aplicată cuarțului îl deformează, iar o deformare mecanică produce o tensiune electrică. Acesta este efectul piezoelectric. O plăcuță tăiată sub unghiul potrivit vibrează într-un singur mod, prin forfecare sau prin încovoiere, cu o frecvență determinată de grosime sau de lungime. O plăcuță cu tăietură AT pentru 10 MHz are circa 0,17 mm grosime. Frecvențele mai mari necesită plăcuțe mai subțiri, de aceea peste circa 50 MHz cristalele lucrează pe o armonică impară, a treia sau a cincea. Cristalul de ceas de 32,768 kHz este un diapazon minuscul, ale cărui brațe vibrează prin încovoiere.",
       "Din punct de vedere electric, cristalul este echivalent cu un circuit serie format dintr-o inductanță mare L1, o capacitate foarte mică C1, de câțiva fF, și o rezistență R1, toate în paralel cu capacitatea electrozilor C0, de câțiva pF. Circuitul are două frecvențe de rezonanță apropiate. La rezonanța serie, f_s = 1 / (2π × √(L1 × C1)), cristalul are o rezistență mică. La rezonanța paralel, mai sus cu aproximativ C1 / (2 × C0), adică de ordinul a 0,1 %, are o impedanță foarte mare. Factorul de calitate Q = 2π × f × L1 / R1 este cuprins între 10⁴ și 10⁶, față de circa 100 la un circuit LC bun. De aceea faza variază foarte rapid cu frecvența, iar oscilatorul nu poate oscila decât în imediata apropiere a frecvenței cristalului.",
@@ -611,7 +611,7 @@ export const passive2Ro: Record<string, OverviewRo> = {
       },
       {
         title: "Stabilirea unui canal radio",
-        text: "Un circuit radio obține frecvența purtătoare din frecvența cristalului, printr-o buclă PLL. Fiecare ppm de eroare a cristalului devine un ppm de eroare a purtătoarei, deci frecvențele emițătorului și receptorului trebuie să rămână fiecare în banda celuilalt.",
+        text: "Un circuit radio obține frecvența purtătoare din frecvența cristalului, printr-o buclă PLL. Fiecare ppm de eroare a cristalului devine un ppm de eroare a purtătoarei, deci abaterile emițătorului și receptorului trebuie să fie destul de mici pentru ca semnalul să rămână în banda recepționată.",
         example: "La 868 MHz, o eroare de 20 ppm înseamnă o abatere de 17 kHz.",
       },
       {

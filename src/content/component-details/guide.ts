@@ -118,7 +118,7 @@ export const selectionGuide: { intro: L10n; topics: GuideTopic[]; derating: Dera
         ro: "Același circuit sau aceeași valoare se fabrică în mai multe capsule. Capsula determină puterea pe care piesa o poate disipa, tensiunea pe care o suportă și modul în care se lipește. Piesele cu terminale se pot monta pe plăci de test. Piesele SMD sunt mai mici și mai ieftine și reprezintă astăzi standardul pentru plăcile produse în serie.",
       },
       points: [
-        { en: "Hand soldering: SMD 0805 and 1206, SOIC and SOT-23 are easy; QFN and 0402 need practice; BGA needs a reflow oven or a hot-air station", ro: "Lipirea manuală: capsulele SMD 0805 și 1206, SOIC și SOT-23 se lipesc ușor; QFN și 0402 cer experiență; BGA se lipește în cuptor de refluxare sau cu stație de aer cald" },
+        { en: "Hand soldering: SMD 0805 and 1206, SOIC and SOT-23 are easy; QFN and 0402 need practice; BGA needs a reflow oven or a hot-air station", ro: "Lipirea manuală: capsulele SMD 0805 și 1206, SOIC și SOT-23 se lipesc ușor; QFN și 0402 cer experiență; BGA se lipește în cuptor de retopire (reflow) sau cu stație de aer cald" },
         { en: "Power packages: SOT-223, DPAK and TO-220 shed heat through a tab soldered to copper or bolted to a heatsink", ro: "Capsulele de putere SOT-223, DPAK și TO-220 cedează căldura printr-o placă metalică lipită pe cupru sau fixată pe radiator" },
         { en: "Size codes: imperial 0805 is 2.0 × 1.25 mm, the same as metric 2012", ro: "Codurile de dimensiune: 0805 în sistem imperial înseamnă 2,0 × 1,25 mm, adică 2012 în sistem metric" },
       ],
@@ -134,7 +134,7 @@ export const selectionGuide: { intro: L10n; topics: GuideTopic[]; derating: Dera
       points: [
         { en: "Lifecycle: \"Active\" is fine, \"NRND\" (not recommended for new designs) and \"EOL\" are not", ro: "Ciclul de viață: „Active” înseamnă piesă în producție curentă; „NRND” (nerecomandată pentru proiecte noi) și „EOL” (sfârșitul producției) trebuie evitate" },
         { en: "Prefer common values and parts: 10 kΩ, 100 nF, BC847, AO3400 cost cents and are stocked everywhere", ro: "Se preferă valorile și piesele uzuale: 10 kΩ, 100 nF, BC847 sau AO3400 costă câțiva cenți și se găsesc la orice distribuitor" },
-        { en: "For cars, look for AEC-Q100 (chips) or AEC-Q200 (passives) qualification", ro: "Pentru aplicațiile auto se cer piese calificate AEC-Q100 (circuite integrate) sau AEC-Q200 (componente pasive)" },
+        { en: "For cars, look for AEC-Q100 (chips), AEC-Q101 (diodes and transistors) or AEC-Q200 (passives) qualification", ro: "Pentru aplicațiile auto se cer piese calificate AEC-Q100 (circuite integrate), AEC-Q101 (diode și tranzistoare) sau AEC-Q200 (componente pasive)" },
         { en: "Write the full order code in the bill of materials, not only the value", ro: "În lista de materiale se trece codul complet de comandă, nu doar valoarea" },
       ],
     },

@@ -241,7 +241,7 @@ export const diodesRo: Record<string, OverviewRo> = {
       },
       {
         name: "LED-uri RGB și adresabile",
-        text: "Conțin trei cipuri, roșu, verde și albastru, în aceeași capsulă, iar culoarea rezultă din amestecarea lor prin modularea în lățime a impulsurilor (PWM). LED-urile adresabile, de exemplu WS2812B, au în plus un circuit de comandă integrat și primesc datele de culoare pe un singur fir, astfel încât sute de LED-uri pot fi conectate în lanț la un singur pin de microcontroler.",
+        text: "Conțin trei cipuri, roșu, verde și albastru, în aceeași capsulă, iar culoarea rezultă din amestecarea lor prin modulația în lățime a impulsurilor (PWM). LED-urile adresabile, de exemplu WS2812B, au în plus un circuit de comandă integrat și primesc datele de culoare pe un singur fir, astfel încât sute de LED-uri pot fi conectate în lanț la un singur pin de microcontroler.",
       },
       {
         name: "LED-uri în infraroșu și ultraviolet",
@@ -356,7 +356,7 @@ export const diodesRo: Record<string, OverviewRo> = {
     uses: [
       {
         title: "Receptoarele de telecomandă",
-        text: "Fotodioda din modulul receptor captează rafalele de 38 kHz emise de un LED în infraroșu aflat în cealaltă parte a încăperii. Filtrul trece-bandă rejectează lumina constantă și pâlpâirea de 100 Hz a lămpilor, care pot fi de mii de ori mai intense decât semnalul util.",
+        text: "Fotodioda din modulul receptor captează rafalele de 38 kHz emise de un LED în infraroșu aflat în cealaltă parte a încăperii. Filtrul trece-bandă elimină lumina constantă și pâlpâirea de 100 Hz a lămpilor, care pot fi de mii de ori mai intense decât semnalul util.",
       },
       {
         title: "Transmisiile prin fibră optică",

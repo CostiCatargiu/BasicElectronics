@@ -520,7 +520,7 @@ La 14,4 V dioda Zener ține pinul la 5,1 V, iar prin rezistor trec $(14{,}4 - 5{
 </Step>
 <Step title="Toleranța">
 
-Litera C din BZX55C înseamnă 5 %, deci $V_Z$ este între 4,85 și 5,36 V. Chiar și valoarea cea mai mare este sub limita de 5,5 V a pinului.
+Litera C din BZX55C înseamnă 5 %; foaia de catalog garantează $V_Z$ între 4,8 și 5,4 V la 5 mA. Chiar și valoarea cea mai mare este sub limita de 5,5 V a pinului.
 
 </Step>
 <Step title="Un vârf de 40 V">
@@ -533,7 +533,7 @@ Curentul este $(40 - 5{,}1)/1000 = 34{,}9$ mA. Dioda Zener preia 0,18 W, tot sub
 Montajul merge pentru o intrare digitală. Pentru o citire analogică, cotul rotunjit al diodei Zener lasă deja să treacă curent sub $V_Z$ și strică măsurarea, deci acolo folosești un divizor de tensiune.
 
 </Step>
-<Answer>Pinul rămâne între 4,85 și 5,36 V. În funcționare normală, dioda Zener disipă 47 mW și rezistorul 86 mW.</Answer>
+<Answer>Pinul rămâne între circa 4,8 și 5,4 V. În funcționare normală, dioda Zener disipă 47 mW și rezistorul 86 mW.</Answer>
 </Problem>
 
 <Problem title="O alimentare de 5,1 V pentru un senzor auto" level={3} given={["12 până la 14,4 V, apoi o 1N4007 (0,7 V)", "1N4733A, presupui $r_Z = 7$ Ω", "senzor: 10 mA", "$I_{Z,\\min} = 5$ mA"]} find={["$R$ și puterea lui", "$P_{Z,\\max}$", "cât se mișcă ieșirea"]}>

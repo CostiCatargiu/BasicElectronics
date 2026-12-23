@@ -180,7 +180,7 @@ With $R_s = R_f$ the output is half the supply, 1.65 V. A falling $R_s$ pulls th
 </Column>
 <Column>
 
-<Formula title="The ADC code" kind="explain" def="A 10-bit ADC turns the input voltage into a whole number from 0 to 1023: the input divided by the reference voltage, times 1023, rounded. Each step of the code is $V_{ref}/1024$, about 4.9 mV at 5 V." tex="N = \text{round}\left(\frac{V_{out}}{V_{ref}} \cdot 1023\right)" symbols={[["N", "code, from 0 to 1023", ""], ["V_{ref}", "reference of the ADC, here 3.3", "V"], ["1023", "largest code of 10 bits, $2^{10} - 1$", ""]]}>
+<Formula title="The ADC code" kind="explain" def="A 10-bit ADC turns the input voltage into a whole number from 0 to 1023: the input divided by the reference voltage, times 1023, rounded. The exact step of an ideal converter is $V_{ref}/1024$, about 3.2 mV at 3.3 V; the factor 1023 is the usual shortcut in programs, and the difference is at most one code." tex="N = \text{round}\left(\frac{V_{out}}{V_{ref}} \cdot 1023\right)" symbols={[["N", "code, from 0 to 1023", ""], ["V_{ref}", "reference of the ADC, here 3.3", "V"], ["1023", "largest code of 10 bits, $2^{10} - 1$", ""]]}>
 
 A 12-bit ADC, as on an ESP32, uses 4095 instead of 1023. When the divider and the ADC share the same 3.3 V, the supply cancels out.
 

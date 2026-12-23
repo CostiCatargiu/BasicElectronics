@@ -386,7 +386,7 @@ export const electromechanicalDetails: Record<string, ComponentDetail> = {
         part: "Omron B3FS",
         kind: { en: "Tactile switch, 6 × 6 mm, SMD", ro: "Buton tactil, 6 × 6 mm, SMD" },
         specs: { en: "Surface-mount version of the B3F, 50 mA at 24 V DC", ro: "Varianta SMD a seriei B3F, 50 mA la 24 V c.c." },
-        use: { en: "Reflow-soldered boards in production", ro: "Plăci lipite prin refluxie, în producție" },
+        use: { en: "Reflow-soldered boards in production", ro: "Plăci lipite prin retopire (reflow), în producție" },
       },
     ],
     mistakes: [
@@ -396,7 +396,7 @@ export const electromechanicalDetails: Record<string, ComponentDetail> = {
       },
       {
         wrong: { en: "An RC debounce into an input without hysteresis", ro: "Filtru RC conectat la o intrare fără histerezis" },
-        right: { en: "The slow edge sits near the threshold and the input toggles several times. Use a Schmitt input or a 74HC14 after the RC.", ro: "Frontul lent zăbovește în apropierea pragului, iar intrarea comută de mai multe ori. După circuitul RC se folosește o intrare cu trigger Schmitt sau un 74HC14." },
+        right: { en: "The slow edge sits near the threshold and the input toggles several times. Use a Schmitt input or a 74HC14 after the RC.", ro: "Tensiunea variază lent și rămâne mult timp în apropierea pragului, iar intrarea comută de mai multe ori. După circuitul RC se folosește o intrare cu trigger Schmitt sau un 74HC14." },
       },
       {
         wrong: { en: "Switching a load directly through a tactile button", ro: "Comutarea unei sarcini direct prin butonul tactil" },
@@ -554,7 +554,7 @@ export const electromechanicalDetails: Record<string, ComponentDetail> = {
         },
         {
           en: "Base current with β_min = 100 and overdrive 4: I_B = 4 × 71 / 100 = 2.8 mA. R_B = (5 − 0.7) / 2.8 mA = 1.5 kΩ, an E12 value. The pin gives 2.9 mA.",
-          ro: "Curentul de bază, cu β_min = 100 și un factor de supracomandă de 4, pentru saturare sigură: I_B = 4 × 71 / 100 = 2,8 mA. R_B = (5 − 0,7) / 2,8 mA = 1,5 kΩ, valoare din seria E12. Pinul furnizează 2,9 mA.",
+          ro: "Curentul de bază, cu β_min = 100 și un curent de bază de 4 ori mai mare decât cel necesar, pentru saturație sigură: I_B = 4 × 71 / 100 = 2,8 mA. R_B = (5 − 0,7) / 2,8 mA = 1,5 kΩ, valoare din seria E12. Pinul furnizează 2,9 mA.",
         },
         {
           en: "A 1N4148 across the coil, cathode to 5 V. The collector peaks at 5.7 V at switch-off, far below the 45 V rating of the BC337.",
